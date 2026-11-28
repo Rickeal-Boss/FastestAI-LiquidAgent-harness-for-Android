@@ -183,5 +183,25 @@ class AgentRunnerTest {
             AgentRunJournal.wellFormed(conflated, "run_settled"),
             "合流行对 settled 侧同样不合格",
         )
+
+        // W65 · P0-2：findUnsettledIn 纯函数配对语义（并进本方法，零新增 @Test）。
+        // A/B 用不同 32-hex runId，覆盖 W64 G2 未注入的「不同 runId 合流」形态。
+        val other = "ffffffffffffffffffffffffffffffff"
+        val startedA = "run_started runId=$runId inputChars=12 at=1795783954214"
+        val settledA = "run_settled runId=$runId activeMs=103 cancelled=false at=1795783999000"
+        val startedB = "run_started runId=$other inputChars=12 at=1795783954215"
+        val settledB = "run_settled runId=$other activeMs=99 cancelled=false at=1795783999001"
+
+        // 正控：单条完整 started 弹 A；同 runId 的 started+settled 配对成立不弹（与空命中可区分）。
+        assertEquals(runId, AgentRunJournal.findUnsettledIn(listOf(startedA)), "单条 started 必须弹 A")
+        assertEquals(null, AgentRunJournal.findUnsettledIn(listOf(startedA, settledA)), "配对成立必须不弹")
+
+        // 合流（无空格）：不同 runId 的 settled 不消除前一条 started ⇒ 仍弹 A；两条 started ⇒ 弹最新 B。
+        assertEquals(runId, AgentRunJournal.findUnsettledIn(listOf(startedA + settledB)), "合流 settled 不同 runId 必须弹 A")
+        assertEquals(other, AgentRunJournal.findUnsettledIn(listOf(startedA + startedB)), "合流两条 started 必须弹最新 B")
+
+        // 合流带空格：前段尾部残留空格必须 trim——否则 A 被整段判废，S5/S6 少弹（变异自证钉此处）。
+        assertEquals(other, AgentRunJournal.findUnsettledIn(listOf("$startedA $startedB")), "带空格合流两条 started 必须弹 B")
+        assertEquals(runId, AgentRunJournal.findUnsettledIn(listOf("$startedA $settledB")), "带空格合流 settled 不同 runId 必须弹 A（trim 缺失会漏）")
     }
 }

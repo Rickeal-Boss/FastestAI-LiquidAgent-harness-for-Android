@@ -60,21 +60,7 @@ class AgentRunJournal(
      *
      * @return runId；无未结算 run 时 `null`。
      */
-    fun findUnsettled(): String? = synchronized(lock) {
-        val settled = HashSet<String>()
-        for (line in buffer) {
-            if (wellFormed(line, "run_settled")) {
-                field(line, "runId")?.let { settled.add(it) }
-            }
-        }
-        for (line in buffer.asReversed()) {
-            if (wellFormed(line, "run_started")) {
-                val id = field(line, "runId") ?: continue
-                if (id !in settled) return id
-            }
-        }
-        null
-    }
+    fun findUnsettled(): String? = synchronized(lock) { findUnsettledIn(buffer.toList()) }
 
     /** 最近 [limit] 条事件（最旧 → 最新），供诊断页与真机取证读取；`limit<=0` 返回空。 */
     fun recent(limit: Int = DEFAULT_CAPACITY): List<String> = synchronized(lock) {
@@ -124,26 +110,71 @@ class AgentRunJournal(
         }
 
         /**
+         * 合流切分点：`run_started ` / `run_settled ` 前缀处的**零宽** lookahead。
+         * 带尾空格匹配，避免误切 `runId=` 里的 `run_`；`split` 首段会得空串，调用方跳过。
+         */
+        private val CONFLAT_SPLIT = Regex("(?=run_(?:started|settled) )")
+
+        /**
+         * 从任意行集合（内存 buffer / 落盘文件）找最新未结算 runId，返回后按事件顺序反查。
+         *
+         * 落盘 `appendText` 非原子：截断行吃掉 `\n` 时，下一条会接在同一物理行（合流）。
+         * 本机按 [CONFLAT_SPLIT] 把每行再切成 `run_(started|settled) ` 段，**每段 trim**
+         * 后走 [wellFormed] 再进 started/settled 配对：
+         * - 同 runId 的 settled 消除对应 started（不弹，符合事实）；
+         * - 不同 runId 的 settled 不消除前一条 started（仍弹，方向 fail-safe）；
+         * - 合流不再整行丢弃，前一条完整 started 不再被吞（W65 P0-2）。
+         *
+         * 🔴 每段必须 `.trim()`：合流缺 `\n` 时前段尾部残留空格，`wellFormed` 的
+         * `tail.all { isDigit }` 会因空格判 false ⇒ 不 trim 则「A started + 空格 +
+         * B settled」漏弹前一条 A。切分/裸遍历的对照见 W65 JVM 断言。
+         *
+         * 内存 buffer 侧不产生合流，但与落盘侧共用本纯函数 = 消掉双侧判据漂移（P3-1）。
+         *
+         * @return 最新未结算 runId；无未结算 run 时 `null`（空命中不代表「已恢复」）。
+         */
+        fun findUnsettledIn(lines: List<String>): String? {
+            val settled = HashSet<String>()
+            val started = ArrayList<String>()
+            for (line in lines) {
+                for (raw in CONFLAT_SPLIT.split(line)) {
+                    val seg = raw.trim()
+                    if (seg.isEmpty()) continue
+                    if (wellFormed(seg, "run_settled")) {
+                        field(seg, "runId")?.let { settled.add(it) }
+                    }
+                    if (wellFormed(seg, "run_started")) {
+                        field(seg, "runId")?.let { started.add(it) }
+                    }
+                }
+            }
+            for (id in started.asReversed()) if (id !in settled) return id
+            return null
+        }
+
+        /**
          * 行形态完整判定：kind 前缀 + **runId 形态**（32 位小写 hex）+ 结尾 `at=<纯数字>`
          * + **单 ` at=` 尾巴**（W64 合流形态约束）。
          *
          * 内存 buffer 的行恒为完整行，判据真正的用武之地是**落盘**侧（`RunRecoveryStore`）：
          * 非原子的 `appendText` 会在文件尾留截断行，旧写法只判 `startsWith` ⇒ 截断 runId
-         * 直接进恢复卡（P2-2）。落盘侧与 `findUnsettled` 共用本函数 = 消掉双侧判据漂移（P3-1）。
+         * 直接进恢复卡（P2-2）。落盘侧与内存侧共用 [findUnsettledIn]（其内部逐段调本函数）
+         * = 消掉双侧判据漂移（P3-1）。
          *
          * 四条限定（写实，防下一波误当缺陷）：
          * 1. `at=17`（时间戳数字被截断）仍算合格 —— 此时 runId 已完整，行为正确；
          * 2. **合流形态**（截断行吃掉 `\n`、下一次 append 接在同一物理行）：W63 旧判据
          *    `field("runId")` 读第一个 `runId=`（前一条完整 32 hex）、`lastIndexOf(" at=")`
          *    取**后一条**的纯数字尾巴 ⇒ 整行被误判为合格 `run_started`，且该行不以
-         *    `run_settled ` 开头 ⇒ **后一条 `run_settled` 彻底丢失** ⇒ 下次启动多弹一次
-         *    恢复卡（外审 W63 P1-1 逐字复刻实证）。W64 加「` at=` 只出现一次」约束：
-         *    合流行的第二个 ` at=` 使计数为 2 ⇒ 判不合格。**后果仍是 fail-safe 方向**
-         *    （宁可多弹一次卡，不会少弹），但丢失原因由「runId 形态校验拦截」订正为
-         *    「尾巴计数拦截」——被并进同一物理行的记录不可逆丢失是结构性后果，KDoc
-         *    不得写成「后一条不会被吞掉」；
-         * 3. 截断落在 `cancelled=` 等尾部字段时，该条 `run_settled` 被丢弃 ⇒ 方向 fail-safe：
-         *    宁可多弹一次恢复卡，不会少弹（少弹 = 用户丢现场且无提示）；
+         *    `run_settled ` 开头 ⇒ **后一条 `run_settled` 彻底丢失**。W64 加「` at=` 只
+         *    出现一次」约束后，合流行在 `findUnsettledIn` 侧按 `run_(started|settled) `
+         *    前缀切分后逐条判定、前后两条都进配对：同 runId 的 settled 消除对应 started
+         *    （不弹，符合事实）、不同 runId 的 settled 不消除前一条 started（仍弹）；
+         *    合流不再因「整行不合格」被丢弃，**前一条完整记录不再被吞**（W65 P0-2 修正
+         *    W64「少弹」方向翻转）。本函数仍判单段形态、仍对单段返回 False（保回归断言）；
+         * 3. 截断尾（如 `cancelled=` 字段被截断）仍按限定 1/4 判废；方向保持 fail-safe
+         *    （宁多弹不少弹），但「不弹」必须来自**配对成立**（同 runId 已 settled），
+         *    不能来自「整行被丢」——空命中语义不得被误读成恢复已完成；
          * 4. 截断落在 `runId=` 字段内部（旧限定 2 的形态）：併进值里 ⇒ 非 32 位 hex ⇒
          *    判不合格（与合流形态走不同分支，两者都被拦）。
          */
