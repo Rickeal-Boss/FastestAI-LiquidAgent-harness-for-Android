@@ -64,10 +64,14 @@
 - P2-5 g4 证据 xargs 告警：已在证据正文补注「find|xargs 参数长度提示、非测试失败」。
 
 ## 步 7 · CI（公开 API 四字段，curl 直连实时数据）
-<!-- 推仓后由 atom 实取回填：交付判据恒锚代码提交双 run 全绿；纯文档回填按 W29 降级只声明不硬写 run 号。 -->
+| run | workflow | status | conclusion | head_sha |
+|---|---|---|---|---|
+| `46148127075` | Secret scan | completed | **success** | `47d02e9a` |
+| `46148126951` | Build | completed | **success** | `47d02e9a` |
+交付判据恒锚唯一代码提交 `47d02e9` 双 run 全绿（2026-11-28T13:08–13:10Z）；final tip 交 atom 实取、不硬写 sha。
 
-## 步 8 · 收尾契约
-<!-- 本波提交数 / run 数三处相等：handoff / 本验收物 / 台账 W65 段。final tip 交 atom 实取，不硬写 sha。 -->
+## 步 8 · 收尾契约（三处数字相等）
+**本波计数：1 提交 / 2 条 run** —— 主体 `47d02e9`（代码 3 .kt + 证据脚本/g10/MANIFEST 重算 + 文档三件 + W65 段 + 证据 20 文件）一次 push 触发 Secret `46148127075` / Build `46148126951` 双 **success**。交付判据恒锚该提交双 run；handoff / 本验收物 / 台账 W65 段三处计数相等。最终 tip 交 atom 实取、不硬写 sha。
 
 ## 步 9 · 交给外部审查团队的制品 + 边界声明
 **制品**：`docs/handoff-20261128-wave65.md`、本验收物、`docs/w65-dispatch.md`、`docs/06-deferred-ledger.md` 的 W65 段、`evidence/raw/w65/` 全部文件（逐件见 `MANIFEST_w65.txt`），以及 `evidence/raw/w64/` 中本波修订的 3 件（脚本/g10/MANIFEST）。

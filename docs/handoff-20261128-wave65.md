@@ -59,7 +59,11 @@
 截图 2 张 1080×2400 真图打码端点带 + 完整性校验全过；UI dump 脱敏为 text 判据；deviceLogTail 4 行探针。
 
 ## 六、CI（公开 API 四字段，curl 直连实时数据）
-<!-- 推仓后实取回填。交付判据恒锚代码提交双 run 全绿；纯文档回填按 W29 降级只声明、不硬写 run 号。 -->
+| run | workflow | status | conclusion | head_sha |
+|---|---|---|---|---|
+| `46148127075` | Secret scan | completed | **success** | `47d02e9a` |
+| `46148126951` | Build | completed | **success** | `47d02e9a` |
+交付判据恒锚唯一代码提交 `47d02e9` 双 run 全绿；final tip 交 atom 实取、不硬写 sha。
 
 ## 七、明确未做
 - R1 拆分正式执行（本波无顶格落点，无触发即拆=贪多破冻结）；GlassLayerBudget 设备探针（触 core-design 余 35 须先 R1 拆包）；E03 north 404 归档；可达性不等式脚本；journal 三条老号销账（需用户字面）；MCP 端到端（内网关闭）。
@@ -72,7 +76,7 @@
 活跃主线不变：拆分三方（W20-02）｜压缩四条（W9-01）｜断词红态（W24-02）｜吞 CE 清零｜journal（W9-05/W24-03，内核层已落地、范围 3/4）｜MCP 明文（W5-03/05/06，G15b 维持否决）｜1M 真压（R4 永久不得写成通过）｜思考块渲染（W24-01）。外审 6 行维持 CLOSED；两版《我的裁决》定版仍留一句（不代裁）。
 
 ## 九、收尾契约（三处数字相等）
-<!-- 本波计数：1 提交 / 2 条 run（代码+证据+文档一次 push，双 run 全绿为交付判据）。handoff / 验收物 / 台账 W65 段三处相等；推仓后由 atom 实取 run 号回填，最终 tip 不硬写 sha。 -->
+**本波计数：1 提交 / 2 条 run** —— 主体 `47d02e9`（代码 3 .kt + 证据脚本/g10/MANIFEST 重算 + 文档三件 + W65 段 + 证据 20 文件）一次 push 触发 Secret `46148127075` / Build `46148126951` 双 **success**（2026-11-28T13:08–13:10Z）。交付判据恒锚该提交双 run；handoff / 验收物 / 台账 W65 段三处计数相等。最终 tip 交 atom 实取、不硬写 sha。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 **制品**：本交接、`docs/analysis/w65-acceptance.md`、`docs/w65-dispatch.md`、`docs/06-deferred-ledger.md` 的 W65 段、`evidence/raw/w65/` 全部文件（逐件见 `MANIFEST_w65.txt`），及 `evidence/raw/w64/` 中本波修订的 3 件（脚本/g10/MANIFEST）。
