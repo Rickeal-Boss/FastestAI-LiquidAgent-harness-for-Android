@@ -5,8 +5,8 @@
 02 | device_log_tail.txt | 03d904a6414a987b8e3bd52b909b648f25a5d5b541e764b93b3010db8cb6a2b6 | 真机探针行（非整段 logcat，脱敏） | ✅ 30 条可复核探针行
 03 | device_probe_w68.txt | 2e3c11a7528892f9a6c31f607f9a20af07ce612d86a97dc19be80a44f8e27628 | 主理人实跑（脱敏） | ✅ D1–D3 通过 / D4 部分 / D5 vacuous
 04 | g1_assemble_deterministic.txt | 1cbb5d10eb4a7b12981ef82baff734ae6cbd3214c7871535bd8b7619fdaa87c4 | 主理人实跑（删 APK 两轮重编） | ✅ 双轮同 hash e961e8f9；首构建差异如实登记
-05 | g2_arch_guard_w68.txt | 998d3faad23578257c91b97cf19cacdacbb62295e941cf214c6cfb53c0efb431 | 主理人实跑（仓根） | ✅ PASS ok=27 vacuous=1 violation=0
-06 | g3_selftest_w68.txt | 79b8f237aafc8adae0675ee95fc884c4c175129e4f58525935c70e8762637809 | 主理人实跑 | ✅ 30/30 PASS（289s）
+05 | g2_arch_guard_w68.txt | 93cda48a0eb56ad33c6b5b53efef1c0ea47db6aa64c916f53c5cdb91cb3077c3 | 主理人实跑（仓根） | ✅ PASS ok=27 vacuous=1 violation=0
+06 | g3_selftest_w68.txt | 5b8aab36bf50611ebded3df1a7c62046df8cd6e78bac8dac0b77472bfc9d3928 | 主理人实跑 | ✅ 30/30 PASS（289s）
 07 | g4_fulltest_w68.txt | 526db23745825c3a72f95c56a898f7ccddc0160debd53cc7aeb594f2dee57fb8 | 主理人实跑 | ✅ 911/0/0/0，15/15 模块
-08 | mutation_import_subtitle_red.txt | ff3a0754eb90aea8962cd15ad9dabe77e7c07956829490100be0a0d6b7b82887 | 主理人实跑（脱敏） | ✅ 恢复掩盖形态 ⇒ 定向红，还原逐字节一致
-09 | mutation_jsonmode_hint_red.txt | 789b53fd4c7c68d0b8a54700e2fa62d16a7a453bcf52a15625974122dcc1b548 | 主理人实跑（脱敏） | ✅ 恒原文案 ⇒ 定向红，还原逐字节一致
+08 | mutation_import_subtitle_red.txt | f7b54fd50aa3af9dbcfb94c853b52ba5d57df5aa596ec1214d12571a7b151732 | 主理人实跑（脱敏） | ✅ 恢复掩盖形态 ⇒ 定向红，还原逐字节一致
+09 | mutation_jsonmode_hint_red.txt | fe93615ae5f9d40e108d5ce0536ae2dec900d8a8a4ef3a6089050b2b047c6cf9 | 主理人实跑（脱敏） | ✅ 恒原文案 ⇒ 定向红，还原逐字节一致
