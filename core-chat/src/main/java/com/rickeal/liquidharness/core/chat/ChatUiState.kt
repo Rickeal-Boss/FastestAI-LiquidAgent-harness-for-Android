@@ -1,4 +1,4 @@
-package com.rickeal.liquidharness.feature.chat
+package com.rickeal.liquidharness.core.chat
 
 import androidx.compose.runtime.Immutable
 import com.rickeal.liquidharness.core.model.Attachment
@@ -97,8 +97,11 @@ enum class ChatStatus {
  *
  * 抽成纯函数是为了能在 JVM 单测里断言「秒数怎么跳」—— Compose 侧只负责每秒累加
  * 1000ms 再喂给它。文案本体（含中文）在 `strings.xml`（守卫 G16），本函数只产出数字。
+ *
+ * W66：跨模块搬迁，internal → public（唯一可见性变更）—— 消费方
+ * `feature-chat/ChatScreen.kt` 与 `EventReducerTest` 现在都在别的模块里。
  */
-internal fun waitingSeconds(elapsedMillis: Long): Int =
+fun waitingSeconds(elapsedMillis: Long): Int =
     (elapsedMillis / 1_000L).toInt().coerceAtLeast(0)
 
 /** 工具轨迹状态。RUNNING 与 FAILED **永不折叠**（见 `ToolTraceGroup`）。 */

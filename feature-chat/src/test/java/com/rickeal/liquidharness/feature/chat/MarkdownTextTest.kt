@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.feature.chat
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import com.rickeal.liquidharness.core.chat.ChatBubble
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

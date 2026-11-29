@@ -2,6 +2,9 @@ package com.rickeal.liquidharness.feature.chat
 
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.ToolResult
+import com.rickeal.liquidharness.core.chat.ChatBubble
+import com.rickeal.liquidharness.core.chat.ToolTrace
+import com.rickeal.liquidharness.core.chat.ToolTraceStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

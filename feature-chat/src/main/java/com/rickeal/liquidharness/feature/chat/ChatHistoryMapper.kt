@@ -5,6 +5,10 @@ import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.ToolCall
 import com.rickeal.liquidharness.core.model.ToolResult
 import com.rickeal.liquidharness.core.model.newId
+import com.rickeal.liquidharness.core.chat.ChatBubble
+import com.rickeal.liquidharness.core.chat.ChatUiState
+import com.rickeal.liquidharness.core.chat.SessionCompression
+import com.rickeal.liquidharness.core.chat.ToolTraceStatus
 
 /*
  * 从 UI 气泡重建线上 history。

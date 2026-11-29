@@ -25,7 +25,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "FastestAI-Harness"
 
-// ---- 14 个模块，按依赖拓扑排序（下层在前） ----
+// ---- 15 个模块，按依赖拓扑排序（下层在前） ----
+// W66 从 :feature-chat 拆出 :core-chat（UI 状态 + 事件归约，纯状态层），
+// 因此本波 14 → 15 个模块。
 include(":core-model")
 include(":core-net")
 // :core-engine 在 core-net 之后、core-agent 之前：依赖 core-model + core-net，
@@ -38,6 +40,10 @@ include(":core-kernel")
 // 是因为 core-agent 同时 api() 依赖两者，拓扑上必须先声明下层。
 include(":core-context")
 include(":core-agent")
+// W66：从 :feature-chat 拆出的纯状态层（ChatUiState / EventReducer / SessionCompression）。
+// 依赖方向单向：:feature-chat → :core-chat → :core-agent / :core-model。
+// 放在 :core-agent 之后，因为 core-agent 是它的下层依赖。
+include(":core-chat")
 include(":core-skills")
 include(":core-mcp")
 include(":core-data")

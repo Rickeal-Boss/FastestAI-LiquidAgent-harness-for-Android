@@ -52,6 +52,7 @@
 - `@Test` 增量 = 0（`git diff | grep -c '^+.*@Test'` = 0）；`EXPECTED_TESTS` 维持 904；`EXPECTED_CLAIMS` 15 未变。
 - 三顶格对象零触碰：`core-kernel 449/450`、`GenerationRound 400/400`、`feature-chat 3999/4000`；`LINE_CAPS` 未调。
 - 台账状态列：**216 行 / 39 CLOSED / 166 OPEN / 11 CARRIED**，段数 37 → 38；本波销账 0 行、新开 0 行。
+- **本波计数（W66 补记，原缺）**：**6 提交 / 7 条 run**（push#1 三提交 → 2 run；push#2 / push#3 各一提交 → 各 2 run；push#4 记项提交 → Secret `46114493385`）。交付判据恒锚落码 push `fa07411`（Secret `46114170716` + Build `46114170667` 双绿）；口径同 `docs/handoff-20261128-wave63.md` §九。
 
 ## 五、明确未做（不写成已满足）
 

@@ -1,4 +1,4 @@
-package com.rickeal.liquidharness.feature.chat
+package com.rickeal.liquidharness.core.chat
 
 import com.rickeal.liquidharness.core.agent.loop.TRUNCATED_KIND
 import com.rickeal.liquidharness.core.model.AgentEvent

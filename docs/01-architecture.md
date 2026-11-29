@@ -107,7 +107,8 @@ app          ← 全部
 | `:core-mcp` | MCP Client：双 era 握手、tools/list、tools/call、命名空间 | 400 | 1400 | 无 |
 | `:core-data` | AppContainer、持久化、Keystore 信封、日志落盘 | **400** | 4500 | core-data 6818（模型下载 463 + 仓储 475 + 沙箱扫描 357 等丢弃） |
 | `:core-design` | LiquidGlass 设计系统 | 600 | 12000 | core-design 11749（基本原样） |
-| `:feature-chat` | 会话 UI、运行编排、事件归约、落库 | 500 | 3500 | feature-chat 5650（参数面板 773 大部分丢弃） |
+| `:core-chat` | 会话纯状态层：`AgentEvent` 归约、UI 状态、压缩区描述（W66 从 `:feature-chat` 拆出） | 500 | 680 | 无（W66 新增，596 行由 `:feature-chat` 搬入） |
+| `:feature-chat` | 会话 UI、运行编排、事件归约、落库 | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
 | `:feature-settings` | 端点/Skill/MCP/审批/诊断 管理 UI | 500 | 3000 | feature-settings + feature-models 合并 |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
 | `:app` | Application、导航、首启引导 | 350 | 1600 | app 3100（LiquidAgentApp 1342 必须拆） |
@@ -140,6 +141,7 @@ app          ← 全部
 | MCP | `:core-mcp` | `com.rickeal.liquidharness.core.mcp` | `core-mcp/src/main/java/com/rickeal/liquidharness/core/mcp/` |
 | 持久化 | `:core-data` | `com.rickeal.liquidharness.core.data` | `core-data/src/main/java/com/rickeal/liquidharness/core/data/` |
 | 设计系统 | `:core-design` | `com.rickeal.liquidharness.core.design` | `core-design/src/main/java/com/rickeal/liquidharness/core/design/` |
+| 会话状态 | `:core-chat` | `com.rickeal.liquidharness.core.chat` | `core-chat/src/main/java/com/rickeal/liquidharness/core/chat/` |
 | 会话 UI | `:feature-chat` | `com.rickeal.liquidharness.feature.chat` | `feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/` |
 | 设置 UI | `:feature-settings` | `com.rickeal.liquidharness.feature.settings` | `feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/` |
 | 工具/文件 UI | `:feature-tools` | `com.rickeal.liquidharness.feature.tools` | `feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/` |

@@ -40,6 +40,7 @@ import com.rickeal.liquidharness.core.model.AttachmentKind
 import com.rickeal.liquidharness.core.model.JsonCheckResult
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.checkJsonFormat
+import com.rickeal.liquidharness.core.chat.ChatBubble
 
 /**
  * 一条气泡。

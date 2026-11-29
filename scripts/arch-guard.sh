@@ -142,7 +142,10 @@ done
 # ---- G9：模块清单（必须与 settings.gradle.kts 的 include 数、实际目录数三者相等）
 # 新增模块时**先改这里**，G9 会立刻告诉你另外两处是否同步。
 MODULES=(
-  core-model core-net core-engine core-kernel core-context core-agent core-skills core-mcp
+  core-model core-net core-engine core-kernel core-context core-agent
+  # W66：从 :feature-chat 拆出状态层 :core-chat（14 → 15 个模块），紧跟其依赖的 :core-agent。
+  # ⚠️ 新增模块时同步检查 MAIN_PATHS / CJK_SCAN_PATHS / arch-guard-selftest 的 preflight 清单。
+  core-chat core-skills core-mcp
   core-data core-design feature-chat feature-settings feature-tools app
 )
 
@@ -188,7 +191,14 @@ LINE_CAPS=(
   #   铁律，由用户显式裁决覆盖**；TOTAL_LINE_CAP 42500 不动；**不构成先例**；下波触顶仍须
   #   先下沉（台账 W16-03 拆分 feature-chat 仍 OPEN）。风险留痕：此裁决把「拆分」当「扩容」
   #   用，feature-chat 再膨胀将挤掉 W16-03 的下沉窗口。
-  "feature-chat|500|4000"
+  # W66 拆分（R1）：feature-chat 3999/4000 触顶 ⇒ 把纯状态层（ChatUiState / EventReducer /
+  #   SessionCompression）下沉为 :core-chat，**拆的是行数不是上限**：
+  #   feature-chat 4000 → 3600（原 4000 是 W16 用户临时裁决，注释已写明「下波触顶仍须先拆」），
+  #   :core-chat 680（搬迁 596 行 + 文件头/包/import 的拆分开销 41 行 + 余 43）。
+  #   TOTAL_LINE_CAP 42500 一律不动；全仓 main 实际总量只增加**拆分开销 41 行**（不是功能行）。
+  #   两侧余量：feature-chat 83 / core-chat 43（W66 实测），两个都 ≥ 40 才够「边测边改」。
+  "core-chat|500|680"
+  "feature-chat|500|3520"
   # W8 一次性例外：功能波新增「端点高级配置」（数据驱动压缩后仍净增 ~120 行）⇒ 3400→3500。
   # 裁决见 docs/notes/w8-line-budget-ruling.md：TOTAL_LINE_CAP 不动、不构成先例、下波触顶仍须先拆。
   "feature-settings|500|3500"
@@ -217,29 +227,34 @@ TOTAL_LINE_CAP=42500
 #   ② roadmap G6 列出的 core-agent ↛ net/engine/data/design/skills/mcp
 #   ③ 结构常识：core-* ↛ feature-*、feature-* ↛ feature-*、任何模块 ↛ app
 # 格式：<模块>|<禁止依赖，逗号分隔>
+# W66：新增 :core-chat 后，除 :feature-chat（唯一允许的消费者）与 :app 之外，
+#   所有模块一律禁止依赖它 —— 反向边（state → feature-chat / app）必须编译期就红。
 FORBIDDEN_EDGES=(
-  "core-model|core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,feature-settings,feature-tools,app"
-  "core-net|core-agent,core-engine,core-skills,core-mcp,core-data,core-design,feature-chat,feature-settings,feature-tools,app"
-  "core-engine|core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,feature-settings,feature-tools,app"
+  "core-model|core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
+  "core-net|core-agent,core-engine,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
+  "core-engine|core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
   # W5 新增 :core-kernel —— 纯逻辑基座只依赖纯契约 :core-model，
   # 不认识引擎/网络/持久化；驱动引擎的 EngineBackedSummarizer 刻意留在 core-agent/loop/（G18）。
   # W7：kernel **禁止**反向依赖 :core-context（context → kernel 单向，成环即编译失败）。
-  "core-kernel|core-context,core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,feature-settings,feature-tools,app"
+  "core-kernel|core-context,core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
   # W7 新增 :core-context —— 只允许 :core-kernel（policy/log 留在原处）与 :core-model
   # （经 kernel 的 api 传递可见）。其余一律禁止，防止把内核回环或反向依赖 UI。
-  "core-context|core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,feature-settings,feature-tools,app"
-  "core-agent|core-net,core-engine,core-data,core-design,core-skills,core-mcp,feature-chat,feature-settings,feature-tools,app"
-  "core-skills|core-net,core-engine,core-mcp,core-data,core-design,feature-chat,feature-settings,feature-tools,app"
-  "core-mcp|core-engine,core-skills,core-data,core-design,feature-chat,feature-settings,feature-tools,app"
-  "core-data|core-design,feature-chat,feature-settings,feature-tools,app"
-  "core-design|core-model,core-agent,core-net,core-engine,core-skills,core-mcp,core-data,feature-chat,feature-settings,feature-tools,app"
+  "core-context|core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
+  "core-agent|core-net,core-engine,core-data,core-design,core-skills,core-mcp,feature-chat,core-chat,feature-settings,feature-tools,app"
+  "core-skills|core-net,core-engine,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
+  "core-mcp|core-engine,core-skills,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
+  "core-data|core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
+  "core-design|core-model,core-agent,core-net,core-engine,core-skills,core-mcp,core-data,feature-chat,core-chat,feature-settings,feature-tools,app"
+  # W66 新增 :core-chat —— 状态层只允许 :core-model / :core-agent（经 api 可见 kernel/context），
+  # 禁止直连其余内核 / UI / 壳；也禁止反向依赖 :feature-chat（后者才是它的消费者）。
+  "core-chat|core-net,core-engine,core-kernel,core-context,core-skills,core-mcp,core-data,core-design,feature-chat,feature-settings,feature-tools,app"
   "feature-chat|core-net,core-engine,core-skills,core-mcp,feature-settings,feature-tools,app"
-  "feature-settings|core-net,core-engine,core-skills,core-mcp,feature-chat,feature-tools,app"
+  "feature-settings|core-net,core-engine,core-skills,core-mcp,feature-chat,core-chat,feature-tools,app"
   # W4 新增：:feature-tools 与 :feature-settings 同档（feature ↛ feature、↛ app）。
   # 刻意**不**把 core-data 列进来：文件浏览走 java.io / SAF，工具页只读 ToolRegistry，
   # 当前不需要持久化模块。若将来需要，那是「新增一条模块边界」——
   # 同时改本表与 01-architecture.md §一，而不是只在 build.gradle.kts 里加一行依赖。
-  "feature-tools|core-net,core-engine,core-skills,core-mcp,feature-chat,feature-settings,app"
+  "feature-tools|core-net,core-engine,core-skills,core-mcp,feature-chat,core-chat,feature-settings,app"
   "app|"
 )
 
@@ -322,7 +337,7 @@ KTS_GLOB=(--include=*.kts --include=*.kt)
 MAIN_PATHS=(core-model/src/main core-net/src/main core-engine/src/main core-agent/src/main
             core-kernel/src/main core-context/src/main
             core-skills/src/main core-mcp/src/main core-data/src/main core-design/src/main
-            feature-chat/src/main feature-settings/src/main feature-tools/src/main
+            core-chat/src/main feature-chat/src/main feature-settings/src/main feature-tools/src/main
             app/src/main)
 # G16 只扫业务模块的 main 源集（app 的文案允许进 strings.xml，且 app 不在棘轮范围）
 # W7 按头部纪律「新增模块时同步检查 MAIN_PATHS / CJK_SCAN_PATHS」补齐三处：
@@ -333,7 +348,7 @@ MAIN_PATHS=(core-model/src/main core-net/src/main core-engine/src/main core-agen
 CJK_SCAN_PATHS=(core-model/src/main core-net/src/main core-engine/src/main core-agent/src/main
                 core-kernel/src/main core-context/src/main
                 core-skills/src/main core-mcp/src/main core-data/src/main core-design/src/main
-                feature-chat/src/main feature-settings/src/main feature-tools/src/main)
+                core-chat/src/main feature-chat/src/main feature-settings/src/main feature-tools/src/main)
 
 OK_COUNT=0
 VIOLATION_COUNT=0

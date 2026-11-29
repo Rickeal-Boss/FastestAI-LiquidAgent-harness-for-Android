@@ -35,6 +35,11 @@ import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.model.Role
+import com.rickeal.liquidharness.core.chat.ChatBubble
+import com.rickeal.liquidharness.core.chat.ChatUiState
+import com.rickeal.liquidharness.core.chat.SessionCompression
+import com.rickeal.liquidharness.core.chat.StreamingState
+import com.rickeal.liquidharness.core.chat.ToolTrace
 
 /**
  * 传给 `scrollToItem` 的 scrollOffset：一个「足够大」的值，把列表顶到最底部。

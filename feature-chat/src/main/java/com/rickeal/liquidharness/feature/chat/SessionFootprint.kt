@@ -2,6 +2,9 @@ package com.rickeal.liquidharness.feature.chat
 
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.model.ChatMessage
+import com.rickeal.liquidharness.core.chat.ChatBubble
+import com.rickeal.liquidharness.core.chat.ChatUiState
+import com.rickeal.liquidharness.core.chat.SessionCompression
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow

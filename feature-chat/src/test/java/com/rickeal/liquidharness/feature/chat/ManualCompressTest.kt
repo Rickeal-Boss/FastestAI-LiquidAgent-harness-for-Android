@@ -4,6 +4,11 @@ import com.rickeal.liquidharness.core.agent.context.HardBudgetShrinker
 import com.rickeal.liquidharness.core.agent.context.renderHistoryHead
 import com.rickeal.liquidharness.core.agent.context.sanitizeForProvider
 import com.rickeal.liquidharness.core.model.Role
+import com.rickeal.liquidharness.core.chat.ChatBubble
+import com.rickeal.liquidharness.core.chat.ChatUiState
+import com.rickeal.liquidharness.core.chat.SessionCompression
+import com.rickeal.liquidharness.core.chat.ToolTrace
+import com.rickeal.liquidharness.core.chat.ToolTraceStatus
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

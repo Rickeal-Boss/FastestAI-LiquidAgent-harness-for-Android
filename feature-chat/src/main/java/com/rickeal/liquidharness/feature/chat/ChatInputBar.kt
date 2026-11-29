@@ -40,6 +40,7 @@ import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.design.liquidGlass
 import com.rickeal.liquidharness.core.model.Attachment
 import com.rickeal.liquidharness.core.model.AttachmentKind
+import com.rickeal.liquidharness.core.chat.ChatUiState
 
 /**
  * 底部输入栏。

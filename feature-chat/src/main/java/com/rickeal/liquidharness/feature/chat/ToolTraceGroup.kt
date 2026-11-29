@@ -28,6 +28,8 @@ import com.rickeal.liquidharness.core.design.GlassCard
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.chat.ToolTrace
+import com.rickeal.liquidharness.core.chat.ToolTraceStatus
 
 /**
  * 工具过程折叠组。

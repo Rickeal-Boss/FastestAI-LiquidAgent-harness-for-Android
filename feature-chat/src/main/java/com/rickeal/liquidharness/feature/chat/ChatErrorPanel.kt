@@ -27,6 +27,8 @@ import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.model.TerminationReason
+import com.rickeal.liquidharness.core.chat.ChatUiState
+import com.rickeal.liquidharness.core.chat.PendingApproval
 
 /**
  * 宿主级状态信息区（自上而下）：工具授权 > 错误 > 终止原因小字。

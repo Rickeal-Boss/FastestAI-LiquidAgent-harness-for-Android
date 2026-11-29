@@ -46,6 +46,9 @@ dependencies {
     api(project(":core-agent"))
     api(project(":core-data"))
     api(project(":core-design"))
+    // W66：状态层（ChatUiState / EventReducer）已拆到 :core-chat。
+    // 用 api 而不是 implementation：:app 经 :feature-chat 传递可见这些公开类型。
+    api(project(":core-chat"))
 
     // 本模块自己也要声明 BOM：catalog 里的 compose 坐标不带版本，
     // 不能只依赖 core-design 的 api platform 传递（可读性与隔离性都更好）。

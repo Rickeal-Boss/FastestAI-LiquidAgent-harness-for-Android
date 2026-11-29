@@ -19,7 +19,7 @@
 06 | g6_symbol_w64.txt | a09b159c0746298da6d2f8ece622a03c5b0ef5b4e1a2b1190f5054446a25d8ac | 台账符号自检（328 kt / 22 类 / 66 方法；W63 为 21/65，+1 = 新增方法） | CI 席实跑 | ✅ rc=0
 07 | g7_secretgate_w64.txt | b76b5cd1de7c8096946de21d1f26cecdfd59d8bbaa3be231dfa770502d8a1474 | 隐私门禁三路（`--ci-semantics`）全 0；route2 曾命中本波脚本内本机绝对路径（已改写为相对路径） | CI 席实跑 | ✅ 三路 0 命中
 08 | g8_k6_k7_mustred_w64.txt | 76a8d7d6f27a7b1303c405062131b7d3e28715b02ff55e033cb12732308899d0 | 判据 6 三制品正常态 OK + 十一类必红逐类 RED（11/11）；判据 7 正常态 OK（declared=6）+ 删指路必红双分支 RED；状态列 216/45/160/11 | 主理人实跑 | ✅ 全类会响
-09 | g10_gate_exact.txt | 11a2b3a50192331fff84d3d15c9308dddb9394f85c44394a75247c6897e9e1e5 | 外审 6 行出口判据逐项静态复核（130 命中 / 断言 4=4 / §2.5a 16 处分类 / W9-01 五 token / 8 行 W34 命中 8/8） | 主理人实跑 | ✅ 逐项可指认
+09 | g10_gate_exact.txt | 11a2b3a50192331fff84d3d15c9308dddb9394f85c44394a75247c6897e9e1e5 | 外审 6 行出口判据逐项静态复核（130 命中 / 断言 4=4 / §2.5a 命中数=生成时点值，非判据量 / W9-01 五 token / 8 行 W34 命中 8/8） | 主理人实跑 | ✅ 逐项可指认（**W66 订正描述**：原写「§2.5a 16 处分类」，该数随入仓文档增长，W66 起改由 `evidence/raw/w66/src_ledger_checks_w66.py` 的「悬空指针=0」承接，本件保留为生成时点记录；哈希未变）
 10 | e1_journal_lifecycle_w64.txt | 1037121285d962595205195b58b43e2d97ba3bc63d8fea393060c74877e35251 | 真机 journal 尾部（run-as 读 files/harness/run-journal.jsonl）：hello / ping / 长请求三对 started→settled 完整配对 | 主理人真机 | ✅ 生命周期完整
 11 | e2_agent_log_tail_w64.txt | 21961f650221d6f6ea0064c3ae61e1a989442dc6e4496e3c251587ba5b9efaa7 | 真机应用诊断日志尾部判据行（prefix fp / auto_compact / run cancelled），无请求体 | 主理人真机 | ✅ 请求起点真跑
 12 | e3_ui_verdicts_w64.txt | f7a111b4f69d6a85ee9dab8d14a0a730bf5b5948164ee7c7f841431e77735a99 | G1 恢复卡正控 / G2 合流行不弹卡 / G3 N-1 保存链 / G4 环境恢复 / G5 空命中语义 四态判读 | 主理人真机 | ✅×4 + ⚠️×1（G3 wire 未验）

@@ -5,6 +5,7 @@ import com.rickeal.liquidharness.core.agent.context.shouldApply
 import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.model.Role
+import com.rickeal.liquidharness.core.chat.ChatBubble
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
