@@ -138,6 +138,10 @@ dependencies {
     // W70 从 :app 拆出覆盖层 UI 为 :core-overlay（会话抽屉 / 页签导航条）。
     // 只能声明在这里：G6 钉死「其他模块一律 ↛ core-overlay」，app 是唯一消费者。
     implementation(project(":core-overlay"))
+    // W71（外审 P2-1）：app 直接 import core.design.*（TabSpec / Glass* 等），
+    // 显式声明 :core-design 依赖——不再依赖 core-overlay 的 api 传递；
+    // 若 core-overlay 改 api→implementation 或再拆分，app 不会隐性编译红。
+    implementation(project(":core-design"))
 
     implementation(platform(libs.androidx.compose.bom))
 

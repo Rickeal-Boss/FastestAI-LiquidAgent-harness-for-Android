@@ -8,16 +8,9 @@
     <string name="tab_settings">设置</string>
     <string name="nav_rail_brand">Liquid</string>
 
-    <!-- 会话抽屉。数据源当前只有「本次运行的一条对话」，文案不得暗示已有历史记录。
-         W70：组件已迁 :core-overlay，同名条目在其 res/values/strings.xml 双侧同步（改一处必须同步另一处；资源合并 app 同名优先，当前两侧同值）。 -->
-    <string name="drawer_title">本地工作区</string>
-    <string name="drawer_subtitle">端侧运行 · 数据不出设备</string>
-    <string name="drawer_new_conversation">新建对话</string>
-    <string name="drawer_section_conversations">会话</string>
-    <string name="drawer_current_conversation">当前对话</string>
-    <string name="drawer_current_subtitle">仅本次运行</string>
-    <string name="drawer_empty_title">还没有会话</string>
-    <string name="drawer_persistence_note">会话尚未持久化：重启应用后不会保留。</string>
+    <!-- 会话抽屉（W71 单源化）：drawer_* 文案唯一定义在 :core-overlay 的
+         res/values/strings.xml（W70 组件随迁），app 侧零引用、同名死资源已删。
+         资源合并 app 同名优先曾双侧同值；删后运行时取 core-overlay 侧，行为零变化。 -->
     <!-- W61 / R5：杀进程恢复卡。会话正文不落盘，故「继续」只清未结算标记、不承诺还原正文。 -->
     <string name="recovery_title">上次运行被中断</string>
     <string name="recovery_body">检测到上一次运行没有正常结束。会话正文尚未持久化，「继续」会清掉中断标记并回到新对话；「丢弃」会清空运行记录。</string>

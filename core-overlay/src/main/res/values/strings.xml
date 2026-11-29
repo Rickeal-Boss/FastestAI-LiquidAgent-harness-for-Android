@@ -2,8 +2,8 @@
 <resources>
     <!--
       W70：会话抽屉文案随组件从 :app 迁入（组件引用本模块自己的 R，跨模块不碰 :app 的 R）。
-      ⚠️ app/src/main/res/values/strings.xml 里的同名条目是历史存量（白名单不动它）；
-         资源合并时 :app 同名值优先，两侧值必须保持一致 —— 改文案两侧一起改。
+      W71 单源化：app 侧同名历史存量已删（零引用死资源），本文件是唯一定义——
+      改文案只改这里，无双侧同步问题。
     -->
     <string name="drawer_title">本地工作区</string>
     <string name="drawer_subtitle">端侧运行 · 数据不出设备</string>
