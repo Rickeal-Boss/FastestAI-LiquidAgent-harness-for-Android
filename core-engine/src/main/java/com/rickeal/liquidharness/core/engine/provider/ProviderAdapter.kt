@@ -29,7 +29,13 @@ class AdapterStreamState {
     /** 是否见到本族的结束标记（OpenAI `[DONE]` / Anthropic `message_stop`）。 */
     var sawTerminalMarker: Boolean = false
 
-    /** 已产出的正文字符数。**不是 token 数** —— 这里只判「有没有内容」。 */
+    /**
+     * 已产出的字符数。**不是 token 数** —— 这里只判「有没有内容」。
+     *
+     * ⚠️ 名字叫 textChars，但 `RemoteLlmEngine.track` 把**正文与思考两个通道**
+     * 的增量都累加进来（截断判定关心的是「模型有没有产出过东西」，只思考不正文
+     * 的流被掐断同样不该算正常结束）。要区分通道请看各自的 tracker。
+     */
     var textChars: Int = 0
 
     var eventCount: Int = 0
@@ -60,7 +66,18 @@ class AdapterStreamState {
      */
     var toolCallFragments: Int = 0
 
-    /** 是否已经向上游 emit 过任何内容（正文 / 思考 / 工具碎片）。重试判据的唯一真值。 */
+    /**
+     * 是否已经向上游 emit 过任何内容（正文 / 思考 / 工具碎片）。
+     *
+     * 两个消费点共用它，口径必须同时满足两边：**重试判据**（已吐过内容就不许重发，
+     * 否则工具参数碎片被拼进同一个 slot ⇒ 坏 JSON，外审 P0-3）与**终帧裁决**
+     * （[terminationReason] 第 3 条：零产出才是空回答）。
+     *
+     * ⚠️ 实施细节：[textChars] 由 `RemoteLlmEngine.track` 回填，而且**正文与思考
+     * 两个通道都累加进它**（`emitFlushed` 也走 `track`）⇒ 本谓词在生产路径上已覆盖
+     * 「思考」。唯一不进 [textChars] 的通道是工具碎片（[toolCallFragments] 由本类的
+     * [normalize] 自己累计）。
+     */
     val hasEmittedAny: Boolean
         get() = textChars > 0 || toolCallFragments > 0
 
@@ -103,8 +120,8 @@ class AdapterStreamState {
      * 返回的事件顺序固定「正文 → 思考」：两条通道互不相干，顺序只影响 UI 里
      * 两段的相对落位，固定顺序便于测试断言。没有待决帧时返回空列表。
      *
-     * 调用点必须**早于** [ProviderAdapter.finish]：终帧裁决用 `textChars`
-     * 判「有没有内容」，补发的字符要先记进 [track]。
+     * 调用点必须**早于** [ProviderAdapter.finish]：终帧裁决用
+     * [AdapterStreamState.hasEmittedAny] 判「有没有内容」，补发的字符要先记进 [track]。
      */
     fun flushPending(): List<GenerationEvent> {
         val events = ArrayList<GenerationEvent>(2)
@@ -197,12 +214,20 @@ interface ProviderAdapter {
  * 判定顺序（每一步都有现实动因）：
  * 1. 供应商给了 finish_reason ⇒ 以它为准（最权威）；
  * 2. 没给但见到了结束标记 ⇒ [FinishReason.STOP]（服务端显式宣告结束）；
- * 3. 一个正文字符都没产出 ⇒ [FinishReason.STOP]（空回答是「模型不想说」，不是截断）；
- * 4. 有内容、既没 finish_reason 也没结束标记 ⇒ [FinishReason.LENGTH]（连接被掐断）。
+ * 3. 三条产出通道（正文 / 思考 / 工具碎片）**全都为零** ⇒ [FinishReason.STOP]
+ *    （「什么都没说」才是空回答，不是截断）；
+ * 4. 有产出、既没 finish_reason 也没结束标记 ⇒ [FinishReason.LENGTH]（连接被掐断）。
+ *
+ * 第 3 条的判据是 [AdapterStreamState.hasEmittedAny]，**不能**退回 `textChars == 0`：
+ * `textChars` 由 `RemoteLlmEngine.track` 回填且**同时累计正文与思考两通道** ⇒
+ * 「零正文」与「零产出」之间唯一的缺口是**工具碎片**（`toolCallFragments` 由
+ * [AdapterStreamState.normalize] 单独累计，不进 `textChars`）。工具优先的模型
+ * 只吐 `tool_calls` 碎片时连接被掐断，旧判据会把它标成 STOP —— 半截工具调用
+ * 被当正常结束落库，截断证据（`BottleneckReport`）一并丢失（W9-09）。
  */
 internal fun terminationReason(state: AdapterStreamState): FinishReason {
     state.finishReason?.let { return it }
     if (state.sawTerminalMarker) return FinishReason.STOP
-    if (state.textChars == 0) return FinishReason.STOP
+    if (!state.hasEmittedAny) return FinishReason.STOP
     return FinishReason.LENGTH
 }

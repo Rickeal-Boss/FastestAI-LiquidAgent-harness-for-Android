@@ -62,6 +62,11 @@
 | `46254557292` | Secret scan | completed | **failure** | `0ac09b7` |
 | `46254840322` | Secret scan | completed | success | `08b6580` |
 | `46254840290` | Build | completed | success | `08b6580` |
+| `46255221719` | Secret scan | completed | **failure** | `b35eff2` |
+| `46255365506` | Secret scan | completed | success | `20f9e4c` |
+| `46255684462` | Secret scan | completed | success | `9448e09` |
+
+（`b35eff2`／`20f9e4c`／`9448e09` 三条为纯 `docs/**` 提交，Build 按 `paths-ignore` 未触发 —— 显式写「未触发」，不按缺行省略。）
 
 主体代码提交 `0ac09b7` 的 Secret run 因 3b-ext 命中证据里的本机路径形态判红（本地预检时证据尚为 untracked、`git grep` 只扫 tracked 故漏扫）；脱敏修复提交 `08b6580` 双 run 全绿为**交付判据**。本次回填提交含 `docs/**` 与已推送 CI 后的计数订正；按本项目「最终 tip 交 atom 实取、不硬写 sha」纪律，回填写数不逐号追认。
 
@@ -75,7 +80,7 @@
 
 ## 九、收尾契约（三处数字相等）
 
-**本波计数：4 提交 / 6 条 run（2 次 3b-ext 判红已修复，交付锚与最终 tip 均双绿/绿）** —— 交付判据 = 代码主体 `0ac09b7` + 证据脱敏 `08b6580` 这组：`08b6580` 双 run 全绿（Secret `46254840322` / Build `46254840290`，四字段实取）为**交付锚**。完整历史：`0ac09b7` Build `46254557296` success / Secret `46254557292` failure（4 件证据 11 处本机路径形态，根因：本地预检时证据未 tracked、CI 只扫 tracked）；`08b6580` 脱敏后双绿；`b35eff2` docs 回填 Secret `46255221719` failure（交接描述行写了路径形态字面，违反「判据形态说明连描述行也须占位符」）；`20f9e4c` 二次脱敏 Secret `46255365506` success（最终 tip，纯 docs、Build 按 paths-ignore 未触发）。handoff／验收物／台账三处同值；最终 tip 交 atom 实取、不硬写 sha。
+**W68 计数（一次性终止，W69 订正）**：`b969d5e..9448e09` = **5 提交 / 7 条 run**（`0ac09b7` 2、`08b6580` 2、`b35eff2` 1、`20f9e4c` 1、`9448e09` 1；两次 Secret 判红已修复，交付锚 `08b6580` 双绿）。**W69 起本口径不再累计**：W69 定稿提交按 W29 降级、不逐号回写、不计入上表、不宣称某个提交是 tip；任何 tip 以 `git rev-parse HEAD` 与 Actions 按 `head_sha` 实取为准。**不得为补链新建「收尾契约订正」提交。** handoff／验收物／台账三处同值；状态列维持 216 行／45 CLOSED／160 OPEN／11 CARRIED，零销账、零新开、零 `W68-` 行，段数 42 → 43。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 

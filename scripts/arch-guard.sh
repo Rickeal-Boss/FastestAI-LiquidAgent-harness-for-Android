@@ -98,13 +98,23 @@
 #           本脚本 G10 的逐文件累加                ⇒  34 983   ← 对（两者一致）
 #       差 16 498 行，而 18 485 看起来完全像一个合法数字。W6 里两个人先后踩
 #       （A 流据此报「全仓余量 24 027」，实际余 7 517）。
-#       **正确手法（本脚本 G10 用的就是它）**：逐文件累加
-#           while IFS= read -r f; do n="$(wc -l < "$f")"; total=$((total+n)); done
-#       交叉验证可用 `find … -print0 | xargs -0 cat | wc -l`（cat 拼接后再数，只有一个数）。
-#       ⇒ **行数口径三要素，复算时必须三样都对齐**：
+#       **正确手法（本脚本 G10 用的就是它）**：逐文件累加，且**每个文件的行数用
+#       `count_lines()`（`awk 'END{print NR}'`）而不是 `wc -l`**：
+#           while IFS= read -r f; do n="$(count_lines "$f")"; total=$((total+n)); done
+#       ⚠️ `cat` 管道**不能**用来验证 ④ 尾行口径：`find … -print0 | xargs -0 cat | wc -l`
+#          把缺尾换行文件的末行与下一个文件的首行**粘成一行**，少算的那 1 行以另一种
+#          方式又少算一次 ⇒ 它与逐文件 `wc -l` 累加**同值**，只有逐文件
+#          `awk 'END{print NR}'` 才会多出那 1 行。它仍可用于验证 ③ 求和方式
+#          （是否被 `xargs` 分批丢掉整批），但**不能**替代 `count_lines`。
+#       ⇒ **行数口径四要素，复算时必须四样都对齐**：
 #           ① 目录集（`<mod>/src/main`，含不含 test）
 #           ② 文件匹配（`-type f -name '*.kt'`）
 #           ③ **求和方式**（逐文件累加 / cat 管道；**禁用 `xargs wc -l | tail -1`**）
+#           ④ **尾行口径**（W6-08）：`wc -l` 数换行符 ⇒ **缺尾换行的末行被静默漏算 1**；
+#              正确实现是 `awk 'END{print NR}'`（本脚本的 `count_lines()`）。
+#              本仓实证：`core-agent/…/loop/CalibrationPolicy.kt` 缺尾换行 ⇒
+#              `wc` 30 / `awk` 31；全仓 main 合计 `wc` 比 `awk` **少 1** —— 三份外审
+#              连续三波点到的「文档 39655、实测 39656、稳定差 1」全部来自这一个文件。
 #       只对齐前两样、第三样用了 `xargs | tail -1`，就会得到一个「差一倍但不报错」的数 ——
 #       这是本仓「告警的量级本身就是判据」的反面：**没有告警的错数**。
 #       ⚠️ 同一个坑还有一个变体：`xargs` 在**空输入**时仍会执行一次 `wc -l`（读 stdin），
@@ -362,6 +372,26 @@ FAULT_IDS=()
 VACUOUS_IDS=()
 
 hr() { printf '%s\n' "-------------------------------------------------------------------"; }
+
+# 数**一个文件的行数** —— 本脚本的行数口径**唯一实现**。新增行数判据一律调它，
+# 不许再就地写 `wc -l`（写两处就会漂两处，头部 K4 记的正是这类「两份口径」事故）。
+#
+# ⚠️ 为什么不用 `wc -l`：`wc -l` 数的是**换行符个数**，不是行数。文件末行没有
+#    结尾换行（POSIX 文本里合法、编辑器里也常见）时，`wc -l` 会把它整行漏掉 ⇒
+#    **静默少算 1**，且不报错 —— 与 K4 的 `xargs | tail -1` 同属「没有告警的错数」。
+#    本仓实证（W6-08）：`core-agent/…/loop/CalibrationPolicy.kt` 缺尾换行，
+#    `wc -l` = 30 / `awk 'END{print NR}'` = 31；全仓 main 源集逐文件累加
+#    `wc` 合计 39655、`awk` 合计 39656，三份外审连续三波点到的「稳定差 1」就是这一个文件。
+#    `awk 'END{print NR}'` 数的是**记录**（末行无论有无结尾换行都算一条），故口径正确。
+# 空文件 ⇒ 0（`awk` 的 NR 为 0）。文件不存在/不可读 ⇒ 也返回 0 并由调用方保证前提
+# （G10 的文件来自 `find -type f`、G12 先判 `-f`），避免空串进入 `[ -gt ]` 触发
+# 「integer expression expected」这种**看起来像脚本坏了**的噪声。
+count_lines() { # $1 = 文件路径 → stdout 输出行数
+  local f="${1:-}" n
+  [ -f "$f" ] || { printf '0'; return 0; }
+  n="$(awk 'END{print NR}' "$f" 2>/dev/null)"
+  printf '%s' "${n:-0}"
+}
 
 # -----------------------------------------------------------------------------
 # VACUOUS 自检基础设施（W6）
@@ -770,7 +800,9 @@ g9() {
 # =============================================================================
 # ⚠️ 复算行数时**不要**用 `find … | xargs wc -l | tail -1`：xargs 分批 ⇒ 多个 `total`
 #    行 ⇒ `tail -1` 只留最后一批 ⇒ 静默少算一半且不报错（本仓两人先后踩，差 16 498 行）。
-#    正确手法就是本函数用的「逐文件 `wc -l < f` 累加」。三要素见头部 K4。
+#    正确手法就是本函数用的「逐文件累加」，且单个文件的行数一律走 `count_lines()`
+#    （`awk 'END{print NR}'`）—— **不用 `wc -l`**：`wc -l` 数换行符，缺尾换行的末行
+#    会被静默漏算 1（W6-08，本仓实证 CalibrationPolicy.kt 30 vs 31）。四要素见头部 K4。
 g10() {
   local bad=0 detail=() total_all=0 total_files=0
   local entry mod fcap tcap dir n files f lines mod_total
@@ -794,7 +826,7 @@ g10() {
     total_files=$((total_files + $(printf '%s\n' "$files" | wc -l | tr -d ' ')))
     while IFS= read -r f; do
       [ -z "$f" ] && continue
-      n="$(wc -l < "$f" 2>/dev/null | tr -d ' ')"
+      n="$(count_lines "$f")"
       mod_total=$((mod_total + n))
       if [ "$n" -gt "$fcap" ]; then
         bad=$((bad + 1))
@@ -881,7 +913,8 @@ g12() {
     guard_fault "G12" "AgentRunner 门面" "文件不存在：$AGENT_RUNNER_PATH（门面缺失 = 校验未行使，判红）"
     return
   fi
-  local n; n="$(wc -l < "$AGENT_RUNNER_PATH" | tr -d ' ')"
+  # 行数口径与 G10 同一实现（`count_lines` / `awk NR`），不用 `wc -l`：缺尾换行会少算 1。
+  local n; n="$(count_lines "$AGENT_RUNNER_PATH")"
   scan_declare 1   # 目标集 = 这一个门面文件（缺失已在上方判 SELF_FAULT）
   if [ "$n" -gt "$AGENT_RUNNER_CAP" ]; then
     guard_violation "G12" "AgentRunner 门面" \

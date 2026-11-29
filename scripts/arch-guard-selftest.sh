@@ -97,6 +97,8 @@ START_EPOCH="$(date +%s)"
 #     否则拆出来的那一半会变成没人看的分支。故「G 编号」数 ≠ 判据数。）
 #   ⚠️ G15c 有**两条 case**（同一 ID，两种变异形态）：① 把 allowBackup 改成 true；
 #      ② 删掉 dataExtractionRules 属性（W2 外审 §四.1 加的「排除面」那一半）。
+#   ⚠️ G10 也有**两条 case**（同一 ID）：① 400 行的超限文件；② W6-08 的**缺尾换行**
+#      301 行文件 —— 后者证明「行数口径是 awk NR 而不是 wc -l」，用旧口径会数成 300 不判红。
 #   ⚠️ **G21（空转棘轮）不在本表**：它的变异是「把某个守卫的扫描目标清空」，而 batch
 #      树里 G1b 的变异是「注入违规」，两者作用在同一目录会互相抹掉。它的自证在文件
 #      末尾的「VACUOUS 机制自证」段（独立一棵树 + 一次 guard 跑），判据是
@@ -121,6 +123,15 @@ CASES=(
   #    那**不是**守卫失效，是自证夹具没跟上模块数。改完务必真跑一次本脚本。
   "G9|模块数一致：settings 多一个 include(:ghost-module)|m_g9|settings include ="
   "G10|行数闸门：core-model 放一个 400 行文件（上限 300）|m_g10|__SelftestG10.kt = 400 行 > 单文件上限 300"
+  # G10b（W6-08）：**缺尾换行的末行必须计入行数**。
+  #   变异造 301 行内容、且**末行不带结尾换行**。旧实现（`wc -l` 数换行符）会数成 300
+  #   ⇒「300 > 300」不成立 ⇒ 守卫不红 ⇒ 本 case FAIL。⇒ 本 case 的语义就是
+  #   「证明行数口径是 `awk 'END{print NR}'`（`count_lines`）而不是 `wc -l`」。
+  # ⚠️ ID 列必须写 **G10**（不是 G10b）：assert_case / guard_state 按 `[ID]` 找输出区段，
+  #    G10b 只是同一条守卫里的第二个变异形态（G15c 双形态的先例）。
+  #    因此两条 case 的证据串都在本表静态登记，m_g10 也不再调 `ev`（否则 EV_DIR/G10
+  #    会被后注入的形态覆盖，两条 case 互相污染 —— 见 m_g10 上方注释）。
+  "G10|行数闸门：缺尾换行的末行必须计入（301 行内容；旧 wc -l 数成 300）|m_g10b|__SelftestG10b.kt = 301 行 > 单文件上限 300"
   "G11|方法体积：core-model 放一个 130 行方法（上限 120）|m_g11|__SelftestG11.kt:3  selftestBig() = 130 行"
   "G12|AgentRunner 门面：把 AgentRunner.kt 撑到 210 行（上限 200）|m_g12|"
   "G13|测试方法形态：@Test 方法带返回类型 Int|m_g13|JUnit4 必须 void"
@@ -336,6 +347,10 @@ m_g9() {
   return 0
 }
 
+# ⚠️ m_g10 **不写 `ev`**（W6-08）：G10 有两条 case（G10 400 行 / G10b 缺尾换行 301 行），
+#    两者共用同一个守卫输出区段 ⇒ 共用 `EV_DIR/G10`。后注入的那条会把前一条的证据串
+#    覆盖掉，导致「守卫其实红了、归因也正确」却判 FAIL（假红）。故两条 case 的证据串
+#    都静态登记在 CASES 表，动态 ev 一律不用 —— 与 G15c 双形态同一处理。
 m_g10() {
   local f="core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG10.kt"
   local abs="$1/$f" i
@@ -349,7 +364,35 @@ m_g10() {
     done
   } > "$abs" || return 1
   [ "$(wc -l < "$abs" | tr -d ' ')" = "400" ] || return 1
-  ev G10 "__SelftestG10.kt = 400 行 > 单文件上限 300"
+  return 0
+}
+
+# G10b（W6-08）：**缺尾换行**形态。造 301 行内容，末行用 `printf '%s'`（无 `\n`）写出。
+# 为什么这条必须有：`wc -l` 数的是换行符个数，缺尾换行 ⇒ 数成 300 ⇒「300 > 300」不成立
+# ⇒ 守卫不红。本仓真实事故就是这个形态（`loop/CalibrationPolicy.kt` 30 vs 31，全仓
+# 「文档 39655 / 实测 39656 稳定差 1」）。
+# 变异三重自检（变异的第 ① 条判据）：
+#   ① `awk NR` = 301（内容行数正确）；
+#   ② `wc -l` = 300（**夹具确实缺尾换行**，否则这条 case 证明不了任何东西）；
+#   ③ 末字节非空（`tail -c 1` 经命令替换后换行会被剥掉 ⇒ 为空即说明末行有结尾换行）。
+# 第 ② 条刻意用 `wc -l`：它在这里不是行数口径，而是「缺尾换行」这个变异的**探针**。
+m_g10b() {
+  local f="core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG10b.kt"
+  local abs="$1/$f" i
+  mkdir -p "$(dirname "$abs")" || return 1
+  {
+    printf 'package com.rickeal.liquidharness.core.model\n'
+    i=1
+    while [ "$i" -le 299 ]; do
+      printf 'internal val selftestPadB%03d = %d\n' "$i" "$i"
+      i=$((i + 1))
+    done
+    printf 'internal val selftestPadB300 = 300'   # ← 末行，**故意不带**结尾换行
+  } > "$abs" || return 1
+  [ "$(awk 'END{print NR}' "$abs" | tr -d ' ')" = "301" ] || return 1
+  [ "$(wc -l < "$abs" | tr -d ' ')" = "300" ] || return 1
+  [ -n "$(tail -c 1 "$abs")" ] || return 1
+  return 0
 }
 
 m_g11() {

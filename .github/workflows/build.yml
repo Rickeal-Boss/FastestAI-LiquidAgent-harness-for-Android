@@ -179,9 +179,19 @@ env:
   #   N-1 运行时断言），同提交对账；与前次同为「真代码波新增定向用例」，
   #   非恒绿占位、非删测试，不受 904 冻结的「请求体探针」裁决约束。
   # W68：+2（feature-settings 2：importSubtitle 双因合并 / jsonMode 让路 UI 提示）——
-  #   两条均有独立必红变异（见 evidence/raw/w68/mutation_mustred.txt），同提交对账。
+  #   两条均有独立必红变异（见 evidence/raw/w68/mutation_import_subtitle_red.txt 与
+  #   evidence/raw/w68/mutation_jsonmode_hint_red.txt），同提交对账。
+  #   （W69 注释订正：原写的是 w68 目录下 `mutation_mustred.txt`，该文件**不存在** ——
+  #    文件名泛指「must red」而实际证据按用例分两文件落盘。引不存在证据文件名等于
+  #    把「可复核」降级成「看起来可复核」，故按实盘订正为上面两个真实路径。）
+  # W69：+4（core-engine 4：terminationReason 断流判据 —— 工具碎片流必红 1 条 + 正控 3 条）
+  #   = 911 + 4 = 915，同提交对账。四条全在 TerminationReasonTest：
+  #   工具碎片流 ⇒ TRUNCATION（必红主判据）/ 完全无内容 ⇒ STOP /
+  #   显式 finishReason 优先 / 终局标记但无内容 ⇒ STOP（后三条为正控）。
+  #   本波为真代码波新增定向用例、非恒绿占位（每条都有独立断言，且与终止原因
+  #   判据一一对应；不含 assertTrue(true) 型空断言），也不删既有测试。
   # ---------------------------------------------------------------------------
-  EXPECTED_TESTS: '911'
+  EXPECTED_TESTS: '915'
 
 jobs:
   # ===========================================================================

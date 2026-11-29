@@ -125,11 +125,18 @@ build.gradle.kts (root)    统一 compileSdk 36 / minSdk 31 / JVM target 17
 | `loop/TurnContext.kt` | 见 §3.4 | 120 |
 | `loop/RunState.kt` | 可变状态 | 150 |
 | `loop/TurnLoop.kt` | 主循环（W1 只有「生成 → 无工具 → 收尾」） | 200 |
-| `loop/GenerationRound.kt` | 单轮生成 + 重试 | 280 |
+| `loop/GenerationRound.kt` | 单轮生成 + 重试 | 358/400（实测/单文件上限） |
 | `loop/RunTermination.kt` | `emitFinished` / `emitFailed` | 150 |
 | `prompt/AgentPromptComposer.kt` | 照搬旧仓 202 行，去掉 `nativeTools` 分支（远程恒原生）、去掉 `DISCLOSURE_GUIDE`、加 `SKILLS_SECTION`（W1 传空） | 180 |
 | `AgentRunner.kt` | 门面：`run()` / `runUnlocked()` / `isBusy` / 取消收尾 | 200 |
 | `log/AgentLogStore.kt` | 照搬（`secretPattern` + `sanitizeUserFacing`，旧仓 `AgentLogStore.kt:61-66`） | 150 |
+
+> **W69 口径订正**：`loop/GenerationRound.kt` 原写 280 是 W1 的**估算值**，已过期；
+> 现填「实测/单文件上限」= **358/400**（余 42）。arch-guard **没有**该文件的专项行数 cap
+> （G10 只按模块与单文件 400 判，G12 只判 `AgentRunner.kt`），故它是**观察位**：
+> 记在这里是为了「余量看得见」，触顶时按 §二 的老规矩**先拆**，不是给 G10 加新上限。
+> 行数口径同 W6-08：逐文件 `awk 'END{print NR}'`（缺尾换行的末行必须计入），
+> `wc -l` 会少算 1。
 
 #### `:core-data`（目标 ≤ 700 行）
 

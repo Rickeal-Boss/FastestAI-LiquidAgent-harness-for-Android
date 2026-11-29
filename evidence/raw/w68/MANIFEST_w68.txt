@@ -2,7 +2,7 @@
 # 哈希口径：*.txt 按入仓字节 LF 归一后实算（.gitattributes eol=lf）；*.png 按原始二进制实算
 # 格式：序号 | 文件 | sha256 | 来源 | 四态
 01 | dev_d7_toolcall_masked.png | 9e4f6692786d2e1e1568f3cfd86de5b5408e42070847c3d9339860234d0849c0 | 真机截图（应用栏打码） | ✅ D7 工具循环无 400
-02 | device_log_tail.txt | 03d904a6414a987b8e3bd52b909b648f25a5d5b541e764b93b3010db8cb6a2b6 | 真机探针行（非整段 logcat，脱敏） | ✅ 30 条可复核探针行
+02 | device_log_tail.txt | 03d904a6414a987b8e3bd52b909b648f25a5d5b541e764b93b3010db8cb6a2b6 | 真机探针行（非整段 logcat，脱敏） | ✅ 25 条可复核探针行（W69 订正：原写 30 系沿用历史口径，实物 wc -l=25、25 条日期开头探针行）
 03 | device_probe_w68.txt | 2e3c11a7528892f9a6c31f607f9a20af07ce612d86a97dc19be80a44f8e27628 | 主理人实跑（脱敏） | ✅ D1–D3 通过 / D4 部分 / D5 vacuous
 04 | g1_assemble_deterministic.txt | 1cbb5d10eb4a7b12981ef82baff734ae6cbd3214c7871535bd8b7619fdaa87c4 | 主理人实跑（删 APK 两轮重编） | ✅ 双轮同 hash e961e8f9；首构建差异如实登记
 05 | g2_arch_guard_w68.txt | 93cda48a0eb56ad33c6b5b53efef1c0ea47db6aa64c916f53c5cdb91cb3077c3 | 主理人实跑（仓根） | ✅ PASS ok=27 vacuous=1 violation=0

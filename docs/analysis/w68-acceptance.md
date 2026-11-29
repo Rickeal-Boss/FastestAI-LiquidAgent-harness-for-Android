@@ -76,7 +76,7 @@
 
 ## 步 7 · 本波计数
 
-**4 提交 / 6 条 run（2 次 3b-ext 判红已修复，交付锚与最终 tip 均绿）**：交付判据 = 代码主体 `0ac09b7` + 证据脱敏 `08b6580` 这组，`08b6580` 双 run 全绿（Secret `46254840322` / Build `46254840290`，四字段公开 API 实取、`head_sha` 均 `08b6580`）为**交付锚**。完整历史：`0ac09b7` Build `46254557296` success / Secret `46254557292` failure（4 件证据 11 处本机路径形态，根因：本地预检时证据未 tracked、CI 只扫 tracked）；`08b6580` 脱敏后双绿；`b35eff2` docs 回填 Secret `46255221719` failure（交接描述行写了路径形态字面）；`20f9e4c` 二次脱敏 Secret `46255365506` success（最终 tip，纯 docs、Build 按 paths-ignore 未触发）。最终 tip 交 atom 实取、不硬写 sha。
+**W68 计数（一次性终止，W69 订正）**：`b969d5e..9448e09` = **5 提交 / 7 条 run**（`0ac09b7` 2、`08b6580` 2、`b35eff2` 1、`20f9e4c` 1、`9448e09` 1；两次 Secret 判红已修复，交付锚 `08b6580` 双绿）。**W69 起本口径不再累计**：W69 定稿提交按 W29 降级、不逐号回写、不计入上表、不宣称某个提交是 tip；tip 一律交 `git rev-parse HEAD` 与 Actions 按 `head_sha` 实取。
 
 ## 步 8 · 明确未做与边界
 
