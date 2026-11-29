@@ -64,10 +64,12 @@
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-> **W66 注（上图未重排）**：`ChatUiState` / `EventReducer` / `SessionCompression` 已从
+> **W66 注（上图未重排；W67 起为永久注记）**：`ChatUiState` / `EventReducer` / `SessionCompression` 已从
 > `:feature-chat` 下沉为独立模块 `:core-chat`（包 `com.rickeal.liquidharness.core.chat`），
 > 依赖方向 `feature-chat → core-chat → core-agent / core-model` 单向。上图 `:feature-chat`
-> 框内仍按旧版列出 `EventReducer`，以本节注与 §二 预算表为准。
+> 框内仍按旧版列出 `EventReducer`，**以本节注与 §二 预算表为唯一真值源**。W67 复核后保留该注记：
+> 重排上图属于纯排版动作，会让「图与表两份真值」再次短暂分叉，收益低于成本；新增模块时仍须同步
+> `settings.gradle.kts`、`arch-guard.sh` 五处表与本文件两张表。
 
 ### 依赖拓扑（硬边，由守卫 G9 机械校验）
 

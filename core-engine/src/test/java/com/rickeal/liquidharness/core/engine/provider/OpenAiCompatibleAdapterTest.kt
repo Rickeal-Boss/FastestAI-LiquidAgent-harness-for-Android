@@ -498,6 +498,28 @@ class OpenAiCompatibleAdapterTest {
         assertEquals("json_object", on["response_format"]!!.jsonObject["type"]!!.jsonPrimitive.content)
     }
 
+    /**
+     * W11-04：`jsonMode` × `tools` 同时开启 ⇒ **tools 优先、jsonMode 让路**，本轮不发
+     * `response_format`，`tools` / `tool_choice` 照发。
+     *
+     * 因果：`json_object` 强制模型只输出 JSON 对象，与 `tool_calls` 的协议冲突，
+     * 部分端点同时收到两者直接 400；工具循环是 harness 主体，故 tools 在场时让路。
+     * 这是**本轮**让路而非静默丢弃用户设置：无 tools 的轮次照发 `response_format`
+     * （正控见 [jsonModeTogglesResponseFormat]，故此处不重复断言）。
+     */
+    @Test
+    fun jsonModeYieldsToToolsWhenBothEnabled() {
+        val body = adapter.buildBody(
+            request(
+                tools = listOf(ToolSpec(name = "x", description = "d")),
+                endpoint = endpoint().copy(jsonMode = true),
+            )
+        )
+        assertNull(body["response_format"], "tools 在场时 jsonMode 必须让路")
+        assertEquals("auto", body["tool_choice"]!!.jsonPrimitive.content)
+        assertTrue((body["tools"] as JsonArray).isNotEmpty(), "tools 本身照发")
+    }
+
     /** 思考四态线上形态（dots 流式实测口径）。 */
     @Test
     fun openRouterReasoningObjectEmitsPerThinkingMode() {
@@ -574,6 +596,25 @@ class OpenAiCompatibleAdapterTest {
             customProtocol = CustomProtocol(enabled = false, extraBody = mapOf("top_k" to "40")),
         )
         assertNull(adapter.buildBody(request(endpoint = e))["top_k"])
+    }
+
+    /**
+     * N-1 运行时闭环：`parallel_tool_calls=false` 经 customProtocol 的 extraBody 必须真的落到
+     * **请求体**里，且是按布尔（不是字符串 "false"）。
+     *
+     * 保存链已在真机落盘（W67 实测 endpoints.json 含该键，见 core-model 侧保存链判据）；
+     * 保存 ≠ 行使 —— 本条关的是 `buildBody` → wire body 这最后一段（组件写完不等于组件被行使）。
+     */
+    @Test
+    fun parallelToolCallsCustomProtocolReachesRequestBody() {
+        val e = endpoint().copy(
+            customProtocol = CustomProtocol(
+                enabled = true,
+                extraBody = mapOf("parallel_tool_calls" to "false"),
+            ),
+        )
+        val body = adapter.buildBody(request(endpoint = e))
+        assertFalse(body["parallel_tool_calls"]!!.jsonPrimitive.boolean, "必须是布尔 false 落到请求体")
     }
 
     // ------------------------------------------------------------ W9-00 运行时防线

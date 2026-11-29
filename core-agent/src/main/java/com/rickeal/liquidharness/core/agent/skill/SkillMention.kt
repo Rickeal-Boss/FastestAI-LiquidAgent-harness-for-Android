@@ -55,6 +55,29 @@ object SkillMention {
     private const val GUIDE_SEPARATOR = "\n\n(Referenced skill(s): "
 
     /**
+     * 引导句**固定尾部**（`decorate` 生成、`stripDecoration` 校验，同一个常量）。
+     *
+     * 与 [GUIDE_SEPARATOR] 一起构成本对象全部引导文案 —— 改文案只改这两个常量，
+     * 不得在 [decorate] 里另行拼接（拼接出来的字面量与 [GUIDE_TAIL_REGEX] 会立刻分叉，
+     * 剥离侧从此匹配不到，气泡显示又把引导漏给用户）。
+     */
+    private const val GUIDE_TAIL =
+        ". Load each with skill_load and follow it for this task before answering.)"
+
+    /**
+     * **尾部合法引导**的哨兵正则：`锚点 + @name(, @name)* + 固定尾部` 且必须**顶到文末**。
+     *
+     * 用它而不是裸 `lastIndexOf(锚点)`：[stripDecoration] 只剥「确实是 [decorate] 产出的那条」，
+     * 用户正文里偶然写出同款字样（转述、粘贴、举例）不会被静默砍尾。
+     */
+    private val GUIDE_TAIL_REGEX = Regex(
+        Regex.escape(GUIDE_SEPARATOR) +
+            "(@[A-Za-z0-9._\\-]+)(, @[A-Za-z0-9._\\-]+)*" +
+            Regex.escape(GUIDE_TAIL) +
+            "\$"
+    )
+
+    /**
      * 输入里被引用的 skill 名，去重且保序。
      *
      * 只认 `@name`（全文任意位置 —— 下拉选中回填后的引用就在正文尾部；`/name` 直输由
@@ -122,12 +145,17 @@ object SkillMention {
     /**
      * 气泡**显示**侧剥离引导句：装饰版文本还原为用户原文。
      *
-     * 用 [lastIndexOf] 而非 indexOf：正文若恰好含锚点字样，尾部的才是引导。
+     * **只剥尾部合法引导**：用 [GUIDE_TAIL_REGEX] 匹配「锚点 + @name 列表 + 固定尾部 顶到文末」，
+     * 匹配不到就原样返回。正文自身含 `\n\n(Referenced skill(s): ` 之类字样时不再误砍尾 ——
+     * 旧实现裸 `lastIndexOf(GUIDE_SEPARATOR)` 只要命中就截断，用户正文会被静默丢字
+     * （W19/W20 遗留）。正则顶到文末这一条同时保证：正文里一条「看起来合法」的引导串
+     * 只在它确实是尾部那条时才被剥，正文中间那条保留。
+     *
      * 无引导（未装饰 / 模型 / 系统气泡）原样返回。
      */
     fun stripDecoration(text: String): String {
-        val idx = text.lastIndexOf(GUIDE_SEPARATOR)
-        return if (idx >= 0) text.take(idx) else text
+        val m = GUIDE_TAIL_REGEX.find(text) ?: return text
+        return text.substring(0, m.range.first)
     }
 
     /**
@@ -145,7 +173,6 @@ object SkillMention {
         val names = extractMentions(normalized).filter { it in knownNames }
         if (names.isEmpty()) return text
         val guide = names.joinToString(", ") { "@$it" }
-        return normalized.trimEnd() + GUIDE_SEPARATOR + guide + ". Load each with skill_load " +
-            "and follow it for this task before answering.)"
+        return normalized.trimEnd() + GUIDE_SEPARATOR + guide + GUIDE_TAIL
     }
 }

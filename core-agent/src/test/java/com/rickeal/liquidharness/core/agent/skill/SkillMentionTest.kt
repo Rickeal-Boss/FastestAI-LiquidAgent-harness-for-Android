@@ -129,6 +129,35 @@ class SkillMentionTest {
         assertEquals("", SkillMention.stripDecoration(""))
     }
 
+    /**
+     * 哨兵：未装饰正文里恰好写了引导锚点字样时**原样返回**（不得砍尾）。
+     *
+     * 必红样本 —— 旧实现裸 `lastIndexOf(GUIDE_SEPARATOR)` 只要命中就截断，
+     * 这里会被砍成 `"看这段："`，用户正文被静默丢字（W19/W20 遗留）。
+     */
+    @Test
+    fun stripDecorationLeavesBodyWithAnchorLiteralAlone() {
+        val body = "看这段：\n\n(Referenced skill(s): 不是引导"
+        assertEquals(body, SkillMention.stripDecoration(body))
+    }
+
+    /**
+     * 正文自带一条**看起来合法**的引导串时，只剥尾部那条真实装饰，正文里那条保留。
+     *
+     * 判据靠正则顶到文末（`$`）：中间那条后面还有正文 ⇒ 不匹配；尾部那条 ⇒ 匹配并截断。
+     */
+    @Test
+    fun stripDecorationStripsOnlyTheTrailingGuide() {
+        // 正文中间就有一条**形态合法**的引导串（锚点 + @name + 固定尾部），尾部再叠真实装饰。
+        val body = "@notes 看这段：\n\n(Referenced skill(s): @notes" +
+            ". Load each with skill_load and follow it for this task before answering.) 是引用格式"
+        val decorated = SkillMention.decorate(body, setOf("notes"))
+        // 前置条件：确实追加了真实装饰（否则本条的「只剥尾部」等于恒真）。
+        assertTrue("装饰只在尾部追加", decorated.startsWith(body))
+        assertTrue("必须真的追加了引导", decorated.length > body.length)
+        assertEquals(body, SkillMention.stripDecoration(decorated))
+    }
+
     @Test
     fun decoratedAndStrippedRoundTripIsIdempotent() {
         val known = setOf("notes-organizer")
