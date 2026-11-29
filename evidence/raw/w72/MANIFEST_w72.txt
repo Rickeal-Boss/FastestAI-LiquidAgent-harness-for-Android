@@ -1,0 +1,21 @@
+# MANIFEST W72 — 证据清单（git blob 归一 LF 口径）
+
+> 口径：每行 = `sha256  bytes  path`；哈希对 `git show :<path>`（staged blob）实算并 LF 归一，
+> 与入仓后 `git show HEAD:<path>` 一致（W58 P0 根因：`.gitattributes` 声明 `*.txt text eol=lf`）。
+> 11 件全覆盖；校验：`while read h sz p; do git show HEAD:$p | sha256sum; done`。
+
+229ea8362a780dfe2320a8c3d7cad0c9d3bda3529ee05c0ee123639ec3529ab1  238  evidence/raw/w72/agent_log_window_w72.txt
+ea9cecdcfed70f5439ee8434c6548104f348248172dea7ce7917aec36a6b7238  343237  evidence/raw/w72/dev_w72_dark_thinking_masked.png
+f019a000b66ecbfa7641c738fc271b8d37bbcf82489baa18084ede048c5987d6  3208  evidence/raw/w72/device_probe_w72.txt
+b76b5cd1de7c8096946de21d1f26cecdfd59d8bbaa3be231dfa770502d8a1474  164  evidence/raw/w72/g0_secret_gate.txt
+36f0f7042f657d1e05ac0ad75def1ef1280c47d7dd24f47ac5206c6b8d868a37  1096  evidence/raw/w72/g1_assemble_deterministic.txt
+20365bfd32d531844fc1793072520ea7a63ff75d353924f14269f862d198cd8e  3496  evidence/raw/w72/g2_arch_guard_w72.txt
+cf08a7763e1d12b50cc9545f92f4f329ed23a6db49e395e495818c659fba3a09  2918  evidence/raw/w72/g3_selftest_w72.txt
+26fec249967becac235df20aada7060ba459f6b87b3ab0d791f4324a73bbc89a  24045  evidence/raw/w72/g4_fulltest_w72.txt
+59063bd69d19e5280efb857edaff2e75d7a502970b62b3361840f45b2baae06a  397  evidence/raw/w72/journal_pair_w72.txt
+454527b3cea9455b26407c744f2bee4b742ac0542099f06e4a34a996f667a2b6  1612  evidence/raw/w72/luminance_dark_w72.py
+8d5f0a9ce6ca7681a7e973b650cde9d3112751887ae778821ac631c216112ec5  266  evidence/raw/w72/luminance_dark_w72_result.txt
+
+# 占位符约定：<workspace> = 工作区路径变量，<scratch>/<tempdir> = 系统临时目录变量。
+# 未打码真机截图不入仓（含端点名），已移出仓；入仓截图仅脱敏件。
+# 闸门原始输出（g2/g3）中工作区绝对路径已改占位符（W59 同类：本机路径字面判红防范）。

@@ -23,3 +23,10 @@ f0409d33840f0bec2e4a1c02b5be89f024d77daaaf2736e211c528f0d95debbf  23995  evidenc
 
 # 占位符约定：<workspace> = 工作区路径变量，<tempdir> = 系统临时目录变量。
 # 合成 PNG 为纯程序生成（无隐私面），随证据留档供外审复核红态可达性。
+#
+# W72 归档口径注记（外审报告① P1-2）：3 张合成 PNG 的本清单哈希/字节以 **git blob**
+# 为准（`git show HEAD:<path>` 实算，LF 归一）；按公开 codeload 归档解压字节复核会给出
+# 不同字节（W71 外审实测 13042 / 13190 / 13145 B，机制为归档/CDN 时点差异，不推断）。
+# 复核方法：① `git show HEAD:evidence/raw/w71/<file> | sha256sum`（本清单口径，16/16 全对）；
+# ② `raw.githubusercontent.com` 直取 git blob。三条 blob 实测字节 = 13039 / 13176 / 13143。
+# W72 已按两法复算，主列 16 件全 OK；不改动主列任一哈希或字节数（历史证据按 W29 不回改）。
