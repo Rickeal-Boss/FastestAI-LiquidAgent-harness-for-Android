@@ -1,4 +1,4 @@
-package com.rickeal.liquidharness.ui
+package com.rickeal.liquidharness.core.overlay
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,17 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rickeal.liquidharness.R
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.LiquidBottomTabs
 import com.rickeal.liquidharness.core.design.LiquidGlassSurface
@@ -40,76 +32,44 @@ import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.design.TabSpec
+import com.rickeal.liquidharness.core.design.WindowHeightClass
 import com.rickeal.liquidharness.core.design.WindowSizeClass
 import com.rickeal.liquidharness.core.design.WindowWidthClass
-import com.rickeal.liquidharness.core.design.WindowHeightClass
 import com.rickeal.liquidharness.core.design.liquid.interactive.InteractiveHighlight
 import com.rickeal.liquidharness.core.design.liquidGlass
 import com.rickeal.liquidharness.core.design.pressLayerBlock
 
 /**
- * 对话页签图标。
- *
- * 自绘而不是 `Icons.Filled.Chat`：`material-icons-extended` 在 `:app` 里**没有**声明
- * （两个 feature 模块用的是 `implementation`，不会传递过来），而 `:app` 的构建脚本
- * 不在本单文件域内。用 `material-icons-core` 里没有的图标会直接编译失败，
- * 所以在本地用 24dp 视口画一个 Material 同形气泡，零新增依赖。
- */
-private val ChatTabIcon: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "ChatBubble",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).apply {
-        path(fill = SolidColor(Color.Black)) {
-            moveTo(20f, 2f)
-            horizontalLineTo(4f)
-            curveTo(2.9f, 2f, 2f, 2.9f, 2f, 4f)
-            verticalLineTo(22f)
-            lineTo(6f, 18f)
-            horizontalLineTo(20f)
-            curveTo(21.1f, 18f, 22f, 17.1f, 22f, 16f)
-            verticalLineTo(4f)
-            curveTo(22f, 2.9f, 21.1f, 2f, 20f, 2f)
-            close()
-        }
-    }.build()
-}
-
-/** 一级目的地 → 图标。枚举加项时这里的 `when` 不穷尽会**编译失败**（天然守卫）。 */
-internal fun iconOf(destination: TopDestination): ImageVector = when (destination) {
-    TopDestination.CHAT -> ChatTabIcon
-    TopDestination.SETTINGS -> Icons.Filled.Settings
-}
-
-/**
  * 底部 / 顶部悬浮页签条（COMPACT 竖屏与横屏手机共用同一枚组件）。
  *
  * 真·LiquidBottomTabs：选中指示胶囊随选中项滑动（Kyant0 四层结构），不用"材质厚薄"
- * 区分选中态。四层结构与材质/折射参数全部收在 `core-design`，这里只做
- * TopDestination → [TabSpec] 的映射。拖动胶囊可直接换页，单击未选中页签同样触发；
- * 外部选中态回流（返回键回到对话页等）会让胶囊滑回正确位置。
+ * 区分选中态。四层结构与材质/折射参数全部收在 `core-design`。
+ * W70 迁入 :core-overlay：对 `TopDestination` 的耦合已解开 —— 页签内容收
+ * [TabSpec]（label + icon），`TopDestination → TabSpec` 的映射与 app 的 R
+ * 都留在 :app 调用方；本模块不认识导航、不认识 app 的文案资源。
+ * 拖动胶囊可直接换页，单击未选中页签同样触发；外部选中态回流（返回键回到对话页等）
+ * 会让胶囊滑回正确位置。
  *
+ * @param tabs 页签内容（label 已是解析后的 String，icon 已是 ImageVector）。
+ * @param selectedIndex 选中页签的下标（语义对齐 [LiquidBottomTabs]）。
+ * @param onSelect 选中页签下标回调。
  * @param verticalPadding 条的外层纵向内边距（W89）：竖屏底部 10dp、横屏顶部 4dp。
  *   只压内边距、**不动 64dp 条高**（横屏可用高度只有 308~344dp）。
- *   ⚠️ 改它必须同步 [AppScaffold] 里 `LocalBottomBarOverlay` / `LocalTopBarOverlay`
+ *   ⚠️ 改它必须同步 :app 的 AppScaffold 里 `LocalBottomBarOverlay` / `LocalTopBarOverlay`
  *   的 84.dp / 72.dp —— 两处是"条高 + 上下内边距"的手工同源。
  */
 @Composable
-internal fun GlassNavBar(
-    selected: TopDestination,
-    onSelect: (TopDestination) -> Unit,
+fun GlassNavBar(
+    tabs: List<TabSpec>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     verticalPadding: Dp = 10.dp,
 ) {
     LiquidBottomTabs(
-        tabs = TopDestination.entries.map { destination ->
-            TabSpec(label = stringResource(destination.labelRes), icon = iconOf(destination))
-        },
-        selectedIndex = TopDestination.entries.indexOf(selected),
-        onSelected = { index -> onSelect(TopDestination.entries[index]) },
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelected = onSelect,
         modifier = modifier.padding(horizontal = 14.dp, vertical = verticalPadding),
     )
 }
@@ -129,12 +89,17 @@ internal fun GlassNavBar(
  * 横屏手机高度预算（h=COMPACT，实测 344dp）：可用 = 344 − 外层 24 − 2×12 = 296dp，
  * 需要 2 项 × 48（触控纪律，不因横屏缩小）+ 间距 ≈ 100dp ⇒ 全部可见，品牌字仍保留。
  * 本仓只有两个页签，旧仓"5 项挤爆"的取舍（横屏隐藏文字 / 标题）不再需要。
+ *
+ * W70 迁入 :core-overlay：品牌字与页签内容都由调用方注入（[brandLabel] 是已解析的
+ * String、[tabs] 是 [TabSpec] 列表）—— 本模块不认识 app 的 R 与 TopDestination。
  */
 @Composable
-internal fun GlassNavRail(
-    selected: TopDestination,
-    onSelect: (TopDestination) -> Unit,
+fun GlassNavRail(
+    tabs: List<TabSpec>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
     windowSize: WindowSizeClass,
+    brandLabel: String,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalGlassColors.current
@@ -166,17 +131,17 @@ internal fun GlassNavRail(
         ) {
             if (!compactHeight) {
                 Text(
-                    text = stringResource(R.string.nav_rail_brand),
+                    text = brandLabel,
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.onGlass,
                     modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
                 )
             }
-            for (destination in TopDestination.entries) {
+            for ((index, tab) in tabs.withIndex()) {
                 NavDestinationItem(
-                    destination = destination,
-                    selected = destination == selected,
-                    onClick = { onSelect(destination) },
+                    tab = tab,
+                    selected = index == selectedIndex,
+                    onClick = { onSelect(index) },
                     showLabel = showLabel,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -201,7 +166,7 @@ internal fun GlassNavRail(
  */
 @Composable
 private fun NavDestinationItem(
-    destination: TopDestination,
+    tab: TabSpec,
     selected: Boolean,
     onClick: () -> Unit,
     showLabel: Boolean,
@@ -215,7 +180,7 @@ private fun NavDestinationItem(
     val interactiveHighlight = remember(animationScope, reduceMotion) {
         InteractiveHighlight(animationScope, reduceMotion = reduceMotion)
     }
-    val label = stringResource(destination.labelRes)
+    val label = tab.label
     // 局部别名：semantics 块里 `selected` 会被同名参数遮蔽，显式区分。
     val isSelected = selected
 
@@ -259,7 +224,7 @@ private fun NavDestinationItem(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Icon(
-            imageVector = iconOf(destination),
+            imageVector = tab.icon,
             contentDescription = label,
             tint = if (selected) colors.accent else colors.onGlassSubtle,
             modifier = Modifier.size(22.dp),

@@ -604,9 +604,10 @@ normalize_fixture() { # $1 = 树
 preflight() { # $1 = 树
   local t="$1" m miss=()
   # W7：补齐 W6 漏掉的 core-kernel，并加入新模块 core-context（与 MODULES 14 个对齐）。
+  # W70：加入 :core-overlay（15 → 16 个模块，与 arch-guard.sh 的 MODULES 对齐）。
   # 这份清单是「副本结构完整性」的前置断言，漏项不会判红但会让该模块的 case 无人看守。
   for m in core-model core-net core-engine core-kernel core-context core-agent \
-           core-chat core-skills core-mcp core-data core-design feature-chat \
+           core-chat core-skills core-mcp core-data core-design core-overlay feature-chat \
            feature-settings feature-tools app; do
     [ -f "$t/$m/build.gradle.kts" ] || miss+=("$m/build.gradle.kts")
   done

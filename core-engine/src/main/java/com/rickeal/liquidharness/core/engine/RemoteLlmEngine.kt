@@ -260,7 +260,8 @@ class RemoteLlmEngine(
             }
 
             // 两击确认会延迟一帧：流结束前必须补出待决帧，否则末帧永久丢失。
-            // 位置在 adapter.finish() **之前** —— 终帧裁决要用补发后的 textChars。
+            // 位置在 adapter.finish() **之前** —— 终帧裁决要看补发后的 hasEmittedAny
+            //（正文与思考都进 textChars、工具碎片走 toolCallFragments，W69 起终帧裁决看 hasEmittedAny）。
             emitFlushed(state)
 
             // ① 零事件（HTTP 200 但一帧 SSE 都没解析出来）= 端点不是 SSE（HTML 错误页 /
@@ -352,8 +353,9 @@ class RemoteLlmEngine(
     /**
      * 补出因「两击确认」而暂缓的帧（[AdapterStreamState.flushPending]）。
      *
-     * 必须先 [track] 再 emit：`track` 累计 `textChars`，而终帧裁决
-     * （`terminationReason`）用 `textChars` 判「有没有内容」—— 漏记会把
+     * 必须先 [track] 再 emit：`track` 累计 `textChars`（正文与思考都进 `textChars`、
+     * 工具碎片走 `toolCallFragments`），而终帧裁决（`terminationReason`）看
+     * `hasEmittedAny` 判「有没有内容」（W69：不能退回 `textChars` 口径）—— 漏记会把
      * 「第二帧后就被掐断」的流判成 `STOP`（半截回答被当完整回答落库）。
      */
     private suspend fun FlowCollector<GenerationEvent>.emitFlushed(state: AdapterStreamState) {
@@ -367,7 +369,8 @@ class RemoteLlmEngine(
      * 把事件回填进流状态。
      *
      * `textChars` 同时累计正文与思考通道：截断判定关心的是「模型有没有产出过东西」，
-     * 只思考不正文的流被掐断同样不该被当成正常结束。
+     * 只思考不正文的流被掐断同样不该被当成正常结束。（终帧裁决本身看 `hasEmittedAny`，
+     * 见 `ProviderAdapter.terminationReason` —— 不要把本句读成「用 textChars 判终态」。）
      */
     private fun track(state: AdapterStreamState, event: GenerationEvent) {
         state.eventCount++

@@ -22,10 +22,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.rickeal.liquidharness.R
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.design.GlassWallpaper
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
@@ -42,24 +44,18 @@ import com.rickeal.liquidharness.core.design.liquid.Backdrop
 import com.rickeal.liquidharness.core.design.liquid.LocalBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.LayerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberLayerBackdrop
+import com.rickeal.liquidharness.core.overlay.ConversationDrawer
+import com.rickeal.liquidharness.core.overlay.DRAWER_WIDTH
+import com.rickeal.liquidharness.core.overlay.GlassNavBar
+import com.rickeal.liquidharness.core.overlay.GlassNavRail
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 private const val TAG = "AppScaffold"
 
-/**
- * 抽屉宽度。与 M3 `ModalDrawerSheet` 的默认最大宽度（360dp）同量级，取 300dp 留出内容余量。
- *
- * ⚠️ **不要"顺手优化"成 `fillMaxWidth()`**：`ModalNavigationDrawer` 的抽屉槽位外层是
- * `fillMaxSize` 的 Box，内容自己撑满宽度会让抽屉**占满整屏**（遮罩退化成一层色，
- * 看不出"抽屉浮在内容之上"）。
- *
- * `internal` 而非 `private`：本文件用它把抽屉的锚点位移换算成「背景模糊强度」进度
- * （Closed 锚 = −宽度、Open 锚 = 0 ⇒ progress = 1 + offset/宽度）。**两处必须同源** ——
- * 宽度一改，模糊进度会立刻错位（糊满一半就不再加深）。
- */
-internal val DRAWER_WIDTH = 300.dp
+// 抽屉宽度（DRAWER_WIDTH）单一定义在 :core-overlay 的 ConversationDrawer.kt ——
+// 抽屉本体与本文件的模糊进度换算共用同一常量（W70 迁出后同源不再靠纪律）。
 
 /**
  * 主界面外壳：自适应一级导航 + NavHost + 抽屉 + 覆盖层背景模糊。
@@ -193,14 +189,21 @@ private fun ShellContent(
     onOpenDrawer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // TopDestination → TabSpec 映射（W70：页签 UI 住 :core-overlay，文案/图标在壳层解析，
+    // core 模块不碰 app 的 R）。
+    val tabs = topDestinationTabs()
+    val selectedIndex = TopDestination.entries.indexOf(selected)
     Row(modifier = modifier) {
         if (tabPlacement == TabBarPlacement.Rail) {
             GlassNavRail(
-                selected = selected,
-                onSelect = { destination ->
+                tabs = tabs,
+                selectedIndex = selectedIndex,
+                onSelect = { index ->
+                    val destination = TopDestination.entries[index]
                     if (destination != selected) navController.navigateTop(destination.route)
                 },
                 windowSize = windowSize,
+                brandLabel = stringResource(R.string.nav_rail_brand),
                 modifier = Modifier.fillMaxHeight(),
             )
         }
@@ -227,8 +230,10 @@ private fun ShellContent(
                 if (tabPlacement != TabBarPlacement.Rail) {
                     CompositionLocalProvider(LocalBackdrop provides navBarBackdrop) {
                         GlassNavBar(
-                            selected = selected,
-                            onSelect = { destination ->
+                            tabs = tabs,
+                            selectedIndex = selectedIndex,
+                            onSelect = { index ->
+                                val destination = TopDestination.entries[index]
                                 if (destination != selected) {
                                     navController.navigateTop(destination.route)
                                 }

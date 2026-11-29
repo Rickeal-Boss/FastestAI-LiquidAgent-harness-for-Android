@@ -154,9 +154,10 @@ done
 MODULES=(
   core-model core-net core-engine core-kernel core-context core-agent
   # W66：从 :feature-chat 拆出状态层 :core-chat（14 → 15 个模块），紧跟其依赖的 :core-agent。
+  # W70：从 :app 拆出覆盖层 UI :core-overlay（15 → 16 个模块），紧跟其唯一依赖 :core-design。
   # ⚠️ 新增模块时同步检查 MAIN_PATHS / CJK_SCAN_PATHS / arch-guard-selftest 的 preflight 清单。
   core-chat core-skills core-mcp
-  core-data core-design feature-chat feature-settings feature-tools app
+  core-data core-design core-overlay feature-chat feature-settings feature-tools app
 )
 
 # ---- G10：行数闸门（表驱动，来源 docs/01-architecture.md §二 行数预算）
@@ -189,6 +190,11 @@ LINE_CAPS=(
   "core-mcp|400|1400"
   "core-data|400|4500"
   "core-design|600|12600"
+  # W70 拆分（结构专波）：app 1597/1600 触顶 ⇒ 把覆盖层 UI（ConversationDrawer /
+  #   AppNavigationBars）拆为 :core-overlay。**拆的是行数不是上限**：单文件 400、
+  #   模块 900（两文件 + 择机迁入余量）。TOTAL_LINE_CAP 42500 一律不动 ——
+  #   拆分只该让单个模块变轻，不该让全仓变胖。
+  "core-overlay|400|900"
   # W7 功能增量 +400/+400：本波要在这两个模块接「会话级自动压缩」「模型切换守卫」
   # 「committedChars 纯函数」「切换确认框与原因文案」。原 3500/3000 是 W2U 搬完 UI 后
   # 按存量给的余量（41 / 79 行），从未给新功能留空间。
@@ -242,32 +248,39 @@ TOTAL_LINE_CAP=42500
 # 格式：<模块>|<禁止依赖，逗号分隔>
 # W66：新增 :core-chat 后，除 :feature-chat（唯一允许的消费者）与 :app 之外，
 #   所有模块一律禁止依赖它 —— 反向边（state → feature-chat / app）必须编译期就红。
+# W70：新增 :core-overlay 后，除 :app（唯一消费者）之外，所有模块一律禁止依赖它
+#   （照 W66 的「非消费者 + 自身」模式：14 行加边 + 自身 1 行）；:core-overlay 自身
+#   只许依赖 :core-design —— feature-*、业务内核、app 全部列禁。
 FORBIDDEN_EDGES=(
-  "core-model|core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
-  "core-net|core-agent,core-engine,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
-  "core-engine|core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
+  "core-model|core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-net|core-agent,core-engine,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-engine|core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
   # W5 新增 :core-kernel —— 纯逻辑基座只依赖纯契约 :core-model，
   # 不认识引擎/网络/持久化；驱动引擎的 EngineBackedSummarizer 刻意留在 core-agent/loop/（G18）。
   # W7：kernel **禁止**反向依赖 :core-context（context → kernel 单向，成环即编译失败）。
-  "core-kernel|core-context,core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
+  "core-kernel|core-context,core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
   # W7 新增 :core-context —— 只允许 :core-kernel（policy/log 留在原处）与 :core-model
   # （经 kernel 的 api 传递可见）。其余一律禁止，防止把内核回环或反向依赖 UI。
-  "core-context|core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
-  "core-agent|core-net,core-engine,core-data,core-design,core-skills,core-mcp,feature-chat,core-chat,feature-settings,feature-tools,app"
-  "core-skills|core-net,core-engine,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
-  "core-mcp|core-engine,core-skills,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
-  "core-data|core-design,feature-chat,core-chat,feature-settings,feature-tools,app"
-  "core-design|core-model,core-agent,core-net,core-engine,core-skills,core-mcp,core-data,feature-chat,core-chat,feature-settings,feature-tools,app"
+  "core-context|core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-agent|core-net,core-engine,core-data,core-design,core-skills,core-mcp,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-skills|core-net,core-engine,core-mcp,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-mcp|core-engine,core-skills,core-data,core-design,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-data|core-design,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-design|core-model,core-agent,core-net,core-engine,core-skills,core-mcp,core-data,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  # W70 新增 :core-overlay —— 覆盖层 UI 只许依赖 :core-design（设计系统是它的唯一基座）。
+  # feature-* / 业务内核 / net / data / app 全部列禁：覆盖层不认识导航与领域模型，
+  # 文案与图标由调用方注入。core-design 反向 ↛ core-overlay（上一行钉住）。
+  "core-overlay|core-model,core-net,core-engine,core-kernel,core-context,core-agent,core-chat,core-skills,core-mcp,core-data,feature-chat,feature-settings,feature-tools,app"
   # W66 新增 :core-chat —— 状态层只允许 :core-model / :core-agent（经 api 可见 kernel/context），
   # 禁止直连其余内核 / UI / 壳；也禁止反向依赖 :feature-chat（后者才是它的消费者）。
-  "core-chat|core-net,core-engine,core-kernel,core-context,core-skills,core-mcp,core-data,core-design,feature-chat,feature-settings,feature-tools,app"
-  "feature-chat|core-net,core-engine,core-skills,core-mcp,feature-settings,feature-tools,app"
-  "feature-settings|core-net,core-engine,core-skills,core-mcp,feature-chat,core-chat,feature-tools,app"
+  "core-chat|core-net,core-engine,core-kernel,core-context,core-skills,core-mcp,core-data,core-design,feature-chat,feature-settings,feature-tools,core-overlay,app"
+  "feature-chat|core-net,core-engine,core-skills,core-mcp,feature-settings,feature-tools,core-overlay,app"
+  "feature-settings|core-net,core-engine,core-skills,core-mcp,feature-chat,core-chat,feature-tools,core-overlay,app"
   # W4 新增：:feature-tools 与 :feature-settings 同档（feature ↛ feature、↛ app）。
   # 刻意**不**把 core-data 列进来：文件浏览走 java.io / SAF，工具页只读 ToolRegistry，
   # 当前不需要持久化模块。若将来需要，那是「新增一条模块边界」——
   # 同时改本表与 01-architecture.md §一，而不是只在 build.gradle.kts 里加一行依赖。
-  "feature-tools|core-net,core-engine,core-skills,core-mcp,feature-chat,core-chat,feature-settings,app"
+  "feature-tools|core-net,core-engine,core-skills,core-mcp,feature-chat,core-chat,feature-settings,core-overlay,app"
   "app|"
 )
 
@@ -350,6 +363,7 @@ KTS_GLOB=(--include=*.kts --include=*.kt)
 MAIN_PATHS=(core-model/src/main core-net/src/main core-engine/src/main core-agent/src/main
             core-kernel/src/main core-context/src/main
             core-skills/src/main core-mcp/src/main core-data/src/main core-design/src/main
+            core-overlay/src/main
             core-chat/src/main feature-chat/src/main feature-settings/src/main feature-tools/src/main
             app/src/main)
 # G16 只扫业务模块的 main 源集（app 的文案允许进 strings.xml，且 app 不在棘轮范围）
@@ -361,6 +375,7 @@ MAIN_PATHS=(core-model/src/main core-net/src/main core-engine/src/main core-agen
 CJK_SCAN_PATHS=(core-model/src/main core-net/src/main core-engine/src/main core-agent/src/main
                 core-kernel/src/main core-context/src/main
                 core-skills/src/main core-mcp/src/main core-data/src/main core-design/src/main
+                core-overlay/src/main
                 core-chat/src/main feature-chat/src/main feature-settings/src/main feature-tools/src/main)
 
 OK_COUNT=0
@@ -819,7 +834,8 @@ g10() {
     files="$(find "$dir" -type f -name '*.kt' 2>/dev/null | sort)"
     if [ -z "$files" ]; then
       # 模块还没有源码：合法（roadmap 允许空目录先就位），但要可见
-      [ "$VERBOSE" -eq 1 ] && printf '      [G10] %-16s 0 文件（模块尚未实现，跳过行数检查）\n' "$mod"
+      # （W70 展示性改进：不再只在 --verbose 才打 —— 正常态也要看得见各模块行数）。
+      printf '      [G10] %-16s 0 文件（模块尚未实现，跳过行数检查）\n' "$mod"
       continue
     fi
     mod_total=0
@@ -838,7 +854,10 @@ g10() {
       bad=$((bad + 1))
       detail+=("$mod 模块总量 $mod_total 行 > 上限 $tcap")
     fi
-    [ "$VERBOSE" -eq 1 ] && printf '      [G10] %-16s 文件数=%-3s 总行=%-6s (上限 %s/%s)\n' \
+    # W70 展示性改进（只加展示，判据阈值与判定逻辑一行不动）：各模块行数不再只在
+    # --verbose 才见 —— 零违规分支也打印「全仓合计 + 各模块行数」。行前缩进 6 格，
+    # 不会被 selftest 的守卫区段解析（`index($0,"[G10]")==1`）当成守卫头行。
+    printf '      [G10] %-16s 文件数=%-3s 总行=%-6s (上限 %s/%s)\n' \
       "$mod" "$(printf '%s\n' "$files" | wc -l | tr -d ' ')" "$mod_total" "$fcap" "$tcap"
   done
   if [ "$total_all" -gt "$TOTAL_LINE_CAP" ]; then
@@ -847,8 +866,13 @@ g10() {
   fi
   # VACUOUS 自检：目标集 = 实际被数了行数的 .kt 文件数（全仓 0 个 ⇒ 行数闸门无事可做）
   scan_declare "$total_files"
+  # W70 展示性改进（只加展示，判据阈值与判定逻辑一行不动）：「全仓合计」不再只在
+  # --verbose / 违规分支才见。放在这里而不是 guard_ok 的 extra 里，是因为本仓 G10 的
+  # 零违规结论常年走「已登记例外」路径（LiquidBottomTabs.kt 超限被 EXCEPTIONS 过滤），
+  # 那条路径会用自带 extra 覆盖 guard_ok 入参 —— 合计必须自己独立打印才恒可见。
+  printf '      [G10] 全仓合计 %s/%s（各模块行数见上）\n' "$total_all" "$TOTAL_LINE_CAP"
   if [ "$bad" -eq 0 ]; then
-    guard_ok "G10" "行数闸门" "$(printf '%s' "${#LINE_CAPS[@]}") 个模块 / 合计 $total_all 行（上限 $TOTAL_LINE_CAP）"
+    guard_ok "G10" "行数闸门" "$(printf '%s' "${#LINE_CAPS[@]}") 个模块 / 全仓合计 $total_all/$TOTAL_LINE_CAP（各模块行数见上）"
   else
     guard_violation "G10" "行数闸门" "${detail[@]}" \
       "⇒ 触顶的处理是**拆分**，不是调大上限（01-architecture.md §二）"

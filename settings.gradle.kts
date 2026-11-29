@@ -25,9 +25,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "FastestAI-Harness"
 
-// ---- 15 个模块，按依赖拓扑排序（下层在前） ----
+// ---- 16 个模块，按依赖拓扑排序（下层在前） ----
 // W66 从 :feature-chat 拆出 :core-chat（UI 状态 + 事件归约，纯状态层），
-// 因此本波 14 → 15 个模块。
+// W70 从 :app 拆出 :core-overlay（覆盖层 UI）⇒ 15 → 16 个模块。
 include(":core-model")
 include(":core-net")
 // :core-engine 在 core-net 之后、core-agent 之前：依赖 core-model + core-net，
@@ -48,6 +48,9 @@ include(":core-skills")
 include(":core-mcp")
 include(":core-data")
 include(":core-design")
+// W70：从 :app 拆出覆盖层 UI（会话抽屉 / 页签导航条）为 :core-overlay。
+// 依赖方向单向：:core-design → :core-overlay → :app（只认 core-design，见 FORBIDDEN_EDGES）。
+include(":core-overlay")
 include(":feature-chat")
 include(":feature-settings")
 // :feature-tools 在 feature-settings 之后：它是 W4 从 :feature-settings 拆出的

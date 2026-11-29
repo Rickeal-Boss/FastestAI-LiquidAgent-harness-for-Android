@@ -1,8 +1,18 @@
 package com.rickeal.liquidharness.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.rickeal.liquidharness.R
+import com.rickeal.liquidharness.core.design.TabSpec
 import com.rickeal.liquidharness.feature.settings.SettingsRoute
 
 /**
@@ -31,6 +41,58 @@ internal enum class TopDestination(
 ) {
     CHAT(R.string.tab_chat, CHAT_ROUTE),
     SETTINGS(R.string.tab_settings, SettingsRoute.ROUTE),
+}
+
+/**
+ * 对话页签图标。
+ *
+ * 自绘而不是 `Icons.Filled.Chat`：`material-icons-extended` 在 `:app` 里**没有**声明
+ * （两个 feature 模块用的是 `implementation`，不会传递过来），而 `:app` 的构建脚本
+ * 不在本单文件域内。用 `material-icons-core` 里没有的图标会直接编译失败，
+ * 所以在本地用 24dp 视口画一个 Material 同形气泡，零新增依赖。
+ *
+ * W70：随 `iconOf` 从 AppNavigationBars.kt 留在 :app（页签 UI 迁入 :core-overlay 后，
+ * 图标映射与 TopDestination → TabSpec 的转换是壳层的事）。
+ */
+private val ChatTabIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ChatBubble",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(20f, 2f)
+            horizontalLineTo(4f)
+            curveTo(2.9f, 2f, 2f, 2.9f, 2f, 4f)
+            verticalLineTo(22f)
+            lineTo(6f, 18f)
+            horizontalLineTo(20f)
+            curveTo(21.1f, 18f, 22f, 17.1f, 22f, 16f)
+            verticalLineTo(4f)
+            curveTo(22f, 2.9f, 21.1f, 2f, 20f, 2f)
+            close()
+        }
+    }.build()
+}
+
+/** 一级目的地 → 图标。枚举加项时这里的 `when` 不穷尽会**编译失败**（天然守卫）。 */
+internal fun iconOf(destination: TopDestination): ImageVector = when (destination) {
+    TopDestination.CHAT -> ChatTabIcon
+    TopDestination.SETTINGS -> Icons.Filled.Settings
+}
+
+/**
+ * TopDestination → [TabSpec] 映射（W70：页签 UI 迁入 :core-overlay 后由壳层注入）。
+ *
+ * 文案与图标在这里解析（[stringResource] / [iconOf]），`:core-overlay` 的
+ * GlassNavBar / GlassNavRail 只收 `TabSpec(label, icon)` + 下标回调 ——
+ * core 模块不认识 app 的 R，也不认识 [TopDestination]。
+ */
+@Composable
+internal fun topDestinationTabs(): List<TabSpec> = TopDestination.entries.map { destination ->
+    TabSpec(label = stringResource(destination.labelRes), icon = iconOf(destination))
 }
 
 /**

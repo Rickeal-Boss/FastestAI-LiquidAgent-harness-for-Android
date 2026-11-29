@@ -1,4 +1,4 @@
-package com.rickeal.liquidharness.ui
+package com.rickeal.liquidharness.core.overlay
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -31,8 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rickeal.liquidharness.R
 import com.rickeal.liquidharness.core.design.GlassButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.LiquidGlassSurface
@@ -40,6 +40,21 @@ import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.design.asOverlayColors
+
+/**
+ * 抽屉宽度。与 M3 `ModalDrawerSheet` 的默认最大宽度（360dp）同量级，取 300dp 留出内容余量。
+ *
+ * ⚠️ **不要"顺手优化"成 `fillMaxWidth()`**：`ModalNavigationDrawer` 的抽屉槽位外层是
+ * `fillMaxSize` 的 Box，内容自己撑满宽度会让抽屉**占满整屏**（遮罩退化成一层色，
+ * 看不出"抽屉浮在内容之上"）。
+ *
+ * `public` 而非 `internal`（W70 随抽屉迁入 :core-overlay）：`:app` 的 AppScaffold 用它
+ * 把抽屉的锚点位移换算成「背景模糊强度」进度（Closed 锚 = −宽度、Open 锚 = 0
+ * ⇒ progress = 1 + offset/宽度）。**两处必须同源** —— 宽度一改，模糊进度会立刻错位
+ * （糊满一半就不再加深）。单一定义在本文件（抽屉本体与壳层模糊进度共同引用它），
+ * 结构上不再可能分叉 —— 这就是同源的最终形态。
+ */
+val DRAWER_WIDTH: Dp = 300.dp
 
 /**
  * 抽屉里的一条会话。
@@ -82,9 +97,12 @@ private val inMemoryEntries = listOf(
  *
  * 抽屉本体走液态玻璃（[LiquidGlassSurface]），内容全部由调用方注入的回调驱动 ——
  * 这里不认识导航、不认识 AppContainer，方便单独审视。
+ *
+ * W70 迁入 :core-overlay：`internal` 改 `public`（跨模块），文案走本模块自己的 R；
+ * 行为与布局一字未动。
  */
 @Composable
-internal fun ConversationDrawer(
+fun ConversationDrawer(
     onNewConversation: () -> Unit,
     onOpenCurrentConversation: () -> Unit,
 ) {
