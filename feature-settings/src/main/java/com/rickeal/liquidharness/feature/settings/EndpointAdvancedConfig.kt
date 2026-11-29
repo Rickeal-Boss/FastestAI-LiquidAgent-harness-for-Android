@@ -114,7 +114,15 @@ private fun capabilityToggles(e: RemoteEndpoint): List<ToggleSpec> = listOf(
         R.string.adv_image_input_sub,
         Modality.IMAGE in e.inputModalities,
     ) { v -> copy(inputModalities = if (v) inputModalities + Modality.IMAGE else inputModalities - Modality.IMAGE) },
-    ToggleSpec(R.string.adv_json_mode, R.string.adv_json_mode_sub, e.jsonMode, e.supportsOpenAiAdvanced, R.string.adv_kind_unsupported) { copy(jsonMode = it) },
+    // W67 brief P2：jsonMode 开启时副标题切换为让路说明 —— tools 优先、jsonMode 让路
+    // (`buildBody` 的 `&& tools.isEmpty()`，W11-04)。开关关着时维持原「部分端点 400」提示。
+    ToggleSpec(
+        R.string.adv_json_mode,
+        if (e.jsonMode) R.string.adv_json_mode_yield else R.string.adv_json_mode_sub,
+        e.jsonMode,
+        e.supportsOpenAiAdvanced,
+        R.string.adv_kind_unsupported,
+    ) { copy(jsonMode = it) },
 )
 
 private fun hardOffToggle(e: RemoteEndpoint): ToggleSpec =

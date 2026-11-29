@@ -12,6 +12,9 @@
     <string name="adv_image_input_sub">开启后可随附件发图（未开启保留禁用态入口）</string>
     <string name="adv_json_mode">JSON 模式</string>
     <string name="adv_json_mode_sub">请求强制返回 JSON（部分端点不支持会 400）</string>
+    <!-- W67 brief P2：jsonMode 让路的可观测性 —— tools 在场时本轮不发 response_format（协议冲突），
+         副标题必须把这条让路行为写明，不让用户以为设置被静默丢弃。 -->
+    <string name="adv_json_mode_yield">工具调用优先：带工具的轮次不发 JSON 模式，仅无工具轮次生效</string>
     <string name="adv_group_thinking">思考</string>
     <string name="adv_thinking_mode">思考模式</string>
     <string name="adv_thinking_mode_sub">关闭会省思考量；仅隐藏不省</string>

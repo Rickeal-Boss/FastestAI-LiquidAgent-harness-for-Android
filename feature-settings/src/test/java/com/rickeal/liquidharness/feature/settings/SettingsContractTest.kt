@@ -269,4 +269,61 @@ class SettingsContractTest {
         assertTrue(source.contains("R.string.adv_hard_off_downgraded"), "硬关降级 reason 必须上屏")
         assertTrue(source.contains("R.string.adv_effort_downgraded"), "档位降级 reason 必须上屏")
     }
+
+    /**
+     * W18-09/W19-09（双因掩盖）：`droppedBlank` 与 `dropped`（role=tool 丢弃）同时 >0 时，
+     * 副标题必须走**合并**形态 —— 旧实现 if/else if 只显示前者，role=tool 计数被掩盖。
+     *
+     * 变异自证：把 `importedSubtitleRes` 恢复成「只看 droppedBlank」的 else-if 链，
+     * 本条的合并断言必红；两个单因回落分支为正控。
+     */
+    @Test
+    fun importSubtitleCountsMergeWhenBothDropped() {
+        // 双因同时 >0：必须选合并资源，且参数序 = count, dropped, droppedBlank（资源占位符 %1/%2/%3）。
+        assertEquals(R.string.settings_import_session_ok_blank_dropped, importedSubtitleRes(count = 3, dropped = 2, droppedBlank = 5))
+        assertEquals(listOf(3, 2, 5), importedSubtitleArgs(3, 2, 5).toList())
+        // 正控 1：只有空正文计数 ⇒ 原 blank 资源 + 两参。
+        assertEquals(R.string.settings_import_session_ok_blank, importedSubtitleRes(count = 3, dropped = 0, droppedBlank = 5))
+        assertEquals(listOf(3, 5), importedSubtitleArgs(3, 0, 5).toList())
+        // 正控 2：只有 role=tool 计数 ⇒ 原 dropped 资源 + 两参。
+        assertEquals(R.string.settings_import_session_ok_dropped, importedSubtitleRes(count = 3, dropped = 2, droppedBlank = 0))
+        assertEquals(listOf(3, 2), importedSubtitleArgs(3, 2, 0).toList())
+        // 正控 3：零丢弃 ⇒ 最简「已导入 N 条」。
+        assertEquals(R.string.settings_import_session_ok, importedSubtitleRes(count = 3, dropped = 0, droppedBlank = 0))
+        assertEquals(listOf(3), importedSubtitleArgs(3, 0, 0).toList())
+        // 合并文案资源必须真实存在且带三个占位符（防「资源被删、引用悬空」的静默回归）。
+        val strings = File("src/main/res/values/strings.xml").readText()
+        assertTrue(
+            strings.contains("settings_import_session_ok_blank_dropped"),
+            "合并文案资源必须在 strings.xml 里登记",
+        )
+        val mergedLine = strings.lineSequence()
+            .firstOrNull { it.contains("settings_import_session_ok_blank_dropped") }
+            .orEmpty()
+        assertTrue(
+            mergedLine.contains("%1\$d") &&
+                mergedLine.contains("%2\$d") &&
+                mergedLine.contains("%3\$d"),
+            "合并文案必须含三个位置参数（count/dropped/droppedBlank）",
+        )
+    }
+
+    /**
+     * W67 brief P2（jsonMode 让路可观测性）：jsonMode 开启时高级配置区的副标题必须切换为
+     * 「工具调用优先」让路说明 —— `buildBody` 的 `&& tools.isEmpty()`（W11-04）是静默让路，
+     * UI 不提示的话用户会以为设置被丢弃。
+     *
+     * 变异自证：把 `if (e.jsonMode) R.string.adv_json_mode_yield` 恢复成恒 `adv_json_mode_sub`，
+     * 断言 1 必红；资源登记为正控。
+     */
+    @Test
+    fun jsonModeToggleShowsYieldSubtitleWhenEnabled() {
+        val source = File("src/main/java/com/rickeal/liquidharness/feature/settings/EndpointAdvancedConfig.kt").readText()
+        assertTrue(
+            source.contains("if (e.jsonMode) R.string.adv_json_mode_yield else R.string.adv_json_mode_sub"),
+            "jsonMode 开启时副标题必须切换为让路说明",
+        )
+        val strings = File("src/main/res/values/strings_advanced.xml").readText()
+        assertTrue(strings.contains("adv_json_mode_yield"), "让路文案必须在 strings_advanced.xml 里登记")
+    }
 }

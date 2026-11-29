@@ -104,17 +104,37 @@ private fun importSubtitle(status: ImportStatus?, reading: Boolean): String {
     if (reading) return stringResource(R.string.settings_import_session_reading)
     return when (status) {
         null -> stringResource(R.string.settings_import_session_hint)
-        is ImportStatus.Imported -> if (status.droppedBlank > 0) {
-            // W16-18：空正文行不再静默 —— 「导入成功 (1)」而夹具 300 行的场景必须可见。
-            stringResource(R.string.settings_import_session_ok_blank, status.count, status.droppedBlank)
-        } else if (status.dropped > 0) {
-            stringResource(R.string.settings_import_session_ok_dropped, status.count, status.dropped)
-        } else {
-            stringResource(R.string.settings_import_session_ok, status.count)
-        }
+        is ImportStatus.Imported -> stringResource(
+            importedSubtitleRes(status.count, status.dropped, status.droppedBlank),
+            *importedSubtitleArgs(status.count, status.dropped, status.droppedBlank),
+        )
         is ImportStatus.Refused -> rejectionText(status.reason)
         ImportStatus.Unreadable -> stringResource(R.string.settings_import_session_unreadable)
     }
+}
+
+/**
+ * W18-09/W19-09（双因掩盖修复）：按两个丢弃计数挑选文案资源。
+ *
+ * **纯函数**（不依赖 Compose）：`importSubtitle` 的 `when` 分支此前是 if/else if，
+ * `droppedBlank` 与 `dropped` 同时 >0 时只显示前者 —— role=tool 的丢弃计数被空正文
+ * 计数静默掩盖。判据 `importSubtitleCountsMergeWhenBothDropped`（feature-settings 测试）
+ * 对「恢复 if/else if 掩盖形态」必红；两计数各自单独 >0 的回落分支为正控。
+ */
+internal fun importedSubtitleRes(count: Int, dropped: Int, droppedBlank: Int): Int = when {
+    droppedBlank > 0 && dropped > 0 -> R.string.settings_import_session_ok_blank_dropped
+    // W16-18：空正文行不再静默 —— 「导入成功 (1)」而夹具 300 行的场景必须可见。
+    droppedBlank > 0 -> R.string.settings_import_session_ok_blank
+    dropped > 0 -> R.string.settings_import_session_ok_dropped
+    else -> R.string.settings_import_session_ok
+}
+
+/** 合并形态是三参、其余两参/一参 —— `stringResource` 的可变参必须按资源配平。 */
+internal fun importedSubtitleArgs(count: Int, dropped: Int, droppedBlank: Int): Array<Any> = when {
+    droppedBlank > 0 && dropped > 0 -> arrayOf(count, dropped, droppedBlank)
+    droppedBlank > 0 -> arrayOf(count, droppedBlank)
+    dropped > 0 -> arrayOf(count, dropped)
+    else -> arrayOf(count)
 }
 
 /** 拒绝原因 → 上屏文案。每个码一条独立文案：合并成「导入失败」会让用户不知道改什么。 */
