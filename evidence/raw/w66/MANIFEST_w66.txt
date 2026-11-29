@@ -4,7 +4,7 @@
 01 | g1_deterministic_hash.txt | 6c8822cb03e5553fb791a69ebf470b9aa0108ff231cdcf705d0625cba78149f0 | 主理人实跑 | ✅ 双轮同 hash
 02 | g1_build_det1_w66.txt | 8d962e1e7a67bb5349b6e09f9522ab9e6c4264166201c378bff113d06a78d65c | 主理人实跑 | ✅ BUILD SUCCESSFUL
 03 | g1_build_det2_w66.txt | cc78cee4955e0542d7b5d8483382fa6aa7dc70062e9dab339f76c8675e00d8df | 主理人实跑 | ✅ BUILD SUCCESSFUL
-04 | g2_arch_guard_w66.txt | 818c032b645bcef3b25d7dd72d26aaad94c37ca6e3adef41616c5e6b8e70bcff | 主理人实跑（仓根，TMPDIR 绕 mktemp 盘符） | ✅ PASS 27/1/0/0
+04 | g2_arch_guard_w66.txt | a28a0d05ff2a22cd3670422fb94cfb8fb5cde398e124d25b4628dd0c368f8370 | 主理人实跑（仓根，TMPDIR 绕 mktemp 盘符） | ✅ PASS 27/1/0/0
 05 | g3_selftest_w66.txt | de34117c89e40821e81f13c58c19f78627862f5b69deb1fb9367171ec19dd7e9 | 主理人实跑 | ✅ 30/30
 06 | g4_fulltest_w66.txt | e22c0f4537b7a85184c7bfad85b71ebb5f4fdb990e8281246de09e23af95477c | 主理人实跑 | ✅ 905/0/0/0
 07 | src_ledger_checks_w66.py | 9b4531e9847f6b5345ef137877033519ba5a61717b0c862c25e366bede55fa03 | 主理人编写 | ✅ 判据脚本（带必红开关）

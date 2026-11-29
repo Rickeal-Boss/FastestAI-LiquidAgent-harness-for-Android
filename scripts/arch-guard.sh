@@ -193,10 +193,11 @@ LINE_CAPS=(
   #   用，feature-chat 再膨胀将挤掉 W16-03 的下沉窗口。
   # W66 拆分（R1）：feature-chat 3999/4000 触顶 ⇒ 把纯状态层（ChatUiState / EventReducer /
   #   SessionCompression）下沉为 :core-chat，**拆的是行数不是上限**：
-  #   feature-chat 4000 → 3600（原 4000 是 W16 用户临时裁决，注释已写明「下波触顶仍须先拆」），
-  #   :core-chat 680（搬迁 596 行 + 文件头/包/import 的拆分开销 41 行 + 余 43）。
-  #   TOTAL_LINE_CAP 42500 一律不动；全仓 main 实际总量只增加**拆分开销 41 行**（不是功能行）。
-  #   两侧余量：feature-chat 83 / core-chat 43（W66 实测），两个都 ≥ 40 才够「边测边改」。
+  #   feature-chat 4000 → 3520（原 4000 是 W16 用户临时裁决，注释已写明「下波触顶仍须先拆」），
+  #   新增 :core-chat 680。实测：feature-chat 3437（余 83）、core-chat 596（余 84）。
+  #   TOTAL_LINE_CAP 42500 一律不动；全仓 main 实际总量只增加**拆分开销 41 行**
+  #   （39555 → 39596，即新文件头/包/import，不是功能行）。
+  #   两侧余量都 ≥ 80 才够「边测边改」。
   "core-chat|500|680"
   "feature-chat|500|3520"
   # W8 一次性例外：功能波新增「端点高级配置」（数据驱动压缩后仍净增 ~120 行）⇒ 3400→3500。

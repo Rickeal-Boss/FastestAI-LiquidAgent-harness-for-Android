@@ -1,4 +1,4 @@
-=== 闸2 arch-guard 完整输出（主理人实跑，TMPDIR 绕 mktemp 盘符；PASS ok=27 vacuous=1 violation=0 fault=0；G20=143；G9 15==15==15）===
+=== 闸2 arch-guard 完整输出（主理人实跑，改后终态树；TMPDIR 绕 mktemp 盘符；PASS ok=27 vacuous=1 violation=0 fault=0；G20=143；G9 15==15==15）===
 ================ arch-guard（28 条） ================
 root = <workspace-root>
 -------------------------------------------------------------------
