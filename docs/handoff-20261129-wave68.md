@@ -75,7 +75,7 @@
 
 ## 九、收尾契约（三处数字相等）
 
-**本波计数：2 提交 / 4 条 run（首提交 Secret 红 → 脱敏修复后双绿）** —— 主体代码提交 `0ac09b7` 一次 push 触发双 run：Build `46254557296` success、Secret `46254557292` **failure**（3b-ext 命中 4 件证据里 11 处本机工作区路径形态（占位符 `<workspace>`），根因：本地预检时证据尚为 untracked、`git grep` 只扫 tracked 故漏扫）；脱敏修复提交 `08b6580` 双 run 全绿：Secret `46254840322` / Build `46254840290`（四字段实取、`head_sha` 均 `08b6580`）为交付判据。handoff／验收物／台账三处同值；最终 tip 交 atom 实取、不硬写 sha。
+**本波计数：4 提交 / 6 条 run（2 次 3b-ext 判红已修复，交付锚与最终 tip 均双绿/绿）** —— 交付判据 = 代码主体 `0ac09b7` + 证据脱敏 `08b6580` 这组：`08b6580` 双 run 全绿（Secret `46254840322` / Build `46254840290`，四字段实取）为**交付锚**。完整历史：`0ac09b7` Build `46254557296` success / Secret `46254557292` failure（4 件证据 11 处本机路径形态，根因：本地预检时证据未 tracked、CI 只扫 tracked）；`08b6580` 脱敏后双绿；`b35eff2` docs 回填 Secret `46255221719` failure（交接描述行写了路径形态字面，违反「判据形态说明连描述行也须占位符」）；`20f9e4c` 二次脱敏 Secret `46255365506` success（最终 tip，纯 docs、Build 按 paths-ignore 未触发）。handoff／验收物／台账三处同值；最终 tip 交 atom 实取、不硬写 sha。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 
