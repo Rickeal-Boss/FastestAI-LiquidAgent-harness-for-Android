@@ -28,7 +28,7 @@
 - 搬迁面（行数按现役 `wc -l`）：`ChatUiState.kt 243` + `EventReducer.kt 327` + `SessionCompression.kt 23`（原在 `ManualCompress.kt` 内，为断开反向引用随 `ChatUiState` 同迁）= **596 行**；测试 `EventReducerTest.kt 516` 同行搬迁（测试不进模块行数闸门，但必须与生产同包）。
 - 实测：`feature-chat` 3999 → **3437**；`core-chat` **596**；全仓 main 39555 → **39596（+41 = 拆分开销）**。
 - 预算重分配（**`TOTAL_LINE_CAP=42500` 不动**）：`feature-chat 4000 → 3520`（余 83）、新增 `core-chat|500|680`（余 84）。两项合计 4200，较原 4000 净 +200，与 W7「拆分开销 +100 / 模块」同口径；两模块余量都 ≥80，符合「拆完要能干活」的实际判据。
-- 可见性：`waitingSeconds` 由 `internal` 改 public（`ChatScreen.kt:260` 与 `EventReducerTest` 跨模块使用）。这是本波**唯一**可见性变更，KDoc 注明。
+- 可见性变更**共两处**：① `waitingSeconds` `internal` → public（`ChatScreen.kt:260` 与 `EventReducerTest` 跨模块使用，KDoc 注明）；② `RoundDiagnostics` 两函数 `private`（类内）→ `internal`（顶层）—— 外提的必然结果，作用域仍限 `core-agent` 模块。
 
 ### 裁 3 · GenerationRound 400/400 = **拆出契约与诊断两类，`prepareRetry` 不动**
 

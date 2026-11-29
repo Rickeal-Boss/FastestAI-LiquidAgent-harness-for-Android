@@ -17,7 +17,7 @@
 
 | 文件 | 动作 | 说明 |
 |---|---|---|
-| `core-chat/.../ChatUiState.kt` | 新增（搬迁） | 与原 `feature-chat` 版逐字节相同，仅 `package`；另 `waitingSeconds` `internal` → public（唯一可见性变更，KDoc 注明）+3 行 KDoc |
+| `core-chat/.../ChatUiState.kt` | 新增（搬迁） | 与原 `feature-chat` 版逐字节相同，仅 `package`；另 `waitingSeconds` `internal` → public（KDoc 注明）+3 行 KDoc |
 | `core-chat/.../EventReducer.kt` | 新增（搬迁） | 仅 `package` 行不同 |
 | `core-chat/.../SessionCompression.kt` | 新增（搬迁） | 原在 `ManualCompress.kt` 内；为断开 `ManualCompress → ChatUiState` 的反向引用随迁 |
 | `core-chat/.../EventReducerTest.kt` | 新增（搬迁） | 仅 `package` 行不同；**测试数不变** |
@@ -36,12 +36,13 @@
 
 ## 步 3 · 判据先行与必红变异
 
-- **搬迁等价性（正控）**：`git show HEAD:<旧路径>` 与 `core-chat` 新文件 `diff` —— `ChatUiState` 仅 1 行 `package` + 3 行 KDoc + `internal` 关键字；`EventReducer` / `EventReducerTest` **仅 1 行 `package`**。这是「零语义改动」的直接证据。
+- **搬迁等价性（正控）**：`git show a665c87:<旧路径>` 与 `core-chat` 新文件 `diff` —— `ChatUiState` 仅 1 行 `package` + 3 行 KDoc + `internal` 关键字；`EventReducer` / `EventReducerTest` **仅 1 行 `package`**。这是「零语义改动」的直接证据。
 - **模块总量**：`feature-chat 3999 → 3437`、`core-chat 596`、全仓 `39555 → 39596`（**+41 = 拆分开销**，即文件头/包/import，不是功能行）。
 - **P1-1 悬空判据（正控 + 必红）**：
   - 正控：`W66_P1_OUT=evidence/raw/w66/p1_ledger_criteria_w66.txt python evidence/raw/w66/src_ledger_checks_w66.py` ⇒ `rc=0`、`悬空指针=0`。
   - 必红：`W66_P1_MUTATE=dropped`（内存副本删掉 `§2.5` 章节标题，磁盘不改）⇒ `悬空指针=1`、`rc=1`（`p1_ledger_criteria_mutation_w66.txt`）。
-  - 变异会响 ⇒ 判据被行使；同时记录「全树命中数」已从判据量降级为扫描范围说明（本波跑出 56，正说明该数随入仓自增）。
+  - 变异会响 ⇒ 判据被行使；同时记录「全树命中数」已从判据量降级为扫描范围说明（本波内由 56 增至 69，正说明该数随入仓自增）。
+  - **判据口径的准确边界（审查席 P2-1，如实登记）**：该判据校验的是「`§2.5a` 的**唯一权威目标文档存在** + 其**基章节 §2.5 存在**」，即**目标可达性**；它**不逐条解析每个 `§2.5a` 出现位置的指向文档**（本仓 69 处多为描述性元引用，文内指向无法纯静态判定）。故「悬空指针=0」应读作「权威目标不可达 = 0」，不是「所有引用逐条已解引用」。下一波若要更严格，须先定义「引用→目标」的可判定语法，否则改名不改语义。
 - **W64 脚本的 `悬空指针 0` 是硬编码字面**（`evidence/raw/w64/src_ledger_checks.py:80` 直接写死该串，永不失败）—— 本波以计算值取代，W64 件保留为历史时点，未做第三次哈希链回改。
 
 ## 步 4 · 四闸门（主理人实跑）
@@ -72,7 +73,15 @@
 
 ## 步 7 · 收尾契约
 
-- 本波计数：**3 提交 / 4 条 run** —— 代码提交 `11e3364` 双 run 全绿（Secret `46236852691` / Build `46236852778`，公开 API 四字段实取，07:11–07:14Z）为**交付判据**；`d081d7a` 回填 Secret `46237341622` success；第 3 提交为守卫注释两个错数订正与台账段补证据，其 Secret run 号按 W29 降级由 atom 实取、不逐号回写。最终 tip 交 atom 实取，不硬写 sha。
+- 本波计数（截至 `1a6261d`，公开 API 四字段实取）：**3 提交 / 5 条 run，全 success**。
+
+  | 提交 | 内容 | run |
+  |---|---|---|
+  | `11e3364` | 代码（搬迁 + 拆分 + P1 收口） | Secret `46236852691` + Build `46236852778` |
+  | `d081d7a` | CI 四字段回填（纯 `docs/**`） | Secret `46237341622`（Build 按 paths-ignore 未触发） |
+  | `1a6261d` | 守卫注释两处错数订正 + g2 取证刷新 + 台账补证据 | Secret `46237747524` + Build `46237747552` |
+
+  **交付判据恒锚唯一代码提交 `11e3364` 双 run 全绿**；`1a6261d` 作为最终代码树 tip 亦双 run 全绿。本文件所在提交为纯 `docs/**`（只追加 1 条 Secret），其 run 号按 W29 降级由 atom 实取、**不逐号回写、不再累计总数** —— 这是 W57/W58/W65 三次「回填改数」递归的终止点。
 - handoff / 本验收物 / 台账 W66 段三处计数相等。
 - 台账：216 行 / 45 CLOSED / 160 OPEN / 11 CARRIED，段数 40 → 41，零 `W66-` 行。
 
@@ -88,7 +97,7 @@
 
 ## 步 9 · 边界声明
 
-1. 本波零功能逻辑改动：`core-chat` 三个生产文件与原文件除 `package` / 1 处可见性 / 3 行 KDoc 外逐字节相同；`feature-chat` 全部为 import 增行。
+1. 本波零功能逻辑改动：`core-chat` 三个生产文件与原文件除 `package` / `ChatUiState` 1 处可见性 / 3 行 KDoc 外逐字节相同；`GenerationRound` 外提另带来 `RoundDiagnostics` 两函数 `private`→`internal`（模块内放宽，见步 2 注）；`feature-chat` 全部为 import 增行。
 2. 命名改 `:core-chat` 的理由是硬边（feature ↛ feature），不是审美；若改回 `:feature-chat-state` 必须先在 `arch-guard.sh` 加一条例外，本波拒绝走例外。
 3. 预算重分配（feature-chat 4000→3520、新增 core-chat 680）合计 4200，较原 4000 净 +200，按 W7「拆分开销」口径记账；`TOTAL_LINE_CAP` 未动，全仓实际只增 41 行开销。
 4. `@Test` 905 不变是**判据**不是惰性：搬迁的正确性以「逐条同名同数」为证，新增测试反而会混淆证据。

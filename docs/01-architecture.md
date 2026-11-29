@@ -64,6 +64,11 @@
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
+> **W66 注（上图未重排）**：`ChatUiState` / `EventReducer` / `SessionCompression` 已从
+> `:feature-chat` 下沉为独立模块 `:core-chat`（包 `com.rickeal.liquidharness.core.chat`），
+> 依赖方向 `feature-chat → core-chat → core-agent / core-model` 单向。上图 `:feature-chat`
+> 框内仍按旧版列出 `EventReducer`，以本节注与 §二 预算表为准。
+
 ### 依赖拓扑（硬边，由守卫 G9 机械校验）
 
 ```
