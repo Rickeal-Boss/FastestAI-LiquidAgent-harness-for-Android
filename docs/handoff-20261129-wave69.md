@@ -57,7 +57,14 @@
 
 ## 七、CI（公开 API 四字段）
 
-（推送后按 `head_sha` 实取回填；按裁 1，本波不逐号累计、不宣称某提交是 tip。）
+交付判据 = 唯一代码提交 **`3f517d6`** 的**双 run 全绿**。四字段由 Actions 公开 API 无过滤 runs 列表按 `head_sha` 实取（curl 直连，非缓存）：
+
+| run | workflow | status | conclusion | head_sha |
+|---|---|---|---|---|
+| `46264642688` | Secret scan | completed | success | `3f517d6` |
+| `46264642785` | Build | completed | success | `3f517d6` |
+
+按裁 1「一次性终止」，本波**只声明这一组交付判据**，不逐号累计、不宣称某提交是 tip、也不为回填另开「收尾契约订正」提交；此后任何提交（含纯文档回填）按 W29 降级只声明、不回写此表。
 
 ## 八、明确未做 / 待用户字面确认
 
