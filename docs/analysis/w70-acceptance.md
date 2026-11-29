@@ -12,7 +12,7 @@
 | 6 | app 腾行排期 | **本波执行**（W69 §6a 显式排期的结构专波） | app 1597/1600 余 3 行；W66 `:core-chat` 同型先例 | 本步 2 |
 | 7 | journal 测试模块化 | **本波执行**（独立 `AgentRunJournalTest`） | 此前只经 `AgentRunnerTest` 间接覆盖 | 本步 3 |
 | 8 | RemoteLlmEngine KDoc 滞后 | **同步** `hasEmittedAny` 语义（含建议级第三处补词） | 与 `ProviderAdapter.terminationReason` 第 3 条一致 | 纯注释 diff |
-| 9 | G10 常态打印 | **做**（展示性，判定逻辑零改动） | 39733/42500 常年不可见 | 闸 2 输出 |
+| 9 | G10 常态打印 | **做**（展示性，判定逻辑零改动） | 39733/42500（g2 取证时点）常年不可见；终态实跑 39734 | 闸 2 输出 |
 | 10 | 授权链 7 条 | 方向类给值、其余递出待字面 | 泛授权授权执行、不授权逐条数值确认 | handoff §八 |
 | 11 | 收尾计数 | 沿 W69 一次性终止口径 | 不逐号累计、不宣称 tip | 本步 7 |
 | 12 | 外审制品清单 | 按硬边界出（不含会话历史/凭据/端点标识/下一链建议） | 隐私卫生铁律 | handoff §十 |
@@ -27,7 +27,7 @@
 - 守卫六处注册：`MODULES` / `LINE_CAPS`（`core-overlay|400|900`）/ `FORBIDDEN_EDGES`（14 行加边 + 自身 1 行）/ `MAIN_PATHS` / `CJK_SCAN_PATHS` / selftest `preflight()`；
   `settings.gradle.kts` 15→16 模块；`docs/01-architecture.md` 两张表加行（`TOTAL_LINE_CAP` 42500 不动）。
 - `app/build.gradle.kts` +3 行（白名单缺口，报备→批准→补录）。
-- 行数：app **1141**/1600（原 1597）、core-overlay **506**/900、全仓 **39733**/42500。
+- 行数：app **1141**/1600（原 1597）、core-overlay **506**/900、全仓 **39734**/42500（39733 = g2 取证时点值，终态实跑 39734，差额 = `RemoteLlmEngine.kt` 第三处 KDoc 补行；W71 订正）。
 
 ## 步 3 · journal 测试 + KDoc + G10 展示
 
