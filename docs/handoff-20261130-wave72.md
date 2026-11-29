@@ -48,7 +48,7 @@
 
 ## 七、CI（公开 API 四字段）
 
-交付判据 = 推仓后含代码终态的那组双 run（Secret scan / Build 四字段公开 API 按 `head_sha` 实取，推仓后回填本节）。docs 提交按 W29 降级（Secret 跑 / Build 按 paths-ignore 0 run）。
+交付判据 = 含代码终态 `88e4d33` 的那组双 run：**Secret scan `46289640146` success / Build `46289640092` success（`head_sha` = `88e4d33a686b`，公开 API 四字段实取）**。docs 提交按 W29 降级（Secret 跑 / Build 按 paths-ignore 0 run）。
 
 ## 八、明确未做 / 待用户字面确认
 
@@ -58,7 +58,7 @@
 
 ## 九、收尾契约（一次性终止，不再累计）
 
-交付判据 = 推仓后含代码终态的那组双 run（Secret scan / Build 四字段公开 API 按 `head_sha` 实取），不逐号累计、不宣称某个提交是 tip。三处同值（本节 / 验收物步 7 / W72 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 72` rc=0；② 状态列 awk 实跑；③ 九类脱敏 tracked 复扫 + 三路 gate；④ MANIFEST 按 HEAD blob 复算。
+交付判据 = 含代码终态 `88e4d33` 的那组双 run（**Secret scan `46289640146` success / Build `46289640092` success（`head_sha` = `88e4d33a686b`，公开 API 四字段实取）**），不逐号累计、不宣称某个提交是 tip。三处同值（本节 / 验收物步 7 / W72 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 72` rc=0；② 状态列 awk 实跑；③ 九类脱敏 tracked 复扫 + 三路 gate；④ MANIFEST 按 HEAD blob 复算。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 

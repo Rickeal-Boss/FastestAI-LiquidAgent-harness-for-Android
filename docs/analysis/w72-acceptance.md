@@ -63,4 +63,4 @@
 
 ## 步 7 · 收尾计数
 
-一次性终止口径：交付判据 = 推仓后含代码终态的那组双 run（Secret scan / Build 四字段公开 API 按 `head_sha` 实取，推仓后回填），不逐号累计、不宣称某个提交是 tip。三处同值（本节 / W72 段 / handoff §九）。docs 提交按 W29 降级（Secret 跑 / Build 按 paths-ignore 0 run）。
+一次性终止口径：交付判据 = 含代码终态 `88e4d33` 的那组双 run（**Secret scan `46289640146` success / Build `46289640092` success（`head_sha` = `88e4d33a686b`，公开 API 四字段实取）**），不逐号累计、不宣称某个提交是 tip。三处同值（本节 / W72 段 / handoff §九）。docs 提交按 W29 降级（Secret 跑 / Build 按 paths-ignore 0 run）。
