@@ -54,7 +54,16 @@
 
 ## 七、CI（公开 API 四字段，curl 直连实时数据）
 
-主体提交一次 push 触发双 run（Secret + Build），四字段公开 API 实取，交付判据 = 主体双 run 全绿。本交接所在提交为纯 `docs/**` 回填，按 W29 降级只声明、不累计、不逐号回写 —— W57/W58/W65 三次「回填改数」递归的终止点维持。最终 tip 交 atom 实取、不硬写 sha。
+四字段公开 API 实取（curl 直连、非缓存）：
+
+| run | workflow | status | conclusion | head_sha |
+|---|---|---|---|---|
+| `46254557296` | Build | completed | success | `0ac09b7` |
+| `46254557292` | Secret scan | completed | **failure** | `0ac09b7` |
+| `46254840322` | Secret scan | completed | success | `08b6580` |
+| `46254840290` | Build | completed | success | `08b6580` |
+
+主体代码提交 `0ac09b7` 的 Secret run 因 3b-ext 命中证据里的本机路径形态判红（本地预检时证据尚为 untracked、`git grep` 只扫 tracked 故漏扫）；脱敏修复提交 `08b6580` 双 run 全绿为**交付判据**。本次回填提交含 `docs/**` 与已推送 CI 后的计数订正；按本项目「最终 tip 交 atom 实取、不硬写 sha」纪律，回填写数不逐号追认。
 
 ## 八、明确未做
 
@@ -66,7 +75,7 @@
 
 ## 九、收尾契约（三处数字相等）
 
-**本波计数：1 提交 / 2 条 run** —— 主体代码提交双 run 全绿为交付判据；本交接所在回填提交为纯 `docs/**`，按 W29 降级只声明、不累计。handoff / 验收物步 7 / 台账 W68 段三处同值；最终 tip 交 atom 实取、不硬写 sha。
+**本波计数：2 提交 / 4 条 run（首提交 Secret 红 → 脱敏修复后双绿）** —— 主体代码提交 `0ac09b7` 一次 push 触发双 run：Build `46254557296` success、Secret `46254557292` **failure**（3b-ext 命中 4 件证据里 11 处 `/d/WBfil` 本机路径，根因：本地预检时证据尚为 untracked、`git grep` 只扫 tracked 故漏扫）；脱敏修复提交 `08b6580` 双 run 全绿：Secret `46254840322` / Build `46254840290`（四字段实取、`head_sha` 均 `08b6580`）为交付判据。handoff／验收物／台账三处同值；最终 tip 交 atom 实取、不硬写 sha。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 

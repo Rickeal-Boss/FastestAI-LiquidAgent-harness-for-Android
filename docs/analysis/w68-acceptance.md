@@ -76,7 +76,7 @@
 
 ## 步 7 · 本波计数
 
-**1 提交 / 2 条 run**（主体代码提交双 run 全绿为交付判据；本验收物所在回填提交为纯 `docs/**`，按 W29 降级只声明、不累计、不逐号回写）。四字段由 atom 实取、最终 tip 不硬写 sha；handoff / 验收物 / 台账 W68 段三处同值。
+**2 提交 / 4 条 run（首提交 Secret 红 → 脱敏修复后双绿）**：主体代码提交 `0ac09b7` 一次 push 触发双 run —— Build `46254557296` success、Secret `46254557292` failure（3b-ext 命中 4 件证据里 11 处本机路径形态，根因是本地预检时证据为 untracked、CI 只扫 tracked）；脱敏修复提交 `08b6580` 双 run 全绿 —— Secret `46254840322` success、Build `46254840290` success（四字段公开 API 实取，`head_sha` 均 `08b6580`）为**交付判据**。W29 降级不适用（修复提交含 evidence 非纯 `docs/**`，双 run 均触发）。最终 tip 交 atom 实取、不硬写 sha。
 
 ## 步 8 · 明确未做与边界
 
