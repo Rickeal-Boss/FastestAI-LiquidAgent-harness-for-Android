@@ -75,7 +75,7 @@
 
 ## 九、收尾契约（三处数字相等）
 
-**本波计数：2 提交 / 4 条 run（首提交 Secret 红 → 脱敏修复后双绿）** —— 主体代码提交 `0ac09b7` 一次 push 触发双 run：Build `46254557296` success、Secret `46254557292` **failure**（3b-ext 命中 4 件证据里 11 处 `/d/WBfil` 本机路径，根因：本地预检时证据尚为 untracked、`git grep` 只扫 tracked 故漏扫）；脱敏修复提交 `08b6580` 双 run 全绿：Secret `46254840322` / Build `46254840290`（四字段实取、`head_sha` 均 `08b6580`）为交付判据。handoff／验收物／台账三处同值；最终 tip 交 atom 实取、不硬写 sha。
+**本波计数：2 提交 / 4 条 run（首提交 Secret 红 → 脱敏修复后双绿）** —— 主体代码提交 `0ac09b7` 一次 push 触发双 run：Build `46254557296` success、Secret `46254557292` **failure**（3b-ext 命中 4 件证据里 11 处本机工作区路径形态（占位符 `<workspace>`），根因：本地预检时证据尚为 untracked、`git grep` 只扫 tracked 故漏扫）；脱敏修复提交 `08b6580` 双 run 全绿：Secret `46254840322` / Build `46254840290`（四字段实取、`head_sha` 均 `08b6580`）为交付判据。handoff／验收物／台账三处同值；最终 tip 交 atom 实取、不硬写 sha。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 
