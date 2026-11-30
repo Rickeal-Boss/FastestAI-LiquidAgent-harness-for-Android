@@ -21,7 +21,7 @@ fb1498797e2f2173a967cad6199a0b23f2ca84d5129d2267be4beb40aefa2cf2  698  evidence/
 6018e13f9e3c1989a9639b6c157d94d22cc3b73b965452dba55602d7a6f5da0e  2364  evidence/raw/w73/luminance_strip_w73.py
 2b9e9d3b9fe6c2c869405f9d13d9fb5749b94a3db9f9d5a7139c6c0640e86eed  658  evidence/raw/w73/mutation_check_row_w73.txt
 fe2dc4972025435c57ca64d65d191a52bce0669fae0331fc8adf6fb947281b80  2236  evidence/raw/w73/mutation_lens_guard_w73.txt
-90f7926e1a9f60da16fb2483b00f2d4bbb30cf4d9e71344cdcf9f18a993bdc1d  907  evidence/raw/w73/verify_manifests_w73.txt
+ae0ea41d84b270a866a41baa5b8f5f9e0ac6fe48a680279b51e4453f3a23e9c9  1089  evidence/raw/w73/verify_manifests_w73.txt
 36363cdf5d46a24df68ca8f0b6a8e69ca0c0f25407abb8a7fb413d2301e2d607  1424  evidence/raw/w73/verify_manifests_w73_redcatch.txt
 
 # 占位符约定：<workspace> = 工作区路径变量，<scratch>/<tempdir> = 系统临时目录变量，<user-home> = 用户目录。

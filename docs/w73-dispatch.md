@@ -22,7 +22,7 @@
 
 - 报告①「顺手做一条机械守卫」的落点 = `scripts/verify-manifests.py`（W70 `check-row-annotations.sh` 同款先例：**M3 冻结净 0 ⇒ 不占 G 编号**，以「收尾契约步骤④的可执行形态」存在，输出入仓）。CI 不加 job、arch-guard 不加条数（仍 28 条）。
 - **能力**：全仓 `evidence/raw/w*/MANIFEST_w*.txt` 逐行复核——文本类 LF 归一、二进制类原始字节（禁归一）、字节数比对、文本件 NUL 检查；两种行格式（w70+ 三列 / w59–w67 表格）都支持；rc=0 全绿 / 1 判红 / 2 工具故障。
-- **实测**：修复前 14 份清单 **204 行主列抓 2 件**（W72 PNG 哈希失准 + g3 57 NUL），修复后 **204/204 OK、rc=0**（真实命中留档，非合成样本）。
+- **实测**：修复前 14 份清单 **204 行主列抓 2 件**（W72 PNG 哈希失准 + g3 57 NUL），修复后 204/204、最终含 w73 清单 **222/222 OK、rc=0**（真实命中留档，非合成样本）。
 
 ### 裁 4：g3_selftest_w72.txt 57 NUL —— **成立；同状态干净重跑替换 + 同步清单行**
 
@@ -74,7 +74,7 @@
 | 1 | MANIFEST_w72 深色 PNG 行按原始字节订正 + 口径双轨 + 订正记录 | 证据（P1） | `evidence/raw/w72/MANIFEST_w72.txt` |
 | 2 | g3_selftest_w72 干净重跑替换（0 NUL）+ 清单行同步 | 证据（P3） | `evidence/raw/w72/g3_selftest_w72.txt` / `MANIFEST_w72.txt` |
 | 3 | MANIFEST_w71 归档注记订正（撤回归档差异归因） | 证据（P1 自纠） | `evidence/raw/w71/MANIFEST_w71.txt` |
-| 4 | `verify-manifests.py` 机械复核工具（全仓 204 行，真实命中 2 件） | 工具（新） | `scripts/verify-manifests.py` |
+| 4 | `verify-manifests.py` 机械复核工具（全仓清单主列，最终 222 行；真实命中 2 件） | 工具（新） | `scripts/verify-manifests.py` |
 | 5 | 证据头 HEAD/UTC 自检行 | 工具（P1-1） | `scripts/arch-guard.sh` / `scripts/fulltest.sh` |
 | 6 | W24-01 单点决策 + 行为级用例（@Test 3→4） | **代码** | `core-design/.../effects/Lens.kt` / `.../effects/LensCanvasGuardTest.kt` |
 | 7 | EXPECTED_TESTS 928→929 同提交对账 + 归因行 | 基线 | `.github/workflows/build.yml` |

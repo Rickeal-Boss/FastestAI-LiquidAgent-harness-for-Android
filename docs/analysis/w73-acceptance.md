@@ -7,7 +7,7 @@
 | 1 | 报告①/② 共同 P1：MANIFEST_w72 深色 PNG 行失准 | **成立；按 blob 原始字节订正；机制采报告①** | 声明值 = 流内 6 个 CRLF 折 LF 后的不存在字节串（逐字节复现）；报告②的「重存截图」不成立 | `MANIFEST_w72.txt`：PNG 行 → `ad846888…/343243`，口径头双轨，10 行不动，尾留订正记录 |
 | 2 | 报告① 自纠：W71 归档注记基于其自身实验污染 | **成立；注记订正，主列不动** | 红态脚本 `main()` 无条件 `img.save()` 重写合成 PNG；两个归档源与 blob 逐字节一致 | `MANIFEST_w71.txt` 尾部注记改写（保留历史误判留痕）；16 件零改动 |
 | 3 | 报告② P3：g3_selftest_w72 含 57 NUL | **成立；同状态干净重跑替换** | NUL 全在 offset 323；去 NUL 后 31/31 完整 | 重跑 309s → 31/31、0 NUL、2861 B；清单行 → `de13117e…/2861` |
-| 4 | 报告①：MANIFEST 机械守卫 | **采纳为独立收尾工具（M3 冻结净 0，不占 G 编号）** | `check-row-annotations.sh` 先例；修复前真实抓 2 件 | `scripts/verify-manifests.py`；204/204 OK rc=0；输出入仓 |
+| 4 | 报告①：MANIFEST 机械守卫 | **采纳为独立收尾工具（M3 冻结净 0，不占 G 编号）** | `check-row-annotations.sh` 先例；修复前真实抓 2 件 | `scripts/verify-manifests.py`；222/222 OK rc=0（15 份）；输出入仓 |
 | 5 | 报告③ P1-1：证据头 HEAD/UTC 自检 | **采纳（g2/g3/g4 落地）** | W70 39733 / W71 终值两次同型；此前只有人的纪律 | arch-guard / fulltest 头行；selftest 副本如实标 `<non-git-tree>` |
 | 6 | 报告③ 执行侧 5：W24-01 协作用例行为级 | **采纳（W50 裁决条件第二项）** | 旧形态 indexOf+File（W43 判判别力有限） | 单点决策 `lensApplyPlan` + 3 行为用例 + 1 钉子；@Test 3→4 |
 | 7 | 报告② P3：luminance 脚本 RED 仍 rc=0 | **w72 件不改（W29）；W73 新脚本恢复 rc 必红** | 恢复 W69 裁 6c；避免改历史证据件 | `luminance_strip_w73.py`：RED ⇒ rc=1（实测 1/0 双向），CLI 量测框 |
@@ -73,8 +73,8 @@
 
 ## 步 7 · 收尾计数
 
-一次性终止口径：交付判据 = 含代码终态 `06ca881c39b3` 的那组双 run（**Secret scan / Build 双 SUCCESS（`head_sha` = `06ca881c39b3`，公开 API 四字段实取；run 号见回填提交）**），不逐号累计、不宣称某个提交是 tip。三处同值（本节 / W73 段 / handoff §九）。证据+文档批与回填批按 W29 降级。
+一次性终止口径：交付判据 = 含代码终态 `06ca881c39b3` 的那组双 run（**Secret scan `46414936078` success / Build `46414936006` success（`head_sha` = `06ca881c39b3`，公开 API 四字段实取）**），不逐号累计、不宣称某个提交是 tip。三处同值（本节 / W73 段 / handoff §九）。证据+文档批与回填批（含 verify 输出与清单行同步）按 W29 只声明存在、不作交付锚。
 
 ## 步 8 · 机械复核（收尾契约步骤④）
 
-`python scripts/verify-manifests.py`：**14 份清单 / 204 行 / 204 OK / 0 BAD / rc=0**（修复前同一工具实测抓 2 件：W72 PNG 哈希 + g3 57 NUL）。输出入 `evidence/raw/w73/verify_manifests_w73.txt`（修复前红态件 `verify_manifests_w73_redcatch.txt` 同批在册）。
+`python scripts/verify-manifests.py`：**15 份清单 / 222 行 / 222 OK / 0 BAD / rc=0**（w73 清单入仓前为 14 份 / 204 行；同一工具修复前实测抓 2 件：W72 PNG 哈希 + g3 57 NUL）。输出入 `evidence/raw/w73/verify_manifests_w73.txt`（修复前红态件 `verify_manifests_w73_redcatch.txt` 同批在册）。

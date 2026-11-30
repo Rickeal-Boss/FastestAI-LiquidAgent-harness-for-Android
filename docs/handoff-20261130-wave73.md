@@ -2,7 +2,7 @@
 
 ## 一、本波做了什么（一段话）
 
-按用户「继续按前面的裁决计划执行、深度裁决分歧及方向、先本地+真机测试再推仓 CI、不要零改动循环」推进。三份 W72 外审逐条裁决（12 条，见 `docs/w73-dispatch.md`）：报告①/②共同点名的 P1「MANIFEST_w72 深色截图行对 `*.png binary` 误用 LF 归一」经本仓逐字节复现成立、按入仓 blob 原始字节订正；报告①自纠的「W71 归档注记基于外审实验自污染」成立、注记订正为真实机制；报告②指出的 g3 57 NUL 成立、同状态干净重跑替换；报告③的执行侧三件（证据头 HEAD 自检 / W24-01 协作用例行为级 / 收尾复算数字化）全部落地。代码面**只动 W24-01 责任面**：W41 两条折射前置守卫收敛为单点决策 `lensApplyPlan`，协作用例从源码文本形态升级为数值样本直接驱动生产决策的行为用例 + 调用点钉子（@Test 3→4、EXPECTED_TESTS 928→929 同提交对账）。新增 `scripts/verify-manifests.py` 机械复核工具（修复前实测抓 2 件、修复后全仓 204/204 OK），arch-guard / fulltest 输出头加 `head=<sha> at=<UTC>` 取证时点自检。真机：装机字节一致、回声 pong、journal 配对、抽屉、深色思考面板判据级复核、底部折射带 smoke 全通过。四闸门全绿、交付锚 = 唯一代码提交双 run。
+按用户「继续按前面的裁决计划执行、深度裁决分歧及方向、先本地+真机测试再推仓 CI、不要零改动循环」推进。三份 W72 外审逐条裁决（12 条，见 `docs/w73-dispatch.md`）：报告①/②共同点名的 P1「MANIFEST_w72 深色截图行对 `*.png binary` 误用 LF 归一」经本仓逐字节复现成立、按入仓 blob 原始字节订正；报告①自纠的「W71 归档注记基于外审实验自污染」成立、注记订正为真实机制；报告②指出的 g3 57 NUL 成立、同状态干净重跑替换；报告③的执行侧三件（证据头 HEAD 自检 / W24-01 协作用例行为级 / 收尾复算数字化）全部落地。代码面**只动 W24-01 责任面**：W41 两条折射前置守卫收敛为单点决策 `lensApplyPlan`，协作用例从源码文本形态升级为数值样本直接驱动生产决策的行为用例 + 调用点钉子（@Test 3→4、EXPECTED_TESTS 928→929 同提交对账）。新增 `scripts/verify-manifests.py` 机械复核工具（修复前实测抓 2 件、修复后 204/204，最终含 w73 清单 15 份 222 行全 OK），arch-guard / fulltest 输出头加 `head=<sha> at=<UTC>` 取证时点自检。真机：装机字节一致、回声 pong、journal 配对、抽屉、深色思考面板判据级复核、底部折射带 smoke 全通过。四闸门全绿、交付锚 = 唯一代码提交双 run。
 
 ## 二、分歧裁决（12 条，逐条给值）
 
@@ -11,7 +11,7 @@
 1. **MANIFEST_w72 深色 PNG 行失准成立**：声明 `ea9cecdc…/343237` = 该 PNG 流内 6 个 CRLF 折 LF 后的「不存在字节串」；blob 实算 `ad846888…/343243`。机制采报告①（生成算法对二进制误用 LF 归一），**报告②的「重存截图」说不成立**（重存不会恰好等价于 CRLF 归一）。
 2. **W72 归档注记撤回**：所谓「codeload 归档差异」= 外审席本机先跑红态脚本重写 3 张合成 PNG 的自污染；两个归档源与 git blob 逐字节一致。注记订正、主列 16 件零改动。
 3. **g3 57 NUL 成立**：同状态（HEAD=`6ac9f98`）干净重跑替换（31/31、0 NUL、2861 B），清单行同步，原件保留于 git 历史。
-4. **机械复核工具化**：`scripts/verify-manifests.py`（M3 冻结净 0 ⇒ 不占 G 编号；`check-row-annotations.sh` 同款先例），全仓 14 份清单/204 行主列；修复前真实抓 2 件、修复后 204/204 OK。
+4. **机械复核工具化**：`scripts/verify-manifests.py`（M3 冻结净 0 ⇒ 不占 G 编号；`check-row-annotations.sh` 同款先例），全仓清单主列（w73 入仓前 14 份 204 行 → 最终 15 份 222 行）；修复前真实抓 2 件、修复后 222/222 OK。
 5. **证据头 HEAD/UTC 自检**：arch-guard / fulltest 输出头新增 `head = <sha>  at = <UTC>`；selftest 副本树无 `.git` ⇒ 如实标 `<non-git-tree>`。
 6. **W24-01 行为级升级**：单点决策 `lensApplyPlan` + 3 行为用例 + 1 调用点钉子；6 条独立必红变异逐条实测、六次还原逐字节 OK；JVM 边界如实（平台门读 SDK_INT ⇒ 不写「JVM 复现 shader 路径」）。
 7. **报告③ luminance rc 纪律**：w72 件不改（W29），W73 新脚本 `luminance_strip_w73.py` 恢复「RED ⇒ rc=1」并支持 CLI 量测框。
@@ -53,7 +53,7 @@
 
 ## 七、CI（公开 API 四字段）
 
-交付判据 = 含代码终态 `06ca881c39b3` 的那组双 run（**Secret scan / Build 双 SUCCESS，`head_sha` = `06ca881c39b3`**；run 号由回填提交补齐，公开 API 四字段实取）。证据+文档批与回填批按 W29 降级（Secret 跑 / Build 按 paths-ignore 或 evidence 触发，如实记录、不逐号累计）。**不宣称某个提交是 tip。**
+交付判据 = 含代码终态 `06ca881c39b3` 的那组双 run（**Secret scan `46414936078` success / Build `46414936006` success（`head_sha` = `06ca881c39b3`，公开 API 四字段实取）**）。证据+文档批 `68692387a70c` 的 Secret `46415577121` / Build `46415576926` 亦全绿（按 W29 只声明存在、不逐号累计）；回填提交（含 verify 输出与清单行同步）Secret / Build 双 run 如实记录、不作交付锚（W29 降级）。**不宣称某个提交是 tip。**
 
 ## 八、明确未做 / 待用户字面确认
 
@@ -63,7 +63,7 @@
 
 ## 九、收尾契约（一次性终止，不再累计）
 
-交付判据 = 含代码终态 `06ca881c39b3` 的那组双 run（**Secret scan / Build 双 SUCCESS（`head_sha` = `06ca881c39b3`，公开 API 四字段实取，run 号见回填提交）**），不逐号累计、不宣称某个提交是 tip。三处同值（本节 / 验收物步 7 / W73 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 73` rc=0（红态件同批在册）；② 状态列 awk 实跑（216/52/154/10）；③ 九类脱敏 tracked 复扫 + 三路 gate；④ `python scripts/verify-manifests.py` **204/204 OK、rc=0**（本波起为可执行形态，输出入仓）。
+交付判据 = 含代码终态 `06ca881c39b3` 的那组双 run（**Secret scan `46414936078` success / Build `46414936006` success（`head_sha` = `06ca881c39b3`，公开 API 四字段实取）**），不逐号累计、不宣称某个提交是 tip。三处同值（本节 / 验收物步 7 / W73 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 73` rc=0（红态件同批在册）；② 状态列 awk 实跑（216/52/154/10）；③ 九类脱敏 tracked 复扫 + 三路 gate；④ `python scripts/verify-manifests.py` **15 份清单 222/222 OK、rc=0**（本波起为可执行形态，输出入仓）。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 
