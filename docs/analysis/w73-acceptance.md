@@ -51,7 +51,7 @@
 |---|---|---|
 | 0 `3b-ext` 三路 | route1(tracked)=0 / route2(untracked)=0 / route3(ignored)=0 | `evidence/raw/w73/g0_secret_gate.txt` |
 | 1 DET | DET-1 删 APK 双编同 hash `b5e4ee24…`（68,525,278 B）；DET-2 设备侧 base.apk 同 hash | `g1_assemble_deterministic.txt` |
-| 2 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`（39752；头行 `head = 06ca881… at = 11:07:47Z`） | `g2_arch_guard_w73.txt` |
+| 2 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`（39752；头行 `head = 06ca881… at = 11:46:43Z`） | `g2_arch_guard_w73.txt` |
 | 3 selftest | **31/31 PASS**（320s；0 NUL / 0 CRLF） | `g3_selftest_w73.txt` |
 | 4 fulltest | **929 / 0 / 0 / 0** | `g4_fulltest_w73.txt` |
 
@@ -77,4 +77,4 @@
 
 ## 步 8 · 机械复核（收尾契约步骤④）
 
-`python scripts/verify-manifests.py`：**15 份清单 / 222 行 / 222 OK / 0 BAD / rc=0**（w73 清单入仓前为 14 份 / 204 行；同一工具修复前实测抓 2 件：W72 PNG 哈希 + g3 57 NUL）。输出入 `evidence/raw/w73/verify_manifests_w73.txt`（修复前红态件 `verify_manifests_w73_redcatch.txt` 同批在册）。
+`python scripts/verify-manifests.py`：**15 份清单 / 222 行 / 222 OK / 0 BAD / rc=0**（w73 清单入仓前为 14 份 / 204 行；同一工具修复前实测抓 2 件：W72 PNG 哈希 + g3 57 NUL）。输出入 `evidence/raw/w73/verify_manifests_w73.txt`（修复前红态件 `verify_manifests_w73_redcatch.txt` 同批在册）。**W74 订正**：该入仓纸末行实为 `rc=1`（自指，`actual=e3b0c442…/0`），222 是「可解析行」口径；物理覆盖为 234 行（含 w73）/ 216 行（不含），W74 修复后终态 16 份 / 250 行 / 249 可校验 / 1 自指 / rc=0。
