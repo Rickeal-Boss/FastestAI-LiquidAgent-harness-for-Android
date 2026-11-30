@@ -16,6 +16,24 @@ internal fun lensCanvasIsSafe(minDimension: Float): Boolean =
     minDimension.isFinite() && minDimension > 0f
 
 /**
+ * W73（W24-01 协作用例行为级升级）：折射路径的**单点决策** —— 参数与画布尺寸是否允许
+ * 进入 AGSL 折射。W41 的两条前置守卫合并到这里，成为唯一判定实现：
+ * 协作用例直接以数值样本驱动本函数（`Size(0,0)` / `Size(w,1)` / NaN / ±∞ / 负值），
+ * 不再读源码文本 —— 旧形态 `guardCallSitePrecedesRefractionShader` 的 `indexOf` 匹配
+ * 可被「`return` 换日志 / 改正向 `if`」绕过，且 `java.io.File` 依赖 Gradle 测试工作
+ * 目录（跨 runner flaky），W43 已判其判别力有限。
+ *
+ * 调用点顺序由 [lens] 的结构保证：本函数为 false 时在 `obtainRuntimeShader` **之前**
+ * return（NaN/零尺寸不进 AGSL `normalize`）；真机四态由 W69/W70/W72 判据级证据背书。
+ */
+internal fun lensApplyPlan(
+    refractionHeight: Float,
+    refractionAmount: Float,
+    minDimension: Float,
+): Boolean =
+    refractionHeight > 0f && refractionAmount > 0f && lensCanvasIsSafe(minDimension)
+
+/**
  * 液态玻璃的**折射（lens）**效果 —— 让"毛玻璃"变成"液态玻璃"的核心。
  *
  * 与 [blur] 的区别：
@@ -51,9 +69,9 @@ fun BackdropEffectScope.lens(
         )
         return
     }
-    if (refractionHeight <= 0f || refractionAmount <= 0f) return
     // W41（W24-01）：展开首帧 / 零尺寸画布不得进 AGSL normalize。
-    if (!lensCanvasIsSafe(size.minDimension)) return
+    // W73：参数与画布两条守卫收敛为单点决策 [lensApplyPlan]（行为级协作用例直接驱动它）。
+    if (!lensApplyPlan(refractionHeight, refractionAmount, size.minDimension)) return
 
     if (padding > 0f) {
         padding = (padding - refractionHeight).coerceAtLeast(0f)

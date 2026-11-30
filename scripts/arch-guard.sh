@@ -1577,6 +1577,17 @@ g23() {
 # =============================================================================
 echo "================ arch-guard（28 条） ================"
 echo "root = $ROOT"
+# W73（外审 P1-1「取证-终态错配」机制化）：证据头行携带 HEAD 与 UTC 时间戳。
+# 复核者据此比对「证据描述的是哪个提交」与「被审提交」：两者不一致 ⇒ 该证据过期、
+# 不得当本波终态证据（W70 39733 / W71 终值订正两次同型，此前只靠人的纪律补救）。
+# selftest 副本树没有 .git（`--git-dir` 输出不是 ".git"）⇒ 如实标 <non-git-tree>。
+AG_GITDIR="$(git -C "$ROOT" rev-parse --git-dir 2>/dev/null || true)"
+if [ "$AG_GITDIR" = ".git" ]; then
+  AG_HEAD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo '<unknown>')"
+else
+  AG_HEAD="<non-git-tree>"
+fi
+echo "head = $AG_HEAD  at = $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 hr
 g1; g2; g3; g4; g5; g6; g7; g8; g9
 g10; g11; g12; g13; g14; g15; g16; g17; g18; g19

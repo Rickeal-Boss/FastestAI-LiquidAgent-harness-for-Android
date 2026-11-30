@@ -96,6 +96,15 @@ if [ "$SUMMARY_ONLY" -eq 0 ]; then
   fi
 
   RUN_START_EPOCH="$(date +%s)"   # 必须在 rm 循环之前取
+  # W73（外审 P1-1「取证-终态错配」机制化）：证据头行携带 HEAD 与 UTC 时间戳，
+  # 复核者据此比对「证据描述的是哪个提交」与「被审提交」（详见 arch-guard.sh 同款注释）。
+  FT_GITDIR="$(git -C "$REPO" rev-parse --git-dir 2>/dev/null || true)"
+  if [ "$FT_GITDIR" = ".git" ]; then
+    FT_HEAD="$(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo '<unknown>')"
+  else
+    FT_HEAD="<non-git-tree>"
+  fi
+  echo "[fulltest] head = $FT_HEAD  at = $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "[fulltest] launcher=${GRADLE_CMD[*]}  task=$TASK  （固定带 --continue，禁用 fail-fast 残缺口径）"
   echo "[fulltest] 期望模块数（settings include 条目）= ${expected_mods}"
 

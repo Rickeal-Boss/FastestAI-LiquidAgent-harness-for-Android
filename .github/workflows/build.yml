@@ -199,7 +199,14 @@ env:
   #   必红变异两条（半写行丢弃 / 只有 started ⇒ 弹出）各 rc=1 还原后绿，证据在
   #   evidence/raw/w70/（变异前后备份在仓外 _scratch，未污染工作树）。
   # ---------------------------------------------------------------------------
-  EXPECTED_TESTS: '928'
+  # W73：+1（core-design 1：LensCanvasGuardTest 协作用例升级行为级 —— 删源码文本形态
+  #   `guardCallSitePrecedesRefractionShader`（-1，W43 判其 indexOf 形态可被「return 换日志 /
+  #   改正向 if」绕过，且 java.io.File 依赖 Gradle 工作目录、跨 runner flaky），改为数值样本
+  #   直接驱动生产单点决策 `lensApplyPlan` 的三条行为用例（+3，含台账点名的 Size(0,0) /
+  #   Size(w,1) 样本）与一条调用点钉子（+1）⇒ 3 - 1 + 4 = 4，净 +1）= 928 + 1 = 929，
+  #   同提交对账。受控新增态第 5 次行使（W69 +4 / W70 +13 / W71·W72 0 / W73 +1）；
+  #   各用例独立必红变异见 evidence/raw/w73/mutation_*，总裁字面追认仍在 7 条之①。
+  EXPECTED_TESTS: '929'
 
 jobs:
   # ===========================================================================
