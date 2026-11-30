@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""MANIFEST 证据清单机械复核（W73 新增；收尾契约步骤④的可执行形态）。
+"""MANIFEST 证据清单机械复核（W73 新增；W74 修格式盲区与自指）。
 
 为什么需要（根因链）：
   - W58 P0：MANIFEST 声明哈希按 Windows CRLF 工作树算，入仓 LF 归一后不符；
-  - W72：镜像复发 —— 声明哈希按 LF 归一算，但 *.png binary 本不该归一，入仓 blob 不符
-    （深色截图 1 件失准，2026-11-30 外审独立复算确认）。
-  两型根因相同：**「生成口径」只有文档、没有机械复核**。本工具把口径钉成代码。
+  - W72：镜像复发 —— 声明哈希按 LF 归一算，但 *.png binary 本不该归一，入仓 blob 不符；
+  - W73：工具把 w70 清单的 4 空格对齐行静默漏成 3/15，且把自身输出列入清单造成
+    自指红态；两条都是「判据覆盖面」缺陷，不是证据内容缺陷。
+  三类根因相同：**「生成口径 / 解析覆盖面」只有文档、没有机械复核**。本工具把口径钉成代码。
 
 口径（与 .gitattributes 一致，二者必须同步改）：
   - 文本类（*.txt 等声明 text eol=lf 的件）：读工作树字节后 **LF 归一**（仅 CRLF→LF）再算
@@ -14,12 +15,21 @@
     （W72 根因的机械防线）；
   - 文本件另做 NUL 检查：含 NUL 的文本证据不可 grep = 可复核性缺陷（W72 g3_selftest 57 NUL 前科）。
 
-支持两种 MANIFEST 行格式：
-  新格式（w70 起）：`<sha256>  <bytes>  <path>`（全字段校验）
-  旧格式（w59–w67）：`<序号> | <文件名> | <sha256> | ...`（无字节列 ⇒ 只校验哈希；文件名相对本清单目录）
+支持三种 MANIFEST 行格式：
+  新格式（w70 起）：`<sha256>  <bytes>  <path>`，列间允许任意空白（W73 曾因恰好两空格漏扫）；
+  旧格式（w59–w67）：`<序号> | <文件名> | <sha256> | ...`（无字节列 ⇒ 只校验哈希；
+    文件名相对本清单目录）；兼容带前导 `|` 的表格行。
+  标题里的「N 件全列 / N 件全覆盖 / N 制品」是件数声明，必须等于实际解析行数。
 
-判定：全部 OK ⇒ rc=0；任一 BAD ⇒ rc=1；工具自身故障（找不到清单 / 某清单零可解析行）⇒ rc=2。
-必红自证：把任一行哈希改掉一位 ⇒ 该行 BAD、rc=1（W73 实跑留档 evidence/raw/w73/）。
+自指：`verify_manifests_w<本波>.txt` 是工具自己的输出，永远不纳入自身清单校验，
+  但必须显式打印 `selfref=1` 并计入 summary，**不静默隐藏**。W74 起新清单不得再列它。
+
+判定：
+  rc=0 全部 OK；rc=1 任一 BAD（哈希 / 字节 / NUL / 缺文件）；
+  rc=2 工具或清单格式故障（找不到清单 / 零可解析行 / 行无法解析 / 件数声明不符 /
+  重复路径 / 路径逃逸）。rc=2 不得当通过。
+必红自证：改任一行哈希一位 ⇒ rc=1；把新格式列宽改成非 `\\s+` 可解析 ⇒ rc=2；
+  隐藏自指文件 ⇒ `selfref` 计数测试必红。证据见 evidence/raw/w74/。
 
 用法：
   python scripts/verify-manifests.py             # 全仓 evidence/raw/*/MANIFEST_w*.txt
@@ -37,8 +47,13 @@ from datetime import datetime, timezone
 # 与 .gitattributes 的 `*.xxx binary` 声明同步（改一处必须改两处）
 BINARY_EXTS = {".png", ".jpg", ".jpeg", ".jar", ".apk", ".webp", ".p12", ".keystore"}
 
-NEW_ROW = re.compile(r"^([0-9a-f]{64})\s{2}(\d+)\s{2}(\S+)$")
-OLD_ROW = re.compile(r"^\s*\d+\s*\|\s*([^|\s]+)\s*\|\s*([0-9a-f]{64})\s*\|")
+# 任意空白分隔：W73 的 `\s{2}` 在 w70 的 4 空格对齐行上静默漏扫 12/15 件。
+NEW_ROW = re.compile(r"^([0-9a-f]{64})\s+(\d+)\s+(\S.*)$")
+OLD_ROW = re.compile(r"^\s*\|?\s*\d+\s*\|\s*([^|]+?)\s*\|\s*([0-9a-f]{64})\s*\|")
+DECLARED_COUNT = re.compile(r"(\d+)\s*(?:件全列|件全覆盖|制品)")
+HEX64_AT_START = re.compile(r"^[0-9a-f]{64}\b")
+PIPE_NUMBER = re.compile(r"^\|?\s*\d+\s*\|")
+MANIFEST_NAME = re.compile(r"MANIFEST_w(\d+)\.txt$")
 
 
 def repo_root() -> str:
@@ -68,12 +83,119 @@ def normalized(data: bytes) -> bytes:
     return data.replace(b"\r\n", b"\n")
 
 
-def verify_rows(manifest: str, rows):
-    """rows: [(declared_hash, declared_bytes_or_None, abs_path, label)] → (ok, bad_list)"""
+def _safe_rel(path_text: str, root: str, base: str):
+    """返回 (abs_path, repo_relative)；越界 / 绝对路径 / `..` 返回 None。"""
+    raw = path_text.strip().replace("\\", "/")
+    if not raw:
+        return None
+    if os.path.isabs(raw) or re.match(r"^[A-Za-z]:/", raw) or raw.startswith("//"):
+        return None
+    if any(part == ".." for part in raw.split("/")):
+        return None
+    abs_path = os.path.normpath(os.path.join(base, raw))
+    root_abs = os.path.abspath(root)
+    try:
+        if os.path.commonpath([root_abs, os.path.abspath(abs_path)]) != root_abs:
+            return None
+    except ValueError:
+        return None
+    rel = os.path.relpath(abs_path, root_abs).replace("\\", "/")
+    return abs_path, rel
+
+
+def self_ref_path(manifest_path: str):
+    m = MANIFEST_NAME.search(os.path.basename(manifest_path))
+    if not m:
+        return None
+    wave = m.group(1)
+    return f"evidence/raw/w{wave}/verify_manifests_w{wave}.txt"
+
+
+def declared_count(text: str):
+    for line in text.splitlines()[:20]:
+        m = DECLARED_COUNT.search(line)
+        if m:
+            return int(m.group(1))
+    return None
+
+
+def parse_manifest(manifest_path: str, root: str):
+    """解析清单。返回 dict(rows, selfref, faults, declared)。
+
+    rows 元素：hash / bytes / abs / rel / label / selfref。
+    """
+    raw = read_bytes(manifest_path).decode("utf-8", "replace")
+    base = os.path.dirname(manifest_path)
+    declared = declared_count(raw)
+    own = self_ref_path(manifest_path)
+    rows = []
+    faults = []
+    for lineno, line in enumerate(raw.splitlines(), 1):
+        s = line.strip()
+        if not s or s.startswith("#") or s.startswith(">") or s.startswith("----"):
+            continue
+        mm = NEW_ROW.match(s)
+        if mm:
+            target = _safe_rel(mm.group(3), root, root)
+            if target is None:
+                faults.append(f"line {lineno}: 路径非法或越界：{mm.group(3)[:80]}")
+                continue
+            abs_path, rel = target
+            rows.append(
+                {
+                    "hash": mm.group(1),
+                    "bytes": int(mm.group(2)),
+                    "abs": abs_path,
+                    "rel": rel,
+                    "label": rel,
+                    "selfref": rel == own,
+                }
+            )
+            continue
+        mo = OLD_ROW.match(s)
+        if mo:
+            target = _safe_rel(mo.group(1), root, base)
+            if target is None:
+                faults.append(f"line {lineno}: 路径非法或越界：{mo.group(1)[:80]}")
+                continue
+            abs_path, rel = target
+            rows.append(
+                {
+                    "hash": mo.group(2),
+                    "bytes": None,
+                    "abs": abs_path,
+                    "rel": rel,
+                    "label": rel,
+                    "selfref": rel == own,
+                }
+            )
+            continue
+        if HEX64_AT_START.match(s) or PIPE_NUMBER.match(s):
+            faults.append(f"line {lineno}: 行形态无法解析（拒绝静默跳过）：{s[:100]}")
+    seen = {}
+    for row in rows:
+        if row["rel"] in seen:
+            faults.append(f"重复路径：{row['rel']}（line {seen[row['rel']]} 与后续行）")
+        else:
+            seen[row["rel"]] = "?"
+    if not rows:
+        faults.append("零可解析行（格式变了？改格式必须先改本工具）")
+    if declared is not None and declared != len(rows):
+        faults.append(f"件数声明 {declared} != 实际解析行数 {len(rows)}")
+    return {"rows": rows, "faults": faults, "declared": declared}
+
+
+def verify_rows(rows):
+    """返回 (ok, bad, selfref)。selfref 行只计数、不校验（工具输出不得自证）。"""
     ok = 0
     bad = []
-    for declared, declared_bytes, abs_path, label in rows:
-        rel = os.path.relpath(abs_path, repo_root()).replace("\\", "/")
+    selfref = 0
+    for row in rows:
+        if row["selfref"]:
+            selfref += 1
+            continue
+        rel = row["rel"]
+        abs_path = row["abs"]
         if not os.path.isfile(abs_path):
             bad.append(f"MISSING  {rel}  （清单声明存在、工作树不存在）")
             continue
@@ -86,15 +208,15 @@ def verify_rows(manifest: str, rows):
             calcn = len(calc)
             algo = "lf-norm"
         digest = hashlib.sha256(calc).hexdigest()
-        if digest != declared:
+        if digest != row["hash"]:
             bad.append(
-                f"BAD(hash)  {rel}  declared={declared[:12]}/{declared_bytes}  "
+                f"BAD(hash)  {rel}  declared={row['hash'][:12]}/{row['bytes']}  "
                 f"actual={digest[:12]}/{calcn}  algo={algo}"
             )
             continue
-        if declared_bytes is not None and str(calcn) != str(declared_bytes):
+        if row["bytes"] is not None and str(calcn) != str(row["bytes"]):
             bad.append(
-                f"BAD(bytes)  {rel}  declared={declared_bytes}  actual={calcn}  algo={algo}"
+                f"BAD(bytes)  {rel}  declared={row['bytes']}  actual={calcn}  algo={algo}"
             )
             continue
         if ext not in BINARY_EXTS:
@@ -106,7 +228,20 @@ def verify_rows(manifest: str, rows):
                 )
                 continue
         ok += 1
-    return ok, bad
+    return ok, bad, selfref
+
+
+def verify_manifest(manifest_path: str, root: str):
+    parsed = parse_manifest(manifest_path, root)
+    ok, bad, selfref = verify_rows(parsed["rows"])
+    return {
+        "rows": len(parsed["rows"]),
+        "ok": ok,
+        "bad": bad,
+        "selfref": selfref,
+        "faults": parsed["faults"],
+        "declared": parsed["declared"],
+    }
 
 
 def main() -> int:
@@ -129,35 +264,30 @@ def main() -> int:
     print(f"verify-manifests: head = {head_sha()}  ts = "
           f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}")
 
-    total_ok = total_bad = 0
+    total_ok = total_bad = total_rows = total_selfref = total_faults = 0
     for m in manifests:
-        base = os.path.dirname(m)
-        rows = []
-        raw = read_bytes(m).decode("utf-8", "replace")
-        for line in raw.splitlines():
-            s = line.strip()
-            mm = NEW_ROW.match(s)
-            if mm:
-                rows.append((mm.group(1), int(mm.group(2)), mm.group(3), mm.group(3)))
-                continue
-            mo = OLD_ROW.match(s)
-            if mo:
-                p = os.path.join(base, mo.group(1)).replace("\\", "/")
-                rows.append((mo.group(2), None, p, mo.group(1)))
-        if not rows:
-            print(f"FAULT: {m} 零可解析行（格式变了？改格式必须先改本工具）", file=sys.stderr)
-            return 2
-        ok, bad = verify_rows(m, rows)
-        total_ok += ok
-        total_bad += len(bad)
-        state = "OK" if not bad else f"BAD({len(bad)})"
-        print(f"  {m}  rows={len(rows)}  {state} {ok}/{len(rows)}")
-        for b in bad:
-            print(f"      {b}")
+        result = verify_manifest(m, root)
+        total_rows += result["rows"]
+        total_ok += result["ok"]
+        total_bad += len(result["bad"])
+        total_selfref += result["selfref"]
+        total_faults += len(result["faults"])
+        state = "OK" if not result["bad"] and not result["faults"] else "BAD"
+        print(
+            f"  {m}  rows={result['rows']}  verified={result['ok']}  "
+            f"selfref={result['selfref']}  {state}"
+        )
+        for fault in result["faults"]:
+            print(f"      FAULT  {fault}")
+        for bad in result["bad"]:
+            print(f"      {bad}")
 
-    print(f"summary: manifests={len(manifests)} rows={total_ok + total_bad} "
-          f"ok={total_ok} bad={total_bad}  rc={0 if total_bad == 0 else 1}")
-    return 0 if total_bad == 0 else 1
+    rc = 2 if total_faults else (0 if total_bad == 0 else 1)
+    print(
+        f"summary: manifests={len(manifests)} rows={total_rows} ok={total_ok} "
+        f"bad={total_bad} selfref={total_selfref} faults={total_faults}  rc={rc}"
+    )
+    return rc
 
 
 if __name__ == "__main__":

@@ -86,6 +86,15 @@ while [ $# -gt 0 ]; do
 done
 
 START_EPOCH="$(date +%s)"
+# W74（外审 P2-3）：W73 的裁 6 声称 g2/g3/g4 都有 HEAD/UTC 头，实际 g3 纸内没有。
+# 副本树无 .git ⇒ 同样如实标 <non-git-tree>，不伪造。
+SELFTEST_GITDIR="$(git -C "$REPO" rev-parse --git-dir 2>/dev/null || true)"
+if [ "$SELFTEST_GITDIR" = ".git" ]; then
+  SELFTEST_HEAD="$(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo '<unknown>')"
+else
+  SELFTEST_HEAD="<non-git-tree>"
+fi
+echo "arch-guard-selftest: head = $SELFTEST_HEAD  at = $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 # =============================================================================
 # case 表：id|一句话说明|变异函数|期望证据（空 = 由变异函数动态写入 $EV_DIR/<id>）

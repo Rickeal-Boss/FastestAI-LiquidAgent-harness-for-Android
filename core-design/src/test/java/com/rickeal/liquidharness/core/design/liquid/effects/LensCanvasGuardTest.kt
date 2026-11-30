@@ -54,6 +54,10 @@ class LensCanvasGuardTest {
         assertFalse(lensApplyPlan(-1f, 24f, 200f))
         assertFalse(lensApplyPlan(16f, 0f, 200f), "refractionAmount = 0 无从折射")
         assertFalse(lensApplyPlan(16f, -1f, 200f))
+        // W74（外审 P2-5 采样缺口）：参数自身为 NaN 时 `NaN > 0f == false` 必须走安全侧，
+        // 不能只测 minDimension 的 NaN。仍属同一 @Test，计数不变。
+        assertFalse(lensApplyPlan(Float.NaN, 24f, 200f), "refractionHeight = NaN 必须被拒")
+        assertFalse(lensApplyPlan(16f, Float.NaN, 200f), "refractionAmount = NaN 必须被拒")
     }
 
     /**
