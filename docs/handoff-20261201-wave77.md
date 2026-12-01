@@ -54,7 +54,13 @@
 
 ## 七、CI 四字段
 
-推仓后由公开 API 实测回填：Secret run id / conclusion、Build run id / conclusion、head_sha、六个 check 状态。回填提交不再改代码。
+公开 API 四字段实取（curl 直连；check-runs 加 cache-busting 避旧快照）：
+
+- push 范围 `c0e572c..670fbb0`（三笔，含唯一代码提交 `ff57795`）；run `head_sha=670fbb0c91557f81b009794ebb6b6c719968ac9b`（该次 push 的 tip，树含全部代码改动，非纯 docs run）。
+- Secret scan：run `46675723004` / `completed` / `success` / `push`。
+- Build：run `46675723188` / `completed` / `success` / `push`。
+- 六个 check 全 `success`：Assemble Debug (JDK 21) / Unit tests / Arch guard (26 guards + mutation selftest) / Lint (baseline gate) / Secret scan (gitleaks + trufflehog) ×2。
+- 回填提交只改 `.md`，按 W29 口径只声明存在、不作锚。
 
 ## 八、证据绿纸
 

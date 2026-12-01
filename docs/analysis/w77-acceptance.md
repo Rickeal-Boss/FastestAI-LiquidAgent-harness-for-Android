@@ -62,3 +62,10 @@
 - 剪贴板默认值与设置页接线；记忆来源标记/撤销。
 - SSE `feed()` 自定义极大上限下的分帧计数边界、`BoundedRead` 的 `Int.MAX_VALUE` 增长边界，挂 W78。
 - `W16-03`、`W24-01`、`W6-05`、`W9-07`、`W3-04` 全部维持 OPEN，不销账；`core-design` 顶格不动。
+
+## 7. CI 四字段
+
+- push `c0e572c..670fbb0`（三笔，含唯一代码提交 `ff57795`）；run `head_sha=670fbb0c91557f81b009794ebb6b6c719968ac9b`。
+- Secret scan `46675723004` / `completed` / `success` / `push`；Build `46675723188` / `completed` / `success` / `push`。
+- 6/6 check success：Assemble Debug (JDK 21) / Unit tests / Arch guard (26 guards + mutation selftest) / Lint (baseline gate) / Secret scan (gitleaks + trufflehog) ×2。
+- curl 直连公开 API 实取；回填批 run 按 W29 只声明存在、不作锚。

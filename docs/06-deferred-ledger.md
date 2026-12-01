@@ -1124,4 +1124,4 @@
 >
 > **本波绿纸锚点（当场登记，避免 W74 P1 重演）**：`evidence/raw/w77/verify_manifests_w77_final.txt` git blob `sha256=8296bc9c26838cbc902c3ebb2cad2ba5b82467545661fa16ab633a2ebaaa34a5` / **1568 B**，对照命令 `git show HEAD:evidence/raw/w77/verify_manifests_w77_final.txt | sha256sum`；纸内 `head=c0e572c…` 是取证时点，不冒充本波代码提交。
 >
-> **CI**：待推仓后按公开 API 四字段回填（Secret/Build 双绿 + 6 checks），回填提交不改代码。
+> **CI**：交付判据 = **Secret scan `46675723004` success / Build `46675723188` success**，`head_sha=670fbb0c91557f81b009794ebb6b6c719968ac9b`（push `c0e572c..670fbb0` 含唯一代码提交 `ff57795`；curl 直连公开 API 四字段实取：`completed`/`success`/`push`，6 个 check 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan ×2）。三处同值（本行 / 交接 §七 / 验收物 §7）。回填提交不改代码。
