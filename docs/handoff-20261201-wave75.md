@@ -38,7 +38,7 @@
 | 闸 | 结果 |
 |---|---|
 | 0 3b-ext 三路 | tracked=0 / untracked=0 / ignored=0，rc=0（`g0_secret_gate.txt`） |
-| 1 出包 DET | DET-1 热缓存双编同 hash `fb735e825b423d5ae8772083018995af286cbe9aadc28f09af3b2e3aec41713a`；冷缓存首编差异在 zip 元数据（逐 entry 内容 diff=0，非代码非确定性）；DET-2 装机包 = 交付包（`g1_assemble_deterministic.txt`） |
+| 1 出包 DET | DET-1 热缓存双编同 hash = **终态交付包 `6b497163a5676fb5c989626dc60d7f892740532052d51976f750bbd2010d336c`**（以 `g1_assemble_deterministic.txt` 为准）；`fb735e82…` 为真机取证时点的中间态包（注释精简前），非终态交付包；冷缓存首编 `3b64ca70…` 差异在 zip 元数据（逐 entry 内容 diff=0，非代码非确定性）；DET-2 装机包 = 交付包（**限取证时点**；终态包装机复验由 W76 补齐，见 `evidence/raw/w76/device_probe_w76.txt` §1）（`g1_assemble_deterministic.txt`） |
 | 2 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`；39769/42500、core-design 12600/12600（`g2_arch_guard_w75.txt`） |
 | 3 selftest | **31/31 PASS**，312s（`g3_selftest_w75.txt`） |
 | 4 fulltest | **929 / 0 / 0 / 0**；15 模块有结果（core-overlay 无测试源集），warning 既定口径（`g4_fulltest_w75.txt`） |
@@ -47,7 +47,7 @@
 
 ## 七、CI（公开 API 四字段）
 
-交付判据 = **Secret scan `46576633311` success / Build `46576633226` success（`head_sha=5ece6d45d4eb`，公开 API 四字段实取，6 个 check 全 success）**。代码终态 `316f4ac` 首轮 Build `46575614510` 因 trufflehog 安装 HTTP 618（基础设施）失败，gitleaks 明确 `no leaks found`、同提交独立 Secret scan `46575614516` success；重推后最终 tip `5ece6d4` 双绿，作为本波交付锚。其余证据/文档批按 W29 只声明存在、不逐号累计。
+交付判据 = **Secret scan `46576633311` success / Build `46576633226` success（`head_sha=5ece6d45d4eb`，公开 API 四字段实取，6 个 check 全 success）**。代码终态 `316f4ac` 首轮 Build `46575614510` 因 trufflehog 安装 HTTP 618（基础设施）失败，gitleaks 明确 `no leaks found`、同提交独立 Secret scan `46575614516` success；交付锚 `5ece6d4` 双绿（此后另有 docs 回填提交，交付锚 ≠ tip）。其余证据/文档批按 W29 只声明存在、不逐号累计。`220ef21` 同批另有一条同型基础设施 Build 失败 `46575700933`（W29 只声明存在；W76 补登记）。
 
 ## 八、明确未做 / 边界
 
@@ -58,7 +58,7 @@
 
 ## 九、收尾契约（一次性终止）
 
-交付判据 = **Secret `46576633311` / Build `46576633226`，双 success，`head_sha=5ece6d45d4eb`**。三处同值（本节 / 验收物步 8 / W75 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 75` rc=0（8 ID 全覆盖）；② 状态列 awk 实跑 216/52/154/10；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态 **17 份清单 / 267 行 / 266 可校验 / 1 自指（W73 历史件）/ 0 BAD / 0 FAULT / rc=0**，新清单不列自身输出；**本波绿纸锚点当场登记**（避免 W74 P1 重演）：`evidence/raw/w75/verify_manifests_w75_final.txt` git blob `sha256=13608bcb427f2a72fa4dc5fef35b1f8d3755c41091d9a19df8f7c6692ce1e046` / **1401 B**，对照命令 `git show HEAD:evidence/raw/w75/verify_manifests_w75_final.txt | sha256sum`；head 行指代码提交 `cb789653`（W29/交付锚口径），绿纸本体在证据批 `220ef21` 落盘——此口径同 W74 P2-5。W74 绿纸锚点 `f1f5940a…`/1328B 按同命令对照。
+交付判据 = **Secret `46576633311` / Build `46576633226`，双 success，`head_sha=5ece6d45d4eb`**。三处同值（本节 / 验收物步 8 / W75 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 75` rc=0（8 ID 全覆盖）；② 状态列 awk 实跑 216/52/154/10；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态 **17 份清单 / 267 行 / 266 可校验 / 1 自指（W73 历史件）/ 0 BAD / 0 FAULT / rc=0**，新清单不列自身输出；**本波绿纸锚点当场登记**（避免 W74 P1 重演）：`evidence/raw/w75/verify_manifests_w75_final.txt` git blob `sha256=13608bcb427f2a72fa4dc5fef35b1f8d3755c41091d9a19df8f7c6692ce1e046` / **1401 B**，对照命令 `git show HEAD:evidence/raw/w75/verify_manifests_w75_final.txt | sha256sum`；绿纸本体首次落盘在证据批 `220ef21`（首版 blob `ef68e8d1…`）、`5ece6d4` 改字节后为现值 `13608bcb…`；**绿纸 head 行现值 = `4e4d8eeb`（W75 第 4 笔 docs 提交），不是代码提交**——W75 代码提交是 `316f4ac6`，`cb789653` 是 W74 的 docs 批。原句「head 行指代码提交 `cb789653`」双重失实在 W76 段订正。W74 绿纸锚点 `f1f5940a…`/1328B 按同命令对照。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 

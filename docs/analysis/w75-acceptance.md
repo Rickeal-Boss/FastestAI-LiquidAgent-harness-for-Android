@@ -37,7 +37,7 @@
 | 闸 | 结果 | 证据 |
 |---|---|---|
 | 0 3b-ext 三路 | tracked=0 / untracked=0 / ignored=0，rc=0 | `g0_secret_gate.txt` |
-| 1 DET | DET-1 热缓存双编同 hash `fb735e825b423d5ae8772083018995af286cbe9aadc28f09af3b2e3aec41713a`；冷缓存首编 `3b64ca70…` 差异在 zip entry 元数据（逐 entry 内容 diff=0，非代码非确定性）；DET-2 装机包=交付包 | `g1_assemble_deterministic.txt` |
+| 1 DET | DET-1 热缓存双编同 hash = **终态交付包 `6b497163a5676fb5c989626dc60d7f892740532052d51976f750bbd2010d336c`**；`fb735e82…` 是真机取证时点中间态包（注释精简前），非终态交付包；冷缓存首编 `3b64ca70…` 差异在 zip entry 元数据（逐 entry 内容 diff=0，非代码非确定性）；DET-2 装机包=交付包**限取证时点**（终态复验见 W76 `device_probe_w76.txt` §1） | `g1_assemble_deterministic.txt` |
 | 2 arch-guard | PASS 27/1/0/0；39769/42500、core-design 12600/12600、G12/G20 未动 | `g2_arch_guard_w75.txt` |
 | 3 selftest | 31/31 PASS（312s） | `g3_selftest_w75.txt` |
 | 4 fulltest | 929/0/0/0；15 模块有结果，core-overlay NO-SOURCE 既定 warning | `g4_fulltest_w75.txt` |

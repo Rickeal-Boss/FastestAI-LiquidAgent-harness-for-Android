@@ -273,8 +273,12 @@ def main() -> int:
         total_selfref += result["selfref"]
         total_faults += len(result["faults"])
         state = "OK" if not result["bad"] and not result["faults"] else "BAD"
+        # W76（外审 P2-4 根因修复）：glob 在 Windows 上用 os.sep 拼非通配段 ⇒ 输出里出现
+        # `evidence/raw\w59\MANIFEST_w59.txt` 这类混合分隔符，纸面路径无法直接复制复核。
+        # 只在**展示层**归一为 POSIX `/`：解析侧 `_safe_rel` 早已把 `\` 折成 `/`，判定语义零变化。
+        disp = m.replace(os.sep, "/") if os.sep != "/" else m
         print(
-            f"  {m}  rows={result['rows']}  verified={result['ok']}  "
+            f"  {disp}  rows={result['rows']}  verified={result['ok']}  "
             f"selfref={result['selfref']}  {state}"
         )
         for fault in result["faults"]:
