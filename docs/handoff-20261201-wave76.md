@@ -51,7 +51,7 @@
 
 交付判据 = **Secret scan `46645267343` success / Build `46645267803` success**，`head_sha=c8fa6ea4675d…`（公开 API 四字段实取：`completed`/`success`/`push`，6 个 check 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan ×2）。按 W29，其余提交批只声明存在、不逐号累计；**不宣称某个提交是 tip**。
 
-**本波第 2 类判红（如实登记，勿读成泄漏）**：docs 批 `e87da2f` 的 Secret scan run `46646400539` 判红，失败 step = **`Install trufflehog`**（安装阶段基础设施故障，与 W75 首轮 HTTP 618 同型），`gitleaks` step **success**（未发现泄漏），`trufflehog` / 3b-ext / 台账自检三个 step 因此 **skipped**。⇒ 定性：基础设施抖动，非敏感内容命中、非代码缺陷。处置：本批改动重推触发复核，不修改任何扫描规则、不加 `continue-on-error`。
+**本波第 2 类判红（如实登记，勿读成泄漏）**：docs 批 `e87da2f` 的 Secret scan run `46646400539` 判红，失败 step = **`Install trufflehog`**（安装阶段基础设施故障，与 W75 首轮 HTTP 618 同型），`gitleaks` step **success**（未发现泄漏），`trufflehog` / 3b-ext / 台账自检三个 step 因此 **skipped**。⇒ 定性：基础设施抖动，非敏感内容命中、非代码缺陷。处置：本批改动重推触发复核，不修改任何扫描规则、不加 `continue-on-error`。**复核结果**：新一轮 Secret scan run `46646606977` = `completed` / `success`（同一 workflow、同一提交内容谱系，两小时内成败不同 ⇒ 安装抖动定性坐实）。**不把本次 failure 计入交付判据**，也不把它写成「已修复」。
 
 ## 八、明确未做 / 边界
 
