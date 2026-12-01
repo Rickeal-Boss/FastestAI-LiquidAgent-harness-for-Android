@@ -211,7 +211,7 @@ class ContextBudget(
      *  - 新 run 重置 [lastFingerprint]：跨 run 比指纹没有意义（历史已被 UI 气泡重建，
      *    内容只能做到语义等价，不能逐字节）。
      */
-    private fun toolSpecsFor(ctx: TurnContext): List<ToolSpec> {
+    fun toolSpecsFor(ctx: TurnContext): List<ToolSpec> {
         val runId = ctx.state.runId
         if (snapshotRunId != runId) {
             snapshotRunId = runId

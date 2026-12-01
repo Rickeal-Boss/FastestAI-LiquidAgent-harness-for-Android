@@ -43,7 +43,15 @@ data class SseEvent(
  *
  * 非线程安全：一个实例只服务一条流，在同一个线程上 feed。
  */
-class SseEventParser(private val closeOnDone: Boolean = true) {
+class SseEventParser(
+    private val closeOnDone: Boolean = true,
+    /** 单帧字节上限。W77：持续不闭合的流不得让缓冲无界增长。 */
+    private val maxFrameBytes: Int = DEFAULT_MAX_FRAME_BYTES,
+) {
+
+    init {
+        require(maxFrameBytes > 0) { "maxFrameBytes must be positive" }
+    }
 
     private var buf: ByteArray = ByteArray(INITIAL_CAPACITY)
     private var size: Int = 0
@@ -173,6 +181,9 @@ class SseEventParser(private val closeOnDone: Boolean = true) {
     // ---------------------------------------------------------------- 缓冲
 
     private fun append(chunk: ByteArray, offset: Int, length: Int) {
+        if (length > maxFrameBytes - size) {
+            throw SseFrameTooLargeException(maxFrameBytes)
+        }
         if (size + length > buf.size) {
             var capacity = buf.size
             while (capacity < size + length) capacity = capacity shl 1
@@ -196,6 +207,8 @@ class SseEventParser(private val closeOnDone: Boolean = true) {
         const val DONE_MARKER: String = "[DONE]"
 
         private const val INITIAL_CAPACITY = 8 * 1024
+        /** 1 MiB：远大于任何正常单帧，又足以在小内存设备上阻止恶意流撑爆堆。 */
+        const val DEFAULT_MAX_FRAME_BYTES: Int = 1024 * 1024
         private const val CR = 0x0D
         private const val LF = 0x0A
 
@@ -219,3 +232,7 @@ class SseEventParser(private val closeOnDone: Boolean = true) {
         }
     }
 }
+
+/** 单帧超过上限：协议级失败，调用方不得当普通 EOF 静默收尾。 */
+class SseFrameTooLargeException(limit: Int) :
+    IllegalStateException("SSE frame exceeds $limit bytes")

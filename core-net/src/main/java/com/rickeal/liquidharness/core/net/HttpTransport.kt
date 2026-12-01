@@ -61,7 +61,8 @@ class SseStream internal constructor(
     /** 错误响应体，截断到 [limit]。用于把服务端的 400 原因带给用户（已过 SecretRedactor）。 */
     fun errorBodyText(limit: Int = ERROR_BODY_LIMIT): String {
         val body = response.body ?: return ""
-        return runCatching { body.string().take(limit) }.getOrDefault("")
+        // W77（外审 F-02）：限长发生在读取时，而不是 body.string() 全量入内存后 take(limit)。
+        return runCatching { BoundedRead.utf8(body.byteStream(), limit).text }.getOrDefault("")
     }
 
     /** 取消在途请求。`stop()` 走这里 —— 只关响应体不会让阻塞中的 read 立刻返回。 */
@@ -133,6 +134,7 @@ class HttpTransport(
         headers: Map<String, String>,
         body: String,
         allowPrivateNetwork: Boolean = false,
+        onCallCreated: ((cancel: () -> Unit) -> Unit)? = null,
     ): SseStream {
         // 🔴 W54 · P1-1：字面量闸**下沉到本层**，不依赖每个调用方记得先 check。
         // `GuardedDns` 对字面量 IP 是**早退放行**的（前提「已被 UrlGuard.check 裁决」），
@@ -144,6 +146,9 @@ class HttpTransport(
             .post(body.toRequestBody(JSON_MEDIA_TYPE))
         for ((name, value) in headers) builder.addHeader(name, value)
         val call = streamingClient(allowPrivateNetwork).newCall(builder.build())
+        // W77（外审 F-07）：响应头到达前也要有可取消句柄；回调必须在 execute() 之前，
+        // 否则 DNS / TLS 阻塞期间 stop() 仍然只能看到 null 流。
+        onCallCreated?.invoke { call.cancel() }
         return SseStream(call, call.execute())
     }
 

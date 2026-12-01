@@ -43,6 +43,9 @@ class MemoryWriteTool(private val store: MemoryStore) : Tool {
         ),
         category = "memory",
         effect = ToolEffect.WRITE,
+        // W77（外审 F-04）：记忆正文会回灌 system，属跨会话持久化影响面；模型写入
+        // 不得绕过人在回路。读取仍免审批（只读工具），写/删一律弹卡。
+        requiresConfirmation = true,
     )
 
     override suspend fun invoke(argumentsJson: String): ToolResult {
@@ -129,6 +132,9 @@ class MemoryDeleteTool(private val store: MemoryStore) : Tool {
         ),
         category = "memory",
         effect = ToolEffect.WRITE,
+        // W77（外审 F-04）：删除是破坏性持久化操作，必须逐次确认；不存在免审批捷径。
+        requiresConfirmation = true,
+        dangerous = true,
     )
 
     override suspend fun invoke(argumentsJson: String): ToolResult {

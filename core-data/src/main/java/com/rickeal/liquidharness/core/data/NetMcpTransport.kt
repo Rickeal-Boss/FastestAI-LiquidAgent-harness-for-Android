@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.core.data
 import com.rickeal.liquidharness.core.mcp.McpProtocol
 import com.rickeal.liquidharness.core.mcp.McpTransport
 import com.rickeal.liquidharness.core.mcp.TransportResponse
+import com.rickeal.liquidharness.core.net.BoundedRead
 import com.rickeal.liquidharness.core.net.HttpTransport
 import com.rickeal.liquidharness.core.net.UnsafeUrlException
 import kotlinx.coroutines.CancellationException
@@ -42,10 +43,12 @@ class NetMcpTransport(
         try {
             val stream = http.post(url, mergedHeaders(headers, sessionId), body, allowPrivateNetwork)
             stream.use {
+                // W77（外审 F-02）：读取时就限长，不能先 readBytes() 全量入内存再截断。
+                // 超限按 413 + ASCII 原因码返回，由协议层当失败处理。
+                val bounded = BoundedRead.utf8(it.byteStream(), MAX_BODY_BYTES)
                 TransportResponse(
-                    status = it.statusCode,
-                    body = runCatching { it.byteStream().readBytes().toString(Charsets.UTF_8) }
-                        .getOrDefault(""),
+                    status = if (bounded.truncated) 413 else it.statusCode,
+                    body = if (bounded.truncated) RESPONSE_TOO_LARGE else bounded.text,
                     contentType = it.contentType.orEmpty(),
                     sessionId = it.header(McpProtocol.SESSION_HEADER),
                 )
@@ -83,5 +86,7 @@ class NetMcpTransport(
     private companion object {
         const val JSON_CONTENT_TYPE = "application/json; charset=utf-8"
         const val ACCEPT = "application/json, text/event-stream"
+        const val MAX_BODY_BYTES = 2 * 1024 * 1024
+        const val RESPONSE_TOO_LARGE = "response_too_large"
     }
 }

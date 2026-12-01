@@ -37,6 +37,19 @@ import kotlin.test.assertTrue
  */
 class ContextBudgetTest {
 
+    @Test
+    fun toolSpecsAreSnapshottedForTheWholeRun() {
+        val ctx = testContext(mutableListOf(), registered = listOf(FakeTool(fakeSpec(name = "first"))))
+        val budget = ContextBudget()
+
+        val before = budget.toolSpecsFor(ctx)
+        ctx.tools.register(FakeTool(fakeSpec(name = "second")))
+        val after = budget.toolSpecsFor(ctx)
+
+        assertEquals(listOf("first"), before.map { it.name })
+        assertEquals(listOf("first"), after.map { it.name })
+    }
+
     private val endpoint = RemoteEndpoint(id = "ep-budget", name = "budget", contextLength = 16_000, maxOutputTokens = 2_000)
     private val policy = AgentPolicy()
 

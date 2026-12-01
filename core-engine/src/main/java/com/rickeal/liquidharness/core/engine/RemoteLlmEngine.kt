@@ -18,8 +18,14 @@ import com.rickeal.liquidharness.core.net.SseStream
 import com.rickeal.liquidharness.core.net.UrlGuard
 import com.rickeal.liquidharness.core.net.UrlVerdict
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.cancellable
@@ -90,6 +96,9 @@ class RemoteLlmEngine(
     @Volatile
     private var stopRequested: Boolean = false
 
+    /** W77：响应头到达前也可取消的 Call 句柄（见 [AttemptCancellation]）。 */
+    private val attemptCancel = AttemptCancellation()
+
     /** 能力声明。**不发网络请求**：由端点配置派生，设置页可以随时调。 */
     suspend fun capabilities(): EngineCapabilities = EngineCapabilities(
         supportsTools = endpoint.supportsTools,
@@ -111,6 +120,7 @@ class RemoteLlmEngine(
      */
     fun generate(request: GenerationRequest): Flow<GenerationEvent> = flow {
         stopRequested = false
+        attemptCancel.reset()
         // 请求自带的 endpoint 可能来自上层拼装（baseUrl 未填）；以实例端点为权威。
         val effective = if (request.endpoint.baseUrl.isBlank()) request.copy(endpoint = endpoint) else request
         val target = effective.endpoint
@@ -175,6 +185,8 @@ class RemoteLlmEngine(
      */
     suspend fun stop() {
         stopRequested = true
+        // 先取消「连响应头都还没到」的 Call，再关已建成的流；两者幂等。
+        attemptCancel.cancel()
         activeStream?.close()
     }
 
@@ -206,10 +218,29 @@ class RemoteLlmEngine(
     ): AttemptOutcome {
         val state = AdapterStreamState()
         var stream: SseStream? = null
+        // collect 取消也要打断「响应头还没到」的阻塞 execute；只在 post 期间登记，
+        // 拿到响应头后由 activeStream.close() 接管。用父 Job 的子 watcher 而非
+        // Job.invokeOnCompletion（后者是 InternalCoroutinesApi）。
+        val parent = currentCoroutineContext()[Job]
+        val cancelOnCompletion = parent?.let { owner ->
+            CoroutineScope(owner).launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    if (!owner.isActive) attemptCancel.cancel()
+                }
+            }
+        }
         try {
             // 把端点的内网许可透传给传输层：`GuardedDns` 用它决定解析出的私网 IP 是否放行
             // （DNS rebinding 的第二道闸；第一道是 generate() 里的 UrlGuard.check）。
-            stream = transport.post(url, headers, body, allowPrivateNetwork)
+            stream = transport.post(
+                url = url,
+                headers = headers,
+                body = body,
+                allowPrivateNetwork = allowPrivateNetwork,
+                onCallCreated = attemptCancel::register,
+            )
             activeStream = stream
 
             if (!stream.isSuccessful) {
@@ -313,6 +344,11 @@ class RemoteLlmEngine(
                 if (state.finishReason == null) emit(GenerationEvent.Finished(FinishReason.CANCELLED))
                 return AttemptOutcome.Completed(state)
             }
+            // collect 取消（不是 stop）也会让阻塞 execute 抛 IOException；
+            // 若不先判 Job 状态，它会被下面当成网络失败并进入重试。
+            if (currentCoroutineContext()[Job]?.isActive == false) {
+                throw CancellationException("collect cancelled")
+            }
             // 先补出待决帧再判「有没有产出」：两击确认会把第二帧暂存，
             // 只收一帧就被掐断时 `hasEmittedAny` 仍为 true（首帧已 emit），但
             // 「只收到一帧 + 砍在第二帧」的形态必须先把待决帧补出来，否则它永久丢失。
@@ -344,6 +380,9 @@ class RemoteLlmEngine(
                 retryAfterMillis = null,
             )
         } finally {
+            // watcher 覆盖「建连 + 整段读流」；正常返回时父 Job 仍 active ⇒ 不会误取消，
+            // 只清理监听。collect 取消时由 watcher 主动 cancel 在途 Call。
+            cancelOnCompletion?.cancel()
             // 只清理自己这一个句柄：避免并发两条流时误清新流的引用。
             if (activeStream === stream) activeStream = null
             stream?.close()

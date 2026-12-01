@@ -44,7 +44,7 @@ import com.rickeal.liquidharness.core.chat.PendingApproval
 internal fun ChatStatusColumn(
     state: ChatUiState,
     onDismissError: () -> Unit,
-    onDecision: (ToolApprovalDecision) -> Unit,
+    onDecision: (Int, String, ToolApprovalDecision) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalGlassTokens.current
@@ -92,7 +92,7 @@ internal fun ChatStatusColumn(
 @Composable
 private fun ApprovalCard(
     approval: PendingApproval,
-    onDecision: (ToolApprovalDecision) -> Unit,
+    onDecision: (Int, String, ToolApprovalDecision) -> Unit,
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
@@ -135,19 +135,19 @@ private fun ApprovalCard(
             ) {
                 GlassButton(
                     text = stringResource(R.string.chat_approval_allow_once),
-                    onClick = { onDecision(ToolApprovalDecision.AllowOnce) },
+                    onClick = { onDecision(approval.generation, approval.callId, ToolApprovalDecision.AllowOnce) },
                     modifier = Modifier.weight(1f),
                 )
                 GlassButton(
                     text = stringResource(R.string.chat_approval_deny),
-                    onClick = { onDecision(ToolApprovalDecision.Deny) },
+                    onClick = { onDecision(approval.generation, approval.callId, ToolApprovalDecision.Deny) },
                     modifier = Modifier.weight(1f),
                 )
             }
             Spacer(modifier = Modifier.height(tokens.gapSm))
             GlassButton(
                 text = stringResource(R.string.chat_approval_allow_session),
-                onClick = { onDecision(ToolApprovalDecision.AllowForSession) },
+                onClick = { onDecision(approval.generation, approval.callId, ToolApprovalDecision.AllowForSession) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -158,7 +158,7 @@ private fun ApprovalCard(
  * 错误卡。
  *
  * 不设 `maxLines`：失败原因可能很长（含原始异常），截断成一行会让用户彻底看不懂。
- * 两个 ASCII 错误码（[NO_ENDPOINT] / [MANUAL_COMPRESS_NOOP]）上屏前换成完整句子
+ * ASCII 错误码（[NO_ENDPOINT] / [MANUAL_COMPRESS_NOOP] / [RUN_SETUP_FAILED]）上屏前换成完整句子
  * （守卫 G16 的同一纪律：Kotlin 里不留中文，文案全在 `strings.xml`）。
  */
 @Composable
@@ -167,6 +167,7 @@ private fun ErrorCard(message: String, onDismiss: () -> Unit) {
     val tokens = LocalGlassTokens.current
     val text = when (message) {
         NO_ENDPOINT -> stringResource(R.string.chat_error_no_endpoint)
+        RUN_SETUP_FAILED -> stringResource(R.string.chat_error_run_setup_failed)
         MANUAL_COMPRESS_NOOP -> stringResource(R.string.chat_error_manual_compress_noop)
         else -> stringResource(R.string.chat_error_generic, message)
     }

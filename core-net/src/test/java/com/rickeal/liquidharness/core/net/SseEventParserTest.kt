@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.core.net
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -13,6 +14,22 @@ import kotlin.test.assertTrue
  * 跨 chunk 汉字截断、多行 data、[DONE] 后的垃圾字节、两种换行。
  */
 class SseEventParserTest {
+
+    @Test
+    fun unboundedUnterminatedFrameFailsAtTheConfiguredLimit() {
+        val parser = SseEventParser(maxFrameBytes = 32)
+
+        assertFailsWith<SseFrameTooLargeException> {
+            parser.feed(ByteArray(33) { 'a'.code.toByte() })
+        }
+    }
+
+    @Test
+    fun frameWithinTheLimitStillParses() {
+        val parser = SseEventParser(maxFrameBytes = 64)
+        val events = parser.feed("data: ok\n\n".toByteArray())
+        assertEquals("ok", events.single().data)
+    }
 
     /** 用例 ①：一个汉字被切在两个 chunk 之间 ⇒ 不得出现 U+FFFD。 */
     @Test

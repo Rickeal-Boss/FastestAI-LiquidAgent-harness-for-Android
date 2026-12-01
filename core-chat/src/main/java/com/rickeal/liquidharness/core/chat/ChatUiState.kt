@@ -164,6 +164,8 @@ data class PendingApproval(
     val callId: String,
     val toolName: String,
     val arguments: String,
+    /** 产生这张卡的 run 代次；点击回传时与 callId 一起校验，避免旧卡消费新卡。 */
+    val generation: Int = 0,
 )
 
 /**

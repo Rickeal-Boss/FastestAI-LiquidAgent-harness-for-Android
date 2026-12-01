@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.rickeal.liquidharness.core.agent.AgentRequest
 import com.rickeal.liquidharness.core.agent.AgentRunner
+import com.rickeal.liquidharness.core.agent.approval.ApprovalGenerationGate
 import com.rickeal.liquidharness.core.agent.approval.ToolApprovalCache
 import com.rickeal.liquidharness.core.agent.approval.ToolApprovalDecision
 import com.rickeal.liquidharness.core.agent.approval.ToolApprovalHandler
@@ -19,7 +20,9 @@ import com.rickeal.liquidharness.core.chat.ChatBubble
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.EventReducer
 import com.rickeal.liquidharness.core.chat.PendingApproval
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +34,9 @@ import kotlinx.coroutines.launch
 
 /** 端点未配置时的错误码。上屏文案由 `strings.xml` 按这个 key 映射（守卫 G16）。 */
 internal const val NO_ENDPOINT = "no endpoint configured"
+
+/** 前置装配失败（F-06）。固定 ASCII 码，避免把异常正文（可能含本机路径）上屏。 */
+internal const val RUN_SETUP_FAILED = "run setup failed"
 
 /**
  * 对话页 ViewModel。
@@ -63,11 +69,11 @@ class ChatViewModel(
     private var flushJob: Job? = null
 
     /**
-     * run 代次。`newConversation()` 取消在途 run 后递增，旧 run 的迟到事件全部丢弃 ——
-     * 否则「新对话」清空列表后，上一条 run 的 `Cancelled(partialText)` 会把半截回答
-     * 追加到空白会话里。
+     * run 代次与审批归属。`newConversation()` / `stop()` 之后旧 run 的迟到事件与
+     * 迟到审批回调全部失效 —— 否则「新对话」清空列表后，旧回调既可能追加半截回答，
+     * 也可能把一张旧审批卡写到新会话并把 `AllowForSession` 写进已清空的缓存。
      */
-    private var runGeneration = 0
+    private val runGate = ApprovalGenerationGate()
 
     /** 可被 `@`/`/` 引用的 skill 名（W16 后追加：对话框手动触发 skill）；目录只读，加载一次（加载/装饰/显示剥引导见 [ChatSkillInput]）。 */
     private val _skillNames = MutableStateFlow<List<String>>(emptyList())
@@ -99,7 +105,8 @@ class ChatViewModel(
      *
      * 现在缓存挂在 ViewModel 上（生命周期 = 一段对话），经
      * `runner.run(..., approvalCache = approvalCache)` 注入内核。作用域边界只有一个：
-     * [newConversation] 时 [ToolApprovalCache.clear] —— 「新对话 = 新会话授权边界」。
+     * [newConversation] 时**换一个新实例**（不是 `clear()` 同一个实例）—— 旧 run 已捕获
+     * 旧实例的引用，只 clear 挡不住它在迟到回调里把 `AllowForSession` 写回同一张表。
      *
      * ⚠️ 刻意**不**在 [stop] 里清：停止一次 run 不是撤销授权，用户下一条消息里
      * 同一个 `file_write` 仍应免打扰。要收回授权就开新对话。
@@ -107,13 +114,13 @@ class ChatViewModel(
      * 线程模型见 [ToolApprovalCache] 类头（读无锁、写 synchronized）；本字段只在
      * 主线程被读写，不需要额外同步。
      */
-    private val approvalCache = ToolApprovalCache()
+    private var approvalCache = ToolApprovalCache()
 
     /**
      * 会话级动作（手动压缩 / 会话导入 / 端点重读 / 输入与附件）的实现。
      *
      * 单独成类只为守 G10 单文件 500 行闸门（理由与依赖注入方式见 [ConversationOps] 的类头）。
-     * 它只读一次 [ChatUiState] 快照、写一次，不碰本类的 `runGeneration` / `flushBuffer` /
+     * 它只读一次 [ChatUiState] 快照、写一次，不碰本类的 `runGate` / `flushBuffer` /
      * `pendingApprovalDeferred` —— 那三样是流式时序的核心，混进来会让「谁能改 state」
      * 变得不可枚举。
      */
@@ -166,7 +173,9 @@ class ChatViewModel(
      *   （连续工具调用），新卡已经写进 state；此时再清就会把新卡一起抹掉，
      *   用户看到「点了一次允许，第二张卡闪一下就没了」。
      */
-    fun resolveApproval(decision: ToolApprovalDecision) {
+    fun resolveApproval(generation: Int, callId: String, decision: ToolApprovalDecision) {
+        // 点击必须同时匹配代次与 callId：旧卡的迟到点击不得消费新卡的句柄。
+        if (!runGate.resolveCurrent(generation, callId)) return
         val deferred = pendingApprovalDeferred ?: return
         pendingApprovalDeferred = null
         _state.update { it.copy(pendingApproval = null) }
@@ -174,11 +183,11 @@ class ChatViewModel(
     }
 
     /**
-     * 开一段新对话。在途 run 先取消，迟到事件由 [runGeneration] 挡掉。
+     * 开一段新对话。在途 run 先取消，迟到事件与迟到审批回调由 [runGate] 挡掉。
      *
      * ## 为什么必须连节流缓冲一起清
      *
-     * 只 `runGeneration++` 只挡得住 `collect { event -> ... }` 这条路径 —— 节流循环
+     * 只递增代次只挡得住 `collect { event -> ... }` 这条路径 —— 节流循环
      * （[ensureFlushLoop]）跑在 `viewModelScope` 上，**不经过代次门**。复现时序：
      * 最后一个 `TextDelta` 进缓冲 → 120ms 窗口内点「新对话」→ state 已重置为空白会话
      * → `flushJob` 醒来把旧 run 的残段 append 进新会话。`appendText` 还会把
@@ -197,10 +206,9 @@ class ChatViewModel(
      * 代次守卫在结构上封堵了串台路径；真机验收项见 `docs/02-roadmap.md`。
      */
     fun newConversation() {
-        runGeneration++
-        // 顺序有意：先递增代次（让任何在途回调立刻失效），再拆掉刷新循环与缓冲，
-        // 最后才重置 state。反过来的话，重置与清缓冲之间存在一个「空白会话 + 有残段」
-        // 的窗口。
+        // 顺序有意：先让代次与审批归属失效，再拆掉刷新循环与缓冲，最后才重置 state。
+        // 反过来的话，重置与清缓冲之间存在一个「空白会话 + 有残段」的窗口。
+        runGate.newConversation()
         flushJob?.cancel()
         flushJob = null
         flushBuffer.clear()
@@ -209,11 +217,14 @@ class ChatViewModel(
         // 一条已作废的 run 回传裁决（旧仓「新对话后点了允许，旧工具真的执行了」）。
         pendingApprovalDeferred?.cancel()
         pendingApprovalDeferred = null
-        // 新对话 = 新会话授权边界：用户点过「本会话允许相同调用」的授权到此为止。
-        // 只在这里清（不在 stop() 里清）：停止一次 run 不是撤销授权，撤回授权的
-        // 唯一入口就是「开新对话」—— 语义单一，用户不需要猜。
+        // 新对话 = 新会话授权边界：清旧表并换新实例。旧 run 持有旧引用，迟到回调
+        // 即使绕过代次门也只会写进已清空的旧表；新会话从全新空表开始。只在
+        // newConversation 做（stop 不撤销授权）。
         approvalCache.clear()
-        viewModelScope.launch { activeRunner?.cancel() }
+        approvalCache = ToolApprovalCache()
+        val runnerToCancel = activeRunner
+        // 立即开始取消，避免排队期间新 run 复用同一 runner 后被旧取消误伤。
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { runnerToCancel?.cancel() }
         _state.update {
             ChatUiState(
                 endpointLabel = it.endpointLabel,
@@ -254,7 +265,7 @@ class ChatViewModel(
         )
         if (!claimed) return
 
-        val generation = ++runGeneration
+        val generation = runGate.startRun()
         viewModelScope.launch { runOnce(decorated, attachments, history, generation) }
     }
 
@@ -268,7 +279,10 @@ class ChatViewModel(
     fun stop() {
         pendingApprovalDeferred?.cancel()
         pendingApprovalDeferred = null
-        viewModelScope.launch { activeRunner?.cancel() }
+        val hadCard = runGate.stop()
+        if (hadCard) _state.update { it.copy(pendingApproval = null) }
+        val runnerToCancel = activeRunner
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { runnerToCancel?.cancel() }
     }
 
     /**
@@ -293,19 +307,25 @@ class ChatViewModel(
         history: List<ChatMessage>,
         generation: Int,
     ) {
-        // 协程还没被调度就被「新对话」作废：直接退出，不白跑一次请求。
-        if (generation != runGeneration) return
-        val endpoint = container.activeEndpoint()
-        if (endpoint == null) {
-            _state.update { it.copy(isStreaming = false, errorMessage = NO_ENDPOINT) }
-            return
-        }
-        val runner = container.agentRunnerFor(endpoint)
-        activeRunner = runner
-        // 记忆与技能段在 run 开始时**快照一次**：run 内 system 字节必须稳定
-        // （00-brief A8），否则每轮都要整段重算 prompt cache。
-        val promptContext = container.promptContext()
         try {
+            // 协程还没被调度就被「新对话 / 停止」作废：try 内退出，仍走 finally 清 streaming。
+            if (!runGate.isActive(generation)) return
+            // 首次挂起前捕获缓存实例：newConversation 会换新实例，本 run 只能写自己那张表。
+            val runCache = approvalCache
+            val endpoint = container.activeEndpoint()
+            // activeEndpoint 是挂起点：恢复后可能已换代次 / 已停止。
+            if (!runGate.isActive(generation)) return
+            if (endpoint == null) {
+                _state.update { it.copy(isStreaming = false, errorMessage = NO_ENDPOINT) }
+                return
+            }
+            val runner = container.agentRunnerFor(endpoint)
+            activeRunner = runner
+            if (!runGate.isActive(generation)) return
+            // 记忆与技能段在 run 开始时**快照一次**：run 内 system 字节必须稳定
+            // （00-brief A8），否则每轮都要整段重算 prompt cache。
+            val promptContext = container.promptContext()
+            if (!runGate.isActive(generation)) return
             runner.run(
                 AgentRequest(
                     history = history,
@@ -317,6 +337,11 @@ class ChatViewModel(
                     skillsSection = promptContext.skillsSection,
                 ),
                 approval = ToolApprovalHandler { call, _ ->
+                    // 代次门 + 归属登记：旧 run 在「新对话 / 停止」之后迟到的回调必须直接取消，
+                    // 不得写新会话 state，也不得让内核把 AllowForSession 写进已清空的缓存。
+                    if (!runGate.beginApproval(generation, call.id)) {
+                        throw CancellationException("stale approval callback")
+                    }
                     // 一次审批 = 一个句柄。`spec` 这里用不上：卡片只展示工具名与参数，
                     // 档位 / 风险说明由内核的 ToolApprovalFlow 判定，UI 不复述（第二个真值源）。
                     val deferred = CompletableDeferred<ToolApprovalDecision>()
@@ -327,6 +352,7 @@ class ChatViewModel(
                                 callId = call.id,
                                 toolName = call.name,
                                 arguments = call.argumentsJson,
+                                generation = generation,
                             ),
                         )
                     }
@@ -338,23 +364,25 @@ class ChatViewModel(
                         // ⚠️ **不要**用 runCatching 包住 await：取消必须透传，
                         // 否则用户点停止后内核收不到取消，run 会挂到超时才结束。
                         //
-                        // 两处都按 callId 归属清理：已作废 run 的 finally 可能晚于新 run 的
-                        // 卡片落地（点「新对话」后立刻发送），无条件清会抹掉**新**卡。
-                        if (pendingApprovalDeferred === deferred) pendingApprovalDeferred = null
-                        _state.update {
-                            if (it.pendingApproval?.callId == call.id) {
-                                it.copy(pendingApproval = null)
-                            } else {
-                                it
+                        // 归属清理由 gate 判定：旧 finally 迟到时它的票已不属于当前代次，
+                        // 既不会抹掉新卡，也不会清掉新 run 的句柄。
+                        if (runGate.finishApproval(generation, call.id)) {
+                            if (pendingApprovalDeferred === deferred) pendingApprovalDeferred = null
+                            _state.update {
+                                if (it.pendingApproval?.callId == call.id) {
+                                    it.copy(pendingApproval = null)
+                                } else {
+                                    it
+                                }
                             }
                         }
                     }
                 },
-                // 会话级授权：跨 run 生效，[newConversation] 时清空（见字段 KDoc）。
-                // 不传的话内核每次 run 自建一个空缓存，「本会话允许」退化成「本 run 允许」。
-                approvalCache = approvalCache,
+                // 会话级授权：跨 run 生效，[newConversation] 时换新实例（见字段 KDoc）。
+                // 传本 run 启动时捕获的实例：即便中途换会话，旧 run 也只能写旧表。
+                approvalCache = runCache,
             ).collect { event ->
-                if (generation == runGeneration) {
+                if (runGate.isCurrent(generation)) {
                     // 400 学到的真实窗口必须落盘，否则下一轮仍按超报值算预算（同一 400 每轮重演）。
                     // 放这里而不是 onEvent：`onEvent` 是普通函数，而写回是 suspend；
                     // 且 `endpoint` 只是 runOnce 的局部变量，onEvent 拿不到。
@@ -371,11 +399,19 @@ class ChatViewModel(
                     if (shouldEvaluate(event)) ops.autoCompactOnSettled()
                 }
             }
+        } catch (c: CancellationException) {
+            // 取消必须原样透传（挂起点吞 CE 会让 Job 从 cancelled 变 completed）。
+            throw c
+        } catch (t: Throwable) {
+            // 前置装配异常会让 isStreaming 永真；收敛 UI 并给固定 ASCII 错误码，异常正文不上屏。
+            if (runGate.isCurrent(generation)) {
+                _state.update { it.copy(isStreaming = false, errorMessage = RUN_SETUP_FAILED) }
+            }
         } finally {
             // 终态事件到达前必须先排空缓冲，否则最后一段增量会丢（`onEvent` 里已排过一次，
             // 这里兜「收集被取消、没走到终态事件」的路径）。
-            if (generation == runGeneration) flushNow(generation)
-            if (generation == runGeneration) {
+            if (runGate.isCurrent(generation)) flushNow(generation)
+            if (runGate.isCurrent(generation)) {
                 activeRunner = null
                 _state.update { it.copy(isStreaming = false) }
             }
@@ -434,7 +470,7 @@ class ChatViewModel(
      * 这比把旧残段串进新会话（且输入框卡死）代价小得多。
      */
     private fun flushNow(generation: Int): Boolean {
-        if (generation != runGeneration) {
+        if (!runGate.isCurrent(generation)) {
             flushBuffer.clear()
             return false
         }

@@ -93,6 +93,16 @@ class AgentRunnerTest {
     }
 
     @Test
+    fun cancelWithoutActiveRunDoesNotStopTheSharedEngine() = runBlocking {
+        val engine = HangingEngine()
+        val runner = AgentRunner(engine = engine)
+
+        runner.cancel()
+
+        assertEquals(0, engine.stopCalls)
+    }
+
+    @Test
     fun cancelEmitsCancelledWithPartialText() = runBlocking {
         val events = mutableListOf<AgentEvent>()
         val runner = AgentRunner(engine = HangingEngine())
@@ -124,7 +134,11 @@ class AgentRunnerTest {
             emit(GenerationEvent.Finished(FinishReason.STOP))
         }
 
+        var stopCalls: Int = 0
+            private set
+
         override suspend fun stop() {
+            stopCalls += 1
             gate.complete(Unit)
         }
     }

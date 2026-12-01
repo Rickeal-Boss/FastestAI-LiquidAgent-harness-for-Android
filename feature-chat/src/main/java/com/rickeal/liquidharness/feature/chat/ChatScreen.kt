@@ -63,7 +63,7 @@ fun ChatScreen(
     onStop: () -> Unit,
     onOpenSettings: () -> Unit,
     onDismissError: () -> Unit,
-    onResolveApproval: (ToolApprovalDecision) -> Unit,
+    onResolveApproval: (Int, String, ToolApprovalDecision) -> Unit,
     modifier: Modifier = Modifier,
     onNewConversation: (() -> Unit)? = null,
     onOpenDrawer: (() -> Unit)? = null,

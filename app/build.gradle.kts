@@ -109,16 +109,13 @@ android {
     // ---------------------------------------------------------------------
     // Lint（AGP 自带 Android Lint，不引入 detekt / ktlint）
     //
-    // TODO(首轮 CI)：baseline 文件由首轮 CI 的 :app:lintDebug 产出
-    //   （workflow 会以 artifact `lint-baseline-<sha>` 上传 app/lint-baseline.xml），
-    //   取回并提交后把 abortOnError 翻成 true。
-    //   翻 true 之前保持 false：首轮没有 baseline 就开闸只会「开局即红」，
-    //   且红灯不携带新信息（存量问题全部是尚未落地的业务代码带来的）。
-    //   ⛔ 不要手工从 lint-results XML 合成 baseline —— 路径形态与 id 匹配规则由 lint 决定。
+    // baseline 已存在（当前为空 `<issues>`，无冻结项）。W77 起 abortOnError=true：
+    // Lint job 的 success 才代表「新增 error 为零」，不再是只出报告的软信号。
+    // ⛔ 不要手工从 lint-results XML 合成 baseline —— 路径形态与 id 匹配规则由 lint 决定。
     // ---------------------------------------------------------------------
     lint {
         baseline = file("lint-baseline.xml")
-        abortOnError = false // TODO: 首轮 CI 产出 baseline 后翻 true
+        abortOnError = true
         checkDependencies = true
     }
 }

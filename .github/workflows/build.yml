@@ -209,7 +209,10 @@ env:
   #   各用例独立必红变异见 evidence/raw/w73/mutation_*，总裁字面追认仍在 7 条之①。
   # W74：零 Kotlin @Test 增删（复核链修复由 scripts/tests/test_verify_manifests.py
   #   的 Python unittest 承担，不计入本常量）；EXPECTED_TESTS 维持 929。
-  EXPECTED_TESTS: '929'
+  # W77：+22 = 审批代次门 6 / 记忆审批 3 / 工具快照 1 / 响应头前取消 3 /
+  #   有界读取 2 / SSE 帧上限 2 / 引擎停止端到端 3 / wire 快照端到端 1 /
+  #   空闲 cancel 不杀新 run 1；929 + 22 = 951，同提交对账。
+  EXPECTED_TESTS: '951'
 
 jobs:
   # ===========================================================================
@@ -791,6 +794,10 @@ jobs:
     name: Arch guard (26 guards + mutation selftest)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # W77：固定 locale，避免 grep/awk 方言差异造成 G20 偶发假红；不改守卫逻辑。
+      LC_ALL: C.UTF-8
+      LANG: C.UTF-8
 
     steps:
       - name: Checkout

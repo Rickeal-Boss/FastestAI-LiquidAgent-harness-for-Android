@@ -178,10 +178,9 @@ class AgentRunner(
      *    这是旧仓「点停止毫无反应」的根因，`AGENTS.md` §五.5）。
      */
     suspend fun cancel() {
-        activeRun.get()?.let { active ->
-            active.state.markCancelled()
-            active.job?.cancel(CancellationException(CANCELLED_MESSAGE))
-        }
+        val active = activeRun.get() ?: return // W77：空闲不 stop，避免迟到 cancel 杀掉新 run
+        active.state.markCancelled()
+        active.job?.cancel(CancellationException(CANCELLED_MESSAGE))
         engine.stop()
     }
 

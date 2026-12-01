@@ -158,7 +158,9 @@ class GenerationRound(
         var failure: GenerationEvent.Failed? = null
         val request = GenerationRequest(
             messages = messages,
-            tools = ctx.tools.specs(),
+            // W77（外审 F-03）：请求体必须用与预算/指纹同一份 run 内快照；
+            // 直接读活注册表会让 run 中途 MCP refresh / 工具开关改变 wire 工具面。
+            tools = budget.toolSpecsFor(ctx),
             sampling = ctx.request.sampling,
             endpoint = ctx.request.endpoint,
             // 同一 run 同一轮的重试共用一个值（attempt 不进 key），便于服务端日志关联。
