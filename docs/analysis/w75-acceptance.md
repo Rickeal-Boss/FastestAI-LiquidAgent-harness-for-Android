@@ -65,6 +65,6 @@
 
 ## 步 8 · 收尾计数
 
-- 交付判据 = 含最终代码提交的那组双 run（Secret scan / Build 双 success，`head_sha` 公开 API 四字段实取，见交接 §七），不宣称某个提交是 tip；证据与文档批按 W29 只声明存在。
+- 交付判据 = **Secret scan `46576633311` success / Build `46576633226` success，`head_sha=5ece6d45d4eb`**（公开 API 四字段实取、6 check 全 success），不宣称某个提交是 tip；代码终态 `316f4ac` 首轮 Build 因 trufflehog HTTP 618 基础设施失败（gitleaks no leaks found），最终 tip 双绿作锚。
 - 台账 216 行 / 52 CLOSED / 154 OPEN / 10 CARRIED 不变；段数 49→50；零 W75 行；8 行行内注记。
 - 测试 929 不变（Python 15 条不计入）；全仓 39769/42500；`LINE_CAPS`/`TOTAL_LINE_CAP`/`VACUOUS_BASELINE`/模块数 16 未动。

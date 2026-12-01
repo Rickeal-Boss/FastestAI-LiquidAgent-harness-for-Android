@@ -1070,7 +1070,7 @@
 >
 > **本波边界（不写成通过）**：不销账、不新开 W75 行、不动状态列；W24-01 余项四件判定为「三件结构性满足 + 一件真做」，**不因判定齐而自动销账**；MCP 仅理论推演、1M R4 永久不得写通过、doze 路径 (b) 关账；外审原文 / 凭据 / 端点标识 / 设备序列号 / 本机路径 / 整段 logcat 不入仓。
 >
-> **本波计数（一次性终止，不逐号累计）**：交付判据 = 含代码终态的那组双 run（Secret scan / Build 双 success，公开 API 四字段实取；具体号在交接 §七与验收物步 8 同值）；不宣称某个提交是 tip；证据与文档批按 W29 只声明存在、不作交付锚。
+> **本波计数（一次性终止，不逐号累计）**：交付判据 = **Secret scan `46576633311` success / Build `46576633226` success，`head_sha=5ece6d45d4eb`**（公开 API 四字段实取、6 check 全 success）；代码终态 `316f4ac` 首轮 Build `46575614510` 因 trufflehog 安装 HTTP 618 基础设施失败、gitleaks no leaks found，同提交独立 Secret scan `46575614516` success；最终 tip 双绿作交付锚。不宣称某个提交是 tip；其余批按 W29 只声明存在、不逐号累计。
 >
 > **本波绿纸锚点（W75 当场登记，避免 W74 P1 重演）**：`evidence/raw/w75/verify_manifests_w75_final.txt` git blob `sha256=13608bcb427f2a72fa4dc5fef35b1f8d3755c41091d9a19df8f7c6692ce1e046` / **1401 B**，对照命令 `git show HEAD:evidence/raw/w75/verify_manifests_w75_final.txt | sha256sum`；head 行指代码提交 `cb789653`、本体在证据批 `220ef21` 落盘（W74 P2-5 同口径）。
 >

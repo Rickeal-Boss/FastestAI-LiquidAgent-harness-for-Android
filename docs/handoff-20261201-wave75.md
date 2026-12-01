@@ -47,7 +47,7 @@
 
 ## 七、CI（公开 API 四字段）
 
-交付判据 = 含最终代码终态的那组双 run（**Secret scan / Build 双 success，`head_sha` = 代码提交**，公开 API 四字段实取）。证据+文档批按 W29 只声明存在、不逐号累计、不作交付锚；不宣称某个提交是 tip。
+交付判据 = **Secret scan `46576633311` success / Build `46576633226` success（`head_sha=5ece6d45d4eb`，公开 API 四字段实取，6 个 check 全 success）**。代码终态 `316f4ac` 首轮 Build `46575614510` 因 trufflehog 安装 HTTP 618（基础设施）失败，gitleaks 明确 `no leaks found`、同提交独立 Secret scan `46575614516` success；重推后最终 tip `5ece6d4` 双绿，作为本波交付锚。其余证据/文档批按 W29 只声明存在、不逐号累计。
 
 ## 八、明确未做 / 边界
 
@@ -58,7 +58,7 @@
 
 ## 九、收尾契约（一次性终止）
 
-交付判据 = 含最终代码终态的那组双 run（Secret / Build 双 success，`head_sha` = 代码提交）。三处同值（本节 / 验收物步 8 / W75 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 75` rc=0（8 ID 全覆盖）；② 状态列 awk 实跑 216/52/154/10；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态 **17 份清单 / 267 行 / 266 可校验 / 1 自指（W73 历史件）/ 0 BAD / 0 FAULT / rc=0**，新清单不列自身输出；**本波绿纸锚点当场登记**（避免 W74 P1 重演）：`evidence/raw/w75/verify_manifests_w75_final.txt` git blob `sha256=13608bcb427f2a72fa4dc5fef35b1f8d3755c41091d9a19df8f7c6692ce1e046` / **1401 B**，对照命令 `git show HEAD:evidence/raw/w75/verify_manifests_w75_final.txt | sha256sum`；head 行指代码提交 `cb789653`（W29/交付锚口径），绿纸本体在证据批 `220ef21` 落盘——此口径同 W74 P2-5。W74 绿纸锚点 `f1f5940a…`/1328B 按同命令对照。
+交付判据 = **Secret `46576633311` / Build `46576633226`，双 success，`head_sha=5ece6d45d4eb`**。三处同值（本节 / 验收物步 8 / W75 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 75` rc=0（8 ID 全覆盖）；② 状态列 awk 实跑 216/52/154/10；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态 **17 份清单 / 267 行 / 266 可校验 / 1 自指（W73 历史件）/ 0 BAD / 0 FAULT / rc=0**，新清单不列自身输出；**本波绿纸锚点当场登记**（避免 W74 P1 重演）：`evidence/raw/w75/verify_manifests_w75_final.txt` git blob `sha256=13608bcb427f2a72fa4dc5fef35b1f8d3755c41091d9a19df8f7c6692ce1e046` / **1401 B**，对照命令 `git show HEAD:evidence/raw/w75/verify_manifests_w75_final.txt | sha256sum`；head 行指代码提交 `cb789653`（W29/交付锚口径），绿纸本体在证据批 `220ef21` 落盘——此口径同 W74 P2-5。W74 绿纸锚点 `f1f5940a…`/1328B 按同命令对照。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 
