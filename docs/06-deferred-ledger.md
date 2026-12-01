@@ -1148,4 +1148,4 @@
 
 > **本波绿纸锚点（当场登记）**：`evidence/raw/w78/verify_manifests_w78_final.txt` git blob `d697116f13684f7f6e730b4d8b7b95acb70edd5f`、`sha256=c603e083652158dbd506671aebef6dd6da3718d8c0e65de497c0bd2fb9a60ac6` / **1620 B**，对照命令 `git show HEAD:evidence/raw/w78/verify_manifests_w78_final.txt | sha256sum`；纸内 `head = d8ed1b6…` 是**取证时 HEAD = 本波交付锚**（三限定：取证时 HEAD、非 tip、非回填后 tip）。纸内 `summary: manifests=20 rows=327 ok=326 selfref=1 faults=0 rc=0`（selfref=1 为 W73 历史件）。
 
-> **CI**：**待回填**（推仓后按公开 API 四字段实取，三处同值：本行 / 交接 §七 / 验收物步 7）。回填提交只改 `.md`。
+> **CI**：交付判据 = **Secret scan `46709697936` success / Build `46709697999` success**，`head_sha=d1985d3d2724c73f6d78384ce0640327c819190c`（push `dc8f826..d1985d3` 三笔含代码提交 `0748118` / `d8ed1b6`；curl 直连公开 API 四字段实取：`completed`/`success`/`push`，6 个 check 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan ×2）。三处同值（本行 / 交接 §七 / 验收物步 7）。回填提交只改 `.md`，交付锚仍指代码提交 `d8ed1b6`。

@@ -58,7 +58,13 @@
 
 ## 七、CI（公开 API 四字段）
 
-**待回填**：推仓后以 `curl` 直连公开 API 取 `status` / `conclusion` / `event` / `head_sha`（`?_t=` cache-busting），并取 `check-runs` total 与逐条 conclusion。三处同值（本节 / 验收物步 7 / 台账 W78 段 CI 行）。回填提交只改 `.md`，按 W29 只声明存在、不作锚。
+公开 API 四字段实取（curl 直连，`?_t=` cache-busting）：
+
+- push 范围 `dc8f826..d1985d3`（三笔，含代码提交 `0748118` / `d8ed1b6`）；run `head_sha=d1985d3d2724c73f6d78384ce0640327c819190c`（该次 push 的 tip，树含全部代码改动，**交付锚仍指代码提交 `d8ed1b6`**）。
+- Secret scan：run `46709697936` / `completed` / `success` / `push`。
+- Build：run `46709697999` / `completed` / `success` / `push`。
+- 六个 check 全 `success`：Assemble Debug (JDK 21) / Unit tests / Arch guard (26 guards + mutation selftest) / Lint (baseline gate) / Secret scan (gitleaks + trufflehog) ×2。
+- 回填提交只改 `.md`，按 W29 只声明存在、不作锚。
 
 ## 八、明确未做 / 边界
 
