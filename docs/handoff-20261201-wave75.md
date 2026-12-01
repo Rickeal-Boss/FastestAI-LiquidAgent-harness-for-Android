@@ -58,7 +58,7 @@
 
 ## 九、收尾契约（一次性终止）
 
-交付判据 = 含最终代码终态的那组双 run（Secret / Build 双 success，`head_sha` = 代码提交）。三处同值（本节 / 验收物步 8 / W75 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 75` rc=0（8 ID 全覆盖）；② 状态列 awk 实跑 216/52/154/10；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态全绿，新清单不列自身输出；W74 绿纸锚点 `f1f5940a…`/1328B 按 `git show HEAD:… | sha256sum` 对照。
+交付判据 = 含最终代码终态的那组双 run（Secret / Build 双 success，`head_sha` = 代码提交）。三处同值（本节 / 验收物步 8 / W75 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 75` rc=0（8 ID 全覆盖）；② 状态列 awk 实跑 216/52/154/10；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态 **17 份清单 / 267 行 / 266 可校验 / 1 自指（W73 历史件）/ 0 BAD / 0 FAULT / rc=0**，新清单不列自身输出；**本波绿纸锚点当场登记**（避免 W74 P1 重演）：`evidence/raw/w75/verify_manifests_w75_final.txt` git blob `sha256=ef68e8d1dba1664e390e807dfcd610f84252ac3b3cf5b8a887402374027ee18f` / **1401 B**，对照命令 `git show HEAD:evidence/raw/w75/verify_manifests_w75_final.txt | sha256sum`；head 行指代码提交 `cb789653`（W29/交付锚口径），绿纸本体在证据批 `220ef21` 落盘——此口径同 W74 P2-5。W74 绿纸锚点 `f1f5940a…`/1328B 按同命令对照。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 

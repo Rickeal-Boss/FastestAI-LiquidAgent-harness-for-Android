@@ -61,6 +61,7 @@
 
 - `python scripts/verify-manifests.py`：W75 清单不列自身 verify 输出；终态绿纸按 git blob 复核（`f1f5940a…` 是 **W74** 绿纸锚点；W75 绿纸另登记）。
 - `bash scripts/check-row-annotations.sh 75` rc=0（段内 8 个 ID 行内均含 W75 注记：7 行追认 + W24-01）；状态列 awk 216/52/154/10 不变。
+- **本波绿纸锚点当场登记**：`evidence/raw/w75/verify_manifests_w75_final.txt` git blob `sha256=ef68e8d1dba1664e390e807dfcd610f84252ac3b3cf5b8a887402374027ee18f` / 1401 B，对照命令 `git show HEAD:evidence/raw/w75/verify_manifests_w75_final.txt | sha256sum`；不重演 W74「按 git blob 复核却无声明值」P1。
 
 ## 步 8 · 收尾计数
 

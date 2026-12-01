@@ -1072,4 +1072,6 @@
 >
 > **本波计数（一次性终止，不逐号累计）**：交付判据 = 含代码终态的那组双 run（Secret scan / Build 双 success，公开 API 四字段实取；具体号在交接 §七与验收物步 8 同值）；不宣称某个提交是 tip；证据与文档批按 W29 只声明存在、不作交付锚。
 >
+> **本波绿纸锚点（W75 当场登记，避免 W74 P1 重演）**：`evidence/raw/w75/verify_manifests_w75_final.txt` git blob `sha256=ef68e8d1dba1664e390e807dfcd610f84252ac3b3cf5b8a887402374027ee18f` / **1401 B**，对照命令 `git show HEAD:evidence/raw/w75/verify_manifests_w75_final.txt | sha256sum`；head 行指代码提交 `cb789653`、本体在证据批 `220ef21` 落盘（W74 P2-5 同口径）。
+>
 > **台账状态列**：216 行 / **52 CLOSED / 154 OPEN / 10 CARRIED** 不变，段数 49→**50**，零 `W75-` 行。行级留痕：`W3-05`、`W6-08`、`W9-05`、`W9-09`、`W11-04`、`W16-04`、`W24-03` 七行 W75 注记（W74 追认在案、状态不变）——行级留痕 ≠ 销账。
