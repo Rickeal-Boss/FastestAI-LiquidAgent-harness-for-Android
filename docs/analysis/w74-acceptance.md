@@ -19,7 +19,7 @@
 | w59 旧表格 | 21 行可解析（正控在） | `rows=21 verified=21 rc=0` |
 | w73 自指 | 入仓纸末行 `rc=1`、BAD `actual=e3b0c442…/0` | `rows=18 verified=17 selfref=1 rc=0`，自指显式计数 |
 | 全仓 | 15 份 / 222 行「可解析」口径 | 15 份 / **234 行 / 233 可校验 / 1 自指** / 0 BAD / 0 FAULT / rc=0 |
-| W74 输出 | — | 不列入 `MANIFEST_w74`，按 git blob sha 在交接登记 |
+| W74 输出 | — | 不列入 `MANIFEST_w74`；**W75 订正**：原写「按 git blob sha 在交接登记」但四份文档零命中该值（报告① P1，W75 本仓实跑复现），现登记 git blob `sha256=f1f5940afeaee197d4bf63fc0f413e7173a6f4348cb38e928ba5f2e28a156f4b` / **1328 B**；对照命令 `git show HEAD:evidence/raw/w74/verify_manifests_w74_final.txt \| sha256sum`。原件措辞见 git 历史 `cb789653`（受控回改四准入：根因可复算 / 判定与计数逐行不变 / 同提交订正 / 历史指路） |
 
 ## 步 3 · 行为用例与必红（11 条 + 3 变异）
 

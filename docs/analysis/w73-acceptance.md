@@ -77,4 +77,4 @@
 
 ## 步 8 · 机械复核（收尾契约步骤④）
 
-`python scripts/verify-manifests.py`：**15 份清单 / 222 行 / 222 OK / 0 BAD / rc=0**（w73 清单入仓前为 14 份 / 204 行；同一工具修复前实测抓 2 件：W72 PNG 哈希 + g3 57 NUL）。输出入 `evidence/raw/w73/verify_manifests_w73.txt`（修复前红态件 `verify_manifests_w73_redcatch.txt` 同批在册）。**W74 订正**：该入仓纸末行实为 `rc=1`（自指，`actual=e3b0c442…/0`），222 是「可解析行」口径；物理覆盖为 234 行（含 w73）/ 216 行（不含），W74 修复后终态 16 份 / 250 行 / 249 可校验 / 1 自指 / rc=0。
+`python scripts/verify-manifests.py`：**15 份清单 / 222 行 / 222 OK / 0 BAD / rc=0**（w73 清单入仓前为 14 份 / 204 行；同一工具修复前实测抓 2 件：W72 PNG 哈希 + g3 57 NUL）。输出入 `evidence/raw/w73/verify_manifests_w73.txt`（修复前红态件 `verify_manifests_w73_redcatch.txt` 同批在册）。**W74 订正**（W75 补原件 git 历史指路 `68692387`/`dcbe61d5`）：该入仓纸末行实为 `rc=1`（自指，`actual=e3b0c442…/0`），222 是「可解析行」口径；物理覆盖为 234 行（含 w73）/ 216 行（不含），W74 修复后终态 16 份 / 250 行 / 249 可校验 / 1 自指 / rc=0。

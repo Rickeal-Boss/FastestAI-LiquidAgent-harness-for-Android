@@ -64,7 +64,7 @@
 
 ## 九、收尾契约（一次性终止）
 
-交付判据 = 含代码终态 `acd51633c71c654bf74ee03abeab254b25226078` 的那组双 run（**Secret `46460371217` / Build `46460371369`，双 success，`head_sha=acd51633c71c`**）。三处同值（本节 / 验收物步 8 / W74 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 74` rc=0；② 状态列 awk 实跑 216/52/154/10；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` **16 份 / 250 行 / 249 可校验 / 1 自指 / 0 BAD / 0 FAULT / rc=0**，终态绿纸 `evidence/raw/w74/verify_manifests_w74_final.txt`（不列入自身清单，按 git blob 复核）。
+交付判据 = 含代码终态 `acd51633c71c654bf74ee03abeab254b25226078` 的那组双 run（**Secret `46460371217` / Build `46460371369`，双 success，`head_sha=acd51633c71c`**）。三处同值（本节 / 验收物步 8 / W74 段）。**收尾步骤**：① `bash scripts/check-row-annotations.sh 74` rc=0；② 状态列 awk 实跑 216/52/154/10；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` **16 份 / 250 行 / 249 可校验 / 1 自指 / 0 BAD / 0 FAULT / rc=0**，终态绿纸 `evidence/raw/w74/verify_manifests_w74_final.txt`（不列入自身清单，按 git blob 复核）。**W75 订正（报告① P1，锚点补登）**：git blob `sha256=f1f5940afeaee197d4bf63fc0f413e7173a6f4348cb38e928ba5f2e28a156f4b` / **1328 B**，对照命令 `git show HEAD:evidence/raw/w74/verify_manifests_w74_final.txt | sha256sum`（LF 归一口径，非工作树 CRLF 的 `be050347…`/1346 B）；W74 原句「按 git blob 复核」缺声明值，见 git 历史 `cb789653`。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 
@@ -74,7 +74,7 @@
 3. `docs/w74-dispatch.md`
 4. `docs/06-deferred-ledger.md` 的 W74 段 + 10 行注记
 5. `evidence/raw/w74/` 全部 16 件（MANIFEST_w74 + 四闸门 + DET + 3 张脱敏图 + 探针 / journal / 日志尾 / 数值判据 / 脱敏复核 / 3 条变异 / Python 用例）
-6. `evidence/raw/w74/verify_manifests_w74_final.txt`（终态绿纸；不列入自身清单，按 git blob 复核）
+6. `evidence/raw/w74/verify_manifests_w74_final.txt`（终态绿纸；不列入自身清单，按 git blob 复核；**W75 补登锚点** = `f1f5940afeaee197d4bf63fc0f413e7173a6f4348cb38e928ba5f2e28a156f4b` / 1328 B，对照命令 `git show HEAD:evidence/raw/w74/verify_manifests_w74_final.txt | sha256sum`）
 7. W73 两处订正（g2 时点 / 算式与 222 口径注记）；上一波制品在册，不重复附
 
 **制品（不含）——硬边界**：会话历史 / 凭据 / 端点标识（型号名、URL、provider 名）/ 设备型号序列号 / SSID / 本机路径 / 私人图片 / 整段 logcat / 「建议下一链做什么」类前瞻指令。
