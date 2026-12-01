@@ -124,3 +124,4 @@
 - `BoundedRead` 的 `Int.MAX_VALUE` 2 GiB 理论边界：只登记。
 - `cancel()` 的「stop 早于 `activeRun` 登记」窄窗：未封，只在注释与本节登记。
 - 「未触发」≠「通过」：lint 未在本波重跑（未动 `app/**` 资源与 lint 面），不写「lint 全绿」。
+- g0 的 `dirty` 三态只有 **`dirty=yes`** 实跑（本波取证时树内确有未提交证据件）；`clean` / `unknown` 两条是代码路径，**本波无分支变异证据**，不写「三态已验证」。
