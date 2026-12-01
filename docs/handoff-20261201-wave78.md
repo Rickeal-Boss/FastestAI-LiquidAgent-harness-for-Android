@@ -24,7 +24,7 @@
 - **取消复位点**：`LlmEngine.beginRun()`（默认空实现）+ `AgentRunner.run` 在 `activeRun.set` **之前**调用 + `RemoteEngineBridge` 显式委托 + `RemoteLlmEngine.beginRun()` 承担 `stopRequested=false` 与 `resetForNewRun()`；`generate()` 的 flow 体不再复位。`cancel()` 的早退语义写进注释（stop 早于登记 = no-op，窄窗未封）。
 - **SSE**：`feed()` 分段喂入（每段 ≤ `maxFrameBytes - size`，append 后立即 drain），`append` 判据成为段长断言；`[DONE]` / `finish()` 语义不变。
 - **BoundedRead**：`charBoundary()` 按 lead byte 期望长度回退（≤3 字节），**只在 `truncated=true` 时回退**（未截断的坏 UTF-8 保留 U+FFFD 才诚实）。
-- **工具**：`scripts/changed-files-report.sh`（账实报告，非门禁；错误路径 rc=2 三例实测）；`scripts/w46-local-secret-gate.sh` 输出加 `head/at/dirty`（三态判定写在代码里：非 git 树与 `git status` 失败均 `unknown`；**本波只实跑 `dirty=yes` 一态，`clean` / `unknown` 无变异证据**），selftest 回显 `head -3`。
+- **工具**：`scripts/changed-files-report.sh`（账实报告，非门禁；错误路径 rc=2 三例实测）；`scripts/w46-local-secret-gate.sh` 输出加 `head/at/dirty`（三态判定写在代码里：非 git 树与 `git status` 失败均 `unknown`；**入仓证据只有 `dirty=yes`**，`clean` 有一次未入仓的本机实跑，`unknown` 与 head 分支变异仅在仓外；**本波无分支变异证据，不写「三态已验证」**），selftest 回显 `head -3`。
 - **契约文档**：`docs/01-architecture.md` 的 `LlmEngine` 成员表补 `beginRun()`；拓扑/依赖/决策表三处「谁实现端口」订正为 `RemoteEngineBridge`。
 - **测试**：新增 4 条 `@Test`（引擎 stop-early / SSE 双帧 / UTF-8 切字 / beginRun 接线 3 阶段），`EXPECTED_TESTS` 951→**955** 同提交对账。Python 15/15 不变。
 - **一次未复现的 BUILD FAILED**：主理人首轮 `:core-agent:testDebugUnitTest` 报 `BUILD FAILED`，日志未留存、失败任务未取到；同树连续两次复跑（含 `--rerun-tasks`）全绿。**根因未证，不写推断。**
