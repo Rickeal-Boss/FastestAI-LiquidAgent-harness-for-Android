@@ -38,7 +38,7 @@
 | 守卫自测 | `bash scripts/arch-guard-selftest.sh` | ✅ **31/31 PASS**（315s） |
 | 全量单测 | `bash scripts/fulltest.sh` | ✅ **929 / 0 / 0 / 0**；15 模块有结果（core-overlay 无测试源集，warning 既定口径） |
 | Python 用例 | `python -m unittest discover -s scripts/tests` | ✅ **15/15 rc=0**（不占 `EXPECTED_TESTS`） |
-| 清单复核 | `python scripts/verify-manifests.py` | ✅ **18 份 / 278 行 / ok=277 / selfref=1 / bad=0 / faults=0 / rc=0** |
+| 清单复核 | `python scripts/verify-manifests.py` | ✅ **终态 18 份 / 282 行 / ok=281 / selfref=1 / bad=0 / faults=0 / rc=0**（278/277 为 W76 清单 11 件时点值，281/280 为工具修复时点 14 件值；收尾以终态绿纸为准） |
 | 密钥扫描 | `bash scripts/w46-local-secret-gate.sh` | ✅ route1/2/3 全 0、rc=0 |
 | 段-行映射 | `bash scripts/check-row-annotations.sh 76` | ✅ rc=0（2 个 ID 行内均含 W76 注记）；`75` 仍 rc=0（8 ID） |
 
