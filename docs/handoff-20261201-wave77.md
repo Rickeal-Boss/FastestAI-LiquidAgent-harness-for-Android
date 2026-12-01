@@ -64,4 +64,4 @@
 
 ## 八、证据绿纸
 
-`evidence/raw/w77/verify_manifests_w77_final.txt` git blob `sha256=8296bc9c26838cbc902c3ebb2cad2ba5b82467545661fa16ab633a2ebaaa34a5` / **1547 B**，对照命令 `git show HEAD:evidence/raw/w77/verify_manifests_w77_final.txt | sha256sum`；纸内 `summary: manifests=19 rows=306 ok=305 bad=0 selfref=1 faults=0 rc=0`。纸内 `head=c0e572c…` 是取证时点，不冒充本波代码提交。
+`evidence/raw/w77/verify_manifests_w77_final.txt` git blob `sha256=8296bc9c26838cbc902c3ebb2cad2ba5b82467545661fa16ab633a2ebaaa34a5` / **1547 B**，对照命令 `git show HEAD:evidence/raw/w77/verify_manifests_w77_final.txt | sha256sum`；纸内 `summary: manifests=19 rows=306 ok=305 bad=0 selfref=1 faults=0 rc=0`。纸内 `head = ff57795eb972…` 是**取证时 HEAD（= 本波唯一代码提交）**，**非交付锚、非 tip**。**W78 订正**：本节原文写「纸内 `head=c0e572c…`、不冒充本波代码提交」，与实物逐字不符——同波实存两套 head：绿纸 = `ff57795…`（取证在代码提交后）、四闸门 `g2/g3/g4` = `c0e572c74b59…`（取证在代码提交前，当时 HEAD 是 W76 tip）。订正依据：`evidence/raw/w77/verify_manifests_w77_final.txt:1` 与 `g2_arch_guard_w77.txt:3`。
