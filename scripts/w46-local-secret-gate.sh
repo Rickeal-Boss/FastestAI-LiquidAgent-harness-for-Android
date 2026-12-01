@@ -162,7 +162,7 @@ selftest() {
   grep -qIP "$HOST_RE" -- "$hp1" && echo "RED hostname bypass (grep rc=0): $hp1" || echo "SELF_FAULT bypass probe not seen"
   grep -qIP "$HOST_RE" -- "$hp2" && echo "RED hostname empty value (grep rc=0): $hp2" || echo "SELF_FAULT empty probe not seen"
   gate_out=$(bash "$0" 2>&1); gate_rc=$?
-  echo "gate default with hostname probes rc=$gate_rc (expect 1); $(echo "$gate_out" | head -2)"
+  echo "gate default with hostname probes rc=$gate_rc (expect 1); $(echo "$gate_out" | head -3)"
   rm -f "$hp1" "$hp2"
   gate_out=$(bash "$0" 2>&1); gate_rc=$?
   echo "gate default after removal rc=$gate_rc (expect 0); $(echo "$gate_out" | tail -1)"
@@ -202,7 +202,16 @@ if [ "$GATE_IN_TREE" = "true" ] && [ -z "$GATE_PREFIX" ]; then
   GATE_HEAD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
 fi
 printf '%s' "$GATE_HEAD" | grep -Eq '^[0-9a-f]{40}$' || GATE_HEAD="<non-git-tree>"
+# W78（外审 P2-6）：dirty 标记。证据件必然写在提交之前 ⇒ 只写 head 会让读者误把
+# 「取证时 HEAD」当成「被取证的内容」；dirty=yes 明示树内还有未提交改动。
+GATE_DIRTY="unknown"
+if [ "$GATE_HEAD" != "<non-git-tree>" ]; then
+  if GATE_ST="$(git -C "$ROOT" status --porcelain 2>/dev/null)"; then
+    if [ -n "$GATE_ST" ]; then GATE_DIRTY="yes"; else GATE_DIRTY="no"; fi
+  fi
+fi
 echo "w46-local-secret-gate: head = $GATE_HEAD  at = $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+echo "w46-local-secret-gate: dirty = $GATE_DIRTY"
 
 echo "w46-local-secret-gate: route1(tracked)=$r1 route2(untracked)=$(echo "$r2_out" | tail -1) route3(ignored)=$(echo "$r3_out" | tail -1)"
 if [ "$r1" -gt 0 ]; then echo "$r2_out" | grep '^RED' ; echo "$r3_out" | grep '^RED'; exit 1; fi

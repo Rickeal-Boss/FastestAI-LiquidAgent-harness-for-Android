@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * 在 `core-engine` 里加 `: LlmEngine` 需要它依赖 `core-agent` —— 破坏模块边界；
  * 让 `AgentRunner` 直接吃 `RemoteLlmEngine` 又需要内核依赖引擎 —— 同样破坏边界。
- * 唯一合法的落点是**装配层**：`core-data` 同时依赖两者，用一个 20 行的委托把
+ * 唯一合法的落点是**装配层**：`core-data` 同时依赖两者，用一个 40 余行的委托把
  * 「实现细节」翻译成「端口」。
  *
  * 一旦 `RemoteLlmEngine` 直接 implements 了端口，本类即可删除（调用点改一行）。

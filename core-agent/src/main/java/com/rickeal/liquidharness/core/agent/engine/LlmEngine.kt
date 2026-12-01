@@ -71,7 +71,9 @@ interface LlmEngine {
     fun generate(request: GenerationRequest): Flow<GenerationEvent>
 
     /**
-     * 主动停止。等价于取消当前流；无在途流时 no-op。
+     * 主动停止。取消态是**粘滞**的：对当前 run 的后续 generate / 重试生效，直到下一次 [beginRun]
+     * 复位；无在途 run 时 `AgentRunner.cancel()` 早退、不会调用本方法（直连 [generate] 的调用方
+     * 须自行在 run 起点调用 [beginRun]）。
      *
      * 为什么需要它而不只靠 `collect` 取消：SSE 是冷流，但底层 `readLine()` 是阻塞调用 ——
      * 只取消协程不会让阻塞读立刻返回，要等 readTimeout（旧仓实测：用户点停止毫无反应）。

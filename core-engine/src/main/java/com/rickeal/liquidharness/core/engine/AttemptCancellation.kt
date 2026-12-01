@@ -17,6 +17,9 @@ package com.rickeal.liquidharness.core.engine
  * [resetForNewRun] **只在一次 run 开始时调用一次**（由 `RemoteLlmEngine.beginRun()`
  * 触发），**重试不复位** —— 这样 stop 能跨重试生效：stop 之后的下一次尝试在登记时
  * 直接拿到「已停止」，不会在被掐断后又被重发一次。
+ *
+ * 「跨重试生效」由「retry 不复位 + register 见 stopped 立即 cancel」实现，目前**无独立行为
+ * 判据**：既有 W77 preheader 用例只覆盖首次尝试（W78 外审 P2 登记）。
  */
 internal class AttemptCancellation {
 

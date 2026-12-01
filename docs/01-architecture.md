@@ -42,7 +42,7 @@
 ┌──────────────────────────────▼───────────────────────────────────────┐
 │ :core-engine        ProviderAdapter 三族 + SseDecoder + RetryPolicy   │
 │    OpenAiCompatibleAdapter / AnthropicAdapter / GeminiAdapter         │
-│    RemoteLlmEngine（实现 core-agent 的 LlmEngine 端口）                │
+│    RemoteLlmEngine（远程实现；RemoteEngineBridge 适配为端口）         │
 └──────────────────────────────┬───────────────────────────────────────┘
                                │
 ┌──────────────────────────────▼───────────────────────────────────────┐
@@ -82,7 +82,7 @@ core-kernel  ← core-agent            （W5 拆分：core-agent 不再自己实
 core-model   ← core-agent            （core-agent 不依赖 net/engine/skill/mcp）
 core-agent   ← core-skills            （适配器 → 端口）
 core-agent   ← core-mcp
-core-agent   ← core-engine           （RemoteLlmEngine 实现 LlmEngine 端口）
+core-agent   ← core-engine           （RemoteEngineBridge 在 core-data 实现端口并委托 RemoteLlmEngine）
 core-model, core-agent, core-engine, core-skills, core-mcp ← core-data
 core-model, core-data ← feature-*
 core-design  ← feature-*, app        （core-design 反向零依赖）
@@ -190,6 +190,12 @@ interface LlmEngine {
     suspend fun capabilities(): EngineCapabilities
 
     /**
+     * 一次 run 开始时调用：清掉上一次 run 遗留的取消态（`fun beginRun() {}`，默认空实现）。
+     * 调用点在 `AgentRunner.run` 登记在途 run **之前**（W78 新增）。
+     */
+    fun beginRun() {}
+
+    /**
      * 冷流：collect 才开始发请求。
      *
      * 取消语义（硬契约）：
@@ -200,7 +206,7 @@ interface LlmEngine {
      */
     fun generate(request: GenerationRequest): Flow<GenerationEvent>
 
-    /** 主动停止。等价于取消当前流；无在途流时 no-op。 */
+    /** 主动停止。取消态粘滞：对当前 run 的后续 generate / 重试生效，直到下一次 `beginRun()` 复位。 */
     suspend fun stop()
 }
 
@@ -695,7 +701,7 @@ Mcp-Session-Id（仅 legacy era）→ 只存内存，进程死即丢
 | 位置 | 问题 | 改法 |
 |---|---|---|
 | `:93-95` `:166-168` `remote.apiKey` | **密钥从可序列化的 endpoint 直接读并塞进 `Authorization` 头** | 改 `EndpointSecretStore.get(endpointId)` 现取；`RemoteEndpoint` 不含 `apiKey`（`03-contracts.md` §一）。守卫 G17 机械拦 |
-| `:59-118` `kind=EngineKind.REMOTE` / `load` / `unload` / `close` / `isLoaded` | 全是「进程内引擎」的生命周期语义。远程侧 `load()` 只做三个 if 校验，`unload()` 只置一个布尔 —— 正是 A4 说的空转判据 | 删。`LlmEngine` 只留 `capabilities()` / `generate()` / `stop()`。`endpoint` 改为 `generate(request)` 的入参（`GenerationRequest.endpoint`） |
+| `:59-118` `kind=EngineKind.REMOTE` / `load` / `unload` / `close` / `isLoaded` | 全是「进程内引擎」的生命周期语义。远程侧 `load()` 只做三个 if 校验，`unload()` 只置一个布尔 —— 正是 A4 说的空转判据 | 删。`LlmEngine` 只留 `capabilities()` / `generate()` / `stop()` + `beginRun()`（W78，默认空实现）。`endpoint` 改为 `generate(request)` 的入参（`GenerationRequest.endpoint`） |
 | `:500-539` `ToolSpec.toDto()` | **`ToolParameter.enumValues` 被完全丢弃** —— 参数 schema 只写 `type` + `description`，不写 `enum` | 🔴 真实 bug：模型不知道枚举约束，会产出非法值。必须补 `put("enum", buildJsonArray { enumValues.forEach { add(JsonPrimitive(it)) } })`（`enumValues` 非空时才写）。W1 单测：带 `enumValues` 的 ToolSpec 序列化后 JSON 里必须有 `enum` 数组 |
 | `:460-498` `android.graphics.BitmapFactory` | `core-engine` 里出现 Android API ⇒ 该模块不能 JVM 单测 | 把图片编码移到 `core-data`（有 Android 环境），engine 只接收已编码好的 `data:image/jpeg;base64,...` 字符串。`core-engine` 保持零 Android 依赖 |
 

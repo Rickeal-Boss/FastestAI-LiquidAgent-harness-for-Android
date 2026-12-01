@@ -63,10 +63,10 @@ class AgentRunner(
 
     private val busyState = MutableStateFlow(false)
 
-    /** 是否有在途 run。UI 用它禁用发送按钮。 */
+    /** 是否有在途 run。供 `RunnerCache` 判定在途实例（`keepWhile` / `removeIfIdle`），**不是**停止按钮的驱动源。 */
     val isBusy: Boolean get() = busyState.value
 
-    /** 可订阅的忙碌状态（Compose 侧 `collectAsState()` 用）。 */
+    /** 可订阅的忙碌状态。无 UI 消费者；`RunnerCache` 用 `keepWhile = { isBusy }` 判在途。 */
     val busy: StateFlow<Boolean> = busyState.asStateFlow()
 
     /**
@@ -115,13 +115,13 @@ class AgentRunner(
                 emit = { event -> send(event) },
                 approvalCache = approvalCache,
             )
+            busyState.value = true
+
             // LAZY + 先登记再 start：避免「子 job 已经开始跑、cancel() 还看不到它」的竞态。
             val job = launch(start = CoroutineStart.LAZY) { executeLoop(ctx) }
             // 复位必须早于登记：登记前 stop 让 cancel() early-return（无对象可杀），登记后才被闸记住。
             engine.beginRun()
             activeRun.set(ActiveRun(state, job))
-            // W78：isBusy 必须晚于 activeRun.set —— 停止按钮由 isBusy 驱动，先置忙会让两者之间的 stop 被 early-return 丢掉。
-            busyState.value = true
             job.start()
             job.join()
             // 子 job 已结束且**生产者协程仍活跃**（收集方没走），此处发 Cancelled 合法。
@@ -180,8 +180,8 @@ class AgentRunner(
      *    这是旧仓「点停止毫无反应」的根因，`AGENTS.md` §五.5）。
      */
     suspend fun cancel() {
-        // W78：早退同时跳过 engine.stop() ⇒「stop 早于 activeRun 登记」是 no-op（无人可杀）。
-        // UI 可达窗已由「isBusy 晚于 activeRun.set」关掉；纯 API 调用方须先发起 run 再 cancel。
+        // W78：早退同时跳过 engine.stop() ⇒「stop 早于 activeRun 登记」是 no-op（无人可杀），
+        // 这是 W77 起的既有语义；isStreaming 置位到 activeRun 登记之间的窄窗未封，另波处理。
         val active = activeRun.get() ?: return // W77：空闲不 stop，避免迟到 cancel 杀掉新 run
         active.state.markCancelled()
         active.job?.cancel(CancellationException(CANCELLED_MESSAGE))

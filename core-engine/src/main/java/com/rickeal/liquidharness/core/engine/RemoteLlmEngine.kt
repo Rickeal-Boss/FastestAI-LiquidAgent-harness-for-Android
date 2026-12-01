@@ -41,8 +41,8 @@ import java.io.IOException
  *
  * `LlmEngine` 接口由 `core-agent` 定义（`agent/engine/LlmEngine.kt`），依赖方向是
  * `core-agent ← core-engine`（00-brief A2 拓扑），所以本模块**不能** import 它 ——
- * 那会变成反向依赖。签名与 `docs/01-architecture.md` §3.1 逐字对齐（成员名、参数类型、
- * 返回类型一致），端口接线由装配层的 `RemoteEngineBridge` 委托（`core-data`）。
+ * 那会变成反向依赖。签名与 `docs/01-architecture.md` §3.1 对齐；W78 增 `beginRun()`
+ * （默认空实现），见 §3.1。端口接线由装配层的 `RemoteEngineBridge` 委托（`core-data`）。
  *
  * ## 取消语义（硬契约，§3.1 四条）
  *
@@ -176,7 +176,7 @@ class RemoteLlmEngine(
     }.flowOn(Dispatchers.IO).cancellable()
 
     /**
-     * 主动停止。等价于取消当前流；无在途流时 no-op。
+     * 主动停止。对已结束的 run 调用无即时效果，但会把取消态**留到下一次 `beginRun()` 复位**（粘滞，W78）。
      *
      * **必须**主动 `cancel()` 而不是只等协程取消：`stop()` 是显式调用，
      * 若只关响应体，阻塞中的 `read()` 会一直等到 60s readTimeout 才返回，
