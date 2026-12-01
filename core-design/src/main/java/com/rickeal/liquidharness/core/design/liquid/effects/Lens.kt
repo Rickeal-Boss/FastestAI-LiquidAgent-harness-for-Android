@@ -6,6 +6,7 @@ import com.rickeal.liquidharness.core.design.liquid.RoundedRectRefractionShader
 import com.rickeal.liquidharness.core.design.liquid.RoundedRectRefractionWithDispersionShader
 import com.rickeal.liquidharness.core.design.liquid.internal.applyRuntimeShader
 import com.rickeal.liquidharness.core.design.liquid.platform.isRuntimeShaderSupported
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * W41（W24-01）：折射着色器的 `normalize(size)` 在零尺寸/NaN 画布上会产出 NaN。
@@ -102,6 +103,10 @@ fun BackdropEffectScope.lens(
         }
     }
     renderEffect = renderEffect.applyRuntimeShader(shader, "content")
+    // W75：成功路径一次性探针（不打参数/端点/凭据），只证明 AGSL 路径被行使。
+    if (refractionActiveLogged.compareAndSet(false, true)) {
+        android.util.Log.d(TAG, "lens refraction active: AGSL shader compiled and applied on API ${android.os.Build.VERSION.SDK_INT}")
+    }
 }
 
 /**
@@ -175,6 +180,13 @@ private val BackdropEffectScope.cornerRadii: FloatArray?
             null
         }
     }
+
+/**
+ * W75（W24-01 触发信号③）：成功路径一次性日志。现役只有降级路径打日志 ⇒
+ * 「无降级」无法区分「shader 跑了」与「lens 未调用」（判据空转）。本探针在
+ * shader 应用后打**一次**（AtomicBoolean 防逐帧刷屏），空命中 ⇒ RED。
+ */
+private val refractionActiveLogged = AtomicBoolean(false)
 
 /** 液态玻璃的诊断日志 tag。release 包里 Log.d 会被 R8 整条删掉（见 proguard-rules.pro）。 */
 private const val TAG = "LiquidGlass"
