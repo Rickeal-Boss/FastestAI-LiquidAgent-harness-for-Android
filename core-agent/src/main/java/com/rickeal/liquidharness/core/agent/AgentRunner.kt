@@ -5,6 +5,7 @@ import com.rickeal.liquidharness.core.agent.approval.ToolApprovalHandler
 import com.rickeal.liquidharness.core.agent.engine.LlmEngine
 import com.rickeal.liquidharness.core.agent.journal.AgentRunJournal
 import com.rickeal.liquidharness.core.agent.journal.FreezeClock
+import com.rickeal.liquidharness.core.agent.loop.ActiveRun
 import com.rickeal.liquidharness.core.agent.loop.RunState
 import com.rickeal.liquidharness.core.agent.loop.RunTermination
 import com.rickeal.liquidharness.core.agent.loop.Step
@@ -16,7 +17,6 @@ import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.TerminationReason
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -115,11 +115,13 @@ class AgentRunner(
                 emit = { event -> send(event) },
                 approvalCache = approvalCache,
             )
-            busyState.value = true
-
             // LAZY + 先登记再 start：避免「子 job 已经开始跑、cancel() 还看不到它」的竞态。
             val job = launch(start = CoroutineStart.LAZY) { executeLoop(ctx) }
+            // 复位必须早于登记：登记前 stop 让 cancel() early-return（无对象可杀），登记后才被闸记住。
+            engine.beginRun()
             activeRun.set(ActiveRun(state, job))
+            // W78：isBusy 必须晚于 activeRun.set —— 停止按钮由 isBusy 驱动，先置忙会让两者之间的 stop 被 early-return 丢掉。
+            busyState.value = true
             job.start()
             job.join()
             // 子 job 已结束且**生产者协程仍活跃**（收集方没走），此处发 Cancelled 合法。
@@ -178,14 +180,13 @@ class AgentRunner(
      *    这是旧仓「点停止毫无反应」的根因，`AGENTS.md` §五.5）。
      */
     suspend fun cancel() {
+        // W78：早退同时跳过 engine.stop() ⇒「stop 早于 activeRun 登记」是 no-op（无人可杀）。
+        // UI 可达窗已由「isBusy 晚于 activeRun.set」关掉；纯 API 调用方须先发起 run 再 cancel。
         val active = activeRun.get() ?: return // W77：空闲不 stop，避免迟到 cancel 杀掉新 run
         active.state.markCancelled()
         active.job?.cancel(CancellationException(CANCELLED_MESSAGE))
         engine.stop()
     }
-
-    /** 一次在途 run 的句柄。 */
-    private class ActiveRun(val state: RunState, val job: Job?)
 
     private companion object {
         /** ASCII 常量（守卫 N3）；用户文案由 `:app` 按 `TerminationReason` 映射。 */

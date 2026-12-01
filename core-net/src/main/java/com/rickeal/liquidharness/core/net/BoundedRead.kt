@@ -32,6 +32,37 @@ object BoundedRead {
         }
         val truncated = total > maxBytes
         val visible = minOf(total, maxBytes)
-        return BoundedText(String(out, 0, visible, Charsets.UTF_8), truncated)
+        // 只有真截断才回退边界：未截断时末尾半个字符说明**源本身**是坏 UTF-8，
+        // 让解码器给出 U+FFFD 才是诚实的结果（静默丢字节会把源缺陷藏起来）。
+        val end = if (truncated) charBoundary(out, visible) else visible
+        return BoundedText(String(out, 0, end, Charsets.UTF_8), truncated)
+    }
+
+    /**
+     * 把截断点回退到合法 UTF-8 字符边界（最多回退 3 字节）。
+     *
+     * `maxBytes` 落在 3 字节汉字中间时，直接 `String(out, 0, visible)` 会把半个字符
+     * 解成 U+FFFD —— 用户看到的是「网关返回乱码」，实际是截断位置问题（W78 外审 P2-3）。
+     *
+     * 判定只看 lead byte 的**期望长度**：找到「含 `end-1` 的字符」的 lead（往前最多 3 个
+     * 续字节，第 4 步只为看见 4 字节字符的 lead），再看 `lead + expected <= end` 是否成立；
+     * 不成立说明字符被截断，从它的 lead 起整段丢弃 —— 半个字符不产出，也就不产出替换符。
+     */
+    private fun charBoundary(bytes: ByteArray, end: Int): Int {
+        for (back in 1..4) {
+            val start = end - back
+            if (start < 0) return 0
+            val b = bytes[start].toInt() and 0xFF
+            if (b and 0xC0 == 0x80) continue // 续字节 10xxxxxx：继续往前找 lead
+            val expected = when {
+                b and 0xE0 == 0xC0 -> 2
+                b and 0xF0 == 0xE0 -> 3
+                b and 0xF8 == 0xF0 -> 4
+                // ASCII 或非法 lead（如 0xFF）：按 1 处理 —— 原样保留，让解码器如实报错。
+                else -> 1
+            }
+            return if (start + expected <= end) end else start
+        }
+        return maxOf(end - 3, 0) // 连续 4 个续字节 = 源本身已是坏 UTF-8；回退仍不超过 3
     }
 }

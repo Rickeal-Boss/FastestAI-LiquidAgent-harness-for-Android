@@ -31,6 +31,26 @@ class SseEventParserTest {
         assertEquals("ok", events.single().data)
     }
 
+    /**
+     * 上限是**单帧**字节数，不是单次 feed 的字节数（W78 外审 P2-2）。
+     *
+     * 一个 chunk 里两帧的字节总和超过上限、但任一单帧都在上限内 ⇒ 必须两帧都产出、
+     * 不得抛 `SseFrameTooLargeException`。旧实现把整个 chunk 一次 append 进缓冲，
+     * 于是「完整小帧 + 下一帧开头」也会提前抛 —— 判据与 KDoc 口径不符。
+     */
+    @Test
+    fun chunkHoldingTwoFramesDoesNotTripThePerFrameLimit() {
+        val chunk = ("data: aaa\n\n" + "data: bbb\n\n").toByteArray(Charsets.UTF_8)
+        // 上限小于两帧总和（22），大于任一单帧（11）：只有按帧而不是按 chunk 计量才不抛。
+        val parser = SseEventParser(maxFrameBytes = chunk.size - 1)
+
+        val events = parser.feed(chunk)
+
+        assertEquals(2, events.size)
+        assertEquals("aaa", events[0].data)
+        assertEquals("bbb", events[1].data)
+    }
+
     /** 用例 ①：一个汉字被切在两个 chunk 之间 ⇒ 不得出现 U+FFFD。 */
     @Test
     fun chineseCharSplitAcrossChunksHasNoReplacementChar() {

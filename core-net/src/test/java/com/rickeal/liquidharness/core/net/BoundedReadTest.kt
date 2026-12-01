@@ -26,6 +26,23 @@ class BoundedReadTest {
         assertEquals(5, bytesRead)
     }
 
+    /**
+     * 截断点落在 3 字节汉字中间时必须回退到字符边界（W78 外审 P2-3）。
+     *
+     * 直接按字节切会把这半个汉字解成 U+FFFD，用户看到的是「网关返回乱码」而实际是
+     * 截断位置问题。这里 maxBytes=3：'a' 'b' + 「中」的 lead byte（0xE4）共 3 字节。
+     */
+    @Test
+    fun cutInsideAThreeByteCharDropsThePartialCharInsteadOfEmittingReplacement() {
+        val source = "ab\u4e2d".toByteArray(Charsets.UTF_8) // 2 + 3 字节
+
+        val result = BoundedRead.utf8(ByteArrayInputStream(source), 3)
+
+        assertEquals("ab", result.text)
+        assertFalse(result.text.contains('\uFFFD'))
+        assertTrue(result.truncated)
+    }
+
     @Test
     fun shortBodyIsNotMarkedTruncated() {
         val result = BoundedRead.utf8(ByteArrayInputStream("ok".toByteArray()), 8)

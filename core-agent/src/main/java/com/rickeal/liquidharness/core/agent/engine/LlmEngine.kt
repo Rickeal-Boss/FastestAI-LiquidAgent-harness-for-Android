@@ -47,6 +47,19 @@ interface LlmEngine {
     suspend fun capabilities(): EngineCapabilities
 
     /**
+     * 一次 run 开始时调用：清掉上一次 run 遗留的取消态。
+     *
+     * 调用点在 `AgentRunner.run` 的「登记在途 run」**之前** —— stop 早于登记时没有对象
+     * 可杀（`AgentRunner.cancel()` 在无在途 run 时 early-return，不会碰引擎），stop 晚于
+     * 登记则被实现侧的取消闸记住。两项都成立，才没有「run 已开始、stop 却被复位抹掉」
+     * 的窗口（W78 外审 P1-3）。
+     *
+     * 默认空实现：测试假引擎没有跨 run 的取消态可清，零改动；真实实现
+     * （`RemoteLlmEngine`）在这里复位 `stopRequested` 与 `AttemptCancellation`。
+     */
+    fun beginRun() {}
+
+    /**
      * 冷流：`collect` 才开始发请求（不 collect 不花钱）。
      *
      * 取消语义（硬契约，四条都必须在实现侧成立）：

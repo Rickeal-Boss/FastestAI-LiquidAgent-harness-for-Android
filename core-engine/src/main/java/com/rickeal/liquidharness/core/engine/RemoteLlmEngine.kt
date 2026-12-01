@@ -37,24 +37,12 @@ import java.io.IOException
 /**
  * 远程 LLM 引擎。
  *
- * ## 与内核端口的关系（W1 过渡态）
+ * ## 与内核端口的关系
  *
- * `LlmEngine` 接口由 `core-agent` 定义（`agent/engine/LlmEngine.kt`），
- * 依赖方向是 `core-agent ← core-engine`（00-brief A2 拓扑），所以本模块**不能**
- * import 它 —— 那会变成反向依赖。因此 W1 先落成：
- *
- * ```kotlin
- * class RemoteLlmEngine(...) {
- *     val endpointId: String
- *     suspend fun capabilities(): EngineCapabilities
- *     fun generate(request: GenerationRequest): Flow<GenerationEvent>
- *     suspend fun stop()
- * }
- * ```
- *
- * **W1 集成时改为 implements core-agent 的 `LlmEngine`** —— 签名已按
- * `docs/01-architecture.md` §3.1 逐字对齐（成员名、参数类型、返回类型一致），
- * 届时只需在类声明上加 `: LlmEngine` 与 `override`，不需要改任何调用点。
+ * `LlmEngine` 接口由 `core-agent` 定义（`agent/engine/LlmEngine.kt`），依赖方向是
+ * `core-agent ← core-engine`（00-brief A2 拓扑），所以本模块**不能** import 它 ——
+ * 那会变成反向依赖。签名与 `docs/01-architecture.md` §3.1 逐字对齐（成员名、参数类型、
+ * 返回类型一致），端口接线由装配层的 `RemoteEngineBridge` 委托（`core-data`）。
  *
  * ## 取消语义（硬契约，§3.1 四条）
  *
@@ -99,6 +87,17 @@ class RemoteLlmEngine(
     /** W77：响应头到达前也可取消的 Call 句柄（见 [AttemptCancellation]）。 */
     private val attemptCancel = AttemptCancellation()
 
+    /**
+     * 一次 run 开始时复位取消态。**只在这里复位**：retry 不复位，stop 才能跨重试生效。
+     *
+     * 调用点在 `AgentRunner.run` 登记在途 run **之前**。若把这两行放回 [generate] 的
+     * flow 体，「run 已登记、flow 尚未 collect」之间到达的 stop 会被抹掉（W78 P1-3）。
+     */
+    fun beginRun() {
+        stopRequested = false
+        attemptCancel.resetForNewRun()
+    }
+
     /** 能力声明。**不发网络请求**：由端点配置派生，设置页可以随时调。 */
     suspend fun capabilities(): EngineCapabilities = EngineCapabilities(
         supportsTools = endpoint.supportsTools,
@@ -119,8 +118,8 @@ class RemoteLlmEngine(
      * 所以 `flowOn` 放在最后 —— 它只影响上游，不影响 collector 的上下文。
      */
     fun generate(request: GenerationRequest): Flow<GenerationEvent> = flow {
-        stopRequested = false
-        attemptCancel.reset()
+        // 取消态**不在这里复位**：复位点在 `beginRun()`（run 登记之前）。写在 flow 体内
+        // 会让「run 已登记、flow 尚未 collect」之间到达的 stop 被抹掉（W78 P1-3）。
         // 请求自带的 endpoint 可能来自上层拼装（baseUrl 未填）；以实例端点为权威。
         val effective = if (request.endpoint.baseUrl.isBlank()) request.copy(endpoint = endpoint) else request
         val target = effective.endpoint

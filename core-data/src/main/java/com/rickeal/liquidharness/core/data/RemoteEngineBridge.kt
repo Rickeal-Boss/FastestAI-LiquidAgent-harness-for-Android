@@ -32,6 +32,10 @@ class RemoteEngineBridge(
 
     override suspend fun capabilities(): EngineCapabilities = delegate.capabilities()
 
+    // W78：必须显式委托 —— 端口的默认实现是空函数，漏了这一行 run 起点的取消态复位
+    // 在生产装配上等于不存在（`stopRequested` 一旦置位再也不会被清），是 ⛔vacuous 的典型形态。
+    override fun beginRun() = delegate.beginRun()
+
     override fun generate(request: GenerationRequest): Flow<GenerationEvent> = delegate.generate(request)
 
     override suspend fun stop() = delegate.stop()

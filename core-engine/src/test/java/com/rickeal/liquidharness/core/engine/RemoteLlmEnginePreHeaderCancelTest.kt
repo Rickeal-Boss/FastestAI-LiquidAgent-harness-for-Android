@@ -32,13 +32,15 @@ import kotlinx.coroutines.withTimeout
  * 的窗口。JDK `HttpServer` 会在 `sendResponseHeaders` 前也可能先发 100/头部，
  * 裸 socket 的时序更确定；且不需要 MockWebServer。
  *
- * ## 两条用例各自钉什么
+ * ## 三条用例各自钉什么
  *
  * 1. `stopBeforeResponseHeadersFinishesAsCancelled`：删 `stop()` 里的
  *    `attemptCancel.cancel()` ⇒ 请求挂到 readTimeout，`withTimeout(2000)` 判红。
  * 2. `collectCancellationBeforeResponseHeadersIsNotFailure`：删 runAttempt 的
  *    `invokeOnCompletion` ⇒ `cancelAndJoin` 挂到 readTimeout 判红；保留登记但删
  *    `Job.isActive` 判断 ⇒ 取消被 IOException 分支当网络失败，事件里出现 `Failed` 判红。
+ * 3. `stopBeforeCollectionIsNotErasedByRunStart`：把取消态复位写回 `generate()` 的
+ *    flow 体 ⇒ stop 被 collect 抹掉，请求照常发出后挂到 readTimeout 判红（W78 P1-3）。
  */
 class RemoteLlmEnginePreHeaderCancelTest {
 
@@ -53,6 +55,35 @@ class RemoteLlmEnginePreHeaderCancelTest {
 
             assertTrue(accepted.await(2, TimeUnit.SECONDS), "server did not accept the connection")
             engine.stop()
+            withTimeout(2_000) { job.join() }
+
+            val finished = events.filterIsInstance<GenerationEvent.Finished>().single()
+            assertEquals(FinishReason.CANCELLED, finished.reason, "events=$events")
+            assertTrue(events.none { it is GenerationEvent.Failed }, "stop 不是错误：events=$events")
+        }
+    }
+
+    /**
+     * 第三窗口（W78 外审 P1-3）：stop 发生在「run 已登记、flow 尚未开始 collect」之间。
+     *
+     * 时序刻意排成 `beginRun()` → `stop()` → 再 collect：复位只能发生在 run 起点，
+     * 若复位被写回 `generate()` 的 flow 体，collect 会先把它抹掉，请求照常发到
+     * 挂起的服务端 ⇒ 本用例挂在 60s readTimeout 上，`withTimeout(2_000)` 判红。
+     *
+     * 不需要等 `accepted`：取消闸在登记时就已 stopped，`Call` 在 execute 之前被 cancel，
+     * 服务端可能永远看不到这次连接 —— 这正是「请求没发出去」的正确形态。
+     */
+    @Test
+    fun stopBeforeCollectionIsNotErasedByRunStart() = runBlocking {
+        withHangingServer { port, _ ->
+            val engine = engineFor(port)
+            val stream = engine.generate(requestFor(port))
+            val events = CopyOnWriteArrayList<GenerationEvent>()
+
+            engine.beginRun()
+            engine.stop()
+
+            val job = launch(Dispatchers.IO) { stream.collect { events += it } }
             withTimeout(2_000) { job.join() }
 
             val finished = events.filterIsInstance<GenerationEvent.Finished>().single()

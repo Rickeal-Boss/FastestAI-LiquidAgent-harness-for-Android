@@ -45,7 +45,10 @@ data class SseEvent(
  */
 class SseEventParser(
     private val closeOnDone: Boolean = true,
-    /** 单帧字节上限。W77：持续不闭合的流不得让缓冲无界增长。 */
+    /**
+     * 单帧字节上限。W77：持续不闭合的流不得让缓冲无界增长。
+     * 它是**帧**的上限而非单次 [feed] 入参的上限 —— 切段逻辑见 [feed]。
+     */
     private val maxFrameBytes: Int = DEFAULT_MAX_FRAME_BYTES,
 ) {
 
@@ -62,12 +65,31 @@ class SseEventParser(
     /**
      * 喂入一段字节，返回**因此凑齐**的所有完整帧。
      * @param length 默认整块；允许调用方复用大缓冲区只喂有效长度。
+     *
+     * 上限是**单帧**字节数，不是单次 [feed] 的字节数：因此这里分段喂入 —— 每次只
+     * append 到「剩余额度」（`maxFrameBytes - size`），append 后立刻 drain 出帧，
+     * 消费掉的字节让 `size` 下降，下一段才有额度继续。一个 chunk 里含多个帧（甚至
+     * 「完整小帧 + 下一帧开头」）因此不会被误判超限（W78 外审 P2-2）。
+     * 只有「缓冲已满且这一段内凑不出任何帧」才抛 [SseFrameTooLargeException]。
      */
     fun feed(chunk: ByteArray, offset: Int = 0, length: Int = chunk.size): List<SseEvent> {
         if (isTerminated || length <= 0) return emptyList()
-        append(chunk, offset, length)
         val out = ArrayList<SseEvent>(4)
-        while (true) {
+        var fed = 0
+        while (fed < length && !isTerminated) {
+            val segment = minOf(maxFrameBytes - size, length - fed)
+            // 额度为 0 ⇒ 缓冲里这一帧已经顶到上限、drain 又取不出完整帧 ⇒ 真的超限。
+            if (segment <= 0) throw SseFrameTooLargeException(maxFrameBytes)
+            append(chunk, offset + fed, segment)
+            fed += segment
+            drainTo(out)
+        }
+        return out
+    }
+
+    /** 把缓冲里所有已齐的帧取到 [out]；遇到 `[DONE]` 置终止并丢弃其后字节。 */
+    private fun drainTo(out: MutableList<SseEvent>) {
+        while (!isTerminated) {
             val frame = extractFrame() ?: break
             val event = decodeFrame(frame) ?: continue
             out.add(event)
@@ -77,7 +99,6 @@ class SseEventParser(
                 break
             }
         }
-        return out
     }
 
     /**
@@ -181,6 +202,7 @@ class SseEventParser(
     // ---------------------------------------------------------------- 缓冲
 
     private fun append(chunk: ByteArray, offset: Int, length: Int) {
+        // 段长断言：feed() 已按「剩余额度」切段，这里的 length 永远 ≤ maxFrameBytes - size。
         if (length > maxFrameBytes - size) {
             throw SseFrameTooLargeException(maxFrameBytes)
         }

@@ -185,6 +185,25 @@ esac
 # 正常态：三路汇总
 r1=$(scan_tracked | wc -l | tr -d ' ')
 r2_out=$(scan_untracked); r3_out=$(scan_ignored "$ci_arg")
+# W78（外审 P2-4）：证据头锚。判定行（route1…/OK…）之外必须留下「取自哪个提交、什么时点」，
+# 否则 evidence/raw/w77/g0_secret_gate_w77.txt 无法定位取证时点。格式与
+# scripts/arch-guard-selftest.sh 同款：`head = <40 位 sha>  at = <UTC ISO8601 秒>`。
+# 取 sha 用 `git -C "$ROOT" rev-parse HEAD`；「非 git 树」= ROOT 本身不是工作树 / 链接工作树
+#   的顶层（`--show-prefix` 非空 ⇒ 子目录 / 副本树不得借用父仓 HEAD 冒充自身证据头；worktree
+#   顶层 prefix 同样为空 ⇒ 合法 worktree 不会被误标成非 git 树）或 HEAD 未落地（unborn 仓
+#   `rev-parse HEAD` 只吐字面量 `HEAD`）。
+# 两种情形一律如实标 `<non-git-tree>`，不伪造。取 sha / 取时间失败只让该字段退化，
+# **不参与**三路判定、不改 rc 语义（0 绿 / 1 红 / ≥2 故障）。
+# 位置：三路扫描之后、结论行之前 —— `at` 取判定产出时点，不是开跑时点。
+GATE_IN_TREE="$(git -C "$ROOT" rev-parse --is-inside-work-tree 2>/dev/null || true)"
+GATE_PREFIX="$(git -C "$ROOT" rev-parse --show-prefix 2>/dev/null || true)"
+GATE_HEAD=""
+if [ "$GATE_IN_TREE" = "true" ] && [ -z "$GATE_PREFIX" ]; then
+  GATE_HEAD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+fi
+printf '%s' "$GATE_HEAD" | grep -Eq '^[0-9a-f]{40}$' || GATE_HEAD="<non-git-tree>"
+echo "w46-local-secret-gate: head = $GATE_HEAD  at = $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
 echo "w46-local-secret-gate: route1(tracked)=$r1 route2(untracked)=$(echo "$r2_out" | tail -1) route3(ignored)=$(echo "$r3_out" | tail -1)"
 if [ "$r1" -gt 0 ]; then echo "$r2_out" | grep '^RED' ; echo "$r3_out" | grep '^RED'; exit 1; fi
 echo "$r2_out" | grep -q '^RED' && { echo "$r2_out"; exit 1; }
