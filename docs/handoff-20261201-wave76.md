@@ -17,7 +17,8 @@
 
 ## 三、代码 / 工具 / 测试
 
-- **Kotlin 生产代码：零改动**（`git diff 1af933e..HEAD -- '*.kt'` 为空）。**这是本波的核心事实**，不是遗漏：三条 P1 均为记录口径缺陷，真机未暴露新缺陷，不造改动。
+- **Kotlin 生产代码：零改动**（`git diff 1af933e..<本波提交> -- '*.kt'` 为空）。**这是本波的核心事实**，不是遗漏：三条 P1 均为记录口径缺陷，真机未暴露新缺陷，不造改动。
+- **Python 工具（本波唯一代码改动）**：`scripts/verify-manifests.py` 展示层路径归一 `disp = m.replace(os.sep, "/")`（+6/−1 行）。根因：glob 在 Windows 上用 `os.sep` 拼非通配段 ⇒ 输出与绿纸出现 `evidence/raw\w59\…`，纸面路径不可直接复制复核（W75 P2-4）。**解析侧未动**（`_safe_rel` 早已折 `\`→`/`），判定语义零变化。判据：改前 `grep -c '\\'` = 18 / 改后 0 / 两态 rc=0；必红变异 m1（回退 `disp = m`）复现 18，还原后 0 且工具 sha 一致（`evidence/raw/w76/tool_fix_manifest_paths_w76.txt`）。
 - 测试：零 `@Test` 增删，`EXPECTED_TESTS` **929** 不变；Python 工具用例 **15/15**（不占 `EXPECTED_TESTS`）。
 - 守卫 / 阈值 / 工作流：`LINE_CAPS`、`TOTAL_LINE_CAP`、`VACUOUS_BASELINE`、模块数 16、双 workflow 一律不动。
 
@@ -30,8 +31,9 @@
 ## 五、改动面
 
 - 新增：`docs/w76-dispatch.md`、`docs/analysis/w76-acceptance.md`、`docs/handoff-20261201-wave76.md`、`evidence/raw/w76/`（MANIFEST + 绿纸 + g0/g1/g2/g3/g4 + 3 张脱敏图 + 探针 / journal / 日志尾 / 数值判据 / 脱敏复核 / Python 用例）。
-- 修改：`docs/06-deferred-ledger.md`（W75 段三处订正 + W16-03/W24-01 行内 W76 注记 + W76 段）、`docs/handoff-20261201-wave75.md`（§六 DET / §七 tip 矛盾 / §九 green-paper head 与 DET-2）、`docs/analysis/w75-acceptance.md`（步 5 DET）。
-- 未改：任何 `.kt` / `.gradle.kts` / 工作流 / 守卫脚本 / 阈值常量 / 历史证据件字节。
+- 修改：**`scripts/verify-manifests.py`（唯一代码文件，展示层路径归一）**、`docs/06-deferred-ledger.md`（W75 段三处订正 + W16-03/W24-01 行内 W76 注记 + W76 段）、`docs/handoff-20261201-wave75.md`（§六 DET / §七 tip 矛盾 / §九 green-paper head 与 DET-2）、`docs/analysis/w75-acceptance.md`（步 5 DET）。
+- 证据文件名注意：主端点截图已按隐私纪律改名为 `dev_w76_endpoint_a_echo_masked.png`（原名含模型标识，不入档）。
+- 未改：任何 `.kt` / `.gradle.kts` / 工作流 / arch-guard 守卫脚本 / 阈值常量 / 历史证据件字节（W74/W75 三件纸与绿纸、MANIFEST 一字未动）。
 
 ## 六、四闸门 + DET
 
