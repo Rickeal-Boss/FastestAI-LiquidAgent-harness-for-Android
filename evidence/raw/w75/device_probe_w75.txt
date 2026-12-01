@@ -52,3 +52,10 @@ W75 真机探针（脱敏整理摘要件，非整段 logcat / 非原始截图）
 - doze 强杀恢复：W70 路径 (b) 关账、监测 posture ⇒ ⛔vacuous。
 - logcat 业务标签：应用仅 W75 新探针在成功路径打一次性日志；其余成功路径不打业务日志，
   不把「无业务日志」写成「无执行」。
+
+§9 CI 基础设施注记（W75 回填）
+- 代码提交 316f4ac 首轮 Build run 46575614510 失败：gitleaks `no leaks found` / ✅ No leaks detected
+  （SARIF results=0），失败点是 trufflehog 安装脚本 `HTTP status 618`（GitHub release 下载基础设施
+  故障，非代码泄漏）；独立 Secret scan workflow 同提交 run 46575614516 = success。
+- 本注记随 evidence/raw/* 改动重推，触发 Build 复核（paths-ignore 只挡 docs/** 与 **/*.md，
+  evidence/raw 会触发 Build）。
