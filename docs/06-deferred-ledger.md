@@ -1122,6 +1122,6 @@
 >
 > **台账状态列**：216 行 / **52 CLOSED / 154 OPEN / 10 CARRIED** 不变，段数 51→**52**，零 `W77-` 行。行级留痕仅是 W76 记录订正与本波事实登记，状态不动。
 >
-> **本波绿纸锚点（当场登记，避免 W74 P1 重演）**：`evidence/raw/w77/verify_manifests_w77_final.txt` git blob `sha256=066f890a34f7185e012e90778a4e05460e014eaa872b722ef1ca8126398fef88` / **1568 B**，对照命令 `git show HEAD:evidence/raw/w77/verify_manifests_w77_final.txt | sha256sum`；纸内 `head=c0e572c…` 是取证时点，不冒充本波代码提交。
+> **本波绿纸锚点（当场登记，避免 W74 P1 重演）**：`evidence/raw/w77/verify_manifests_w77_final.txt` git blob `sha256=8296bc9c26838cbc902c3ebb2cad2ba5b82467545661fa16ab633a2ebaaa34a5` / **1568 B**，对照命令 `git show HEAD:evidence/raw/w77/verify_manifests_w77_final.txt | sha256sum`；纸内 `head=c0e572c…` 是取证时点，不冒充本波代码提交。
 >
 > **CI**：待推仓后按公开 API 四字段回填（Secret/Build 双绿 + 6 checks），回填提交不改代码。

@@ -58,4 +58,4 @@
 
 ## 八、证据绿纸
 
-`evidence/raw/w77/verify_manifests_w77_final.txt` git blob `sha256=066f890a34f7185e012e90778a4e05460e014eaa872b722ef1ca8126398fef88` / **1568 B**，对照命令 `git show HEAD:evidence/raw/w77/verify_manifests_w77_final.txt | sha256sum`；纸内 `summary: manifests=19 rows=306 ok=305 bad=0 selfref=1 faults=0 rc=0`。纸内 `head=c0e572c…` 是取证时点，不冒充本波代码提交。
+`evidence/raw/w77/verify_manifests_w77_final.txt` git blob `sha256=8296bc9c26838cbc902c3ebb2cad2ba5b82467545661fa16ab633a2ebaaa34a5` / **1568 B**，对照命令 `git show HEAD:evidence/raw/w77/verify_manifests_w77_final.txt | sha256sum`；纸内 `summary: manifests=19 rows=306 ok=305 bad=0 selfref=1 faults=0 rc=0`。纸内 `head=c0e572c…` 是取证时点，不冒充本波代码提交。
