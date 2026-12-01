@@ -79,9 +79,9 @@
 
 ## 步 8：收尾契约（三处同值）
 
-交付判据 = 含本波全部改动的代码提交那一组双 run 双 success（Secret scan + Build），公开 API 四字段实取。
+交付判据 = **Secret scan `46645267343` success / Build `46645267803` success**，`head_sha=c8fa6ea4675d…`（公开 API 四字段实取：`completed`/`success`/`push`，6 个 check 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan ×2）。
 
-- CI 四字段：见 `docs/handoff-20261201-wave76.md` §七与本文件此处（**三处同值：本步 / 交接 §七 / 交接 §九**）。
+- 三处同值：本步 / 交接 §七 / 台账 W76 段 CI 行。
 - 本波提交数与 run 号：按 W29 只声明存在、不逐号累计；**不宣称某个提交是 tip**。
 - 绿纸 git blob 声明值：`sha256=3bc0d4f2307d2150540200900198d48e700bed4522ab5ed0e5b274e4d00be53b` / **1479 B**（与交接 §九、台账 W76 段三处同值；提交不改文件内容 ⇒ 提交后按同命令复核不变）。
 

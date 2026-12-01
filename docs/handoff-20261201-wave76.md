@@ -47,7 +47,7 @@
 
 ## 七、CI（公开 API 四字段）
 
-交付判据 = 含本波全部改动的提交那一组双 run 双 success（Secret scan + Build），四字段公开 API 实取。具体 run 号与 `head_sha` 见 §九与 `docs/analysis/w76-acceptance.md` 步 8（三处同值）。按 W29，其余提交批只声明存在、不逐号累计；**不宣称某个提交是 tip**。
+交付判据 = **Secret scan `46645267343` success / Build `46645267803` success**，`head_sha=c8fa6ea4675d…`（公开 API 四字段实取：`completed`/`success`/`push`，6 个 check 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan ×2）。按 W29，其余提交批只声明存在、不逐号累计；**不宣称某个提交是 tip**。
 
 ## 八、明确未做 / 边界
 
@@ -59,7 +59,7 @@
 
 ## 九、收尾契约（一次性终止）
 
-- **CI 四字段**：见 §七；三处同值（本节 / 验收物步 8 / 台账 W76 段 CI 行）。
+- **CI 四字段**：Secret scan `46645267343` success / Build `46645267803` success，`head_sha=c8fa6ea4675d…`（full `c8fa6ea4675d3360b4d0ff44332a6be33ece73f5`），event=`push`，6 check 全 success。三处同值（本节 / 验收物步 8 / 台账 W76 段 CI 行）。
 - **绿纸锚点（当场登记）**：`evidence/raw/w76/verify_manifests_w76_final.txt` git blob `sha256=3bc0d4f2307d2150540200900198d48e700bed4522ab5ed0e5b274e4d00be53b` / **1479 B**；对照命令 `git show HEAD:evidence/raw/w76/verify_manifests_w76_final.txt | sha256sum`（LF 归一；工作树 CRLF 口径不同，勿混用）。**路径已统一正斜杠（0 处反斜杠）**——P2-4 的根因修在工具展示层（`tool_fix_manifest_paths_w76.txt`），不是改纸。
 - **绿纸 head 行口径**：纸内 `head = 1af933e16e56` 是**取证时 HEAD**（当时本波改动尚未提交）；提交不改文件内容 ⇒ 上述 git blob 值在提交后逐字节不变。**不把该 head 冒充成本波代码提交锚**（W75 P1-2 的同型坑）。
 - **收尾步骤**：① `bash scripts/check-row-annotations.sh 76` rc=0（2 ID）；② 状态列 awk 实跑 216/52/154/10；③ 九类脱敏 tracked + untracked 复扫 + 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态 **18 份 / 278 行 / 277 可校验 / 1 自指（W73 历史件）/ 0 BAD / 0 FAULT / rc=0**，W76 清单不列自身输出。

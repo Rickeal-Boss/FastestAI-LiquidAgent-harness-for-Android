@@ -1096,4 +1096,4 @@
 >
 > **台账状态列**：216 行 / **52 CLOSED / 154 OPEN / 10 CARRIED** 不变，段数 50→**51**，零 `W76-` 行。行级注记两行：`W16-03`（G10「触碰」口径事实登记）、`W24-01`（触发信号③复核 + 展开态数值面 + 多模型矩阵）；行级留痕 ≠ 销账。
 >
-> **CI**：交付判据 = 含本波全部改动的代码提交那一组双 run 双 success（Secret scan + Build），四字段公开 API 实取；具体 run 号与 `head_sha` 见交接 §七 与验收物步 8（三处同值）。
+> **CI**：交付判据 = **Secret scan `46645267343` success / Build `46645267803` success**，`head_sha=c8fa6ea4675d…`（公开 API 四字段实取：`completed`/`success`/`push`，6 个 check 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan ×2）。三处同值（本行 / 交接 §七 / 验收物步 8）。
