@@ -51,6 +51,8 @@
 
 交付判据 = **Secret scan `46645267343` success / Build `46645267803` success**，`head_sha=c8fa6ea4675d…`（公开 API 四字段实取：`completed`/`success`/`push`，6 个 check 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan ×2）。按 W29，其余提交批只声明存在、不逐号累计；**不宣称某个提交是 tip**。
 
+**本波第 2 类判红（如实登记，勿读成泄漏）**：docs 批 `e87da2f` 的 Secret scan run `46646400539` 判红，失败 step = **`Install trufflehog`**（安装阶段基础设施故障，与 W75 首轮 HTTP 618 同型），`gitleaks` step **success**（未发现泄漏），`trufflehog` / 3b-ext / 台账自检三个 step 因此 **skipped**。⇒ 定性：基础设施抖动，非敏感内容命中、非代码缺陷。处置：本批改动重推触发复核，不修改任何扫描规则、不加 `continue-on-error`。
+
 ## 八、明确未做 / 边界
 
 - 未做：MCP 端到端、1M 满窗真压、doze 强杀、前台服务路径 (b)、`finishReason` 接诊断卡。
