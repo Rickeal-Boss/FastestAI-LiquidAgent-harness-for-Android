@@ -28,6 +28,7 @@
 - **契约文档**：`docs/01-architecture.md` 的 `LlmEngine` 成员表补 `beginRun()`；拓扑/依赖/决策表三处「谁实现端口」订正为 `RemoteEngineBridge`。
 - **测试**：新增 4 条 `@Test`（引擎 stop-early / SSE 双帧 / UTF-8 切字 / beginRun 接线 3 阶段），`EXPECTED_TESTS` 951→**955** 同提交对账。Python 15/15 不变。
 - **一次未复现的 BUILD FAILED**：主理人首轮 `:core-agent:testDebugUnitTest` 报 `BUILD FAILED`，日志未留存、失败任务未取到；同树连续两次复跑（含 `--rerun-tasks`）全绿。**根因未证，不写推断。**
+- **W79 过程补记**：主批 `0748118` 曾误判 `busyState` 由停止按钮驱动并把置位挪到 `activeRun.set` 之后；修复批 `d8ed1b6` 核全树 14 处命中（零 UI 消费者）后撤销回位。详见台账 W78 段 W79 过程注记。
 
 ## 四、账本与守恒
 
@@ -77,8 +78,8 @@
 ## 九、收尾契约（一次性终止）
 
 - **收尾步骤**：① `bash scripts/check-row-annotations.sh 77` rc=0（5 ID）；② `bash scripts/check-row-annotations.sh 78` rc=0（5 ID）；③ 状态列 awk 实跑 216/52/154/10；④ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；⑤ `python scripts/verify-manifests.py` 终态 **20 份 / 327 行 / 326 可校验 / 1 自指（W73 历史件）/ 0 BAD / 0 FAULT / rc=0**；⑥ `bash scripts/changed-files-report.sh <base> <code-commit>` 入 `changed_files_report_w78.txt`。
-- **绿纸锚点（当场登记）**：`evidence/raw/w78/verify_manifests_w78_final.txt` git blob `d697116f13684f7f6e730b4d8b7b95acb70edd5f`、`sha256=c603e083652158dbd506671aebef6dd6da3718d8c0e65de497c0bd2fb9a60ac6` / **1620 B**，对照命令 `git show HEAD:evidence/raw/w78/verify_manifests_w78_final.txt | sha256sum`。纸内 `head = d8ed1b6…` = **取证时 HEAD = 交付锚**（三限定：取证时 HEAD、非 tip、非回填后 tip）。
-- **四纸同 head**：g2/g3/g4/绿纸 head 全为 `d8ed1b6` —— 本波首次做到「取证时 HEAD = 交付锚」，不再有两套 head 需要列表。
+- **绿纸锚点（当场登记）**：`evidence/raw/w78/verify_manifests_w78_final.txt` git blob `d697116f13684f7f6e730b4d8b7b95acb70edd5f`、`sha256=c603e083652158dbd506671aebef6dd6da3718d8c0e65de497c0bd2fb9a60ac6` / **1620 B**，对照命令 `git show HEAD:evidence/raw/w78/verify_manifests_w78_final.txt | sha256sum`。纸内 `head = d8ed1b6…` = **取证时 HEAD = 交付锚**（三限定：取证时 HEAD、非 tip、非回填后 tip）。**W79 补**：blob id 复算入口 = `git hash-object evidence/raw/w78/verify_manifests_w78_final.txt`（与内容 sha256 是两样东西，两条命令各复算一值；W78 原文只给后者）。
+- **六纸同 head（W79 措辞订正）**：g0/g2/g3/g4/绿纸/`changed_files_report` 六件 head 全为 `d8ed1b6` —— 本波首次做到「取证时 HEAD = 交付锚」，不再有两套 head 需要列表。W78 原文写「四纸」（只列 g2/g3/g4/绿纸），措辞少算 g0 与账实报告件两件；六件实物第 1 行均已实读，值无误。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 
