@@ -54,12 +54,11 @@
 
 真机（Android 13 有线 adb，唤醒三步法）：免费多模型池 4 模型（端点 A/B/D 逐字、端点 C 两轮未达如实登记）→ 停止收敛三证（UI 2s 回「发送」/ journal `cancelled=true` activeMs=5158 / 设备日志 `run cancelled`）→ 对照自然完成 `cancelled=false` activeMs=38651 → journal 104→118 行 7 对 0 孤儿 → 脱敏截图应用栏打码（带内主色 99.81%、带外 4022 色）。MCP 未测（仅理论推演）；1M 满窗未行使（R4 永久边界）。
 
-## 七、推仓与 CI（**阻塞，如实登记**）
+## 七、推仓与 CI（公开 API 四字段）
 
-- 本地 `main` 领先远端 `origin/main` **2 个提交**（`652b860` 代码批 / `0671896` 证据批）。
-- **推送失败**：用户提供的 PAT 经三处独立验证均不可用 —— `git push` 返回 `remote: Invalid username or token`；`https://api.github.com/user` 带该 token 返回 **401 Bad credentials**；`x-access-token` / `oauth2` / 用户名三种 URI（用户名）形式同结果。`ls-remote` 成功仅因仓库公开可匿名读，不能作为写权限证据。
-- **结论**：PAT 失效或无该仓库写权限 ⇒ **本波 CI 未触发、四字段未回填**。不写「CI 全绿」，不推断额度问题。
-- 待用户提供有效 PAT 后：`GIT_TERMINAL_PROMPT=0 git -c http.sslVerify=false -c credential.helper= push <url> main` → 按 §八 双 run 取四字段回填。
+**CI（公开 API 四字段）**：交付判据 = **Build `46895615145` success / Secret scan `46895615130` success**，head_sha=`826873594`（push `1b64169..8268735`，事件 push）。Build 五个 job 全 success（Assemble Debug / Unit tests / Arch guard 26 条 + mutation selftest / Lint baseline / Secret scan gitleaks + trufflehog），逐步实取含 `Verify evidence manifests (mechanical parser + real manifests)` 与 `Reconcile EXPECTED_TESTS with real @Test count`。curl 直连 + cache-busting 实取。
+
+**推送过程如实登记**：首次推送（首个 PAT）失败 —— `git push` 返回 `Invalid username or token`、`api.github.com/user` 带该 token 返回 401、`x-access-token` / `oauth2` / 用户名三种形式同结果；`ls-remote` 成功仅因仓库公开可匿名读，不作写权限证据。换第二枚 PAT 后同一批提交推送成功。**仓内不存任何 token**；首个 PAT 应按用户侧流程轮换作废。
 
 ## 八、收尾契约（一次性终止，本地已完成部分）
 

@@ -90,4 +90,7 @@ summary `manifests=23 rows=370 ok=369 bad=0 selfref=1 faults=0 rc=0`；纸内 `h
 
 ## 八、CI（公开 API 四字段）
 
-待回填（推仓后 curl 直连 + cache-busting 实取）。
+交付判据 = **Build `46895615145` success / Secret scan `46895615130` success**，head_sha=`826873594`（push `1b64169..8268735`，事件 push）。
+Build 五个 job 全 success（Assemble Debug / Unit tests / Arch guard 26 条 + mutation selftest / Lint baseline / Secret scan），
+逐步含 `Verify evidence manifests` 与 `Reconcile EXPECTED_TESTS`；curl 直连 + cache-busting 实取。
+首次推送用首个 PAT 失败（401 / Invalid username or token），换第二枚后成功；仓内不存 token。
