@@ -1218,5 +1218,5 @@
 
 > **真机**：见 `evidence/raw/w81/device_probe_w81.txt`。免费多模型池逐模型行使（同端点换模型）、长回答停止收敛、journal 配对、脱敏截图应用栏打码。MCP 仅理论推演 ⛔vacuous；1M R4 永久不得写通过。
 
-> **CI（公开 API 四字段）**：待回填（推仓后 curl 直连 + cache-busting 实取）。
+> **CI（公开 API 四字段）**：**阻塞未触发** —— 本地领先远端 2 提交（`652b860` 代码批 / `0671896` 证据批），推送时用户提供的 PAT 三处独立验证均不可用（`git push` = `Invalid username or token`；`api.github.com/user` = 401 Bad credentials；`x-access-token` / `oauth2` / 用户名三种 URI 形式同结果）⇒ 本波 CI 未触发、四字段无从回填。**不写「CI 全绿」、不推断额度问题**；`ls-remote` 成功仅因仓库公开可匿名读，不作写权限证据。待用户给有效 PAT 后按 §七 命令推送并回填。
 

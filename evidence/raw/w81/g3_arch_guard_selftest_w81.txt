@@ -1,8 +1,8 @@
 arch-guard-selftest（W81 代码提交后）
 arch-guard-selftest: head = 652b86044836f6d1a1e24e2a443771e65c94a811  at = 2026-12-02T13:29:17Z
 ================ arch-guard-selftest（29 个变异自证 case） ================
-repo = /d/WBfil/2026-09-18-18-27-37/harness-v2
-mode = batch   work = C:\Users\16896\AppData\Local\Temp/arch-guard-selftest.S449PZ
+repo = <workspace>/harness-v2
+mode = batch   work = <tmp>/arch-guard-selftest.S449PZ
 -------------------------------------------------------------------
 [selftest] 注入变异（batch：全部落在同一棵树，各变异落在不同判据域）
 [selftest] arch-guard 退出码 = 1（预期非 0：注入了 20+ 处违规）
