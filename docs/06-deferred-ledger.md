@@ -1175,3 +1175,5 @@
 > **外援通道**：方案席 429 entitlement exhausted、particle 免费池 404（免费档下架改付费）；均按铁主理人接手、不重试 spawn、不推断为账户额度问题。已登记 `w79-dispatch.md` §〇。
 
 > **本波绿纸锚点（当场登记，W79 段）**：`evidence/raw/w79/verify_manifests_w79_final.txt` git blob `8bb094172ec6ec1c55997e1722e5a500be569ce3`、内容 sha256 `1064f88e42a9a6e3027e3ccc5ae8838083f3ceb5f7baafc5d6fafcd0b18ab11e` / **1764 B**（二次脱敏终值；首版 `a294b9e5…`/`fefab7a9…` 因 g2/g3 证据纸含本机路径作废），summary `manifests=21 rows=340 ok=339 bad=0 selfref=1 faults=0 rc=0`。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git show HEAD:<file> | sha256sum`（LF 归一）。纸内 `head = 6013550…` 为取证时 HEAD（记录批），非代码提交 `54a59b43`、非最终 tip。
+
+> **CI（公开 API 四字段）**：交付判据 = **Secret scan `46817553244` success / Build `46817553280` success**，head_sha=`0f49d365e15bc45a8bc8023fbc5dc36ac2ff22ce`（push `e692722..0f49d36`，事件 push，6 个 check 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan ×2；curl 直连 + cache-busting 实取）。首推 `6ea1848` 的 Secret scan `46816662163` 因 3b-ext 命中 g2/g3 证据纸本机路径判红、Build 已 success；rerun 仍红坐实确定性命中，脱敏后重推双绿。纯文档回填提交按 W29 只声明存在、不作锚。

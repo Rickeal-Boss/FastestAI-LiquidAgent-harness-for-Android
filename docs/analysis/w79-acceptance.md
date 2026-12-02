@@ -69,4 +69,4 @@
 
 ## 步 8 — CI 四字段
 
-推送后以 curl 直连公开 API 取 Secret scan / Build run 的 `status`/`conclusion`/`event`/`head_sha` 四字段（cache-busting），回填本节与 handoff §七、台账 W79 段三处同值。
+> **CI（公开 API 四字段）**：交付判据 = **Secret scan `46817553244` success / Build `46817553280` success**，head_sha=`0f49d365e15bc45a8bc8023fbc5dc36ac2ff22ce`（push `e692722..0f49d36`，事件 push，6 个 check 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan ×2；curl 直连 + cache-busting 实取）。首推 `6ea1848` 的 Secret scan `46816662163` 因 3b-ext 命中 g2/g3 证据纸本机路径判红、Build 已 success；rerun 仍红坐实确定性命中，脱敏后重推双绿。纯文档回填提交按 W29 只声明存在、不作锚。
