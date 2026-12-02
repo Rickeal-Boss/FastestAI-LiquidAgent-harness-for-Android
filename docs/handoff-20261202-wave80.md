@@ -74,3 +74,11 @@
 
 - ① `check-row 80` rc=0（W80 段点名 `W19-09`，行内含 W80 注记）；② 状态列 awk 实跑 216/52/154/10、段数 55、零 `W80-` 行；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态绿纸入仓；⑤ `bash scripts/changed-files-report.sh <base> <code-commit>` 入证据。
 - **绿纸锚点（当场登记）**：`evidence/raw/w80/verify_manifests_w80_final.txt` git blob `cca27c138ca886bb6b44fa97b38c3219b897bead`、内容 sha256 `0e307d370f43f672bad37d0beb26ae03682a16fe90d68a8f246638cd83d4288c` / **1766 B（LF blob 口径；工作树 CRLF 1790 B 不是锚点）**；summary `manifests=22 rows=355 ok=354 bad=0 selfref=1 faults=0 rc=0`；纸内 `head = 0c740452a44e06f0a551226258b879f1e541f1f0`（代码/证据批提交）。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git cat-file blob <blob> | sha256sum`（LF 归一）。
+
+## 十、交给外部审查团队的制品 + 边界声明
+
+**制品（含）**：① 本交接；② `docs/analysis/w80-acceptance.md`；③ `docs/w80-dispatch.md`（§一 三份外审 15 条裁决总表）；④ `docs/06-deferred-ledger.md` 的 W80 段 + `W19-09` W80 行内注记 + W79 段锚点/时点订正；⑤ `evidence/raw/w80/` 全部件（MANIFEST 15 行 + 绿纸 + g0/g2/g3/g4 + 门禁两态与探针表 + DET + 变异 + 真机 probe/journal/log tail/脱敏图 + 变更报告 + 打码脚本）；⑥ W79 交接 §六/§九、验收物步 4/步 7、派单卡 §六 的锚点订正。
+
+**制品（不含）——硬边界**：会话历史 / 凭据 / 端点标识（型号名、URL、provider 名）/ 设备型号序列号 / SSID / 本机绝对路径 / 私人图片 / 整段 logcat /「建议下一链做什么」类前瞻指令。
+
+**边界声明**：`--selftest` 全量未跑完（0 次完整 rc=0，两轮被时限杀），W80 门禁只以「定向两态 + 探针表」作证据；端点 C 首轮未达已如实登记；MCP 未测、1M 满窗未行使、发现 A 仍 ⛔vacuous；行级留痕 ≠ 销账；「未触发」≠「已通过」。
