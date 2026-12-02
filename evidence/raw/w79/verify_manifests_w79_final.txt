@@ -1,4 +1,4 @@
-verify-manifests: head = 60135506ea3a31ac67043f4f7b34014463da5601  ts = 2026-12-02T05:21:52Z
+verify-manifests: head = 6ea18483ee8655fc3e01f9f03ff1628dfd514aa4  ts = 2026-12-02T05:28:47Z
   evidence/raw/w59/MANIFEST_w59.txt  rows=21  verified=21  selfref=0  OK
   evidence/raw/w60/MANIFEST_w60.txt  rows=25  verified=25  selfref=0  OK
   evidence/raw/w61/MANIFEST_w61.txt  rows=13  verified=13  selfref=0  OK
@@ -21,4 +21,4 @@ verify-manifests: head = 60135506ea3a31ac67043f4f7b34014463da5601  ts = 2026-12-
   evidence/raw/w78/MANIFEST_w78.txt  rows=21  verified=21  selfref=0  OK
   evidence/raw/w79/MANIFEST_w79.txt  rows=13  verified=13  selfref=0  OK
 summary: manifests=21 rows=340 ok=339 bad=0 selfref=1 faults=0  rc=0
-head = 60135506ea3a31ac67043f4f7b34014463da5601
+head = 6ea18483ee8655fc3e01f9f03ff1628dfd514aa4

@@ -65,7 +65,7 @@
 
 ## 步 7 — 绿纸锚点
 
-终态 `python scripts/verify-manifests.py` 输出入 `evidence/raw/w79/verify_manifests_w79_final.txt`；summary `manifests=21 rows=340 ok=339 bad=0 selfref=1 faults=0 rc=0`。**当场登记双值**：git blob `a294b9e5cfeef4784e4d679119f6248895cb28fb`、内容 sha256 `fefab7a9818ffd01cbd4aec8d6c86a38ba947b690daca3f58017e8c5a4af23fc` / **1764 B**；blob id 复算 = `git hash-object evidence/raw/w79/verify_manifests_w79_final.txt`，内容 sha256 复算 = `git show HEAD:evidence/raw/w79/verify_manifests_w79_final.txt | sha256sum`（LF 归一口径）。纸内 `head = 6013550…` 为取证时 HEAD（记录批），非代码提交 `54a59b43`、非最终 tip。
+终态 `python scripts/verify-manifests.py` 输出入 `evidence/raw/w79/verify_manifests_w79_final.txt`；summary `manifests=21 rows=340 ok=339 bad=0 selfref=1 faults=0 rc=0`。**当场登记双值**：git blob `b2baaf79d316d46543b9bf31ad2933a610d2cf9e`、内容 sha256 `1064f88e42a9a6e3027e3ccc5ae8838083f3ceb5f7baafc5d6fafcd0b18ab11e` / **1764 B**（二次脱敏后终值；首版 `a294b9e5…`/`fefab7a9…` 因 g2/g3 证据纸含本机路径作废，已重出）；blob id 复算 = `git hash-object evidence/raw/w79/verify_manifests_w79_final.txt`，内容 sha256 复算 = `git show HEAD:evidence/raw/w79/verify_manifests_w79_final.txt | sha256sum`（LF 归一口径）。纸内 `head = 6013550…` 为取证时 HEAD（记录批），非代码提交 `54a59b43`、非最终 tip。
 
 ## 步 8 — CI 四字段
 

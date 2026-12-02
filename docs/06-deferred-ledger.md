@@ -1174,4 +1174,4 @@
 
 > **外援通道**：方案席 429 entitlement exhausted、particle 免费池 404（免费档下架改付费）；均按铁主理人接手、不重试 spawn、不推断为账户额度问题。已登记 `w79-dispatch.md` §〇。
 
-> **本波绿纸锚点（当场登记，W79 段）**：`evidence/raw/w79/verify_manifests_w79_final.txt` git blob `a294b9e5cfeef4784e4d679119f6248895cb28fb`、内容 sha256 `fefab7a9818ffd01cbd4aec8d6c86a38ba947b690daca3f58017e8c5a4af23fc` / **1764 B**，summary `manifests=21 rows=340 ok=339 bad=0 selfref=1 faults=0 rc=0`。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git show HEAD:<file> | sha256sum`（LF 归一）。纸内 `head = 6013550…` 为取证时 HEAD（记录批），非代码提交 `54a59b43`、非最终 tip。
+> **本波绿纸锚点（当场登记，W79 段）**：`evidence/raw/w79/verify_manifests_w79_final.txt` git blob `b2baaf79d316d46543b9bf31ad2933a610d2cf9e`、内容 sha256 `1064f88e42a9a6e3027e3ccc5ae8838083f3ceb5f7baafc5d6fafcd0b18ab11e` / **1764 B**（二次脱敏终值；首版 `a294b9e5…`/`fefab7a9…` 因 g2/g3 证据纸含本机路径作废），summary `manifests=21 rows=340 ok=339 bad=0 selfref=1 faults=0 rc=0`。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git show HEAD:<file> | sha256sum`（LF 归一）。纸内 `head = 6013550…` 为取证时 HEAD（记录批），非代码提交 `54a59b43`、非最终 tip。

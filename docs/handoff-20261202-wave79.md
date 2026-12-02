@@ -62,7 +62,7 @@
 ## 九、收尾契约（一次性终止）
 
 - **收尾步骤**：① `check-row 76/77/78/79` 全 rc=0；② 状态列 awk 实跑 216/52/154/10、段数 54、零 `W79-` 行；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态绿纸入仓；⑤ `bash scripts/changed-files-report.sh <base> <code-commit>` 入证据。
-- **绿纸锚点（当场登记）**：`evidence/raw/w79/verify_manifests_w79_final.txt` git blob `a294b9e5cfeef4784e4d679119f6248895cb28fb`、内容 sha256 `fefab7a9818ffd01cbd4aec8d6c86a38ba947b690daca3f58017e8c5a4af23fc` / **1764 B**。双命令对照（各复算一值）：blob id = `git hash-object evidence/raw/w79/verify_manifests_w79_final.txt`；内容 sha256 = `git show HEAD:evidence/raw/w79/verify_manifests_w79_final.txt | sha256sum`（LF 归一；工作树 CRLF sha `9c66714b…` 不是锚点值）。纸内 `head = 6013550…` = 取证时 HEAD（记录批），非最终 tip、非代码提交 `54a59b43`。
+- **绿纸锚点（当场登记）**：`evidence/raw/w79/verify_manifests_w79_final.txt` git blob `b2baaf79d316d46543b9bf31ad2933a610d2cf9e`、内容 sha256 `1064f88e42a9a6e3027e3ccc5ae8838083f3ceb5f7baafc5d6fafcd0b18ab11e` / **1764 B**（W79 二次脱敏后终值；首版 `a294b9e5…`/`fefab7a9…` 命中 g2/g3 证据纸本机路径，已脱敏重出）。双命令对照（各复算一值）：blob id = `git hash-object evidence/raw/w79/verify_manifests_w79_final.txt`；内容 sha256 = `git show HEAD:evidence/raw/w79/verify_manifests_w79_final.txt | sha256sum`（LF 归一；工作树 CRLF sha `9c66714b…` 不是锚点值）。纸内 `head = 6013550…` = 取证时 HEAD（记录批），非最终 tip、非代码提交 `54a59b43`。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 
