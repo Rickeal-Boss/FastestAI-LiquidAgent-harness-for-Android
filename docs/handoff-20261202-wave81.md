@@ -1,6 +1,6 @@
 # W81 交接 — 证据锚点身份 / 门禁 selftest 真修 / P2 清扫 / 多模型池真机
 
-> 基线 `main 1b64169`（W80 制品清单 tip）。代码提交 `652b860`、证据批 `0671896`。**推仓与 CI 状态见 §七（如实登记阻塞）**。现役仓 `harness-v2`。
+> 基线 `main 1b64169`（W80 制品清单 tip）。代码提交 `652b860`、证据批 `0671896`。**推仓与 CI 状态见 §七**（首次 PAT 401 阻塞 → 换第二枚后同批提交推送成功，双 run success）。现役仓 `harness-v2`。
 
 ## 一、本波做了什么（一段话）
 
@@ -56,28 +56,31 @@
 
 ## 七、推仓与 CI（公开 API 四字段）
 
-**CI（公开 API 四字段）**：交付判据 = **Build `46895615145` success / Secret scan `46895615130` success**，head_sha=`826873594`（push `1b64169..8268735`，事件 push）。Build 五个 job 全 success（Assemble Debug / Unit tests / Arch guard 26 条 + mutation selftest / Lint baseline / Secret scan gitleaks + trufflehog），逐步实取含 `Verify evidence manifests (mechanical parser + real manifests)` 与 `Reconcile EXPECTED_TESTS with real @Test count`。curl 直连 + cache-busting 实取。
+**CI（公开 API 四字段）**：交付判据 = **Build `46895615145` success / Secret scan `46895615130` success**，head_sha=`82687359494b3d13638d627a12ab5cb6fa60ecc7`（push `1b64169..8268735`，事件 push）。Build 五个 job 全 success（Assemble Debug / Unit tests / Arch guard **28 条判据（27 OK + 1 VACUOUS；job 名历史标签 26 条）** + mutation selftest / Lint baseline / Secret scan gitleaks + trufflehog），逐步实取含 `Verify evidence manifests (mechanical parser + real manifests)` 与 `Reconcile EXPECTED_TESTS with real @Test count`。curl 直连 + cache-busting 实取。
 
 **推送过程如实登记**：首次推送（首个 PAT）失败 —— `git push` 返回 `Invalid username or token`、`api.github.com/user` 带该 token 返回 401、`x-access-token` / `oauth2` / 用户名三种形式同结果；`ls-remote` 成功仅因仓库公开可匿名读，不作写权限证据。换第二枚 PAT 后同一批提交推送成功。**仓内不存任何 token**；首个 PAT 应按用户侧流程轮换作废。
 
 ## 八、收尾契约（一次性终止，本地已完成部分）
 
-- ① `check-row 81` rc=0 ✅；② 状态列 awk 216/53/153/10、段 56、零 `W81-` 行 ✅；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0 ✅（另加：本波四次自命中均由门禁自己抓出并修正，已写入派单卡 §二 #14）；④ `verify-manifests` rc=0 绿纸入仓 ✅；⑤ `changed-files-report 1b64169..652b860` 入证据 ✅（added 10 / modified 9 / deleted 0）。
+- ① `check-row 81` rc=0 ✅；② 状态列 awk 216/53/153/10、段 56、零 `W81-` 行 ✅；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0 ✅（另加：本波四次自命中均由门禁自己抓出并修正，已写入派单卡 §二 #14）；④ `verify-manifests` rc=0 绿纸入仓 ✅；⑤ `changed-files-report 1b64169..652b860` 入证据 ✅（added 10 / modified 9 / deleted 0，仅代码批，证据/脱敏两批另见 `docs/w82-dispatch.md` A-8 订正）。
+- ⑥ **纯 docs run 不逐号累计**（W29 口径）：`paths-ignore: docs/**` + `**/*.md` 跳过 Build 的提交只声明存在、不累计、不宣称 tip —— W82 起写入本契约。
+- ⑦ **新增/修改的证据文本按 3b-ext 形态自扫**（不只 tracked 脚本）：三次同型泄漏源都是新生成的证据文本（W79 g2/g3、W80 探针表、W81 g2/g3），只扫脚本挡不住 —— W82 起写入本契约。
 - **脱敏补记**：g2/g3 两件证据的 `repo` / `work` 行含本机路径，已替换为 `<workspace>` / `<tmp>` 并重算哈希与绿纸（本波第 5 次自命中/泄漏由门禁自己抓出）。
-- **绿纸锚点（当场登记）**：`evidence/raw/w81/verify_manifests_w81_final.txt` git blob `c7fa1a07a239ed19e02cbafe7a0e576c0942c33b`、内容 sha256 `7d050645d46ab2098c6bcc3528a14231907189fce162cc7d003e3f48c8984f9a` / **1864 B（LF blob 口径）**；summary `manifests=23 rows=370 ok=369 bad=0 selfref=1 faults=0 rc=0`；纸内 `head = 652b86044836f6d1a1e24e2a443771e65c94a811`。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git cat-file blob <blob> | sha256sum`。
-- **CI 行**：阻塞（见 §七），不写通过。
+- **绿纸锚点（W82 复核订正；原登记为 CRLF 工作树口径+首版 head，见下）**：`evidence/raw/w81/verify_manifests_w81_final.txt` git blob `c7fa1a07a239ed19e02cbafe7a0e576c0942c33b`、内容 sha256 `c8d459fa7ff9e2ba6c090777189706f3412b1fbfa96f807c1959d1a83f6b5ae7` / **1839 B（LF blob 口径；工作树 CRLF 1864 B 不是锚点）**；summary `manifests=23 rows=370 ok=369 bad=0 selfref=1 faults=0 rc=0`；纸内 `head = 0671896a2832c9919ea6a7668a7692714bac214d`（`8268735` 脱敏重出后 head 随取证时 HEAD 变化；首版 head 为 `652b860…`）。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git cat-file blob <blob> | sha256sum`。
+  - **W82 订正登记**：本节原登记值 `7d050645…` / 1864 B / `head = 652b860…` 为「工作树 CRLF 字节 + 首版 head」混抄，非 LF blob 锚点。实测复核命令：`git cat-file blob c7fa1a07… | wc -c` = 1839、`| sha256sum` = `c8d459fa…`、`head -1` = `0671896…`；`sed 's/$/\r/' <file> | wc -c` = 1864 / `sha256sum` = `7d050645…` 证明原值来自 CRLF 工作树。证据字节未动（`git diff` 为空）。
+- **CI 行**：首个 PAT 401 阻塞 → 换第二枚后同批提交推送成功，双 run success（Build `46895615145` / Secret scan `46895615130`，见 §七）；不写成「首次即绿」。
 
 ## 九、明确未做 / 边界
 
 - 未做：模块拆分波、MCP 端到端、1M 满窗真压、doze 强杀、发现 A 代码修复、cancel 窄窗封口、台账治理 A1/A2/A3、OR 两格真机。
-- 不写成通过：MCP ⛔vacuous；1M R4 永久不得写通过；发现 A 潜伏面 ⛔vacuous；端点 C 两轮未达如实登记；CI 未触发（PAT 阻塞）。
+- 不写成通过：MCP ⛔vacuous；1M R4 永久不得写通过；发现 A 潜伏面 ⛔vacuous；端点 C 两轮未达如实登记；CI 首次 PAT 401 阻塞、换第二枚后双 run success（见 §七）。
 - 外援通道：两路子 Agent 均 22m 后 `429 token plan entitlement exhausted`；门禁席改动已落盘并经主理人逐行复核（吸收正则与失败累计，重写其 selftest 主体——其 `--selftest-scan` 分支会掉进 unknown-arg 判红、STATE 7 校验重复、探针字面自命中），账实席零落盘。按「429 ⇒ 主理人接手、不重试 spawn」执行。
 - 隐私：外审原文不整件入档；不入仓会话历史 / 凭据 / 端点标识 / 设备序列号 / 本机路径 / 私人图片 / 整段 logcat。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 
-**制品（含）**：① 本交接；② `docs/analysis/w81-acceptance.md`；③ `docs/w81-dispatch.md`（22 项裁决 + 用户裁决 2 项 + 证伪质量前置）；④ `docs/06-deferred-ledger.md` 的 W81 段 + `W24-01` 销账注记 + `W16-03`/`W19-09`/`W3-04`/`W6-05`/`W9-07` 五行 W81 注记 + W80 段补登；⑤ `evidence/raw/w81/` 全部件（MANIFEST 15 行 + 绿纸 + g0（precommit/clean 两件）+ g2/g3/g4 + 门禁 selftest 完整与失败态 + 真机 probe/log tail/journal/脱敏图/打码校验/打码脚本 + APK 哈希 + 变更报告）；⑥ `docs/analysis/w80-acceptance.md` §6.1（W80 锚点身份对照）、`docs/handoff-20261202-wave80.md` §六 指针订正、`docs/w79-dispatch.md` `:74` 复核注记、`docs/01-architecture.md` §6.2.1。
+**制品（含）**：① 本交接；② `docs/analysis/w81-acceptance.md`（含 W82 补的 §九 head 身份表）；③ `docs/w81-dispatch.md`（22 项裁决 + 用户裁决 2 项 + 证伪质量前置）；④ `docs/06-deferred-ledger.md` 的 W81 段（含 W82 补的绿纸锚点行）+ `W24-01` 销账注记 + `W16-03`/`W19-09`/`W3-04`/`W6-05`/`W9-07` 五行 W81 注记 + W80 段补登 + **W79 段 `check-row 79` 补格 + `MANIFEST_w79` 反斜杠口径（W82 复核：口径句实际未写入该证据件，以 W81 段文字为准、字节不动）**；⑤ `evidence/raw/w81/` 全部件（MANIFEST 15 行 + 绿纸 + g0（precommit/clean 两件）+ g2/g3/g4 + 门禁 selftest 完整与失败态 + 真机 probe/log tail/journal/脱敏图/打码校验/打码脚本 + APK 哈希 + 变更报告）；⑥ `docs/analysis/w80-acceptance.md` §6.1（W80 锚点身份对照）、`docs/handoff-20261202-wave80.md` §六 指针订正、`docs/w79-dispatch.md` `:74` 复核注记、`docs/01-architecture.md` §6.2.1；⑦ `docs/w82-dispatch.md`（W82 的 19 项外审裁决）。
 
 **制品（不含）——硬边界**：会话历史 / 凭据（含本轮 PAT 与任何 token）/ 端点标识（型号名、URL、provider 名）/ 设备型号序列号 / SSID / 本机绝对路径 / 私人图片 / 整段 logcat /「建议下一链做什么」类前瞻指令。
 
-**边界声明**：CI 未触发（PAT 401，见 §七），不得读成「构建通过」；`--selftest` 为首次完整 rc=0，失败注入态另件登记；端点 C 两轮未达属模型侧行为（已知射程），非 app 缺陷；行级留痕 ≠ 销账（本波销账仅 `W24-01`，由用户显式裁决）；「未触发」≠「已通过」。
+**边界声明**：CI 首次 PAT 401 阻塞 → 换第二枚后同批提交推送成功，双 run success（Build `46895615145` / Secret `46895615130`，见 §七）；「CI 已绿」仅指该批提交，不写成「首次即绿」；`--selftest` 为首次完整 rc=0，失败注入态另件登记；端点 C 两轮未达属模型侧行为（已知射程），非 app 缺陷；行级留痕 ≠ 销账（本波销账仅 `W24-01`，由用户显式裁决）；「未触发」≠「已通过」。

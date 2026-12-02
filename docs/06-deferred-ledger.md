@@ -1212,11 +1212,13 @@
 
 > **证据锚点**：W80 四闸门 `head` 全指基线 `b49a80f` 且仅 g0 标 `dirty` —— 定性为**锚点身份标注缺项**（数值经复算与交付树一致），由 `docs/analysis/w80-acceptance.md` §6.1 逐件对照表 + 三限定闭合；W80 证据字节不动（`MANIFEST_w80` 锚定）。悬空引用 `g3_secret_gate_selftest_w80.txt` 已订正：证据件改名 `g3_secret_gate_two_state_w80.txt`（内容与哈希不变）+ 两处引用改指 + 措辞「定向两态，全量未完成」。
 
-> **P2 清扫**：`check-row 79` 补格；`MANIFEST_w79` 反斜杠补「输入反斜杠 / 展示层归一、字节不动」口径；W79 派单卡 `:74` 补 W80 证伪复核注记（不改历史结论）；`W19-09` M2 理由改「有意分歧、记录在案」+ 两条 W19 期子驳回 supersede；cancel 窄窗长期边界与线程/调度假设写入 `docs/01-architecture.md`（不写 `AgentRunner` KDoc —— G12 199/200 余 1，加 KDoc 即顶爆）。
+> **本波绿纸锚点（W82 补登，W81 段原缺此项）**：`evidence/raw/w81/verify_manifests_w81_final.txt` git blob `c7fa1a07a239ed19e02cbafe7a0e576c0942c33b`、内容 sha256 `c8d459fa7ff9e2ba6c090777189706f3412b1fbfa96f807c1959d1a83f6b5ae7` / **1839 B（LF blob 口径；工作树 CRLF 1864 B 不是锚点）**；summary `manifests=23 rows=370 ok=369 bad=0 selfref=1 faults=0 rc=0`；纸内 `head = 0671896a2832c9919ea6a7668a7692714bac214d`（`8268735` 脱敏重出后 head 随取证时 HEAD 变化；首版 `652b860…`）。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git cat-file blob <blob> | sha256sum`（LF 归一）。**W82 订正登记**：验收物与交接原登记 `7d050645…` / 1864 B（误标 LF）/ `head = 652b860…` 为「CRLF 工作树字节 + 首版 head」混抄，实测见 `docs/w82-dispatch.md` A-1；证据字节未动。
+
+> **P2 清扫**：`check-row 79` 补格；`MANIFEST_w79` 反斜杠口径句——**W82 复核订正**：本句原写「已补」，实测 `grep -c 反斜杠 evidence/raw/w79/MANIFEST_w79.txt` = **0**（该证据件实物未含此句），口径以本段文字为准（输入反斜杠原样保留 / 展示层归一、字节不动），`MANIFEST_w79` 字节不动（证据件已锚定冻结）；W79 派单卡 `:74` 补 W80 证伪复核注记（不改历史结论）；`W19-09` M2 理由改「有意分歧、记录在案」+ 两条 W19 期子驳回 supersede；cancel 窄窗长期边界与线程/调度假设写入 `docs/01-architecture.md`（不写 `AgentRunner` KDoc —— G12 199/200 余 1，加 KDoc 即顶爆）。
 
 > **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED**（`W24-01` 用户裁决销账 1 行，awk 实跑），段数 55→**56**，零 `W81-` 行。`W16-03` / `W19-09` / `W3-04` / `W6-05` / `W9-07` 五行补 W81 行内注记，状态均维持 `OPEN`。
 
 > **真机**：见 `evidence/raw/w81/device_probe_w81.txt`。免费多模型池逐模型行使（同端点换模型）、长回答停止收敛、journal 配对、脱敏截图应用栏打码。MCP 仅理论推演 ⛔vacuous；1M R4 永久不得写通过。
 
-> **CI（公开 API 四字段）**：交付判据 = **Build `46895615145` success / Secret scan `46895615130` success**，head_sha=`826873594`（push `1b64169..8268735`，事件 push；Build 五个 job 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan，逐步实取含 `Verify evidence manifests` 与 `Reconcile EXPECTED_TESTS`；curl 直连 + cache-busting）。**推送过程如实登记**：首次用用户首个 PAT 推送失败（`git push` = `Invalid username or token`、`api.github.com/user` = 401），换第二枚 PAT 后同一提交 `8268735` 推送成功 —— 首个 PAT 作废不影响交付，仓内不存任何 token。
+> **CI（公开 API 四字段）**：交付判据 = **Build `46895615145` success / Secret scan `46895615130` success**，head_sha=`82687359494b3d13638d627a12ab5cb6fa60ecc7`（push `1b64169..8268735`，事件 push；Build 五个 job 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan，逐步实取含 `Verify evidence manifests` 与 `Reconcile EXPECTED_TESTS`；curl 直连 + cache-busting）。**推送过程如实登记**：首次用用户首个 PAT 推送失败（`git push` = `Invalid username or token`、`api.github.com/user` = 401），换第二枚 PAT 后同一提交 `8268735` 推送成功 —— 首个 PAT 作废不影响交付，仓内不存任何 token。
 
