@@ -73,4 +73,4 @@
 ## 九、收尾契约（一次性终止）
 
 - ① `check-row 80` rc=0（W80 段点名 `W19-09`，行内含 W80 注记）；② 状态列 awk 实跑 216/52/154/10、段数 55、零 `W80-` 行；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态绿纸入仓；⑤ `bash scripts/changed-files-report.sh <base> <code-commit>` 入证据。
-- **绿纸锚点**：见 §七 之后的「锚点登记」行（四字段：blob / 内容 sha256 / 字节 / 纸内 head；重出后 head 随取证时 HEAD 变化）。
+- **绿纸锚点（当场登记）**：`evidence/raw/w80/verify_manifests_w80_final.txt` git blob `cca27c138ca886bb6b44fa97b38c3219b897bead`、内容 sha256 `0e307d370f43f672bad37d0beb26ae03682a16fe90d68a8f246638cd83d4288c` / **1766 B（LF blob 口径；工作树 CRLF 1790 B 不是锚点）**；summary `manifests=22 rows=355 ok=354 bad=0 selfref=1 faults=0 rc=0`；纸内 `head = 0c740452a44e06f0a551226258b879f1e541f1f0`（代码/证据批提交）。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git cat-file blob <blob> | sha256sum`（LF 归一）。

@@ -1196,4 +1196,6 @@
 
 > **台账状态列**：216 行 / **52 CLOSED / 154 OPEN / 10 CARRIED** 不变（awk 实跑），段数 54→**55**，零 `W80-` 行。`W19-09` 补 W80 行内注记（M2 不成立 / 发现 A 仍 ⛔vacuous / 本波两项 off-ledger 小修 / cancel 窄窗登记为**长期边界**），状态维持 `OPEN`，销账权在用户。
 
+> **本波绿纸锚点（当场登记，W80 段）**：`evidence/raw/w80/verify_manifests_w80_final.txt` git blob `cca27c138ca886bb6b44fa97b38c3219b897bead`、内容 sha256 `0e307d370f43f672bad37d0beb26ae03682a16fe90d68a8f246638cd83d4288c` / **1766 B（LF blob 口径；工作树 CRLF 1790 B 不是锚点）**；summary `manifests=22 rows=355 ok=354 bad=0 selfref=1 faults=0 rc=0`；纸内 `head = 0c740452a44e06f0a551226258b879f1e541f1f0`（代码/证据批提交）。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git cat-file blob <blob> | sha256sum`（LF 归一）。
+
 > **CI（公开 API 四字段）**：（推送后回填；本节 / 验收物 §八 / 交接 §七 三处同值。）

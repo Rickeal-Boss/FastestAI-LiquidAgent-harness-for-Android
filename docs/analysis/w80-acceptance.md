@@ -60,7 +60,7 @@
 
 ## 七、绿纸锚点
 
-（见 §八 之后的登记行；重出后 head 随取证时 HEAD 变化，四字段以实物复算为准。）
+`evidence/raw/w80/verify_manifests_w80_final.txt` git blob `cca27c138ca886bb6b44fa97b38c3219b897bead`、内容 sha256 `0e307d370f43f672bad37d0beb26ae03682a16fe90d68a8f246638cd83d4288c` / **1766 B（LF blob 口径；工作树 CRLF 1790 B 不是锚点）**；summary `manifests=22 rows=355 ok=354 bad=0 selfref=1 faults=0 rc=0`；纸内 `head = 0c740452a44e06f0a551226258b879f1e541f1f0`（代码/证据批提交）。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git cat-file blob <blob> | sha256sum`（LF 归一）。
 
 ## 八、CI（公开 API 四字段）
 
