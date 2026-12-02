@@ -61,7 +61,7 @@
 
 ## 七、CI（公开 API 四字段）
 
-（推送后回填；本节 / 验收物 §八 / 台账 W80 段三处同值。）
+**CI（公开 API 四字段）**：交付判据 = **Secret scan `46850511445` success / Build `46850511471` success**，head_sha=`858188b8aaf3144e714cf59ca019933b3298020c`（push `0f49d36..858188b`，事件 push）。代码提交 `0c74045`、证据批 `858188b` 与更早的 `b49a80f` 在连续推送中聚合到 tip `858188b` 的双 run —— 按 W29 只声明代码提交存在、不冒充 run head_sha；curl 直连 + cache-busting 实取。
 
 ## 八、明确未做 / 边界
 

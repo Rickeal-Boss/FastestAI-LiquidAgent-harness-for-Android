@@ -1198,4 +1198,4 @@
 
 > **本波绿纸锚点（当场登记，W80 段）**：`evidence/raw/w80/verify_manifests_w80_final.txt` git blob `cca27c138ca886bb6b44fa97b38c3219b897bead`、内容 sha256 `0e307d370f43f672bad37d0beb26ae03682a16fe90d68a8f246638cd83d4288c` / **1766 B（LF blob 口径；工作树 CRLF 1790 B 不是锚点）**；summary `manifests=22 rows=355 ok=354 bad=0 selfref=1 faults=0 rc=0`；纸内 `head = 0c740452a44e06f0a551226258b879f1e541f1f0`（代码/证据批提交）。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git cat-file blob <blob> | sha256sum`（LF 归一）。
 
-> **CI（公开 API 四字段）**：（推送后回填；本节 / 验收物 §八 / 交接 §七 三处同值。）
+> **CI（公开 API 四字段）**：交付判据 = **Secret scan `46850511445` success / Build `46850511471` success**，head_sha=`858188b8aaf3144e714cf59ca019933b3298020c`（push `0f49d36..858188b`，事件 push）。代码提交 `0c74045`、证据批 `858188b` 与更早的 `b49a80f` 在连续推送中聚合到 tip `858188b` 的双 run —— 按 W29 只声明代码提交存在、不冒充 run head_sha；curl 直连 + cache-busting 实取。
