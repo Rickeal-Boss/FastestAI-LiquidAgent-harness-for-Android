@@ -215,7 +215,8 @@ env:
   # W78：+3 = 引擎「stop 早于 collect」不被 run 起点复位抹掉 1 / SSE 按帧而非按 chunk
   #   计量 1 / BoundedRead 截断点回退 UTF-8 字符边界 1；951 + 3 = 954，同提交对账。
   # W78：+1 = beginRun 接线端到端（AgentRunner→RemoteEngineBridge→RemoteLlmEngine，3 阶段）；954 + 1 = 955。
-  EXPECTED_TESTS: '955'
+  # W79：+1 = stop 跨重试独立行为判据（AttemptCancellationTest）；955 + 1 = 956。
+  EXPECTED_TESTS: '956'
 
 jobs:
   # ===========================================================================

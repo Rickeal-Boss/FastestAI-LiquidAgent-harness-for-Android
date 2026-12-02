@@ -56,6 +56,10 @@ interface LlmEngine {
      *
      * 默认空实现：测试假引擎没有跨 run 的取消态可清，零改动；真实实现
      * （`RemoteLlmEngine`）在这里复位 `stopRequested` 与 `AttemptCancellation`。
+     *
+     * W79 判据边界：生产接线（AgentRunner → RemoteEngineBridge → RemoteLlmEngine）
+     * 由 `EngineRunResetWiringTest` 端到端钉住；**直连 [generate] 且不经过 `AgentRunner`
+     * 的调用方**只受本契约约束，没有机械判据 —— 属契约级（非行为级），不冒充已验证。
      */
     fun beginRun() {}
 

@@ -93,6 +93,12 @@ class EngineRunResetWiringTest {
         recording.stop()
 
         runner.run(AgentRequest(userInput = "hi", endpoint = deadEndpoint)).toList()
+        // W79：防假绿 —— 若第二次 run 根本没跑（job 未启动 / 请求未发出），
+        // “无 CANCELLED” 会平凡成立。先钉“确实有引擎事件”，再判“没有被误判为取消”。
+        assertTrue(
+            recording.events.isNotEmpty(),
+            "阶段 3 必须真的发出请求并产生引擎事件，空事件下的 none{CANCELLED} 是假绿",
+        )
         assertTrue(
             recording.events.none { it.isCancelledFinish() },
             "只清闸不清 stopRequested 时，死端口的 ConnectException 会被判成用户停止：${recording.events}",
