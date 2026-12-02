@@ -39,7 +39,7 @@
 
 | 闸 | 结果 |
 |---|---|
-| 0 3b-ext 三路 | tracked=0 / untracked=0 / ignored=0；`head=6013550… dirty=yes`；rc=0 |
+| 0 3b-ext 三路 | tracked=0 / untracked=0 / ignored=0；`head=e692722…（W78 基线） dirty=yes`；rc=0（W80 复核订正：原记 `6013550…`，与实物首行不符） |
 | 1 出包 DET | DET-1 双编同 `0760d2bf…` / 68,542,138 B；DET-2 装机包同 sha |
 | 2 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`；全仓 40134/42500、core-design 12600/12600、G12 199/200 |
 | 3 selftest | 31/31 PASS（341s） |
@@ -62,7 +62,7 @@
 ## 九、收尾契约（一次性终止）
 
 - **收尾步骤**：① `check-row 76/77/78/79` 全 rc=0；② 状态列 awk 实跑 216/52/154/10、段数 54、零 `W79-` 行；③ 九类脱敏 tracked + untracked 复扫与 3b-ext 三路 0；④ `python scripts/verify-manifests.py` 终态绿纸入仓；⑤ `bash scripts/changed-files-report.sh <base> <code-commit>` 入证据。
-- **绿纸锚点（当场登记）**：`evidence/raw/w79/verify_manifests_w79_final.txt` git blob `8bb094172ec6ec1c55997e1722e5a500be569ce3`、内容 sha256 `1064f88e42a9a6e3027e3ccc5ae8838083f3ceb5f7baafc5d6fafcd0b18ab11e` / **1764 B**（W79 二次脱敏后终值；首版 `a294b9e5…`/`fefab7a9…` 命中 g2/g3 证据纸本机路径，已脱敏重出）。双命令对照（各复算一值）：blob id = `git hash-object evidence/raw/w79/verify_manifests_w79_final.txt`；内容 sha256 = `git show HEAD:evidence/raw/w79/verify_manifests_w79_final.txt | sha256sum`（LF 归一；工作树 CRLF sha `9c66714b…` 不是锚点值）。纸内 `head = 6013550…` = 取证时 HEAD（记录批），非最终 tip、非代码提交 `54a59b43`。
+- **绿纸锚点（当场登记）**：`evidence/raw/w79/verify_manifests_w79_final.txt` git blob `8bb094172ec6ec1c55997e1722e5a500be569ce3`、内容 sha256 `1064f88e42a9a6e3027e3ccc5ae8838083f3ceb5f7baafc5d6fafcd0b18ab11e` / **1741 B（LF blob 口径；工作树 CRLF 1764 B 不是锚点，W80 复核订正）**（W79 二次脱敏后终值；首版 `a294b9e5…`/`fefab7a9…` 命中 g2/g3 证据纸本机路径，已脱敏重出）。双命令对照（各复算一值）：blob id = `git hash-object evidence/raw/w79/verify_manifests_w79_final.txt`；内容 sha256 = `git show HEAD:evidence/raw/w79/verify_manifests_w79_final.txt | sha256sum`（LF 归一；工作树 CRLF sha `9c66714b…` 不是锚点值）。纸内 `head = 6ea1848…` = 重出绿纸时的 HEAD，非最终 tip、非代码提交 `54a59b43`（W80 复核订正：原记 `6013550…` 是首版绿纸 head，重出后未跟）。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 

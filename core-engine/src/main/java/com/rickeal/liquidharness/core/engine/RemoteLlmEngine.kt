@@ -24,7 +24,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -39,10 +38,9 @@ import java.io.IOException
  *
  * ## 与内核端口的关系
  *
- * `LlmEngine` 接口由 `core-agent` 定义（`agent/engine/LlmEngine.kt`），依赖方向是
- * `core-agent ← core-engine`（00-brief A2 拓扑），所以本模块**不能** import 它 ——
- * 那会变成反向依赖。签名与 `docs/01-architecture.md` §3.1 对齐；W78 增 `beginRun()`
- * （默认空实现），见 §3.1。端口接线由装配层的 `RemoteEngineBridge` 委托（`core-data`）。
+ * `LlmEngine` 接口由 `core-agent` 定义，依赖方向 `core-agent ← core-engine`（00-brief A2），
+ * 本模块**不能** import 它（反向依赖）。签名与 `docs/01-architecture.md` §3.1 对齐；
+ * W78 增 `beginRun()`（默认空实现）；端口接线由 `RemoteEngineBridge` 委托（`core-data`）。
  *
  * ## 取消语义（硬契约，§3.1 四条）
  *
@@ -57,9 +55,8 @@ import java.io.IOException
  * - **引擎内**只在尚未 emit 任何内容时重试（否则用户会看到两段拼接的回答）；
  * - **首字节后截断**不再落成「带 LENGTH 的完整回答」：转成
  *   `Failed(retryable=true, truncatedStream=true)`，由**内核**整段回滚
- *   （`RunState.truncateText` + `AgentEvent.StreamReset`）后重试一次 —— 回滚权只在内核手里
- *   （只有它持有跨 attempt 的文本缓冲），引擎不做第二套拼接 / 回滚；
- * - `Retry-After` 优先于本地退避，上限 60s；
+ *   （`RunState.truncateText` + `AgentEvent.StreamReset`）后重试一次，引擎不做第二套拼接 / 回滚；
+ * - `Retry-After` 优先于本地退避，上限 60s；退避等待可被 `stop()` 打断（W80）；
  * - `CONTEXT_OVERFLOW` 不在这里重试 —— 正确动作是内核压缩后重发，引擎重发同样长度必然再溢出。
  */
 class RemoteLlmEngine(
@@ -75,7 +72,7 @@ class RemoteLlmEngine(
 
     /**
      * 当前在途流。`@Volatile`：请求跑在 IO 线程，`stop()` 可能来自主线程。
-     * 不持有 `Call` 而是 `SseStream` —— 关流要同时关响应体与取消 call，缺一个会留下僵尸连接。
+     * 持 `SseStream` 而非 `Call`：关流要同时关响应体与取消 call，缺一个留僵尸连接。
      */
     @Volatile
     private var activeStream: SseStream? = null
@@ -168,7 +165,12 @@ class RemoteLlmEngine(
                         emit(outcome.failure)
                         return@flow
                     }
-                    delay(retryPolicy.backoffMillis(attempt, outcome.retryAfterMillis))
+                    val waitMillis = retryPolicy.backoffMillis(attempt, outcome.retryAfterMillis)
+                    // W80：退避可被 stop() 打断 —— 否则 429 + `Retry-After: 60` 时「停止」要等满 60s。
+                    if (attemptCancel.awaitStopDuringBackoff(waitMillis)) {
+                        emit(GenerationEvent.Finished(FinishReason.CANCELLED))
+                        return@flow
+                    }
                     attempt++
                 }
             }
@@ -176,15 +178,14 @@ class RemoteLlmEngine(
     }.flowOn(Dispatchers.IO).cancellable()
 
     /**
-     * 主动停止。对已结束的 run 调用无即时效果，但会把取消态**留到下一次 `beginRun()` 复位**（粘滞，W78）。
+     * 主动停止。对已结束的 run 无即时效果，取消态**留到下一次 `beginRun()` 复位**（粘滞，W78）。
      *
-     * **必须**主动 `cancel()` 而不是只等协程取消：`stop()` 是显式调用，
-     * 若只关响应体，阻塞中的 `read()` 会一直等到 60s readTimeout 才返回，
+     * **必须**主动 `cancel()`：只关响应体时阻塞中的 `read()` 会等到 60s readTimeout 才返回，
      * 用户点「停止」表现为毫无反应（AGENTS.md §五.5）。
      */
     suspend fun stop() {
         stopRequested = true
-        // 先取消「连响应头都还没到」的 Call，再关已建成的流；两者幂等。
+        // 先取消「连响应头都还没到」的 Call，再关流；两者幂等，cancel() 同时完成退避信号（W80）。
         attemptCancel.cancel()
         activeStream?.close()
     }

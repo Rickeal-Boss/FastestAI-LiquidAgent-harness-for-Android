@@ -345,7 +345,7 @@
 | W19-06 | MCP 明文联调 / 放开 `usesCleartextTraffic` | W19 | `OPEN` | **触发信号**：平台策略变更或 https 夹具备好；**缓解动作**：不改 manifest 开关、不为测试放开；**本波只做 MCP 现状确认** | `W18-06` / `W17-09` / `W16-06` / `W5-03` 原样 `OPEN`；G15b 平台阻断 |
 | W19-07 | git 历史清理 / force-push / rewrite history | W19 | `OPEN` | **触发信号**：用户显式授权不可逆动作；**缓解动作**：本单明禁，任何推送均不 force-push、不 rewrite history | `W18-07` / `W16-07` 原样 `OPEN`；用户 2026-11-14 指令 |
 | W19-08 | 四项用户裁决（journal 二选一 /「≥3 端点」终局 / §1.5 占位符口径 / `P2-3` 二选一） | W19 | `OPEN` | **触发信号**：用户给出显式裁决；**缓解动作**：只留痕、不代做；模板占位符按 W17/W18 惯例由主理人钉执行值并标注「非用户裁决项」。本单用户以「新给可用节点」回应端点池障碍，本波按原口径组织矩阵但**不代改终局口径** | `W18-08` / `W16-13` / `W15-13` 原样 `OPEN`；`docs/analysis/w19-acceptance.md` 抬头 / §1.4 分歧 5 |
-| W19-09 | 外审新提可复现小缺陷与账实订正：报告 D「发现 A」潜伏面 / `stripDecoration` 砍尾 / `importSubtitle` 掩盖 `droppedToolRoles` / N3 冷启动竞态 / N4 下拉整串 query / N5 触发面收窄 / 莫斯线 P3-新1 / M2 `loadSkillNames` 兜 `Throwable`；以及 W18 账实 P0-1 提交序列漏 tip、P0-2 G20 数字打架、P0-3 制品覆盖不足、P1 悬空引用、`W16-18` 状态、`W17-01` 数值 | W19 | `OPEN` | **触发信号**：拆分波腾出 G10 余量后（前八项改 `.kt` 必撞 G10）；账实六件属历史正文，按「只加抬头不改正文」须独立成波；**缓解动作**：每个 `.kt` 修法配 `文件:行` + 必红变异样本；机制指认已由审查席双路回源核实，**但「`hardOffDowngraded` 无 style 维度」子结论已证伪**（经 `!canHardOff` 间接依赖 style），外审「非 UI 可达」属把代码默认当运行态的时点差 | 审查席九项核验表；`OpenAiCompatibleAdapter.kt:240/245-246`、`ReasoningBody.kt:32`、`EndpointAdvancedConfig.kt:67`、`EndpointCapabilities.kt:278-279`、`RemoteEndpoint.kt:226-228`、`EndpointStore.kt:141/153/165`、`ChatInputBar.kt:140`、`ChatViewModel.kt:69-73`；`docs/analysis/w19-acceptance.md` §1.4 分歧 4/7/12。【W67 行内留痕（状态维持 OPEN）：列项 `stripDecoration` 砍尾已修 —— 哨兵正则（`$` 锚定）+ 真机 D4 复现 / D5 修复 / D6 回归；列项 `importSubtitle` 掩盖 `droppedToolRoles` 顺延（同 W18-09）；其余列项未动。】【W68 行内留痕（状态维持 OPEN）：`importSubtitle` 掩盖已修（合并显示，见 W18-09 W68 注记）；其余列项未动，销账权在用户。】 |
+| W19-09 | 外审新提可复现小缺陷与账实订正：报告 D「发现 A」潜伏面 / `stripDecoration` 砍尾 / `importSubtitle` 掩盖 `droppedToolRoles` / N3 冷启动竞态 / N4 下拉整串 query / N5 触发面收窄 / 莫斯线 P3-新1 / M2 `loadSkillNames` 兜 `Throwable`；以及 W18 账实 P0-1 提交序列漏 tip、P0-2 G20 数字打架、P0-3 制品覆盖不足、P1 悬空引用、`W16-18` 状态、`W17-01` 数值 | W19 | `OPEN` | **触发信号**：拆分波腾出 G10 余量后（前八项改 `.kt` 必撞 G10）；账实六件属历史正文，按「只加抬头不改正文」须独立成波；**缓解动作**：每个 `.kt` 修法配 `文件:行` + 必红变异样本；机制指认已由审查席双路回源核实，**但「`hardOffDowngraded` 无 style 维度」子结论已证伪**（经 `!canHardOff` 间接依赖 style），外审「非 UI 可达」属把代码默认当运行态的时点差 | 审查席九项核验表；`OpenAiCompatibleAdapter.kt:240/245-246`、`ReasoningBody.kt:32`、`EndpointAdvancedConfig.kt:67`、`EndpointCapabilities.kt:278-279`、`RemoteEndpoint.kt:226-228`、`EndpointStore.kt:141/153/165`、`ChatInputBar.kt:140`、`ChatViewModel.kt:69-73`；`docs/analysis/w19-acceptance.md` §1.4 分歧 4/7/12。【W67 行内留痕（状态维持 OPEN）：列项 `stripDecoration` 砍尾已修 —— 哨兵正则（`$` 锚定）+ 真机 D4 复现 / D5 修复 / D6 回归；列项 `importSubtitle` 掩盖 `droppedToolRoles` 顺延（同 W18-09）；其余列项未动。】【W68 行内留痕（状态维持 OPEN）：`importSubtitle` 掩盖已修（合并显示，见 W18-09 W68 注记）；其余列项未动，销账权在用户。】【W80 行内留痕（状态维持 OPEN，补 W79 两条裁决落点 + 本波 off-ledger 三项）：① M2 `loadSkillNames` 兜 `Throwable` **不成立** —— 现役 `ChatSkillInput.kt:28-30` 已有 `catch (CancellationException) { throw c }` 前置，外审引文为过时时点；② 报告 D「发现 A」仍**潜伏未证**（W79 真机六端点全 `reasoningStyle=NONE` + `supportsReasoning=false` ⇒ ⛔vacuous，本机不可达），不代裁、不补判据；③ 本波收口的两项外审小缺陷不另开行：`SseEventParser` 帧分隔符字节口径由 2 改 4（KDoc 事实错误）+ CRLFCRLF 边界用例、`RemoteLlmEngine` retry 退避可被 `stop()` 打断（`Retry-After` 上限 60s ⇒ 停止即时收敛）；④ `AgentRunner` busyState→`activeRun` 同步窄窗登记为**长期边界**（不封，依据见 W78/W79 段），不再逐波写「另波处理」。销账权在用户。】 |
 | W19-10 | 同物多名合并（安全波 / 1M / MCP 等多号并一号，其余写 `CARRIED`） | W19 | `OPEN` | **触发信号**：台账卫生专项独立成波；**缓解动作**：一行 + 承接链注记，并号须保留旧 ID 别名注记以免历史引用判红；**本波不并号、不改状态** | `W18-10` 等原样 `OPEN`；G20 只认行首 ID |
 | W19-11 | 为凑缓存加长 system / 音频 / `core-device` 独立波 / 图片预算四条 | W19 | `OPEN` | **触发信号**：对应能力独立成波；**缓解动作**：逐项评估；缓存铁律（静态前缀 800 全价 vs 4096×0.5=2048 当量）⇒ 不为凑缓存加长 system；图片算进预算、不进 `PromptPrefix` 指纹 | `W18-11` / `W16-08` / `W14-08` 原样 `OPEN` |
 | W19-12 | 把 PC 侧免费节点可用性结论升级为「设备侧可用」 | W19 | `OPEN` | **触发信号**：出现把 PC 侧探测结论写成设备侧通过的文档表述；**缓解动作**：四态纪律，端点判据一律以真机实际发请求为准；免费节点连续失败判 ⛔ 并切备用端点，不归因成应用代码 bug | `W18-12` / `W16-09` / `W14-09` 原样 `OPEN`；`docs/analysis/w19-acceptance.md` §1.2 判据 |
@@ -1166,7 +1166,7 @@
 
 > **代码与判据**：`AttemptCancellationTest` +1 `@Test`（stop 跨重试粘滞 + beginRun 复位），`EngineRunResetWiringTest` 阶段 3 补 `events.isNotEmpty()` 假绿断言；`SseEventParser` / `LlmEngine` KDoc 口径钉死。三条必红变异全 rc=1、逐字节还原。严格 `@Test` **955→956**、`EXPECTED_TESTS` 956 同提交对账；`LINE_CAPS` / `TOTAL_LINE_CAP` / `VACUOUS_BASELINE` / 模块数 / CI job 数 / 阈值常量全未动。
 
-> **四闸门**：g0 三路 0（`dirty=yes`，单次实跑、不写三态已验证）；DET-1 双编同 sha `0760d2bf…` / 68,542,138 B、DET-2 装机包同 sha；arch-guard `PASS ok=27 vacuous=1 violation=0 fault=0`（全仓 40134/42500、core-design 12600/12600、G12 199/200）；selftest **31/31**（341s）；fulltest **956/0/0/0**（15 模块有结果）；Python **15/15**。
+> **四闸门**：g0 三路 0（`dirty=yes`，单次实跑、不写三态已验证）；DET-1 双编同 sha `0760d2bf…` / 68,542,138 B、DET-2 装机包同 sha；arch-guard `PASS ok=27 vacuous=1 violation=0 fault=0`（全仓 **40134**/42500 —— 该值是 g2 取证时的 W78 树，W79 终态实测 **40143**，见 W80 段；core-design 12600/12600、G12 199/200）；selftest **31/31**（341s）；fulltest **956/0/0/0**（15 模块有结果）；Python **15/15**。
 
 > **真机**：唤醒三步法；A `W79LIGHTNIN` 逐字（1.8k in/44 out）、B `W79NANO` 逐字（1.8k in/58 out）；长回答停止后 UI 恢复「发送」态；journal 74→**78 行**两对、0 孤儿；六端点全 `reasoningStyle=NONE/supportsReasoning=false` ⇒ 发现 A ⛔vacuous；脱敏截图应用栏整条打码、带外差分 0；deviceLogTail 仅本波窗 9 行。MCP 仅理论推演 ⛔vacuous；1M R4 永久不得写通过；doze 路径 (b) 关账。
 
@@ -1174,6 +1174,26 @@
 
 > **外援通道**：方案席 429 entitlement exhausted、particle 免费池 404（免费档下架改付费）；均按铁主理人接手、不重试 spawn、不推断为账户额度问题。已登记 `w79-dispatch.md` §〇。
 
-> **本波绿纸锚点（当场登记，W79 段）**：`evidence/raw/w79/verify_manifests_w79_final.txt` git blob `8bb094172ec6ec1c55997e1722e5a500be569ce3`、内容 sha256 `1064f88e42a9a6e3027e3ccc5ae8838083f3ceb5f7baafc5d6fafcd0b18ab11e` / **1764 B**（二次脱敏终值；首版 `a294b9e5…`/`fefab7a9…` 因 g2/g3 证据纸含本机路径作废），summary `manifests=21 rows=340 ok=339 bad=0 selfref=1 faults=0 rc=0`。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git show HEAD:<file> | sha256sum`（LF 归一）。纸内 `head = 6013550…` 为取证时 HEAD（记录批），非代码提交 `54a59b43`、非最终 tip。
+> **本波绿纸锚点（当场登记，W79 段）**：`evidence/raw/w79/verify_manifests_w79_final.txt` git blob `8bb094172ec6ec1c55997e1722e5a500be569ce3`、内容 sha256 `1064f88e42a9a6e3027e3ccc5ae8838083f3ceb5f7baafc5d6fafcd0b18ab11e` / **1741 B（LF blob 口径）**（二次脱敏终值；首版 `a294b9e5…`/`fefab7a9…` 因 g2/g3 证据纸含本机路径作废；工作树 CRLF 为 1764 B，**不是**锚点值 —— W80 复核订正），summary `manifests=21 rows=340 ok=339 bad=0 selfref=1 faults=0 rc=0`。双命令：blob id = `git hash-object <file>`；内容 sha256 = `git show HEAD:<file> | sha256sum`（LF 归一）。纸内 `head = 6ea1848…` 为取证时 HEAD（重出绿纸那次提交），非代码提交 `54a59b43`、非最终 tip —— W80 复核订正（原记 `6013550…` 是首版绿纸的 head，重出后未跟）。
 
 > **CI（公开 API 四字段）**：交付判据 = **Secret scan `46817553244` success / Build `46817553280` success**，head_sha=`0f49d365e15bc45a8bc8023fbc5dc36ac2ff22ce`（push `e692722..0f49d36`，事件 push，6 个 check 全 success —— Assemble Debug / Unit tests / Arch guard / Lint / Secret scan ×2；curl 直连 + cache-busting 实取）。首推 `6ea1848` 的 Secret scan `46816662163` 因 3b-ext 命中 g2/g3 证据纸本机路径判红、Build 已 success；rerun 仍红坐实确定性命中，脱敏后重推双绿。纯文档回填提交按 W29 只声明存在、不作锚。
+
+### W80 段（2026-12-02）— 退避可打断 / 判据射程 / 门禁形态 / 锚点订正
+
+> **代码提交锚**：见本节 CI 行；基线 `b49a80f`（W79 回填批，本地先于远端一笔）。交付判据以代码提交 + 双 run 为锚，不硬写「最终 tip」sha。
+
+> **段性质**：三份外审 15 条分歧逐条裁决（见 `docs/w80-dispatch.md` §一）；5 处真改 + 1 条引擎级新用例 + 1 条断言收紧 + 门禁通用形态 + 证据锚点订正。**不改状态列、不销账、不新增 `W80-` 行**。
+
+> **代码**：`AttemptCancellation` 增退避打断信号（run 起点重建、`cancel()` 完成、`timeout<=0` 直查 `stopped`）；`RemoteLlmEngine` retry 分支命中即 `Finished(CANCELLED)`（该文件 **499/500**，信号下沉是为避 G10）；阶段 3 断言由「事件非空」收紧为「必须含 `Failed(NETWORK)`」；`SseEventParser` 帧分隔符字节口径 2→**4** 并补 CRLFCRLF 边界用例；新增 `RemoteLlmEngineBackoffStopTest`（首 attempt 429 + `Retry-After: 60`，退避中 stop ⇒ 服务端只收 1 次、2s 内 CANCELLED）。
+
+> **判据**：三条必红 M1（退回 `delay`）/ M2（删 `complete`）/ M3（SSE 上限 32→31）全红并逐字节还原；严格 `@Test` **956→958**、`EXPECTED_TESTS` 958 同提交对账；`LINE_CAPS` / `TOTAL_LINE_CAP` / `VACUOUS_BASELINE` / 模块数 / CI job 数 / 阈值常量全未动。
+
+> **四闸门**：g0 三路 0（head `b49a80f`、dirty=yes）；DET-1 双编同 sha `d280932b…` / 68,542,138 B、DET-2 装机包同 sha；arch-guard `PASS ok=27 vacuous=1 violation=0 fault=0`（全仓 **40175**/42500、core-engine **1826**/2600、core-net **913**/1200、core-design 12600/12600、G12 199/200）；arch-guard selftest **31/31**（359s）；fulltest **958/0/0/0**（15 模块有结果）。
+
+> **门禁形态**：本地与 CI 同口径补四类通用形态（盘符 / UNC / `/mnt/<d>/` / 「home 或 Users 下一级用户名目录」）+ 反斜杠工作区字面；探针 8 正例全 RED、3 反例全 GREEN；修掉「空文件名 / 非普通文件 ⇒ `grep` 退回读 stdin 永久挂起」（实测 39 分钟）的三处调用；历史本地日志按内容哈希 + 相对路径双键登记。W79「`git grep` 多 `-e` 行为差异」根因经受控探针**证伪**，真因是路径拼写不在硬编码集合。
+
+> **真机**：四端点全行使（其中端点 C 首轮未达、换更强指令后逐字，如实登记）；长回答停止：UI 2s 内回「发送」、journal `cancelled=true`、日志 `run cancelled: chars=4449`；journal 80→**104 行** 12 对 0 孤儿；脱敏截图应用栏打码、带内单色、带外差分 0。MCP 仅理论推演 ⛔vacuous；1M R4 永久不得写通过。
+
+> **台账状态列**：216 行 / **52 CLOSED / 154 OPEN / 10 CARRIED** 不变（awk 实跑），段数 54→**55**，零 `W80-` 行。`W19-09` 补 W80 行内注记（M2 不成立 / 发现 A 仍 ⛔vacuous / 本波两项 off-ledger 小修 / cancel 窄窗登记为**长期边界**），状态维持 `OPEN`，销账权在用户。
+
+> **CI（公开 API 四字段）**：（推送后回填；本节 / 验收物 §八 / 交接 §七 三处同值。）

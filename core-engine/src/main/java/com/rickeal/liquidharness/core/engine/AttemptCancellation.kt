@@ -1,5 +1,8 @@
 package com.rickeal.liquidharness.core.engine
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+
 /**
  * 一次 **run** 的取消闸（跨该 run 内的所有尝试）。
  *
@@ -18,8 +21,14 @@ package com.rickeal.liquidharness.core.engine
  * 触发），**重试不复位** —— 这样 stop 能跨重试生效：stop 之后的下一次尝试在登记时
  * 直接拿到「已停止」，不会在被掐断后又被重发一次。
  *
- * 「跨重试生效」由「retry 不复位 + register 见 stopped 立即 cancel」实现，目前**无独立行为
- * 判据**：既有 W77 preheader 用例只覆盖首次尝试（W78 外审 P2 登记）。
+ * 「跨重试生效」由「retry 不复位 + register 见 stopped 立即 cancel」实现，两级判据：
+ * - **类级行为级**：`AttemptCancellationTest.stopDuringAnAttemptCancelsEveryLaterRegistrationUntilRunStart`
+ *   （stop 后下一次 register 立即被取消；`resetForNewRun` 后不粘滞）；
+ * - **引擎级端到端**：`RemoteLlmEngineBackoffStopTest`（首 attempt 429 + `Retry-After: 60`，
+ *   退避窗口内 `stop()` ⇒ 服务端只收 1 次请求、2s 内 `Finished(CANCELLED)`）。
+ *
+ * 注意：本类覆盖「创建 Call 时」与「重试退避等待期」两个窗口（W80 增加后者），
+ * 两者缺一都会让「停止」在某一段里不收敛。
  */
 internal class AttemptCancellation {
 
@@ -27,11 +36,19 @@ internal class AttemptCancellation {
     private var cancelAction: (() -> Unit)? = null
     private var stopped: Boolean = false
 
+    /**
+     * W80：退避等待的打断信号。`Retry-After` 上限 60s，旧实现 `delay(backoff)` 让
+     * 「停止」在 429 场景下等满一个退避周期。与 [stopped] 同生命周期：只在 run 起点重建。
+     */
+    @Volatile
+    private var stopSignal = CompletableDeferred<Unit>()
+
     /** 一次 run 开始时清掉上一次 run 的取消态与句柄。重试路径**不得**调用。 */
     fun resetForNewRun() {
         synchronized(lock) {
             stopped = false
             cancelAction = null
+            stopSignal = CompletableDeferred()
         }
     }
 
@@ -52,6 +69,19 @@ internal class AttemptCancellation {
             stopped = true
             cancelAction.also { cancelAction = null }
         }
+        // 先完成信号再 invoke：两者都不阻塞；信号让退避等待中的协程立刻收尾。
+        stopSignal.complete(Unit)
         action?.invoke()
+    }
+
+    /**
+     * 退避等待：返回 true = 本 run 已被 stop（含等待前就已停止）。
+     *
+     * `timeoutMillis <= 0` 时**不**依赖 `withTimeoutOrNull(0)` 的实现细节（它可能不执行 block），
+     * 直接查 [stopped]，避免「Retry-After: 0」把停止吞掉。
+     */
+    suspend fun awaitStopDuringBackoff(timeoutMillis: Long): Boolean {
+        if (timeoutMillis <= 0L) return synchronized(lock) { stopped }
+        return withTimeoutOrNull(timeoutMillis) { stopSignal.await() } != null
     }
 }

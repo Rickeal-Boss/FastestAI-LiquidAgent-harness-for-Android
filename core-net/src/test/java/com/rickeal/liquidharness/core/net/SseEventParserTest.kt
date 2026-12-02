@@ -51,6 +51,26 @@ class SseEventParserTest {
         assertEquals("bbb", events[1].data)
     }
 
+    /**
+     * W80：CRLF 结束分隔符是 **4 字节**，不是 2 字节。
+     *
+     * 上限 32 时：内容 28（`data: ` 6 + 22）+ `\r\n\r\n` 4 = 32 ⇒ 必须解析；
+     * 内容 29（33 字节）⇒ 必须抛。旧 KDoc 写「最多 2 字节」，据此推算的边界会差 2 字节
+     * （会把「内容 30 / 31」也当成放得下，实际实现判超限）。
+     */
+    @Test
+    fun crlfSeparatorCostsFourBytesAgainstTheFrameLimit() {
+        val exactly = SseEventParser(maxFrameBytes = 32)
+        val payload = "a".repeat(22)
+        val events = exactly.feed(("data: $payload\r\n\r\n").toByteArray(Charsets.UTF_8))
+        assertEquals(payload, events.single().data)
+
+        val overflow = SseEventParser(maxFrameBytes = 32)
+        assertFailsWith<SseFrameTooLargeException> {
+            overflow.feed(("data: ${"a".repeat(23)}\r\n\r\n").toByteArray(Charsets.UTF_8))
+        }
+    }
+
     /** 用例 ①：一个汉字被切在两个 chunk 之间 ⇒ 不得出现 U+FFFD。 */
     @Test
     fun chineseCharSplitAcrossChunksHasNoReplacementChar() {

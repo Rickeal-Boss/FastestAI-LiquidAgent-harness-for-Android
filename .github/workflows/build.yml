@@ -216,7 +216,9 @@ env:
   #   计量 1 / BoundedRead 截断点回退 UTF-8 字符边界 1；951 + 3 = 954，同提交对账。
   # W78：+1 = beginRun 接线端到端（AgentRunner→RemoteEngineBridge→RemoteLlmEngine，3 阶段）；954 + 1 = 955。
   # W79：+1 = stop 跨重试独立行为判据（AttemptCancellationTest）；955 + 1 = 956。
-  EXPECTED_TESTS: '956'
+  # W80：+2 = retry 退避窗口内 stop 的引擎级端到端判据（RemoteLlmEngineBackoffStopTest）
+  #   + SSE CRLFCRLF 分隔符按 4 字节计量的边界用例（SseEventParserTest）；956 + 2 = 958。
+  EXPECTED_TESTS: '958'
 
 jobs:
   # ===========================================================================

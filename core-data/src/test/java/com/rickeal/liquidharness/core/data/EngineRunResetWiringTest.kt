@@ -7,6 +7,7 @@ import com.rickeal.liquidharness.core.engine.RemoteLlmEngine
 import com.rickeal.liquidharness.core.engine.RetryPolicy
 import com.rickeal.liquidharness.core.engine.provider.OpenAiCompatibleAdapter
 import com.rickeal.liquidharness.core.model.EngineCapabilities
+import com.rickeal.liquidharness.core.model.EngineErrorKind
 import com.rickeal.liquidharness.core.model.FinishReason
 import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.model.GenerationRequest
@@ -98,6 +99,13 @@ class EngineRunResetWiringTest {
         assertTrue(
             recording.events.isNotEmpty(),
             "阶段 3 必须真的发出请求并产生引擎事件，空事件下的 none{CANCELLED} 是假绿",
+        )
+        // W80：把「有事件」升级成「失败种类必须是 NETWORK」。若引擎在更早的配置层失败
+        // （`Failed(CONFIG)`，如 URL 被 UrlGuard 拒绝 / 缺 key），事件同样非空、同样没有
+        // CANCELLED ⇒ 旧断言仍假绿，而 catch(IOException)+stopRequested 这条路径根本没走到。
+        assertTrue(
+            recording.events.any { it is GenerationEvent.Failed && it.kind == EngineErrorKind.NETWORK },
+            "阶段 3 必须坐实失败种类是 NETWORK（死端口连接被拒）；只有 isNotEmpty 时 CONFIG 失败也能平凡通过：${recording.events}",
         )
         assertTrue(
             recording.events.none { it.isCancelledFinish() },

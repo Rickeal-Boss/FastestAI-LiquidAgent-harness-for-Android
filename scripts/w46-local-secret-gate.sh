@@ -33,9 +33,10 @@
 #   bash scripts/w46-local-secret-gate.sh                 # 全扫当前工作树（本地提交前默认入口）
 #   bash scripts/w46-local-secret-gate.sh --local-full     # 同默认（保留显式入口，兼容 W46 注释用法）
 #   bash scripts/w46-local-secret-gate.sh --ci-semantics   # 复刻 CI checkout：排除 _w*/ 与 local.properties
-#   bash scripts/w46-local-secret-gate.sh --selftest       # 六态注入/还原（历史在场 GREEN / 新探针 RED /
+#   bash scripts/w46-local-secret-gate.sh --selftest       # 注入/还原多态（历史在场 GREEN / 新探针 RED /
 #                                                          #   add-f tracked RED / 移除 GREEN / --ci-semantics GREEN /
-#                                                          #   同内容新路径 RED）
+#                                                          #   同内容新路径 RED / hostname 整值两态 /
+#                                                          #   W80 通用路径正反斜杠两态）
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 2
@@ -49,7 +50,44 @@ U2="C:/Us""ers"        # 用户目录形态 2
 U3="/Us""ers/"         # 用户目录形态 3
 U4="/ho""me/"          # 用户目录形态 4
 M1="长度 ""129"        # PAT 长度元信息
-PAT=(-e "$S1" -e "$P1" -e "$P2" -e "$U1" -e "$U2" -e "$U3" -e "$U4" -e "$M1")
+# W80（P1）：反斜杠工作区字面（覆盖「盘符 + 单段目录」这种通用正则要求第二段分隔符、
+# 因而抓不到的形态）。分段拼装，避免本脚本被自己命中。
+W1="D:${BS}WB""fil"
+PAT=(-e "$S1" -e "$P1" -e "$P2" -e "$U1" -e "$U2" -e "$U3" -e "$U4" -e "$M1" -e "$W1")
+
+# ── W80（P1 通用形态扩样）：本机路径的**写法**不止一种，上面那批全是**字面**不是**形态**。
+# 首判：W80（W79 证据纸路径泄漏复盘；W79 多 -e 根因说法经受控探针证伪）
+#   外审实测（旧判据）：`D:<slash>WBfil<slash>foo` RED(P1)、`<slash>d<slash>WBfil<slash>foo` RED(P2)，
+#   而 `D:<bs>WBfil<bs>foo`（Windows 原生反斜杠）与 `E:<slash>secretpath<slash>foo`（任意盘符）
+#   均 GREEN —— 换盘符 / 换写法就漏。W79 把 CI 首红（run 46816662163）根因写成「git grep 多 -e
+#   行为差异」，受控探针实测多 -e 正常命中，该说法不成立；真因即此：拼写不在硬编码集合内。
+# 处置：与上面 -F 那批**并列**加一条 PCRE 形态段（不替换历史八类 token），三路同口径。
+#   ① 盘符路径：字母+冒号+分隔符+至少一段名+分隔符+一段名。`(?![ntr])` 排除 JSON 转义
+#      （`"are:<bs>n<bs>nhello"` 里 `e:` 后的 `<bs>n` 会被 [A-Za-z0-9_-] 误吃成路径段）；
+#   ② UNC：`<bs><bs>server<bs>share`（要求 share 段名首字符是字母/数字/下划线/连字符，
+#      故 `android<bs><bs>.permission...` 这类正则转义串不命中）；
+#   ③ POSIX 挂载：`<slash>mnt<slash><盘符字母><slash>`；④ 用户目录：`<slash>home` 或
+#      `<slash>Users` + 一级用户名 + 分隔符。
+# 已知残留（如实登记，本轮不扩）：JSON 双反斜杠转义形 `C:<bs><bs>Users<bs><bs>x` 不命中 ①——
+#   ①只允许**单个**分隔符；放开成 `[\\/]+` 会让 `https://github.com`（`s:` + `//` + `github.com`）
+#   命中，两条要求互斥，故按需求钳死单分隔符。
+PATH_RE='[A-Za-z]:[\\/](?![ntr])[A-Za-z0-9_-][A-Za-z0-9_.-]*[\\/][A-Za-z0-9_.-]+'
+UNC_RE='\\\\[A-Za-z0-9_-][A-Za-z0-9_.-]*\\[A-Za-z0-9_-]'
+MNT_RE='/mnt/[a-z]/'
+USR_RE='/(?:home|Users)/[A-Za-z0-9_.-]+/'
+GEN_RE="(?:${PATH_RE})|(?:${UNC_RE})|(?:${MNT_RE})|(?:${USR_RE})"
+# 形态段编译自检：PCRE 组编译失败(rc≥2)必须**故障红**，绝不能让三路静默空过。
+# 覆盖面（如实写，不夸大）：本检查只挡「模式编不过」。
+#   - 若某个子模式被改成空值，GEN_RE 会退化成 `(?:)|(?:)|…` ⇒ **全命中** ⇒ 默认全扫立刻大面积
+#     报红（响亮、不会静默空过）；
+#   - 若被改成「能编译但永不匹配」，本检查挡不住 ⇒ 由 `--selftest` 第八态兜底
+#     （两条注入探针会打 `SELF_FAULT ... probe not seen`）。
+# 判读沿用 0=命中 / 1=无命中 / ≥2=故障 的既有风格，此处只取「故障」一支。
+printf '' | grep -qP "$GEN_RE"; GEN_COMPILE_RC=$?
+if [ "$GEN_COMPILE_RC" -ge 2 ]; then
+  echo "SELF_FAULT gen-form regex compile rc=$GEN_COMPILE_RC"
+  exit 2
+fi
 # W49：hostname 属性形态；W50（P2-2）改整值占位符白名单（与 secret-scan.yml 3b-ext 同口径）。
 # 只有两个登记占位符豁免；闭合标签后拼正文 / 空值等形态一律命中。分段拼装避免脚本自命中。
 H1='host'"name=\""
@@ -70,14 +108,38 @@ is_legacy_fixture() {
   grep -qxF "$h  $rel" "$LEGACY_HASHES"
 }
 
+# W80：单文件形态命中判定（0=命中 / 1=无命中 / ≥2=故障）。
+# rc≥2（读失败 / PCRE 编译失败）必须**计入命中**并打 `RED` 前缀行（fail-closed），
+# 不能像 `grep -q ... || ...` 那样把故障当成「无命中」静默吞掉。
+gen_hit() {
+  local f="$1" rc
+  # W80：空名 / 非普通文件（空行、目录、FIFO）会让 `grep -- ""` 退回读 stdin 而永久挂起；
+  # 先用 -f 挡掉，且显式 `</dev/null` 保证任何情况下都不可能阻塞在标准输入上。
+  [ -n "$f" ] && [ -f "$f" ] || return 1
+  grep -qIP "$GEN_RE" -- "$f" </dev/null 2>/dev/null; rc=$?
+  if [ "$rc" -ge 2 ]; then
+    echo "RED gen-form scan fault (grep rc=$rc): $f"
+    return 0
+  fi
+  return "$rc"
+}
+
 scan_tracked() {
   git grep -nIF "${PAT[@]}" -- . 2>/dev/null
   git grep -nIP "$HOST_RE" -- . 2>/dev/null
+  # W80 形态段（tracked 路永不豁免）：显式判 rc —— 0=命中(红) 1=无命中(绿) ≥2=故障(红，不吞)。
+  local out rc
+  out=$(git grep -nIP "$GEN_RE" -- . 2>/dev/null); rc=$?
+  if [ -n "$out" ]; then printf '%s\n' "$out"; fi
+  if [ "$rc" -ge 2 ]; then echo "RED gen-form scan fault (git grep rc=$rc)"; fi
+  return 0
 }
 scan_untracked() {
   local hits=0 f
   while IFS= read -r f; do
-    { grep -qIF "${PAT[@]}" -- "$f" 2>/dev/null || grep -qIP "$HOST_RE" -- "$f" 2>/dev/null; } || continue
+    # W80：空名 / 非普通文件一律跳过（`grep -- ""` 会读 stdin 挂死）。
+    [ -n "$f" ] && [ -f "$f" ] || continue
+    { grep -qIF "${PAT[@]}" -- "$f" </dev/null 2>/dev/null || grep -qIP "$HOST_RE" -- "$f" </dev/null 2>/dev/null || gen_hit "$f"; } || continue
     if is_legacy_fixture "$f"; then continue; fi
     echo "RED untracked: $f"; hits=$((hits+1))
   done < <(git ls-files --others --exclude-standard 2>/dev/null)
@@ -96,8 +158,11 @@ scan_ignored() {
     if [ "$ci_semantics" -eq 1 ]; then
       case "$f" in _w[0-9]*/|_w[0-9]*|local.properties) continue ;; esac
     fi
-    { grep -qIF "${PAT[@]}" -- "$f" 2>/dev/null || grep -qIP "$HOST_RE" -- "$f" 2>/dev/null; } || continue
+    [ -n "$f" ] && [ -f "$f" ] || continue
+    { grep -qIF "${PAT[@]}" -- "$f" </dev/null 2>/dev/null || grep -qIP "$HOST_RE" -- "$f" </dev/null 2>/dev/null || gen_hit "$f"; } || continue
     # W48 P1-2：历史 fixture 哈希在册 ⇒ 跳过（默认态不再被历史样本恒红）。
+    # W80：新形态段与旧八类**走同一豁免判据**（否则历史 MUST-RED 样本会让默认全扫恒红）；
+    #   tracked 路仍不豁免（上面 scan_tracked 无 is_legacy_fixture 调用）。
     if is_legacy_fixture "$f"; then continue; fi
     echo "RED ignored: $f"; hits=$((hits+1))
   done < <(git ls-files --others --ignored --exclude-standard 2>/dev/null)
@@ -166,6 +231,21 @@ selftest() {
   rm -f "$hp1" "$hp2"
   gate_out=$(bash "$0" 2>&1); gate_rc=$?
   echo "gate default after removal rc=$gate_rc (expect 0); $(echo "$gate_out" | tail -1)"
+  # W80（P1）第八态：通用形态段两态 —— 换盘符+正斜杠、Windows 原生反斜杠各注入一件，
+  # 默认全扫必红；移除后回 GREEN。探针内容一律用 `%s` / `${BS}` 拼装：形态字面不得写进
+  # 本脚本（写了就自命中，脚本自身也是 tracked 文件）。
+  local gp1="_w80/win_fwd_probe.txt" gp2="_w80/win_bs_probe.txt"
+  mkdir -p _w80
+  printf 'E:%sprobe%sfoo\n' "/" "/" > "$gp1"
+  printf 'D:%sprobe%sfoo\n' "$BS" "$BS" > "$gp2"
+  grep -qIP "$GEN_RE" -- "$gp1" && echo "RED gen-form drive+fwd-slash (grep rc=0): $gp1" || echo "SELF_FAULT fwd-slash probe not seen"
+  grep -qIP "$GEN_RE" -- "$gp2" && echo "RED gen-form drive+back-slash (grep rc=0): $gp2" || echo "SELF_FAULT back-slash probe not seen"
+  gate_out=$(bash "$0" 2>&1); gate_rc=$?
+  echo "gate default with gen-form probes rc=$gate_rc (expect 1); RED lines=$(echo "$gate_out" | grep -c '^RED')"
+  rm -f "$gp1" "$gp2"
+  rmdir _w80 2>/dev/null
+  gate_out=$(bash "$0" 2>&1); gate_rc=$?
+  echo "gate default after gen-form removal rc=$gate_rc (expect 0); $(echo "$gate_out" | tail -1)"
   echo "=== selftest end（探针已还原，工作树与 index 干净）==="
 }
 
