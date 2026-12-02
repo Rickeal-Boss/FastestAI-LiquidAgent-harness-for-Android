@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # W46（P1-2）：本地提交前 3b-ext 人工闸门 —— CI 两路 + 本地注入四态复刻。
 #
+# W81（P2-3 selftest 收口）：根因实测量化 —— 本机 ignored 枚举 10081 件（build 产物），
+# 逐文件三 grep ⇒ 单次全扫 **1m56s**；W80 的 --selftest 内部有 17 次全扫 ⇒ 57m40s 被杀。
+# 改法：① 除 STATE 1 的一次全树回归外，其余复扫用 GATE_SELFTEST_PATHS 把枚举限定到探针
+# 目录（秒级），判据口径不变；② 各态失败**累计**，任一失败 ⇒ exit 1（旧版结尾恒 exit 0，
+# rc 不能当证据）；③ 探针字面一律拼装（脚本自身是 tracked 文件，写连续字面会自命中）。
+# W81 修订：P2-1/P2-2 正则收紧（详见下面 PATH_RE / MNT_RE 处注释）。
+#
 # 为什么需要：W45 把「被 ignore 未 -f」的扫描路写进了 .github/workflows/secret-scan.yml，
 # 但 CI checkout 工作树干净、被 ignore 的仅构建产物（已 case 排除）⇒ 该路在 CI 上恒列 0 文件、
 # 对目标场景 vacuous。真正需要它的是**开发者本机**，而复刻脚本一直没入仓，
@@ -36,7 +43,10 @@
 #   bash scripts/w46-local-secret-gate.sh --selftest       # 注入/还原多态（历史在场 GREEN / 新探针 RED /
 #                                                          #   add-f tracked RED / 移除 GREEN / --ci-semantics GREEN /
 #                                                          #   同内容新路径 RED / hostname 整值两态 /
-#                                                          #   W80 通用路径正反斜杠两态）
+#                                                          #   W80 通用路径正反斜杠两态 /
+#                                                          #   W81 P2-1/P2-2 正则收紧两态；任一态失败 ⇒ rc=1）
+# 内部开关（仅 selftest 使用，正常入口不设）：`GATE_SELFTEST_PATHS="<dir>…"` 把 untracked /
+# ignored 枚举限定到探针目录，避免 17 次全树复扫（W80 57m40s 时限杀的根因）。
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 2
@@ -64,16 +74,24 @@ PAT=(-e "$S1" -e "$P1" -e "$P2" -e "$U1" -e "$U2" -e "$U3" -e "$U4" -e "$M1" -e 
 # 处置：与上面 -F 那批**并列**加一条 PCRE 形态段（不替换历史八类 token），三路同口径。
 #   ① 盘符路径：字母+冒号+分隔符+至少一段名+分隔符+一段名。`(?![ntr])` 排除 JSON 转义
 #      （`"are:<bs>n<bs>nhello"` 里 `e:` 后的 `<bs>n` 会被 [A-Za-z0-9_-] 误吃成路径段）；
+# W81 修订：P2-1/P2-2 正则收紧 ——
+#   ① `(?![ntr])` 收紧为 `(?![ntr](?![A-Za-z0-9_.-]))`：旧负向先行集不含 `.`/`_`/`-`，
+#      `C:<slash>temp<slash>secret.txt`、`D:<slash>repo<slash>x.txt`、`C:<slash>new<slash>y.txt`
+#      这类**真盘符路径**全部空过（P2-1，受控探针实测旧全 MISS / 新 HIT）；
+#      JSON 转义形 `are:<bs>n<bs>nhello` 仍不误命中（`n` 后无 `[A-Za-z0-9_.-]` ⇒ 负向先行成立 ⇒ 排除）；
+#   ③ `<slash>mnt<slash><盘符字母><slash>` 收紧为 `<slash>mnt<slash>[A-Za-z0-9_-]+<slash>`：
+#      `/mnt/<slash>data<slash>` 这类多字符挂载点旧正则漏检（P2-2，实测确认），新正则命中。
+#      改后对现役 tracked 树复扫仍 0 命中（git grep -IP 新 GEN_RE 输出为空，无回归）。
 #   ② UNC：`<bs><bs>server<bs>share`（要求 share 段名首字符是字母/数字/下划线/连字符，
-#      故 `android<bs><bs>.permission...` 这类正则转义串不命中）；
-#   ③ POSIX 挂载：`<slash>mnt<slash><盘符字母><slash>`；④ 用户目录：`<slash>home` 或
-#      `<slash>Users` + 一级用户名 + 分隔符。
-# 已知残留（如实登记，本轮不扩）：JSON 双反斜杠转义形 `C:<bs><bs>Users<bs><bs>x` 不命中 ①——
+#      故 `android<bs><bs>.permission...` 这类正则转义串不命中）—— 本轮未动；
+#   ④ 用户目录：`<slash>home` 或 `<slash>Users` + 一级用户名 + 分隔符 —— 本轮未动。
+# 已知残留（如实登记，W80 原文）：JSON 双反斜杠转义形 `C:<bs><bs>Users<bs><bs>x` 不命中 ①——
 #   ①只允许**单个**分隔符；放开成 `[\\/]+` 会让 `https://github.com`（`s:` + `//` + `github.com`）
 #   命中，两条要求互斥，故按需求钳死单分隔符。
-PATH_RE='[A-Za-z]:[\\/](?![ntr])[A-Za-z0-9_-][A-Za-z0-9_.-]*[\\/][A-Za-z0-9_.-]+'
+# 首判：W80
+PATH_RE='[A-Za-z]:[\\/](?![ntr](?![A-Za-z0-9_.-]))[A-Za-z0-9_-][A-Za-z0-9_.-]*[\\/][A-Za-z0-9_.-]+'
 UNC_RE='\\\\[A-Za-z0-9_-][A-Za-z0-9_.-]*\\[A-Za-z0-9_-]'
-MNT_RE='/mnt/[a-z]/'
+MNT_RE='/mnt/[A-Za-z0-9_-]+/'
 USR_RE='/(?:home|Users)/[A-Za-z0-9_.-]+/'
 GEN_RE="(?:${PATH_RE})|(?:${UNC_RE})|(?:${MNT_RE})|(?:${USR_RE})"
 # 形态段编译自检：PCRE 组编译失败(rc≥2)必须**故障红**，绝不能让三路静默空过。
@@ -134,6 +152,28 @@ scan_tracked() {
   if [ "$rc" -ge 2 ]; then echo "RED gen-form scan fault (git grep rc=$rc)"; fi
   return 0
 }
+# W81（P2-3 根因，实测值）：本机 ignored 枚举 **10081 件**（其中 build/.gradle/.kotlin 约 9615 件，
+# 循环内已 skip ⇒ 实际逐文件 grep ≈ 466 件；单次全扫实测 **1m56s**）。W80 的 `--selftest` 内部
+# 有 17 次全扫（STATE 1 只 6 次 + 子调用 6 次）⇒ 57m40s 被杀。修法只加「枚举范围」开关、不改判据：
+#   GATE_SELFTEST_PATHS="<dir>…"  仅 selftest 内部用：把 untracked/ignored 枚举限定到探针目录
+#                                 （秒级）；默认入口不设 ⇒ 仍是全树。
+enum_untracked() {
+  # shellcheck disable=SC2086 — 有意词分割（多目录），仅 selftest 内部设置该变量
+  if [ -n "${GATE_SELFTEST_PATHS:-}" ]; then
+    git ls-files --others --exclude-standard -- $GATE_SELFTEST_PATHS 2>/dev/null
+  else
+    git ls-files --others --exclude-standard 2>/dev/null
+  fi
+}
+enum_ignored() {
+  # shellcheck disable=SC2086 — 同上
+  if [ -n "${GATE_SELFTEST_PATHS:-}" ]; then
+    git ls-files --others --ignored --exclude-standard -- $GATE_SELFTEST_PATHS 2>/dev/null
+  else
+    git ls-files --others --ignored --exclude-standard 2>/dev/null
+  fi
+}
+
 scan_untracked() {
   local hits=0 f
   while IFS= read -r f; do
@@ -142,7 +182,7 @@ scan_untracked() {
     { grep -qIF "${PAT[@]}" -- "$f" </dev/null 2>/dev/null || grep -qIP "$HOST_RE" -- "$f" </dev/null 2>/dev/null || gen_hit "$f"; } || continue
     if is_legacy_fixture "$f"; then continue; fi
     echo "RED untracked: $f"; hits=$((hits+1))
-  done < <(git ls-files --others --exclude-standard 2>/dev/null)
+  done < <(enum_untracked)
   echo "ROUTE2_HITS=$hits"
 }
 scan_ignored() {
@@ -165,97 +205,156 @@ scan_ignored() {
     #   tracked 路仍不豁免（上面 scan_tracked 无 is_legacy_fixture 调用）。
     if is_legacy_fixture "$f"; then continue; fi
     echo "RED ignored: $f"; hits=$((hits+1))
-  done < <(git ls-files --others --ignored --exclude-standard 2>/dev/null)
+  done < <(enum_ignored)
   echo "ROUTE3_HITS=$hits"
 }
 
 selftest() {
+  # W81（P2-3）：① 各态失败累计 → 任一失败 return 1 → --selftest 透传 exit 1（W80 版结尾恒 exit 0，
+  #   rc 不能当证据）；② 除 STATE 1 的一次全树回归外，其余复扫用 GATE_SELFTEST_PATHS 限定到探针
+  #   目录（秒级）—— 本机单次全扫实测 1m56s，W80 的 17 次全扫即 57m40s 被杀的根因；
+  # ③ 探针字面一律拼装，脚本自身是 tracked 文件，写连续形态字面会自命中（W81 实摔一次，已改）。
+  local st_fail=0
   local probe="_w48/forceadd_probe.jsonl"
-  mkdir -p _w48
-  echo "=== STATE 1: 默认全扫 + 历史 fixture 在场（W48 哈希白名单后应三路全 0，GREEN rc=0）==="
-  scan_tracked | head -3; echo "ROUTE1_HITS=$(scan_tracked | wc -l | tr -d ' ')"
-  scan_untracked | grep "^RED" || true
-  scan_untracked | tail -1
-  scan_ignored | grep "^RED" || true
-  scan_ignored | tail -1
-  echo "=== STATE 2a: 被 ignore 的新 .jsonl 含 serial 未 -f + 默认全扫（第三路应 RED，rc=1）==="
+  mkdir -p _w48 _w49 _w50 _w80 _w81
+  # 探针残留清理：函数返回统一清（各态内仍即时 rm，双保险）。
+  trap 'rm -f _w48/forceadd_probe.jsonl _w49/brand_new_path.jsonl _w50/hn_bypass_probe.txt _w50/hn_empty_probe.txt _w80/win_fwd_probe.txt _w80/win_bs_probe.txt _w81/p2_1_drive_probe.txt _w81/p2_1_drive_probe2.txt _w81/p2_1_json_guard.txt _w81/p2_2_mnt_probe.txt 2>/dev/null; git rm --cached -f _w48/forceadd_probe.jsonl >/dev/null 2>&1' RETURN
+
+  echo "=== STATE 1: 全树 + 历史 fixture 在场（W48 哈希白名单后应三路全 0，GREEN rc=0）==="
+  local st_t st_u st_i
+  st_t=$(scan_tracked); st_u=$(scan_untracked); st_i=$(scan_ignored)
+  printf '%s\n' "$st_t" | head -3
+  echo "ROUTE1_HITS=$(printf '%s\n' "$st_t" | grep -c . || true)"
+  printf '%s\n' "$st_i" | tail -1
+  if printf '%s\n' "$st_u" | grep -q '^RED'; then echo "SELF_FAULT STATE1u: untracked RED line (expect none)"; st_fail=$((st_fail+1)); fi
+  if printf '%s\n' "$st_i" | grep -q '^RED'; then echo "SELF_FAULT STATE1i: ignored RED line (expect none)"; st_fail=$((st_fail+1)); fi
+
+  echo "=== STATE 2a: 被 ignore 的新 .jsonl 含 serial 未 -f（第三路应 RED）==="
   printf 'serial=%s path=%s\n' "$S1" "$P1" > "$probe"
   git check-ignore "$probe" >/dev/null 2>&1 && echo "check-ignore: $probe (ignored ✓)"
-  scan_ignored | grep "$probe" && echo "RED ignored hit: $probe" || echo "WARN: route3 did not see probe"
-  echo "=== STATE 2b: 同上 + git add -f（第一路 tracked git grep 应 RED，rc=1）==="
+  st_i=$(GATE_SELFTEST_PATHS="_w48" scan_ignored)
+  if printf '%s\n' "$st_i" | grep -q "$probe"; then echo "RED ignored hit: $probe"; else echo "SELF_FAULT STATE2a: route3 did not see probe"; st_fail=$((st_fail+1)); fi
+
+  echo "=== STATE 2b: 同上 + git add -f（第一路 tracked git grep 应 RED）==="
   git add -f "$probe" 2>/dev/null
   # 只打文件名列，不打命中行内容 —— 命中行含真实字面量，禁止进证据（W47 g3 前车）。
-  # 直接用 `git grep -q` 判（不经过多段管道：管道只反映最后一段的 rc，会把故障吞成 WARN）。
   if git grep -qIF "${PAT[@]}" -- "$probe" 2>/dev/null; then
     echo "RED tracked hit (git grep rc=0): $probe"
   else
-    echo "SELF_FAULT: route1 did not see staged probe"
+    echo "SELF_FAULT STATE2b: route1 did not see staged probe"; st_fail=$((st_fail+1))
   fi
-  echo "=== STATE 3: 移除探针回默认 GREEN（历史 fixture 仍在场）==="
+
+  echo "=== STATE 3: 移除探针回 GREEN（历史 fixture 仍在场）==="
   git rm --cached -f "$probe" >/dev/null 2>&1
   rm -f "$probe"
-  local t1 t3
-  t1=$(scan_tracked | wc -l | tr -d ' ')
+  local t1 t3 pe pi
+  t1=$(scan_tracked | grep -c . || true)
   t3=$(grep -lIF "${PAT[@]}" -- "$probe" 2>/dev/null | wc -l | tr -d ' ')
   if [ -e "$probe" ]; then pe=yes; else pe=no; fi
   if git ls-files --error-unmatch "$probe" >/dev/null 2>&1; then pi=yes; else pi=no; fi
   echo "ROUTE1_HITS=$t1 ; probe file exists=$pe ; in-index=$pi"
   echo "probe literal hits after removal=$t3 (expect 0)"
-  scan_ignored | tail -1
+  if [ "$pe" = yes ] || [ "$pi" = yes ]; then echo "SELF_FAULT STATE3: probe not removed"; st_fail=$((st_fail+1)); fi
+  st_i=$(GATE_SELFTEST_PATHS="_w48" scan_ignored)
+  printf '%s\n' "$st_i" | tail -1
+
   echo "=== STATE 4: --ci-semantics（复刻 CI checkout，应 GREEN rc=0）==="
-  scan_ignored --ci-semantics | tail -1
+  # ci 语义排除 _w*/ 与 local.properties；限定 scripts/ 验证「无探针树回绿」。
+  st_i=$(GATE_SELFTEST_PATHS="scripts" scan_ignored --ci-semantics)
+  printf '%s\n' "$st_i" | tail -1
+  if printf '%s\n' "$st_i" | grep -q '^RED'; then echo "SELF_FAULT STATE4: ci-semantics RED (expect none)"; st_fail=$((st_fail+1)); fi
+
   # W49 P1-3 第六态：内容哈希在册、路径不在册 ⇒ 双键必须判 RED（W48 单键实态为 GREEN）。
   local dup="_w49/brand_new_path.jsonl" src="_w12_archguard.log"
-  mkdir -p _w49
   if [ -f "$src" ]; then
     cp "$src" "$dup"
     git check-ignore "$dup" >/dev/null 2>&1 && echo "check-ignore: $dup (ignored ✓)"
-    echo "same-content src=$src hash=$(sha256sum "$src" | awk '{print $1}') ; dup in book(pair)=$(grep -cxF "$(sha256sum "$dup" | awk '{print $1}')  $dup" "$LEGACY_HASHES" || true)"
-    scan_ignored | grep "$dup" && echo "RED same-content new path hit: $dup (double-key OK)" || echo "SELF_FAULT: new path was exempted (double-key broken)"
+    echo "same-content src=$src ; dup in book(pair)=$(grep -cxF "$(sha256sum "$dup" | awk '{print $1}')  $dup" "$LEGACY_HASHES" || true)"
+    st_i=$(GATE_SELFTEST_PATHS="_w49" scan_ignored)
+    if printf '%s\n' "$st_i" | grep -q "$dup"; then echo "RED same-content new path hit: $dup (double-key OK)"; else echo "SELF_FAULT STATE5: new path was exempted (double-key broken)"; st_fail=$((st_fail+1)); fi
     rm -f "$dup"
-    scan_ignored | grep "$dup" >/dev/null && echo "SELF_FAULT: dup still reported after removal" || echo "dup removed: GREEN"
+    st_i=$(GATE_SELFTEST_PATHS="_w49" scan_ignored)
+    if printf '%s\n' "$st_i" | grep -q "$dup"; then echo "SELF_FAULT STATE5b: dup still reported after removal"; st_fail=$((st_fail+1)); else echo "dup removed: GREEN"; fi
   else
     echo "SKIP STATE 5: $src absent (历史样本不在场)"
   fi
-  # W50（P2-2）第七态：hostname 整值白名单两条注入必红（闭合标签尾随正文 / 空值）。
-  # 旧判据「引号后首字符非 `<` 即命中」对第一条空过（`<` 开头），对第二条误报但无 rc 对照；
-  # 新判据两条都 RED，两个登记占位符仍 GREEN。
+
+  # W50（P2-2）第七态：hostname 整值白名单两条注入必红。
   local hp1="_w50/hn_bypass_probe.txt" hp2="_w50/hn_empty_probe.txt" gate_out gate_rc
-  mkdir -p _w50
   printf '%s\n' "${H1}</host> anything" > "$hp1"
   printf '%s\n' "${H1}\"" > "$hp2"
-  grep -qIP "$HOST_RE" -- "$hp1" && echo "RED hostname bypass (grep rc=0): $hp1" || echo "SELF_FAULT bypass probe not seen"
-  grep -qIP "$HOST_RE" -- "$hp2" && echo "RED hostname empty value (grep rc=0): $hp2" || echo "SELF_FAULT empty probe not seen"
-  gate_out=$(bash "$0" 2>&1); gate_rc=$?
-  echo "gate default with hostname probes rc=$gate_rc (expect 1); $(echo "$gate_out" | head -3)"
+  if grep -qIP "$HOST_RE" -- "$hp1"; then echo "RED hostname bypass (grep rc=0): $hp1"; else echo "SELF_FAULT STATE7a: bypass probe not seen"; st_fail=$((st_fail+1)); fi
+  if grep -qIP "$HOST_RE" -- "$hp2"; then echo "RED hostname empty value (grep rc=0): $hp2"; else echo "SELF_FAULT STATE7b: empty probe not seen"; st_fail=$((st_fail+1)); fi
+  gate_out=$(GATE_SELFTEST_PATHS="_w50" bash "$0" 2>&1); gate_rc=$?
+  echo "gate(scope=_w50) with hostname probes rc=$gate_rc (expect 1); RED lines=$(printf '%s\n' "$gate_out" | grep -c '^RED' || true)"
+  if [ "$gate_rc" -ne 1 ]; then echo "SELF_FAULT STATE7c: expected rc=1, got $gate_rc"; st_fail=$((st_fail+1)); fi
   rm -f "$hp1" "$hp2"
-  gate_out=$(bash "$0" 2>&1); gate_rc=$?
-  echo "gate default after removal rc=$gate_rc (expect 0); $(echo "$gate_out" | tail -1)"
-  # W80（P1）第八态：通用形态段两态 —— 换盘符+正斜杠、Windows 原生反斜杠各注入一件，
-  # 默认全扫必红；移除后回 GREEN。探针内容一律用 `%s` / `${BS}` 拼装：形态字面不得写进
-  # 本脚本（写了就自命中，脚本自身也是 tracked 文件）。
+  gate_out=$(GATE_SELFTEST_PATHS="_w50" bash "$0" 2>&1); gate_rc=$?
+  echo "gate(scope=_w50) after removal rc=$gate_rc (expect 0)"
+  if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE7d: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
+
+  # W80（P1）第八态：通用形态段两态 —— 换盘符+正斜杠、Windows 原生反斜杠各注入一件。
   local gp1="_w80/win_fwd_probe.txt" gp2="_w80/win_bs_probe.txt"
-  mkdir -p _w80
   printf 'E:%sprobe%sfoo\n' "/" "/" > "$gp1"
   printf 'D:%sprobe%sfoo\n' "$BS" "$BS" > "$gp2"
-  grep -qIP "$GEN_RE" -- "$gp1" && echo "RED gen-form drive+fwd-slash (grep rc=0): $gp1" || echo "SELF_FAULT fwd-slash probe not seen"
-  grep -qIP "$GEN_RE" -- "$gp2" && echo "RED gen-form drive+back-slash (grep rc=0): $gp2" || echo "SELF_FAULT back-slash probe not seen"
-  gate_out=$(bash "$0" 2>&1); gate_rc=$?
-  echo "gate default with gen-form probes rc=$gate_rc (expect 1); RED lines=$(echo "$gate_out" | grep -c '^RED')"
+  if grep -qIP "$GEN_RE" -- "$gp1"; then echo "RED gen-form drive+fwd-slash (grep rc=0): $gp1"; else echo "SELF_FAULT STATE8a: fwd-slash probe not seen"; st_fail=$((st_fail+1)); fi
+  if grep -qIP "$GEN_RE" -- "$gp2"; then echo "RED gen-form drive+back-slash (grep rc=0): $gp2"; else echo "SELF_FAULT STATE8b: back-slash probe not seen"; st_fail=$((st_fail+1)); fi
+  gate_out=$(GATE_SELFTEST_PATHS="_w80" bash "$0" 2>&1); gate_rc=$?
+  echo "gate(scope=_w80) with gen-form probes rc=$gate_rc (expect 1); RED lines=$(printf '%s\n' "$gate_out" | grep -c '^RED' || true)"
+  if [ "$gate_rc" -ne 1 ]; then echo "SELF_FAULT STATE8c: expected rc=1, got $gate_rc"; st_fail=$((st_fail+1)); fi
   rm -f "$gp1" "$gp2"
-  rmdir _w80 2>/dev/null
-  gate_out=$(bash "$0" 2>&1); gate_rc=$?
-  echo "gate default after gen-form removal rc=$gate_rc (expect 0); $(echo "$gate_out" | tail -1)"
+  gate_out=$(GATE_SELFTEST_PATHS="_w80" bash "$0" 2>&1); gate_rc=$?
+  echo "gate(scope=_w80) after removal rc=$gate_rc (expect 0)"
+  if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE8d: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
+
+  # W81 第九态：P2-1/P2-2 正则收紧验证。
+  #   9a/9b：真盘符路径、段首分别为 t / r（旧 `(?![ntr])` 一刀切空过）⇒ 新正则必 HIT；
+  #   9c：JSON 转义形回归守卫 ⇒ 必须不命中；
+  #   9d：多字符挂载点 ⇒ 旧单字母正则漏检、新正则必 HIT。
+  local np1="_w81/p2_1_drive_probe.txt" np2="_w81/p2_1_drive_probe2.txt" np3="_w81/p2_1_json_guard.txt" np4="_w81/p2_2_mnt_probe.txt"
+  printf 'C:%stemp%ssecret.txt\n' "/" "/" > "$np1"
+  printf 'D:%srepo%sx.txt\n' "/" "/" > "$np2"
+  printf 'are:%sn%snhello\n' "$BS" "$BS" > "$np3"
+  printf 'leak at %smnt%sdata%s path\n' "/" "/" "/" > "$np4"
+  if grep -qIP "$GEN_RE" -- "$np1"; then echo "RED p2-1 drive-path probe-1 (grep rc=0): $np1"; else echo "SELF_FAULT STATE9a: P2-1 drive-path probe not seen"; st_fail=$((st_fail+1)); fi
+  if grep -qIP "$GEN_RE" -- "$np2"; then echo "RED p2-1 drive-path probe-2 (grep rc=0): $np2"; else echo "SELF_FAULT STATE9b: P2-1 drive-path probe not seen"; st_fail=$((st_fail+1)); fi
+  if grep -qIP "$GEN_RE" -- "$np3" 2>/dev/null; then
+    echo "SELF_FAULT STATE9c: JSON-escape guard regressed (must NOT hit)"; st_fail=$((st_fail+1))
+  else
+    echo "p2-1 JSON-escape guard OK: $np3 not hit"
+  fi
+  if grep -qIP "$GEN_RE" -- "$np4"; then echo "RED p2-2 mount-multichar probe (grep rc=0): $np4"; else echo "SELF_FAULT STATE9d: P2-2 mount probe not seen"; st_fail=$((st_fail+1)); fi
+  gate_out=$(GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
+  local red_n; red_n=$(printf '%s\n' "$gate_out" | grep -c '^RED' || true)
+  echo "gate(scope=_w81) with p2 probes rc=$gate_rc (expect 1); RED lines=$red_n (expect 3)"
+  if [ "$gate_rc" -ne 1 ]; then echo "SELF_FAULT STATE9e: expected rc=1, got $gate_rc"; st_fail=$((st_fail+1)); fi
+  if [ "$red_n" -ne 3 ]; then echo "SELF_FAULT STATE9f: expected 3 RED lines, got $red_n"; st_fail=$((st_fail+1)); fi
+  rm -f "$np1" "$np2" "$np3" "$np4"
+  gate_out=$(GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
+  echo "gate(scope=_w81) after removal rc=$gate_rc (expect 0)"
+  if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE9g: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
+
   echo "=== selftest end（探针已还原，工作树与 index 干净）==="
+  echo "SELFTEST_FAILS=$st_fail"
+  if [ "$st_fail" -gt 0 ]; then
+    echo "SELFTEST RESULT: RED ($st_fail state failure(s))"
+    return 1
+  fi
+  echo "SELFTEST RESULT: GREEN (all states passed)"
+  return 0
 }
 
 if [ "${1:-}" = "--selftest" ]; then
   selftest
-  exit 0
+  st_rc=$?
+  # W81（P2-3）：旧版结尾恒 exit 0 —— 任何失败都返回成功 ⇒ rc 不能当证据。改为如实透传。
+  echo "selftest exit code: $st_rc"
+  exit "$st_rc"
 fi
 
 # W47：顶层参数分派（默认全扫 / --local-full 与默认同义 / --ci-semantics 显式排除）。
 # 未知参数判故障红，不静默当作默认（避免不可达用法再次出现）。
+# W81：--selftest 已在上方提前分派（不落入本 case）。
 case "${1:-}" in
   ""|--local-full) ci_arg="" ;;
   --ci-semantics) ci_arg="--ci-semantics" ;;

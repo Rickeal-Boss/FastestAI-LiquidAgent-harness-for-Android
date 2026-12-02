@@ -71,4 +71,4 @@
 - 首推 tip `6ea1848` 的 Secret scan run `46816662163` 判红，失败 step = `3b-ext`（gitleaks / trufflehog / Install trufflehog 均 success，非凭据命中）；Build `46816662212` success。
 - 本地 `bash scripts/w46-local-secret-gate.sh` 三路 0、`git grep` 复现绿，但 CI 仍红；rerun（attempt 2）仍红 ⇒ 确定性命中而非基础设施抖动。逐字节复扫 tracked 树定位根因：`evidence/raw/w79/g2_arch_guard_w79.txt:2` 与 `g3_selftest_w79.txt:3-4` 三行含本机工作区绝对路径（盘符挂载形态，按隐私纪律分段拼装、此处不写字面），属 W49 同型「证据入仓带本机路径」红线。
 - 处置：三行脱敏为 `<workspace>` 占位符（W68 先例），全树八类字面 + hostname 态复扫 0 命中；重出 MANIFEST 与绿纸（首版 blob `a294b9e5…` 作废，中间态 `b2baaf79…`；**终值 `8bb09417…`** —— W80 复核订正，派单卡当时未随 `b416be9` 更新），三处 hash 登记同步更新；重推复核。
-- **不写**：不写「CI 首红是抖动」、不写「门禁假阳」——命中真实存在，是本地复刻 `git grep -F` 多 `-e` 路径与 CI Linux 行为差异导致漏检。
+- **不写**：不写「CI 首红是抖动」、不写「门禁假阳」——命中真实存在，是本地复刻 `git grep -F` 多 `-e` 路径与 CI Linux 行为差异导致漏检。**W80 复核（W81 补登，不改本句历史结论）**：该「多 `-e` 行为差异」说法经受控探针**证伪** —— 同一文件同时含两形态时 `git grep -nIF -e A -e B` rc=0 正常命中，多 `-e` 无漏检；真因是路径**拼写不在硬编码集合内**（详见 `w80-dispatch.md` §一 #7 与门禁脚本形态段注释）。本句保留为 W79 当波结论，读时以本复核为准。

@@ -577,6 +577,22 @@ class AgentGraph(
 4. 取消是幂等的。stop() 对已结束的流是 no-op。
 ```
 
+**6.2.1 取消窄窗（长期边界，登记不再逐波重议）**
+
+`AgentRunner.cancel()` 的早退分支（`activeRun.get() ?: return`）跳过了 `engine.stop()`：
+「UI 已进入 streaming 态、`activeRun` 尚未登记」之间存在一个窄窗，此刻点停止是 no-op，
+随后 run 照常开始 —— 直到用户再点一次停止。
+
+- **不封的依据**（W78/W79 三层复核，W80 落成长期边界）：预登记句柄会让「stop 早于 beginRun」
+  的调用落在上一 run 已复位的状态上，反而把停止信号抹掉（与 W78 的取消代次修复冲突）；
+  同步窗内无法构造稳定必红变异，封口本身不可证伪。
+- **线程/调度假设**（本边界成立的前提，改动下列任一项必须重审）：`activeRun` 是
+  `AtomicReference`，`cancel()` 与 run 启动均在 Main dispatcher 上串行发生（单线程无抢占）；
+  跨 dispatcher 调用 `cancel()` 时只保证「要么看到 null、要么看到完整句柄」，不保证与
+  `beginRun` 的顺序；
+- **可观测性**：窄窗内停止不产生 journal `settled("Cancelled")` 行，属已知行为，不写成缺陷。
+
+
 ### 6.3 并发模型
 
 | 资源 | 并发约束 | 理由 |

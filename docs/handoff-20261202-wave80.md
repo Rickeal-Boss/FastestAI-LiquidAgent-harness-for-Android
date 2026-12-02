@@ -55,7 +55,7 @@
 | 2 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`；全仓 **40175**/42500、core-engine **1826**/2600、core-net **913**/1200、core-design 12600/12600、G12 199/200 |
 | 3 arch-guard selftest | **31/31 PASS**（359s） |
 | 4 fulltest | **958/0/0/0**；15 模块有结果（core-overlay 无测试源集） |
-| 门禁 selftest | 见 `evidence/raw/w80/g3_secret_gate_selftest_w80.txt` |
+| 门禁 selftest | 见 `evidence/raw/w80/g3_secret_gate_two_state_w80.txt`（**定向两态**：探针在场 RED→移除 GREEN；**全量 `--selftest` 未完成**，两轮被时限杀；W81 已修复并跑出完整 rc=0，见 `evidence/raw/w81/g3_secret_gate_selftest_w81.txt`） |
 
 真机（Android 13 有线 adb，唤醒三步法）：装机字节一致 → 四端点逐字回声（A/B/D 逐字；C 首轮未达、换更强指令后逐字，如实登记）→ 长回答停止：UI 2s 内回「发送」、journal `cancelled=true`、日志 `run cancelled: chars=4449` → journal 80→**104** 行 12 对 0 孤儿 → 脱敏截图应用栏打码、带内单色带外差分 0。MCP 未测（用户明确仅理论推演）；1M 满窗真压未行使（R4 永久不得写通过）。
 

@@ -55,7 +55,7 @@
 
 ## 六、门禁自检与真机
 
-- `--selftest`：见 `g3_secret_gate_selftest_w80.txt`（各态 rc 与末尾汇总逐行入仓）。
+- `--selftest`：**W80 实际只有定向两态**，见 `g3_secret_gate_two_state_w80.txt`（探针在场 RED → 移除 GREEN）+ `gen_form_probes_w80.txt`（8 正例 / 3 反例）；**全量 `--selftest` 未完成**（两轮 57m40s / 18m05s 被时限杀，原因见该件文末）。原引用的 `g3_secret_gate_selftest_w80.txt` 不存在，W81 已订正为上述实物（W81 修复后完整 rc=0 见 `evidence/raw/w81/g3_secret_gate_selftest_w81.txt`）。
 - 真机：见 `device_probe_w80.txt` —— 四端点全行使（含 W79 未行使的 C/D）、停止 `cancelled=true`、journal 80→104 行 12 对 0 孤儿、DET 双编同 sha `d280932b…` + 装机同 sha、截图应用栏打码带内单色带外差分 0。
 
 ## 七、绿纸锚点
@@ -65,3 +65,20 @@
 ## 八、CI（公开 API 四字段）
 
 **CI（公开 API 四字段）**：交付判据 = **Secret scan `46850511445` success / Build `46850511471` success**，head_sha=`858188b8aaf3144e714cf59ca019933b3298020c`（push `0f49d36..858188b`，事件 push）。代码提交 `0c74045`、证据批 `858188b` 与更早的 `b49a80f` 在连续推送中聚合到 tip `858188b` 的双 run —— 按 W29 只声明代码提交存在、不冒充 run head_sha；curl 直连 + cache-busting 实取。
+
+### 6.1 W81 补：W80 取证锚点身份对照（四闸门 head 身份缺项闭合）
+
+外审（R2 P1-1）逐件实读：`g0`/`g2`/`g3`/`g4` 首行 head 全为 `b49a80f…`，而代码提交 `0c74045` 的 commit 时点为 09:19:39Z，晚于四件 `at`（08:29–09:18Z）⇒ 四闸门取证于「代码已改、HEAD 仍指基线」的 dirty 工作树。数值经外审独立复算与交付树逐值一致（40175 / 1826 / 913 / 958），故定性为**锚点身份标注缺项**，非数值错、非未重跑、非造假。
+
+| 证据件 | 纸内 head | 取证时树内容 | 三限定（取证时 HEAD / 交付锚 / 重出时 HEAD） |
+|---|---|---|---|
+| `g0_secret_gate_w80.txt:1` | `b49a80f…` | dirty（含 W80 全部代码改动；纸内自带 `dirty = yes`） | `b49a80f` / `0c74045` / 无（原件未重出） |
+| `g2_arch_guard_w80_final.txt:3` | `b49a80f…` | 同上（原纸未标 `dirty`，此表补登） | 同上 |
+| `g3_arch_guard_selftest_w80.txt:1` | `b49a80f…` | 同上（原纸未标） | 同上 |
+| `g4_fulltest_w80.txt:1` | `b49a80f…` | 同上（原纸未标） | 同上 |
+| `verify_manifests_w80_final.txt:1` | `0c74045…` | 干净（代码/证据批已提交） | `0c74045` / `0c74045` / — |
+| `changed_files_report_w80.txt:1` | `0c74045…` | 干净 | `0c74045` / `0c74045` / — |
+| CI 双 run `head_sha` | `858188b…` | 证据批 tip | — / `858188b` / — |
+
+**三限定口径**：`取证时 HEAD` = 纸内 `head` 行值；`交付锚` = 代码提交；`重出时 HEAD` = 若该件曾重出则登记重出时 HEAD。W80 四闸门原件**未重出**（`MANIFEST_w80` 已锚定字节，本波不改），第三列如实写「无」。
+**W81 起口径**：四闸门改在**代码提交后、干净树**取证 ⇒ 纸内 head = 代码提交，`dirty` 显式打印；`g0` 仍作为提交前闸门在 dirty 树取证，但必须自带 `dirty = yes` 且按本表三限定登记。
