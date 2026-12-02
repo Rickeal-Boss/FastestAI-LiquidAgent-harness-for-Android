@@ -217,14 +217,31 @@ selftest() {
   local st_fail=0
   local probe="_w48/forceadd_probe.jsonl"
   mkdir -p _w48 _w49 _w50 _w80 _w81
-  # 探针残留清理：函数返回统一清（各态内仍即时 rm，双保险）。
-  trap 'rm -f _w48/forceadd_probe.jsonl _w49/brand_new_path.jsonl _w50/hn_bypass_probe.txt _w50/hn_empty_probe.txt _w80/win_fwd_probe.txt _w80/win_bs_probe.txt _w81/p2_1_drive_probe.txt _w81/p2_1_drive_probe2.txt _w81/p2_1_json_guard.txt _w81/p2_2_mnt_probe.txt 2>/dev/null; git rm --cached -f _w48/forceadd_probe.jsonl >/dev/null 2>&1' RETURN
+  # W82（P2-2）：W81 用 `trap ... RETURN` 清理探针 —— RETURN 只在函数**正常返回**时触发，
+  #   `timeout` / Ctrl-C / `kill` 发的是 TERM/INT，不会走 RETURN（外审实测：在 STATE 2b 的
+  #   `git add -f` 后杀进程，探针仍留在 index ⇒ `git status` 不干净）。改为 EXIT（覆盖正常返回
+  #   与显式 exit）+ INT/TERM（信号路径先清再 exit；EXIT trap 幂等，会再清一次，无害）。
+  #   探针清单与各态内即时 rm 形成双保险。
+  cleanup_probe_state() {
+    rm -f _w48/forceadd_probe.jsonl _w49/brand_new_path.jsonl _w49/selftest_src.jsonl \
+          _w49/selftest_book.txt _w50/hn_bypass_probe.txt _w50/hn_empty_probe.txt \
+          _w80/win_fwd_probe.txt _w80/win_bs_probe.txt \
+          _w81/p2_1_drive_probe.txt _w81/p2_1_drive_probe2.txt _w81/p2_1_json_guard.txt \
+          _w81/p2_2_mnt_probe.txt 2>/dev/null
+    git rm --cached -f _w48/forceadd_probe.jsonl >/dev/null 2>&1
+    return 0
+  }
+  trap cleanup_probe_state EXIT
+  trap 'cleanup_probe_state; exit 143' TERM
+  trap 'cleanup_probe_state; exit 130' INT
 
   echo "=== STATE 1: 全树 + 历史 fixture 在场（W48 哈希白名单后应三路全 0，GREEN rc=0）==="
   local st_t st_u st_i
   st_t=$(scan_tracked); st_u=$(scan_untracked); st_i=$(scan_ignored)
   printf '%s\n' "$st_t" | head -3
   echo "ROUTE1_HITS=$(printf '%s\n' "$st_t" | grep -c . || true)"
+  # W82（A-6 附带）：W81 只打 ROUTE1/3，ROUTE2 被捕获但未打印 ⇒ 证据不完整。补打（tail -1 = 计数行）。
+  printf '%s\n' "$st_u" | tail -1
   printf '%s\n' "$st_i" | tail -1
   if printf '%s\n' "$st_u" | grep -q '^RED'; then echo "SELF_FAULT STATE1u: untracked RED line (expect none)"; st_fail=$((st_fail+1)); fi
   if printf '%s\n' "$st_i" | grep -q '^RED'; then echo "SELF_FAULT STATE1i: ignored RED line (expect none)"; st_fail=$((st_fail+1)); fi
@@ -265,19 +282,29 @@ selftest() {
   if printf '%s\n' "$st_i" | grep -q '^RED'; then echo "SELF_FAULT STATE4: ci-semantics RED (expect none)"; st_fail=$((st_fail+1)); fi
 
   # W49 P1-3 第六态：内容哈希在册、路径不在册 ⇒ 双键必须判 RED（W48 单键实态为 GREEN）。
-  local dup="_w49/brand_new_path.jsonl" src="_w12_archguard.log"
-  if [ -f "$src" ]; then
-    cp "$src" "$dup"
-    git check-ignore "$dup" >/dev/null 2>&1 && echo "check-ignore: $dup (ignored ✓)"
-    echo "same-content src=$src ; dup in book(pair)=$(grep -cxF "$(sha256sum "$dup" | awk '{print $1}')  $dup" "$LEGACY_HASHES" || true)"
-    st_i=$(GATE_SELFTEST_PATHS="_w49" scan_ignored)
-    if printf '%s\n' "$st_i" | grep -q "$dup"; then echo "RED same-content new path hit: $dup (double-key OK)"; else echo "SELF_FAULT STATE5: new path was exempted (double-key broken)"; st_fail=$((st_fail+1)); fi
-    rm -f "$dup"
-    st_i=$(GATE_SELFTEST_PATHS="_w49" scan_ignored)
-    if printf '%s\n' "$st_i" | grep -q "$dup"; then echo "SELF_FAULT STATE5b: dup still reported after removal"; st_fail=$((st_fail+1)); else echo "dup removed: GREEN"; fi
+  # W82（A-6）：原实现依赖本机 `_w12_archguard.log` 作样本 ⇒ 干净克隆走 SKIP，该态在外部
+  #   审查环境里根本没被行使。改为**自生成**样本 + 自建临时册（不污染真实册、不写本机历史文件名），
+  #   使本态在本机与干净克隆同一路径执行；历史样本在场时的额外覆盖由 STATE 1 全树回归承担。
+  local dup="_w49/brand_new_path.jsonl" src2="_w49/selftest_src.jsonl" book2="_w49/selftest_book.txt"
+  printf 'serial=%s path=%s\n' "$S1" "$P1" > "$src2"
+  printf '%s  %s\n' "$(sha256sum "$src2" | awk '{print $1}')" "$src2" > "$book2"
+  cp "$src2" "$dup"
+  git check-ignore "$dup" >/dev/null 2>&1 && echo "check-ignore: $dup (ignored ✓)"
+  echo "same-content src=$src2 ; dup in book(pair)=$(grep -cxF "$(sha256sum "$dup" | awk '{print $1}')  $dup" "$book2" || true)"
+  st_i=$(LEGACY_HASHES="$PWD/$book2" GATE_SELFTEST_PATHS="_w49" scan_ignored)
+  if printf '%s\n' "$st_i" | grep -q "$dup"; then
+    echo "RED same-content new path hit: $dup (double-key OK)"
   else
-    echo "SKIP STATE 5: $src absent (历史样本不在场)"
+    echo "SELF_FAULT STATE5: new path was exempted (double-key broken)"; st_fail=$((st_fail+1))
   fi
+  rm -f "$dup"
+  st_i=$(LEGACY_HASHES="$PWD/$book2" GATE_SELFTEST_PATHS="_w49" scan_ignored)
+  if printf '%s\n' "$st_i" | grep -q "$dup"; then
+    echo "SELF_FAULT STATE5b: dup still reported after removal"; st_fail=$((st_fail+1))
+  else
+    echo "dup removed: GREEN"
+  fi
+  rm -f "$src2" "$book2"
 
   # W50（P2-2）第七态：hostname 整值白名单两条注入必红。
   local hp1="_w50/hn_bypass_probe.txt" hp2="_w50/hn_empty_probe.txt" gate_out gate_rc
@@ -285,11 +312,11 @@ selftest() {
   printf '%s\n' "${H1}\"" > "$hp2"
   if grep -qIP "$HOST_RE" -- "$hp1"; then echo "RED hostname bypass (grep rc=0): $hp1"; else echo "SELF_FAULT STATE7a: bypass probe not seen"; st_fail=$((st_fail+1)); fi
   if grep -qIP "$HOST_RE" -- "$hp2"; then echo "RED hostname empty value (grep rc=0): $hp2"; else echo "SELF_FAULT STATE7b: empty probe not seen"; st_fail=$((st_fail+1)); fi
-  gate_out=$(GATE_SELFTEST_PATHS="_w50" bash "$0" 2>&1); gate_rc=$?
+  gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w50" bash "$0" 2>&1); gate_rc=$?
   echo "gate(scope=_w50) with hostname probes rc=$gate_rc (expect 1); RED lines=$(printf '%s\n' "$gate_out" | grep -c '^RED' || true)"
   if [ "$gate_rc" -ne 1 ]; then echo "SELF_FAULT STATE7c: expected rc=1, got $gate_rc"; st_fail=$((st_fail+1)); fi
   rm -f "$hp1" "$hp2"
-  gate_out=$(GATE_SELFTEST_PATHS="_w50" bash "$0" 2>&1); gate_rc=$?
+  gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w50" bash "$0" 2>&1); gate_rc=$?
   echo "gate(scope=_w50) after removal rc=$gate_rc (expect 0)"
   if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE7d: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
 
@@ -299,11 +326,11 @@ selftest() {
   printf 'D:%sprobe%sfoo\n' "$BS" "$BS" > "$gp2"
   if grep -qIP "$GEN_RE" -- "$gp1"; then echo "RED gen-form drive+fwd-slash (grep rc=0): $gp1"; else echo "SELF_FAULT STATE8a: fwd-slash probe not seen"; st_fail=$((st_fail+1)); fi
   if grep -qIP "$GEN_RE" -- "$gp2"; then echo "RED gen-form drive+back-slash (grep rc=0): $gp2"; else echo "SELF_FAULT STATE8b: back-slash probe not seen"; st_fail=$((st_fail+1)); fi
-  gate_out=$(GATE_SELFTEST_PATHS="_w80" bash "$0" 2>&1); gate_rc=$?
+  gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w80" bash "$0" 2>&1); gate_rc=$?
   echo "gate(scope=_w80) with gen-form probes rc=$gate_rc (expect 1); RED lines=$(printf '%s\n' "$gate_out" | grep -c '^RED' || true)"
   if [ "$gate_rc" -ne 1 ]; then echo "SELF_FAULT STATE8c: expected rc=1, got $gate_rc"; st_fail=$((st_fail+1)); fi
   rm -f "$gp1" "$gp2"
-  gate_out=$(GATE_SELFTEST_PATHS="_w80" bash "$0" 2>&1); gate_rc=$?
+  gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w80" bash "$0" 2>&1); gate_rc=$?
   echo "gate(scope=_w80) after removal rc=$gate_rc (expect 0)"
   if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE8d: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
 
@@ -324,13 +351,13 @@ selftest() {
     echo "p2-1 JSON-escape guard OK: $np3 not hit"
   fi
   if grep -qIP "$GEN_RE" -- "$np4"; then echo "RED p2-2 mount-multichar probe (grep rc=0): $np4"; else echo "SELF_FAULT STATE9d: P2-2 mount probe not seen"; st_fail=$((st_fail+1)); fi
-  gate_out=$(GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
+  gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
   local red_n; red_n=$(printf '%s\n' "$gate_out" | grep -c '^RED' || true)
   echo "gate(scope=_w81) with p2 probes rc=$gate_rc (expect 1); RED lines=$red_n (expect 3)"
   if [ "$gate_rc" -ne 1 ]; then echo "SELF_FAULT STATE9e: expected rc=1, got $gate_rc"; st_fail=$((st_fail+1)); fi
   if [ "$red_n" -ne 3 ]; then echo "SELF_FAULT STATE9f: expected 3 RED lines, got $red_n"; st_fail=$((st_fail+1)); fi
   rm -f "$np1" "$np2" "$np3" "$np4"
-  gate_out=$(GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
+  gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
   echo "gate(scope=_w81) after removal rc=$gate_rc (expect 0)"
   if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE9g: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
 
@@ -350,6 +377,18 @@ if [ "${1:-}" = "--selftest" ]; then
   # W81（P2-3）：旧版结尾恒 exit 0 —— 任何失败都返回成功 ⇒ rc 不能当证据。改为如实透传。
   echo "selftest exit code: $st_rc"
   exit "$st_rc"
+fi
+
+# W82（A-2）：`GATE_SELFTEST_PATHS` 是 selftest 内部开关（W81 引入，用于把 untracked/ignored
+# 枚举限定到探针目录）。但 W81 版只判「变量非空」，**正常入口**也不清理 ⇒ 只要环境里有残留
+# （shell profile / CI wrapper / 误 export），门禁就只扫一个子目录并返回绿，且输出无任何提示。
+# 外审实测：树内放一件含真路径形态的探针，默认入口 rc=1，`GATE_SELFTEST_PATHS=docs` 时 rc=0。
+# 这是安全门禁的静默旁路，不是普通开关 ⇒ 正常入口 fail-closed（rc=2，故障码与「命中」区分）。
+# 内部子调用（selftest 里的 `bash "$0"`）显式带 GATE_SELFTEST_INTERNAL=1 放行。
+if [ -n "${GATE_SELFTEST_PATHS:-}" ] && [ "${GATE_SELFTEST_INTERNAL:-}" != "1" ]; then
+  echo "SCOPE_LIMITED=${GATE_SELFTEST_PATHS} (GATE_SELFTEST_PATHS is selftest-internal; unset it for normal runs)"
+  echo "SELF_FAULT scope-limited entry: refusing to run with a narrowed scan surface"
+  exit 2
 fi
 
 # W47：顶层参数分派（默认全扫 / --local-full 与默认同义 / --ci-semantics 显式排除）。

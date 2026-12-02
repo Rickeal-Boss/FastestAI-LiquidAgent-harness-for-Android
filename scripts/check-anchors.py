@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""绿纸锚点机械校验（W82 / 外审 A-11）。
+
+背景：本项目「重出绿纸后，说这张纸的话没跟」已连续四波复发（W79 字节口径、W80 四闸门 head、
+W81 sha/bytes/head 三字段）。人眼抄写不可靠 ⇒ 本脚本对 docs/** 里登记的「绿纸四元组」
+（证据路径 / git blob / 内容 sha256 / 字节数 / 纸内 head）逐件复算比对。
+
+用法：
+  python scripts/check-anchors.py            # 校验 docs/**，rc=0 全对 / 1 有错 / 2 故障
+  python scripts/check-anchors.py --selftest # 用合成的历史错值自证「会响」
+
+口径（与 .gitattributes / MANIFEST 纪律一致）：
+  - blob id      = `git hash-object <file>`
+  - 内容 sha256  = `git cat-file blob <blob> | sha256sum`（LF 归一后的 blob 内容，不是工作树字节）
+  - 字节数       = `git cat-file -s <blob>`
+  - 纸内 head    = blob 首行里的 `head = <sha40>`
+  docs 里用 `…` 截断的前缀按前缀比对（≥8 位）。
+
+本地工具：不进 CI、不新增 G 编号、不改任何证据字节。
+"""
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 只校验**绿纸**（锚点制度的载体）。普通证据文件的字节数登记不属四元组制度，
+# 拿它们当锚点会把它处的行数/统计误读成 bytes（首版实测 37 处误报）。
+# `--all` 打开全证据路径模式（诊断用，不参与 rc 判定）。
+PATH_RE = re.compile(r"`(evidence/raw/w\d+/verify_manifests_w\d+_final\.txt)`")
+PATH_RE_ALL = re.compile(r"`(evidence/raw/w\d+/[A-Za-z0-9_.-]+\.txt)`")
+BLOB_RE = re.compile(r"git blob\s*`([0-9a-f]{8,40})(?:…)?`")
+SHA_RE = re.compile(r"内容 sha256\s*`([0-9a-f]{8,64})(?:…)?`")
+# 只认 W74-W81 的登记形态：`**1766 B（LF blob 口径；…）**`
+BYTES_RE = re.compile(r"(\d{2,7})\s*B（LF")
+HEAD_RE = re.compile(r"head\s*=\s*`([0-9a-f]{8,40})(?:…)?`")
+
+
+def sh(cmd):
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+
+
+def git_blob_id(path):
+    r = sh(["git", "hash-object", path])
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def blob_content(blob):
+    r = subprocess.run(["git", "cat-file", "blob", blob], cwd=ROOT, capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def match_prefix(registered, actual, field):
+    """docs 用 `…` 截断 ⇒ 前缀比对（≥8 位）；未截断时要求全长相等。"""
+    if not registered or not actual:
+        return False, "%s 缺失（登记=%r 实际=%r）" % (field, registered, actual)
+    if len(registered) < len(actual):
+        ok = actual.startswith(registered)
+    else:
+        ok = registered == actual
+    if ok:
+        return True, ""
+    return False, "%s 不符：登记 %s / 实际 %s" % (field, registered[:40], actual[:40])
+
+
+def check_one(path, blob_reg, sha_reg, bytes_reg, head_reg):
+    """返回 (ok, msgs)。空字段跳过（只校验登记了的项）。"""
+    msgs = []
+    if not os.path.exists(os.path.join(ROOT, path)):
+        return False, ["%s 不存在" % path]
+    actual_blob = git_blob_id(path)
+    if actual_blob is None:
+        return False, ["%s git hash-object 失败（非 git 树？）" % path]
+    if blob_reg:
+        ok, m = match_prefix(blob_reg, actual_blob, "blob")
+        if not ok:
+            msgs.append(m)
+    blob = actual_blob
+    content = blob_content(blob)
+    if content is None:
+        return False, ["%s git cat-file blob 失败" % path]
+    if sha_reg:
+        import hashlib
+        actual_sha = hashlib.sha256(content).hexdigest()
+        ok, m = match_prefix(sha_reg, actual_sha, "sha256")
+        if not ok:
+            msgs.append(m)
+    if bytes_reg:
+        actual_size = len(content)
+        if int(bytes_reg) != actual_size:
+            msgs.append("bytes 不符：登记 %s B / 实际 %d B（LF blob 口径）" % (bytes_reg, actual_size))
+    if head_reg:
+        first = content.split(b"\n", 1)[0].decode("utf-8", "replace")
+        m2 = re.search(r"head\s*=\s*([0-9a-f]{40})", first)
+        actual_head = m2.group(1) if m2 else ""
+        ok, m = match_prefix(head_reg, actual_head, "head")
+        if not ok:
+            msgs.append(m)
+    return (len(msgs) == 0), msgs
+
+
+def scan_docs(all_paths=False):
+    """返回 [(docfile, path, blob, sha, bytes, head)]。"""
+    out = []
+    pat = PATH_RE_ALL if all_paths else PATH_RE
+    docs_dir = os.path.join(ROOT, "docs")
+    for dirpath, _dirs, files in os.walk(docs_dir):
+        for fn in files:
+            if not fn.endswith(".md"):
+                continue
+            full = os.path.join(dirpath, fn)
+            text = open(full, encoding="utf-8", errors="replace").read()
+            rel = os.path.relpath(full, ROOT)
+            for m in pat.finditer(text):
+                # 窗口 = 本路径之后到**段落边界**（空行）或下一个路径为止，取先到者。
+                # 首版用固定 600 字符 ⇒ 越界撞到下一段的四元组，产生误报。
+                rest = text[m.end():]
+                nxt = pat.search(rest)
+                para = re.split(r"\n\s*\n", rest, maxsplit=1)[0]
+                window = para if (nxt is None or len(para) <= nxt.start()) else rest[: nxt.start()]
+                blob = BLOB_RE.search(window)
+                sha = SHA_RE.search(window)
+                by = BYTES_RE.search(window)
+                hd = HEAD_RE.search(window)
+                out.append(
+                    (
+                        rel,
+                        m.group(1),
+                        blob.group(1) if blob else "",
+                        sha.group(1) if sha else "",
+                        by.group(1) if by else "",
+                        hd.group(1) if hd else "",
+                    )
+                )
+    return out
+
+
+def selftest():
+    """自证会响：三组历史错值（W79 字节口径 / W80 head / W81 三元组）必须全部判红。"""
+    f = "evidence/raw/w81/verify_manifests_w81_final.txt"
+    cases = [
+        # W81 实际登记过的错值（CRLF 工作树口径 + 首版 head）
+        ("W81 sha256(CRLF)", dict(path=f, blob_reg="", sha_reg="7d050645", bytes_reg="", head_reg="")),
+        ("W81 bytes(CRLF 1864)", dict(path=f, blob_reg="", sha_reg="", bytes_reg="1864", head_reg="")),
+        ("W81 head(首版 652b860)", dict(path=f, blob_reg="", sha_reg="", bytes_reg="", head_reg="652b8604")),
+        # 正控：实际值必须通过
+        ("W81 正控 sha256", dict(path=f, blob_reg="", sha_reg="c8d459fa", bytes_reg="", head_reg="")),
+        ("W81 正控 bytes", dict(path=f, blob_reg="", sha_reg="", bytes_reg="1839", head_reg="")),
+        ("W81 正控 head", dict(path=f, blob_reg="", sha_reg="", bytes_reg="", head_reg="0671896a")),
+    ]
+    fails = 0
+    expect_red = {"W81 sha256(CRLF)", "W81 bytes(CRLF 1864)", "W81 head(首版 652b860)"}
+    for name, kw in cases:
+        ok, msgs = check_one(kw.pop("path"), kw["blob_reg"], kw["sha_reg"], kw["bytes_reg"], kw["head_reg"])
+        should_red = name in expect_red
+        if should_red and ok:
+            print("SELF_FAULT %s: 期望判红却通过（判据不会响）" % name)
+            fails += 1
+        elif (not should_red) and (not ok):
+            print("SELF_FAULT %s: 正控被判红（%s）" % (name, "; ".join(msgs)))
+            fails += 1
+        else:
+            print("%s: %s" % ("RED(期望)" if should_red else "GREEN(期望)", name))
+    print("SELFTEST_FAILS=%d" % fails)
+    return 0 if fails == 0 else 1
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--selftest":
+        return selftest()
+    all_paths = "--all" in sys.argv
+    entries = scan_docs(all_paths)
+    bad = 0
+    for doc, path, blob, sha, by, hd in entries:
+        if not (blob or sha or by or hd):
+            continue
+        ok, msgs = check_one(path, blob, sha, by, hd)
+        if ok:
+            print("OK   %s -> %s" % (doc, path))
+        else:
+            bad += 1
+            for m in msgs:
+                print("MISMATCH %s -> %s: %s" % (doc, path, m))
+    print("summary: entries=%d mismatches=%d" % (len(entries), bad))
+    return 0 if bad == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

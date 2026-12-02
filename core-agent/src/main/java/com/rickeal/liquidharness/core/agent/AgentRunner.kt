@@ -61,6 +61,9 @@ class AgentRunner(
     /** 在途 run 的句柄。`null` = 空闲。用于 [cancel] 定位「取消谁」。 */
     private val activeRun = AtomicReference<ActiveRun?>(null)
 
+    /** 停止协作对象（W82 外提，见 [AgentRunnerCancel]；本类只留委托）。 */
+    private val canceller = AgentRunnerCancel(activeRun, engine)
+
     private val busyState = MutableStateFlow(false)
 
     /** 是否有在途 run。供 `RunnerCache` 判定在途实例（`keepWhile` / `removeIfIdle`），**不是**停止按钮的驱动源。 */
@@ -166,34 +169,15 @@ class AgentRunner(
             throw c
         } catch (t: Throwable) {
             // 兜底：异常正文只进 ring，落盘固定摘要 + 固定标签（W49）。
-            termination.emitFailed(ctx, describe(t), t, "engine:uncaught", "uncaught failure")
+            termination.emitFailed(ctx, AgentRunnerCancel.describe(t), t, "engine:uncaught", "uncaught failure")
         }
     }
 
-    /**
-     * 主动停止。幂等；无在途 run 时 no-op。
-     *
-     * 顺序是**先置状态标记、再取消子 job、最后断连接**：
-     * 1. 置标记 ⇒ 即便 job 还没来得及取消，轮头检查点也不会放行下一轮；
-     * 2. 取消子 job ⇒ 打断挂起点（退避 `delay` 等）；只取消子 job，**不动收集方**；
-     * 3. [LlmEngine.stop] ⇒ 断开底层阻塞读（只取消协程不会让 `readLine()` 立刻返回，
-     *    这是旧仓「点停止毫无反应」的根因，`AGENTS.md` §五.5）。
-     */
-    suspend fun cancel() {
-        // W78：早退同时跳过 engine.stop() ⇒「stop 早于 activeRun 登记」是 no-op（无人可杀），
-        // 这是 W77 起的既有语义；isStreaming 置位到 activeRun 登记之间的窄窗未封，另波处理。
-        val active = activeRun.get() ?: return // W77：空闲不 stop，避免迟到 cancel 杀掉新 run
-        active.state.markCancelled()
-        active.job?.cancel(CancellationException(CANCELLED_MESSAGE))
-        engine.stop()
-    }
+    /** 主动停止。幂等；无在途 run 时 no-op。顺序契约（置标记 → 取消子 job → 断连接）见 [AgentRunnerCancel]。 */
+    suspend fun cancel() = canceller.cancel()
 
     private companion object {
         /** ASCII 常量（守卫 N3）；用户文案由 `:app` 按 `TerminationReason` 映射。 */
         const val BUSY_MESSAGE = "another run is already in progress"
-        const val CANCELLED_MESSAGE = "cancelled by user"
-
-        fun describe(t: Throwable): String =
-            "run failed: " + (t.message ?: t::class.simpleName ?: "unknown error")
     }
 }

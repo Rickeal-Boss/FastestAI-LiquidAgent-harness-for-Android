@@ -68,11 +68,13 @@ class RemoteLlmEngineBackoffStopTest {
                 engine.generate(requestFor(port)).collect { events += it }
             }
 
-            // 等到第一次请求真的落地，再给 300ms 让它读完 429 并进入退避。
+            // 等到第一次请求真的落地，再留一段稳定窗口让它读完 429 并进入退避。
+            // W82（外审 A-18）：原 300ms 在慢 CI 上偶发不足（HTTP 栈读错误体 + 解析 + 状态切换）；
+            // 退避窗口本身是 60s，多等 200ms 不影响判据（断言是「2s 内收敛」+「只发 1 次」）。
             withTimeout(5_000) {
                 while (hits.get() == 0) delay(20)
             }
-            delay(300)
+            delay(500)
             val stopAt = System.nanoTime()
             engine.stop()
             withTimeout(2_000) { job.join() }

@@ -39,6 +39,10 @@ internal class AttemptCancellation {
     /**
      * W80：退避等待的打断信号。`Retry-After` 上限 60s，旧实现 `delay(backoff)` 让
      * 「停止」在 429 场景下等满一个退避周期。与 [stopped] 同生命周期：只在 run 起点重建。
+     *
+     * W82（外审 A-16 复核）：引用本身 `@Volatile`（保证重建后的引用对等待方可见），
+     * [CompletableDeferred] 自身线程安全 ⇒ [awaitStopDuringBackoff] 在锁外 `await()` 合法，
+     * 不需要把信号读取挪进 `lock`（挪进去只会把等待期间锁住，反而阻塞 [register]）。
      */
     @Volatile
     private var stopSignal = CompletableDeferred<Unit>()
