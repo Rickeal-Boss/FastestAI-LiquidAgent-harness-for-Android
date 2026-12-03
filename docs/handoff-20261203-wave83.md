@@ -58,7 +58,7 @@
 
 **CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：
 - **代码面交付锚 = `dd57a26` 的 Build `47029368166` success**（push `1d7d8f7..dd57a26`，事件 push；五 job 全 success —— Unit tests / Assemble Debug (JDK 21) / Arch guard (26 guards + mutation selftes) / Lint / Secret scan，head_sha=`dd57a26f15a0…`）。代码改动（`c06463b`/`d350bf4`）与 `dd57a26` 同一 push，CI 为 push head 跑 ⇒ Build success 覆盖全部代码改动。
-- **Secret 面**：`dd57a26` 的 Secret scan `47029368388` **failure**（3b-ext 命中台账 W83 段 `C:/temp/secret.txt` 描述句）⇒ 修复批 `c22206b` 脱敏（改 `<本机路径形态>`），其 Secret scan `47031185841` **success**。`c22206b` 为纯 `.md` 提交，`build.yml` 按 `paths-ignore` 跳过 Build（既定口径，只声明存在）。
+- **Secret 面**：`dd57a26` 的 Secret scan `47029368388` **failure**（3b-ext 命中台账 W83 段 （盘符路径形态） 描述句）⇒ 修复批 `c22206b` 脱敏（改 `<本机路径形态>`），其 Secret scan `47031185841` **success**。`c22206b` 为纯 `.md` 提交，`build.yml` 按 `paths-ignore` 跳过 Build（既定口径，只声明存在）。
 - 收尾/修复批（文档 + 绿纸）按 W29 只声明存在、不累计、不作交付锚。
 
 ## 八、收尾契约（一次性终止）
