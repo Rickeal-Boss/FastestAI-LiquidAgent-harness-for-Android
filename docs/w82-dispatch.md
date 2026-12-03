@@ -139,7 +139,7 @@
 2. **台账段级点名 N 个 ID ⇒ 行内必须 N 个注记**：W82 段落笔后立即 `check-row-annotations.sh 82` 求 rc=0。
 3. **handoff 正文禁 `W<数字>-<数字>` 复合形态**：G20 全文扫 handoff 会把 `W82-1M` 之类误判为挂账号。写法：两段拼接并注明。
 4. **证据件字节冻结**：`evidence/raw/w79|w80|w81/**` 一律不动（A-4/A-5/A-10/B-5 均按此处置）。W82 新证据另立目录。
-5. **xargs 分批坑**：任何行数复算必须逐文件 `awk 'END{print NR}'` 累加；`find | xargs wc -l | tail -1` 会静默少算（R1 的 4079 即此类错误的可疑来源）。
+5. **行数复算口径**：任何行数复算必须逐文件 `awk 'END{print NR}'` 累加；`find | xargs wc -l | tail -1` 会静默少算。**W83 订正（A-12）**：`liquid/` 实测 4079 行，本条早期版本把外审 4079 疑为分批坑产物的说法不成立（三法同值复核见 W83 派单卡 §二 A-1）。
 6. **PAT**：只 URL inline 一次性、不落盘、不新增 remote；`GIT_TERMINAL_PROMPT=0 ... -c credential.helper=`。
 7. **真机**：灭屏时 `pm install-commit` 永久挂起 ⇒ 安装前 `KEYCODE_WAKEUP` + 验证 `SCREEN_STATE_ON`；`input text` 非 ASCII 会 NPE；IME 弹起时发送键 bounds 漂移 ⇒ 每次 dump 取实时 bounds。
 8. **子代理 429**：本波方案席已 429（27m52s 零落盘）；后续派单若 429 ⇒ 主理人接手、不重试 spawn。

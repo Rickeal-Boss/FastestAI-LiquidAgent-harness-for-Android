@@ -15,9 +15,15 @@
   - 文本类（.txt/.md/.py/.sh/.json/.log/.xml…）：LF 归一后实算
   - 二进制类（.png/.apk/.jar…）：原始字节实算、禁止归一
   - selfref（清单自身）行照写，verify-manifests 只计数不校验
+
+W84（外审 P2-3 根因）：入仓清单不含「清单自身」与「绿纸 verify_manifests_w*_final」
+  —— 清单先于绿纸生成、先于绿纸入仓（绿纸在收尾批才落盘，登记的是「生成清单时刻」
+  的证据面）；把这两类写进产物会让「照跑生成器 == 入仓清单」差 2 行。默认排除；
+  `--with-late` 显式要求时才包含（诊断用）。
 """
 import hashlib
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -34,17 +40,24 @@ def sha_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+LATE_RE = re.compile(r"^MANIFEST_w\d+\.txt$|^verify_manifests_w\d+_final\.txt$")
+
+
 def main() -> int:
-    if len(sys.argv) < 2:
-        print("usage: python scripts/gen-manifest.py <wave> [out]", file=sys.stderr)
+    args = [a for a in sys.argv[1:]]
+    with_late = "--with-late" in args
+    if with_late:
+        args.remove("--with-late")
+    if not args or args[0].startswith("-"):
+        print("usage: python scripts/gen-manifest.py <wave> [out] [--with-late]", file=sys.stderr)
         return 2
-    wave = sys.argv[1]
+    wave = args[0]
     if not wave.isdigit():
         print("wave must be numeric", file=sys.stderr)
         return 2
     default_out = os.path.join("evidence", "raw", "w%s" % wave,
                                "MANIFEST_w%s.txt" % wave)
-    out = sys.argv[2] if len(sys.argv) > 2 else default_out
+    out = args[1] if len(args) > 1 else default_out
     target_dir = os.path.join(ROOT, "evidence", "raw", "w%s" % wave)
     if not os.path.isdir(target_dir):
         print("dir not found: %s" % target_dir, file=sys.stderr)
@@ -52,11 +65,16 @@ def main() -> int:
 
     names = sorted(os.listdir(target_dir))
     lines = []
+    skipped = 0
     for fn in names:
         if fn == os.path.basename(out):
             continue
         full = os.path.join(target_dir, fn)
         if not os.path.isfile(full):
+            continue
+        # W84：入仓口径排除「清单自身 + 绿纸」两类后到件（--with-late 显式包含）
+        if not with_late and LATE_RE.match(fn):
+            skipped += 1
             continue
         with open(full, "rb") as fh:
             data = fh.read()
@@ -67,6 +85,8 @@ def main() -> int:
             blob = normalized(data)
         rel = "evidence/raw/w%s/%s" % (wave, fn)  # 恒正斜杠
         lines.append("%s  %d  %s" % (sha_bytes(blob), len(blob), rel))
+    if skipped:
+        print("skipped late arrivals (manifest/greenpaper): %d (use --with-late to include)" % skipped)
 
     header = [
         "# MANIFEST W%s — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）" % wave,

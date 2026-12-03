@@ -201,9 +201,13 @@ def main():
     all_paths = "--all" in sys.argv
     entries = scan_docs(all_paths)
     bad = 0
+    checked = 0
+    empty = 0
     for doc, path, blob, sha, by, hd in entries:
         if not (blob or sha or by or hd):
+            empty += 1
             continue
+        checked += 1
         ok, msgs = check_one(path, blob, sha, by, hd)
         if ok:
             print("OK   %s -> %s" % (doc, path))
@@ -211,7 +215,14 @@ def main():
             bad += 1
             for m in msgs:
                 print("MISMATCH %s -> %s: %s" % (doc, path, m))
-    print("summary: entries=%d mismatches=%d" % (len(entries), bad))
+    # W84（外审 P2-2/P2-4 根因）：entries 旧口径 = scan_docs 返回总数，包含
+    # 8+ 个「路径四元组全空」的登记形态（纯引用、无锚点值），被 continue 跳过
+    # 却仍计入 summary ⇒ 「entries=26」与逐条 OK/MISMATCH 行数对不上，读者无法
+    # 从 summary 复核实际校验面。改三元组：scanned=登记形态总数（口径不变、
+    # 可与历史对照），checked=实际走 check_one 的条数（== OK+MISMATCH 行数），
+    # empty=四元组全空跳过数。checked - (OK+MISMATCH) 必为 0 ⇒ 机器可对账。
+    print("summary: scanned=%d checked=%d ok=%d mismatches=%d empty=%d"
+          % (len(entries), checked, checked - bad, bad, empty))
     return 0 if bad == 0 else 1
 
 
