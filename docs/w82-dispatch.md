@@ -63,7 +63,7 @@
 
 | # | 原命题 | 实测 | 裁决 |
 |---|---|---|---|
-| A-12 | R1 W82-0：`core-design` 下沉 `design/liquid/**`（**33 文件 4079 行**）为 `:core-design-liquid`，拆后 8521/12600 | **行数事实错误**。实跑（逐文件 `awk 'END{print NR}'` 累加，避开 xargs 分批）：`core-design` 全模块 **71 文件 12600 行**；`liquid/` **33 文件 886 行**、`motion/` **3 文件 242 行**。R1 的 4079 与仓内任何子树都不符（其自身 §十 已警告 xargs 分批坑） | **本波不做模块级拆分**。理由：① W81 #16 已裁「独立成波、独占验证周期」；② 事实修正后拆出量仅 1128 行（非 4079），收益/成本比下降；③ 本波已含真机 + CI 全链，再塞模块拆分会让归因变难。**本卡只出设计参数（§三.4）**，等用户一句话放行 |
+| A-12 | R1 W82-0：`core-design` 下沉 `design/liquid/**`（**33 文件 4079 行**）为 `:core-design-liquid`，拆后 8521/12600 | ~~行数事实错误~~ **W83 订正：本行原写「liquid 886 行」是错的，外审 4079 正确**。W83 三法同值实算（`find\|sort\|xargs cat\|wc -l`、`git ls-files\|xargs wc -l`、逐文件 `awk`）均 = **4079 行 / 33 文件**；`motion/` 3 文件 242 行 ⇒ 合计 **4321 行**、拆后 core-design **8279/12600（余 4321）** | **本波不做模块级拆分**。理由：① W81 #16 已裁「独立成波」；② 用户本波未给值。**W83 只订正参数（§三.4）**，等用户一句话放行 |
 | A-13 | R1：`RemoteLlmEngine.kt` 三函数外提 `HttpFailureClassifier.kt`（499→~449） | 实读确认：`configFailure` / `classifyHttpFailure` / `looksLikeContextOverflow` 在 `:434-498`，纯函数、只依赖 `adapter.contextLimitHint` 与 `looksLikeContextOverflowMessage` | **改方向=是（文件级下沉，不新增 Gradle 模块）**。`contextLimitHint` 以 lambda 传入；同包 `core-engine` |
 | A-14 | R1：`AgentRunner.kt` 外提 `cancel()` + `CANCELLED_MESSAGE` + `describe()`（199→~174） | 实读确认：`:182-189` cancel、`:191-198` companion | **改方向=是（文件级下沉）**。`internal class AgentRunnerCancel(activeRun, engine)` 承接；`activeRun` 降 `internal`；`AgentRunner.cancel()` 留 1 行委托。**顺带**把 `docs/01-architecture.md §6.2.1` 的窄窗说明在 KDoc 里指路（不重复正文） |
 | A-15 | R1 W82-3.6：`core-kernel` 二选一 | 实读：`core-kernel` 只有 2 文件（`AgentLogStore` 207 + `AgentPolicy` 242 = 449/450），`AgentLogStore` 有 **31 个文件**引用 | **悬置（用户未给值）**。R1 的「5 个依赖方」低估，实际 31 文件引用 ⇒ `:core-log` 新模块的边成本远高于 R1 估算；本波不代裁，设计中继（§三.4） |
@@ -121,10 +121,10 @@
 ### 3.4 留给后续波的设计参数（本波不执行）
 
 **core-design 模块级拆分（W83 候选）**：
-- 拆出量：`liquid/` 33 文件 886 行 + `motion/` 3 文件 242 行 = **36 文件 1128 行**；拆后 core-design 11472/12600（余 1128）。
+- 拆出量：`liquid/` 33 文件 **4079 行** + `motion/` 3 文件 242 行 = **36 文件 4321 行**；拆后 core-design **8279/12600（余 4321）**；只拆 liquid = 4079 行、8521/12600。〔W83 订正：原写 886/1128/11472 错误，三法同值实测 4079/4321/8279。〕
 - 新模块名建议 `:core-design-liquid`（禁 `feature-*`）；包名不变。
-- 6 处必改面：`MODULES`（16→17）、`LINE_CAPS`（新模块 `600|1400`，core-design 12600 不动）、`MAIN_PATHS`、`CJK_SCAN_PATHS`、`FORBIDDEN_EDGES`（其余 16 模块各加一条 + 自身一条）、`arch-guard-selftest.sh preflight()`；另加 `settings.gradle.kts` include + `01-architecture.md` 两张表。
-- 直接 import 边：`app`（3 文件）、`feature-chat`（1）、`core-overlay`（1）。
+- 6 处必改面：`MODULES`（16→17）、`LINE_CAPS`（新模块 `600|4400`，core-design 12600 不动）、`MAIN_PATHS`、`CJK_SCAN_PATHS`、`FORBIDDEN_EDGES`（其余 16 模块各加一条 + 自身一条）、`arch-guard-selftest.sh preflight()`；另加 `settings.gradle.kts` include + `01-architecture.md` 两张表。〔W83 订正：原写 `600|1400`，4321 行进去首跑即 VIOLATION。〕
+- 直接 import 边：`app`（**2 文件**：AppNavHost / AppScaffold）、`feature-chat`（1）、`core-overlay`（1）。〔W83 订正：原写 app 3 文件。〕
 - 代价：新增 Gradle 模块的独立验证周期（`assembleDebug` + `fulltest` + `arch-guard-selftest` 全链）。
 
 **core-kernel 二选一（需用户字面）**：
