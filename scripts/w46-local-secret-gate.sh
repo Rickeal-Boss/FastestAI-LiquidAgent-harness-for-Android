@@ -385,6 +385,19 @@ fi
 # 外审实测：树内放一件含真路径形态的探针，默认入口 rc=1，`GATE_SELFTEST_PATHS=docs` 时 rc=0。
 # 这是安全门禁的静默旁路，不是普通开关 ⇒ 正常入口 fail-closed（rc=2，故障码与「命中」区分）。
 # 内部子调用（selftest 里的 `bash "$0"`）显式带 GATE_SELFTEST_INTERNAL=1 放行。
+# W83（外审 P2-3 根因）：旧版「INTERNAL=1 就静默放行」⇒ 环境污染或误 export
+# `GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS=docs` 时扫描面被收窄而输出零提示、
+# rc=0（外审实测「树内有真路径泄漏，门禁打 OK」）。这是同一物种的第二个静默旁路。
+# 修法两层：① INTERNAL=1 但 PATHS 为空 ⇒ 故障红（内部调用永远带 PATHS，见 :315/:329/:354，
+# 空值只可能来自环境污染）；② INTERNAL=1 且 PATHS 非空 ⇒ **响亮放行**：无条件打
+# `GATE_SCOPE_INTERNAL=<值>` 到 stdout（进证据纸可检索），不再静默。
+if [ -n "${GATE_SELFTEST_INTERNAL:-}" ] && [ "${GATE_SELFTEST_INTERNAL}" = "1" ]; then
+  if [ -z "${GATE_SELFTEST_PATHS:-}" ]; then
+    echo "SELF_FAULT internal-scope without GATE_SELFTEST_PATHS: refusing (env leak?)"
+    exit 2
+  fi
+  echo "GATE_SCOPE_INTERNAL=${GATE_SELFTEST_PATHS} (selftest-internal narrowed scope; NOT a normal run)"
+fi
 if [ -n "${GATE_SELFTEST_PATHS:-}" ] && [ "${GATE_SELFTEST_INTERNAL:-}" != "1" ]; then
   echo "SCOPE_LIMITED=${GATE_SELFTEST_PATHS} (GATE_SELFTEST_PATHS is selftest-internal; unset it for normal runs)"
   echo "SELF_FAULT scope-limited entry: refusing to run with a narrowed scan surface"
@@ -401,7 +414,9 @@ case "${1:-}" in
 esac
 
 # 正常态：三路汇总
-r1=$(scan_tracked | wc -l | tr -d ' ')
+# W83：tracked 明细必须保留（旧版只留行数 ⇒ 报红不说文件）。
+r1_out=$(scan_tracked)
+r1=$(printf '%s\n' "$r1_out" | grep -c . || true)
 r2_out=$(scan_untracked); r3_out=$(scan_ignored "$ci_arg")
 # W78（外审 P2-4）：证据头锚。判定行（route1…/OK…）之外必须留下「取自哪个提交、什么时点」，
 # 否则 evidence/raw/w77/g0_secret_gate_w77.txt 无法定位取证时点。格式与
@@ -431,8 +446,22 @@ fi
 echo "w46-local-secret-gate: head = $GATE_HEAD  at = $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "w46-local-secret-gate: dirty = $GATE_DIRTY"
 
-echo "w46-local-secret-gate: route1(tracked)=$r1 route2(untracked)=$(echo "$r2_out" | tail -1) route3(ignored)=$(echo "$r3_out" | tail -1)"
-if [ "$r1" -gt 0 ]; then echo "$r2_out" | grep '^RED' ; echo "$r3_out" | grep '^RED'; exit 1; fi
+# W83（外审 P3-6 根因）：① 旧版汇总行 `route2(untracked)=$(echo "$r2_out" | tail -1)`
+# 把末行计数句 `ROUTE2_HITS=0` 整句拼进字段 ⇒ 机器不可解析（`[ "$x" -gt 0 ]` 直接
+# `integer expression expected`）。改为从末行 `sed 's/.*=//'` 取纯数字，兜 0。
+# ② 旧版 `r1=$(scan_tracked | wc -l)` 把 tracked 明细**整体丢弃**，`r1>0` 分支只回放
+# r2/r3 的 RED 行 ⇒ 安全门禁报红却不说哪个文件。改为保留明细并在命中时回放。
+r2_n=$(printf '%s\n' "$r2_out" | sed -n 's/^ROUTE2_HITS=//p' | tail -1)
+r3_n=$(printf '%s\n' "$r3_out" | sed -n 's/^ROUTE3_HITS=//p' | tail -1)
+case "$r2_n" in ''|*[!0-9]*) r2_n=0 ;; esac
+case "$r3_n" in ''|*[!0-9]*) r3_n=0 ;; esac
+echo "w46-local-secret-gate: route1(tracked)=$r1 route2(untracked)=$r2_n route3(ignored)=$r3_n"
+if [ "$r1" -gt 0 ]; then
+  printf '%s\n' "$r1_out" | grep -v '^$' | grep -v '^RED gen-form scan fault'
+  echo "$r2_out" | grep '^RED'
+  echo "$r3_out" | grep '^RED'
+  exit 1
+fi
 echo "$r2_out" | grep -q '^RED' && { echo "$r2_out"; exit 1; }
 echo "$r3_out" | grep -q '^RED' && { echo "$r3_out"; exit 1; }
 echo "OK no sensitive leak in tracked / untracked / ignored sweeps"

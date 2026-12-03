@@ -130,12 +130,20 @@ def parse_manifest(manifest_path: str, root: str):
     own = self_ref_path(manifest_path)
     rows = []
     faults = []
+    backslash_rows = []
     for lineno, line in enumerate(raw.splitlines(), 1):
         s = line.strip()
         if not s or s.startswith("#") or s.startswith(">") or s.startswith("----"):
             continue
         mm = NEW_ROW.match(s)
         if mm:
+            # W83（外审 P3-5 兜底）：清单路径必须正斜杠（W76 台账起口径）。
+            # 旧版在 _safe_rel 里静默 `replace("\\","/")` 归一 ⇒ W79（13 处）/
+            # W82（18 处）反斜杠清单照样 rc=0，纸面路径不可直接复制复核。
+            # 归一保留（历史件不判红，W29 字节冻结），但**登记为可见故障之外的
+            # 提示行**，并在 summary 里计数 ⇒ 「静默归一」变「可观测」。
+            if "\\" in mm.group(3):
+                backslash_rows.append(lineno)
             target = _safe_rel(mm.group(3), root, root)
             if target is None:
                 faults.append(f"line {lineno}: 路径非法或越界：{mm.group(3)[:80]}")
@@ -182,7 +190,8 @@ def parse_manifest(manifest_path: str, root: str):
         faults.append("零可解析行（格式变了？改格式必须先改本工具）")
     if declared is not None and declared != len(rows):
         faults.append(f"件数声明 {declared} != 实际解析行数 {len(rows)}")
-    return {"rows": rows, "faults": faults, "declared": declared}
+    return {"rows": rows, "faults": faults, "declared": declared,
+            "backslash_rows": backslash_rows}
 
 
 def verify_rows(rows):
@@ -241,6 +250,7 @@ def verify_manifest(manifest_path: str, root: str):
         "selfref": selfref,
         "faults": parsed["faults"],
         "declared": parsed["declared"],
+        "backslash_rows": parsed.get("backslash_rows") or [],
     }
 
 
@@ -265,6 +275,7 @@ def main() -> int:
           f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}")
 
     total_ok = total_bad = total_rows = total_selfref = total_faults = 0
+    total_backslash = 0
     for m in manifests:
         result = verify_manifest(m, root)
         total_rows += result["rows"]
@@ -272,6 +283,8 @@ def main() -> int:
         total_bad += len(result["bad"])
         total_selfref += result["selfref"]
         total_faults += len(result["faults"])
+        bs = len(result.get("backslash_rows") or [])
+        total_backslash += bs
         state = "OK" if not result["bad"] and not result["faults"] else "BAD"
         # W76（外审 P2-4 根因修复）：glob 在 Windows 上用 os.sep 拼非通配段 ⇒ 输出里出现
         # `evidence/raw\w59\MANIFEST_w59.txt` 这类混合分隔符，纸面路径无法直接复制复核。
@@ -279,7 +292,7 @@ def main() -> int:
         disp = m.replace(os.sep, "/") if os.sep != "/" else m
         print(
             f"  {disp}  rows={result['rows']}  verified={result['ok']}  "
-            f"selfref={result['selfref']}  {state}"
+            f"selfref={result['selfref']}  backslash={bs}  {state}"
         )
         for fault in result["faults"]:
             print(f"      FAULT  {fault}")
@@ -289,7 +302,8 @@ def main() -> int:
     rc = 2 if total_faults else (0 if total_bad == 0 else 1)
     print(
         f"summary: manifests={len(manifests)} rows={total_rows} ok={total_ok} "
-        f"bad={total_bad} selfref={total_selfref} faults={total_faults}  rc={rc}"
+        f"bad={total_bad} selfref={total_selfref} faults={total_faults} "
+        f"backslash={total_backslash}  rc={rc}"
     )
     return rc
 

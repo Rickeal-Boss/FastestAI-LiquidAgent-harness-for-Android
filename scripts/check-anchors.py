@@ -34,7 +34,13 @@ BLOB_RE = re.compile(r"git blob\s*`([0-9a-f]{8,40})(?:…)?`")
 SHA_RE = re.compile(r"内容 sha256\s*`([0-9a-f]{8,64})(?:…)?`")
 # 只认 W74-W81 的登记形态：`**1766 B（LF blob 口径；…）**`
 BYTES_RE = re.compile(r"(\d{2,7})\s*B（LF")
-HEAD_RE = re.compile(r"head\s*=\s*`([0-9a-f]{8,40})(?:…)?`")
+# W83（外审 P1-2 根因）：旧版要求 `head = `sha``（等号后紧跟反引号），而 docs 里
+# W74–W82 的实际登记形态是 `` `head = sha` ``（反引号包住整个短语，14 处）或裸
+# `head = sha40`（10 处）—— 两种都抓不到 ⇒ head 这一元在生产路径**零覆盖**，
+# 而 --selftest 是手工喂 check_one（绕过本正则）⇒ 「自证会响」的是比对逻辑，
+# 不是 docs 扫描路径。反引号改为**可选**，同时收两种形态；冒号形态（`head: sha`）
+# 仍不命中（本仓无此登记形态，认了会掩盖笔误）。
+HEAD_RE = re.compile(r"head\s*=\s*`?([0-9a-f]{8,40})(?:…)?`?")
 
 
 def sh(cmd):
@@ -162,6 +168,29 @@ def selftest():
             fails += 1
         else:
             print("%s: %s" % ("RED(期望)" if should_red else "GREEN(期望)", name))
+
+    # W83（外审 P1-2 根因）：上面六态全部**手工喂 check_one**，绕过 scan_docs 的正则。
+    # 旧版 HEAD_RE 只认同反引号形态 ⇒ docs 里 24 处 head 登记一条都抓不到，而 selftest
+    # 仍全绿 —— 「组件有测试但生产路径没被调用」的标准形态。此处补一态**真走 HEAD_RE**。
+    head_cases = [
+        # (文本, 期望抓到 / 期望抓不到)
+        ("纸内 `head = 0671896a2832c9919ea6a7668a7692714bac214d`（取证时 HEAD）", True),
+        ("纸内 head = 0671896a2832c9919ea6a7668a7692714bac214d（取证时 HEAD）", True),
+        ("纸内 `head = 0671896a…`", True),
+        ("纸内 head: 0671896a2832c9919ea6a7668a7692714bac214d", False),
+        ("纸内 head = <non-git-tree>", False),
+    ]
+    for text, want_hit in head_cases:
+        got = HEAD_RE.search(text)
+        if want_hit and not got:
+            print("SELF_FAULT head形态漏抓: %s" % text[:48])
+            fails += 1
+        elif (not want_hit) and got:
+            print("SELF_FAULT head形态误抓: %s" % text[:48])
+            fails += 1
+        else:
+            print("%s head形态: %s" % ("HIT(期望)" if want_hit else "NO-HIT(期望)", text[:48]))
+
     print("SELFTEST_FAILS=%d" % fails)
     return 0 if fails == 0 else 1
 
