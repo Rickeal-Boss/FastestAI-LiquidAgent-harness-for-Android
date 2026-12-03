@@ -64,10 +64,33 @@
 ## 七、CI（公开 API 四字段）
 
 - **代码面交付锚 = `dd57a26` 的 Build `47029368166` success**（五 job 全 success；head_sha=`dd57a26f15a0…`；push `1d7d8f7..dd57a26` 含代码批 `c06463b` + 证据批 `d350bf4` + 收尾批 `dd57a26`）。
-- **Secret 面**：`dd57a26` Secret `47029368388` failure（3b-ext 命中台账描述句 （盘符路径形态））⇒ 修复批 `c22206b` 脱敏后 Secret `47031185841` success（`c22206b` 纯 `.md`，Build 按 paths-ignore 跳过）。
+- **Secret 面全链（W84 回填，六 run 四字段，curl 直连 + cache-busting 实取）**：
+  - `dd57a26`：Build `47029368166` success / Secret `47029368388` **failure**（3b-ext 命中台账描述句 （盘符路径形态））。
+  - `c22206b`：Secret `47031185841` success（纯 `.md`，Build 按 paths-ignore 跳过）。
+  - `2ed8d75`：Build `47032471973` **success** / Secret `47032472023` **failure**（第二次，step 6 3b-ext；型号名脱敏批）。
+  - `253756d`：**无独立 run** —— 与 `77fe18b` 同批推送，push 事件 head 为 `77fe18b`（GitHub Actions 只对 push head 建 run）；按 W29 只声明存在，不推断其它成因。
+  - `77fe18b`：Secret `47033099367` **success**（八步全绿）。
+- **推送行订正**：W83 实际推送为 `1d7d8f7..77fe18b`（**七提交**），不是停在 `c22206b` 的四提交中间态。
+- **代码终态构建证据**：`2ed8d75` Build `47032471973` success（覆盖代码终态 `c06463b` 起的全部 `.kt` 面；后续 `253756d`/`77fe18b` 均为纯 `.md`）。
 - 收尾/修复批按 W29 只声明存在、不作交付锚。CI 四字段 curl 直连 + cache-busting 实取。
+- **口径**：最终 Secret 绿 = `47033099367` @ `77fe18b`；文档不得停在 `c22206b` 中间态。
 
-## 八、未做 / 边界
+## 八、绿纸锚点（W84 补节，恢复「台账 / 验收物 / 交接」三处同值）
+
+| 字段 | 值 |
+|---|---|
+| 证据路径 | `evidence/raw/w83/verify_manifests_w83_final.txt` |
+| git blob | `24dafa99e4f50f6cc0ffca8e750f70900df98a6a` |
+| 内容 sha256 | `8591cd82b892acdf83d8fc78062cde0527ccde730a5b5b5442cb82c6de940f1e` |
+| 字节数 | **2325 B（LF blob 口径；工作树 CRLF 2352 B 不是锚点）** |
+| 纸内 head | `c22206bf887af07b32ee2eb694ac9425b88bbc65`（修复批提交；取证时 HEAD，非最终 tip） |
+| summary | `manifests=25 rows=399 ok=398 bad=0 selfref=1 faults=0 backslash=31 rc=0` |
+
+复算命令：blob = `git hash-object <file>`；sha256 = `git cat-file blob <blob> | sha256sum`；bytes = `git cat-file -s <blob>`。
+三限定（W80）：取证时 HEAD = `c22206b` / 交付锚 = Build `47029368166` head_sha / 重出时 head 变化须重登记。
+机械复核：`python scripts/check-anchors.py` 现役 `scanned=28 checked=20 ok=20 mismatches=0 empty=8`（W84 时点）。
+
+## 九、未做 / 边界
 
 - **未做**：`core-design` 模块级拆分（参数已订正，用户未给值）；`core-kernel` 二选一；发现 A；两版定版；MCP 端到端；1M 满窗；`retryMillis` 消费（A-9，登记观察）；显式 LENGTH 端到端（A-10，登记观察）。
 - **不写成通过**：MCP ⛔vacuous；1M R4 永久不得写通过；模型 B 逐字 ⛔（模型侧）；端点 D 未行使。

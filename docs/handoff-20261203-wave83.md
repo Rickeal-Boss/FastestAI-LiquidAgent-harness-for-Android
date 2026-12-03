@@ -54,11 +54,12 @@
 
 ## 七、推仓与 CI（公开 API 四字段）
 
-**推送**：`1d7d8f7..c22206b`（四提交：代码批 `c06463b` → 证据批 `d350bf4` → 收尾批 `dd57a26` → 修复批 `c22206b`）。PAT 只作 URL inline 一次性使用、不落盘、不新增 remote；push 后 `git remote set-url` 回干净 URL。
+**推送**：`1d7d8f7..77fe18b`（**七提交**：代码批 `c06463b` → 证据批 `d350bf4` → 收尾批 `dd57a26` → 修复批 `c22206b` → 收尾修正 `2ed8d75` → 脱敏批 `253756d` → 脱敏修复 `77fe18b`）。PAT 只作 URL inline 一次性使用、不落盘、不新增 remote；push 后 `git remote set-url` 回干净 URL。
 
-**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：
+**CI（公开 API 四字段，curl 直连 + cache-busting 实取；W84 回填全链）**：
 - **代码面交付锚 = `dd57a26` 的 Build `47029368166` success**（push `1d7d8f7..dd57a26`，事件 push；五 job 全 success —— Unit tests / Assemble Debug (JDK 21) / Arch guard (26 guards + mutation selftes) / Lint / Secret scan，head_sha=`dd57a26f15a0…`）。代码改动（`c06463b`/`d350bf4`）与 `dd57a26` 同一 push，CI 为 push head 跑 ⇒ Build success 覆盖全部代码改动。
-- **Secret 面**：`dd57a26` 的 Secret scan `47029368388` **failure**（3b-ext 命中台账 W83 段 （盘符路径形态） 描述句）⇒ 修复批 `c22206b` 脱敏（改 `<本机路径形态>`），其 Secret scan `47031185841` **success**。`c22206b` 为纯 `.md` 提交，`build.yml` 按 `paths-ignore` 跳过 Build（既定口径，只声明存在）。
+- **Secret 面（六 run 全链）**：`dd57a26` Secret `47029368388` **failure**（3b-ext 命中台账 W83 段 （盘符路径形态） 描述句）⇒ 修复批 `c22206b` 脱敏，Secret `47031185841` **success**；`2ed8d75` Secret `47032472023` **failure**（第二次，step 6 3b-ext，型号名脱敏批）＋ Build `47032471973` **success**；`253756d` **无独立 run**（与 `77fe18b` 同批推送，push head=`77fe18b`）；`77fe18b` Secret `47033099367` **success**（八步全绿）。
+- **最终 Secret 绿 = `47033099367` @ `77fe18b`**；本文档不得停在 `c22206b` 中间态。`c22206b`/`253756d`/`77fe18b` 为纯 `.md` 提交，`build.yml` 按 `paths-ignore` 跳过 Build（既定口径，只声明存在）。
 - 收尾/修复批（文档 + 绿纸）按 W29 只声明存在、不累计、不作交付锚。
 
 ## 八、收尾契约（一次性终止）
