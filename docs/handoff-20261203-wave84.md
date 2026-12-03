@@ -62,13 +62,15 @@
 
 ## 七、推仓与 CI（公开 API 四字段）
 
-**推送**：`77fe18b..<W84 tip>`（代码批 `bb1df23` → 证据批 → 收尾批）。PAT 只作 URL inline 一次性使用、不落盘、不新增 remote；push 后 `git remote set-url` 回干净 URL。
+**推送**：`77fe18b..57fb90e`（**四提交**：代码批 `bb1df23` → 证据批 `8611af6` → 收尾批 `67f3222` → 终态证据 `57fb90e`）。PAT 只作 URL inline 一次性使用、不落盘、不新增 remote；push 后回干净 URL。
 
-**CI（待推送后回填）**：
+**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：
 
-- 代码面交付锚 = `<run id>` / Build `<conclusion>`。
-- Secret 面 = `<run id>` / `<conclusion>`。
-- 四字段 curl 直连 + cache-busting 实取；纯 `.md` 提交按 `paths-ignore` 跳过 Build 属既定口径。
+- **代码面交付锚 = `57fb90e` 的 Build `47080789006` success**（head_sha=`57fb90e…`，事件 push；五 job 全 success —— Unit tests / Assemble Debug (JDK 21) / Arch guard / Lint / Secret scan）。
+- **Secret 面 = `57fb90e` 的 Secret scan `47080788884` success**。
+- 四字段：`47080789006` Build / success / push / `57fb90e`；`47080788884` Secret scan / success / push / `57fb90e`。
+- 本波四提交同一 push ⇒ CI 为 push head 跑，Build 覆盖全部代码改动；终态证据批为纯证据文本，仍在同一 push 内。
+- 回填本段后的纯 `.md` 提交按 `paths-ignore` 跳过 Build、只跑 Secret —— 按 W29 只声明存在、不作交付锚。
 
 ## 八、收尾契约（一次性终止，W84 版）
 

@@ -1276,6 +1276,8 @@
 
 > **四闸门 + DET + 真机**：g0 门禁四态（默认 rc=0 / `PATHS=docs` rc=2+SCOPE_LIMITED / `INTERNAL=1+PATHS=docs` rc=0+`GATE_SCOPE_INTERNAL` / `INTERNAL=1` 空 rc=2+SELF_FAULT）；门禁 selftest GREEN `SELFTEST_FAILS=0`；arch-guard `PASS ok=27 vacuous=1 violation=0 fault=0`（全仓 40224/42500、G12 183/200、core-design 12600/12600、core-kernel 449/450）；fulltest **958/0/0/0**（15 模块）；verify-manifests `25 份 / 399 行 / ok=398 / bad=0 / selfref=1 / faults=0 / backslash=31 rc=0`（w83 11 行 0 反斜杠）；Python unittest 15/15；DET 删包重编 sha `d3f25e58…` / 68,558,522 B —— **与 W83 锚点逐字节一致**（零 `.kt` 波，scripts 改动不入包）。真机（端点 A–C 代称）：A 逐字 `W84ECHO1` ✅、B 逐字 `W84ECHO2` ✅（W83 同端固定输出、本波复测通过，登记为端点行为波动）、C 固定输出 `This is the final answer`（6 out，**模型侧，非 app 缺陷**）；停止三证在 A 上行使（UI 回「发送」/ journal `cancelled=true` activeMs=18293 / 落盘日志 `run cancelled chars=3750 rounds=1`）；C 上 7 次停止尝试因该端固定 6 token、run 1–10s 自然结束而未产生 `cancelled=true`，**如实登记为测试构造不成立、非停止路径缺陷**；journal 160 行 / 80 对 / 0 孤儿（true 10 / false 70）。MCP 未测（U4）⇒ ⛔vacuous；1M 满窗未行使（R4）；截图未回灌。
 
+> **CI（W84 本波四字段）**：推送 `77fe18b..57fb90e`（四提交）；代码面交付锚 = **`57fb90e` Build `47080789006` success**、Secret `47080788884` success（双绿）。回填后的纯 `.md` 提交按 W29 只声明存在。
+
 > **已知残留登记（不改字节）**：`evidence/raw/w83/device_probe_w83.txt` 模型 B 行保留一处型号名档位字面（W83 脱敏漏网，呈主理人线 P2-2）—— 证据件字节冻结，回改会连锁重锚 MANIFEST / 绿纸 / 三处登记，故**不回改**；后续波新证据件一律「端点 A–C 代称 + 档位写『大模型档/轻量档』」。本波 `device_probe_w84.txt` 已按此口径。
 
 > **本波绿纸锚点（当场登记）**：`evidence/raw/w84/verify_manifests_w84_final.txt` git blob `3da32fcbb722416f4a665782480a5a38e5b8c32d`、内容 sha256 `70501e76867d8929b3272e1c38b6fc2a3489be5dec109603e0b3efd2f170cef7` / **2411 B（LF blob 口径）**；summary `manifests=26 rows=411 ok=410 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 8611af634aab9f1c123418adefae5714273292e0`（证据批提交）。
