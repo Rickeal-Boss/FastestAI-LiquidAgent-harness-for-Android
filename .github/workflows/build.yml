@@ -218,7 +218,9 @@ env:
   # W79：+1 = stop 跨重试独立行为判据（AttemptCancellationTest）；955 + 1 = 956。
   # W80：+2 = retry 退避窗口内 stop 的引擎级端到端判据（RemoteLlmEngineBackoffStopTest）
   #   + SSE CRLFCRLF 分隔符按 4 字节计量的边界用例（SseEventParserTest）；956 + 2 = 958。
-  EXPECTED_TESTS: '958'
+  # W86：+3 = SSE retry: 帧 retryMillis 消费的引擎级端到端 2（退避驱动 / HTTP头优先）
+  #   + mergeRetryMillis 纯函数穷举 1（RemoteLlmEngineSseRetryTest）；958 + 3 = 961，同提交对账。
+  EXPECTED_TESTS: '961'
 
 jobs:
   # ===========================================================================

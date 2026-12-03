@@ -33,6 +33,16 @@ import kotlinx.serialization.json.JsonObject
 import java.io.IOException
 
 /**
+ * W86：合并两条退避来源 —— HTTP 响应头优先，SSE `retry:` 帧兜底。
+ *
+ * HTTP 头是「整个响应」级的权威节奏（服务端在握手阶段就定下）；SSE `retry:` 是流内
+ * 建议，语义更弱，只在 HTTP 头缺失时生效。上限（60s）由 [RetryPolicy.backoffMillis]
+ * 的 `coerceIn` 统一裁，本函数只做来源选择，保持纯函数以便单测穷举三种组合。
+ */
+internal fun mergeRetryMillis(httpRetryAfterMillis: Long?, sseRetryMillis: Long?): Long? =
+    httpRetryAfterMillis ?: sseRetryMillis
+
+/**
  * 远程 LLM 引擎。
  *
  * ## 与内核端口的关系
@@ -217,6 +227,11 @@ class RemoteLlmEngine(
     ): AttemptOutcome {
         val state = AdapterStreamState()
         var stream: SseStream? = null
+        // W86：最近一次非空的 SSE `retry:` 帧值。声明在 try 之前 ⇒ catch 分支也能消费；
+        // 只记录非 null，不因后续无 retry 的帧复位（见 SseEventParser 的同帧形态约束）。
+        var streamRetryMillis: Long? = null
+        // W86：HTTP 头退避建议；同样声明在 try 之前，catch 分支（零产出网络错误）也要读。
+        var headerRetryMillis: Long? = null
         // collect 取消也要打断「响应头还没到」的阻塞 execute；只在 post 期间登记，
         // 拿到响应头后由 activeStream.close() 接管。用父 Job 的子 watcher 而非
         // Job.invokeOnCompletion（后者是 InternalCoroutinesApi）。
@@ -241,13 +256,20 @@ class RemoteLlmEngine(
                 onCallCreated = attemptCancel::register,
             )
             activeStream = stream
+            // W86：响应头已到即固定 HTTP 退避建议，供本尝试所有 Retryable 分支共用。
+            headerRetryMillis = stream.retryAfterMillis
 
             if (!stream.isSuccessful) {
                 // 错误体先脱敏再截断：它会被写进日志与诊断卡（AGENTS.md §六「先脱敏再判 400」）。
                 val detail = SecretRedactor.redact(stream.errorBodyText())
                 val failure = HttpFailureClassifier.classifyHttpFailure(stream.statusCode, detail, adapter::contextLimitHint)
                 return if (retryPolicy.isRetryable(failure.kind)) {
-                    AttemptOutcome.Retryable(state, failure, stream.retryAfterMillis)
+                    // W86：HTTP 头优先；此处 SSE 尚未解析，帧值恒 null（与改动前等价）。
+                    AttemptOutcome.Retryable(
+                        state,
+                        failure,
+                        mergeRetryMillis(headerRetryMillis, streamRetryMillis),
+                    )
                 } else {
                     AttemptOutcome.Fatal(state, failure)
                 }
@@ -256,6 +278,8 @@ class RemoteLlmEngine(
             // byteStream() 而不是 charStream()：字符流会在 chunk 边界上解码，中文必坏。
             stream.byteStream().use { input ->
                 for (event in SseEventParser.parse(input, closeOnDone = true)) {
+                    // W86：捕获最近一次非空的 retry: 帧（解析器只透出「retry 与 data 同帧」形态）。
+                    event.retryMillis?.let { streamRetryMillis = it }
                     if (adapter.isTerminal(event)) {
                         state.sawTerminalMarker = true
                         break
@@ -273,7 +297,11 @@ class RemoteLlmEngine(
                             emitFlushed(state)
                             val truncated = state.hasEmittedAny && failure.retryable
                             return if (failure.retryable) {
-                                AttemptOutcome.Retryable(state, failure.copy(truncatedStream = truncated), null)
+                                AttemptOutcome.Retryable(
+                                    state,
+                                    failure.copy(truncatedStream = truncated),
+                                    mergeRetryMillis(headerRetryMillis, streamRetryMillis),
+                                )
                             } else {
                                 AttemptOutcome.Fatal(state, failure)
                             }
@@ -325,7 +353,7 @@ class RemoteLlmEngine(
                             truncatedStream = true,
                             evidenceTag = "engine:truncated",
                         ),
-                        retryAfterMillis = null,
+                        retryAfterMillis = mergeRetryMillis(headerRetryMillis, streamRetryMillis),
                     )
                 }
                 val terminal = adapter.finish(state)
@@ -365,7 +393,7 @@ class RemoteLlmEngine(
                         truncatedStream = true,
                         evidenceTag = "engine:truncated",
                     ),
-                    retryAfterMillis = null,
+                    retryAfterMillis = mergeRetryMillis(headerRetryMillis, streamRetryMillis),
                 )
             }
             return AttemptOutcome.Retryable(
@@ -376,7 +404,7 @@ class RemoteLlmEngine(
                     retryable = true,
                     evidenceTag = "engine:network",
                 ),
-                retryAfterMillis = null,
+                retryAfterMillis = mergeRetryMillis(headerRetryMillis, streamRetryMillis),
             )
         } finally {
             // watcher 覆盖「建连 + 整段读流」；正常返回时父 Job 仍 active ⇒ 不会误取消，
