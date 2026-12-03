@@ -88,7 +88,7 @@
 
 复算命令：blob = `git hash-object <file>`；sha256 = `git cat-file blob <blob> | sha256sum`；bytes = `git cat-file -s <blob>`。
 三限定（W80）：取证时 HEAD = `c22206b` / 交付锚 = Build `47029368166` head_sha / 重出时 head 变化须重登记。
-机械复核：`python scripts/check-anchors.py` 现役 `scanned=28 checked=20 ok=20 mismatches=0 empty=8`（W84 时点）。
+机械复核：`python scripts/check-anchors.py` 现役 `scanned=32 checked=24 ok=24 mismatches=0 empty=8`（W84 收尾批后终态，见 `evidence/raw/w84/check_anchors_w84_final.txt`；W85 订正：本行原写证据批时点值 28/20）。
 
 ## 九、未做 / 边界
 

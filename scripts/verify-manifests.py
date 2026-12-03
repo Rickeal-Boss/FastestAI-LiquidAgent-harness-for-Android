@@ -300,6 +300,18 @@ def main() -> int:
             print(f"      {bad}")
 
     rc = 2 if total_faults else (0 if total_bad == 0 else 1)
+    # W85（外审 R4 建议 2 / B-2）：summary 计数机器对账不变式（与 check-anchors
+    # 五元组同物种）。逐行分桶后每一行必有归属 ⇒ rows == ok + bad + selfref 恒成立
+    # （faults 行在分桶前已 continue、不进 rows；bad 行含 MISSING/BAD(hash)/BAD(bytes)/
+    # BAD(nul) 四形态）。全仓 26 份 manifest 预核验逐份成立（411 == 410 + 0 + 1）。
+    # 不变式破坏 = 解析或分桶逻辑改坏 ⇒ 判红（rc=2），不得静默。
+    if total_rows != total_ok + total_bad + total_selfref:
+        print(
+            f"FAULT: 不变式破坏 rows({total_rows}) != "
+            f"ok({total_ok}) + bad({total_bad}) + selfref({total_selfref})"
+            , file=sys.stderr
+        )
+        return 2
     print(
         f"summary: manifests={len(manifests)} rows={total_rows} ok={total_ok} "
         f"bad={total_bad} selfref={total_selfref} faults={total_faults} "

@@ -77,7 +77,7 @@
 - ① `check-row-annotations 84` rc=0 ✅；② 状态列 awk 216/53/153/10、段 59、零 `W84-` 行 ✅；③ 脱敏 tracked + untracked 复扫显式 rc=0 ✅（新增证据件 11 件逐件 `--check` rc=0，门禁默认入口 rc=0）；④ `verify-manifests` rc=0 且 W84 绿纸入仓 ✅；⑤ 变更报告按「本波区间 + 提交批次」抬头 ✅。
 - ⑥ 含证据件的 docs 提交 run 只声明存在（W29 口径）：不累计、不宣称 tip。
 - ⑦ **新增/修改的证据文本 + docs 文本按 3b-ext 形态自扫**（W84 扩展：契约 ⑦ 原先只覆盖证据文本，本波起 docs 同样预检）。
-- ⑧ **收尾批落盘后必须重跑 `check-anchors.py` 并把输出入证据**（W83 立、W84 首次在终态真执行：`evidence/raw/w84/check_anchors_w84.txt`，`scanned=28 checked=20 ok=20`）。
+- ⑧ **收尾批落盘后必须重跑 `check-anchors.py` 并把输出入证据**（W83 立、W84 首次在终态真执行：`evidence/raw/w84/check_anchors_w84_final.txt`，`scanned=32 checked=24 ok=24 mismatches=0 empty=8`；W85 订正：本条原指证据批时点件 `check_anchors_w84.txt`（28/20），终态真值以 `_final.txt` 为准）。
 - ⑨ **描述句不得抄写被禁字面量**（W84 新增，W83 两次 Secret 红的根因）：文档里描述门禁命中时一律写**形态名**（如「盘符路径形态」「设备序列号形态」），不得把命中字面原样抄进描述句 —— 否则「修复动作」自己重新引入命中（自指递归）。
 - ⑩ **门禁/清单生成顺序**：证据件落盘 → 脱敏复扫 rc=0 → `gen-manifest.py`（默认口径，产物须与目录内既有清单同源）→ 提交证据批 → 生成绿纸 → 登记三元组 → 收尾批。
 - **W84 绿纸锚点（当场登记）**：`evidence/raw/w84/verify_manifests_w84_final.txt` git blob `3da32fcbb722416f4a665782480a5a38e5b8c32d`、内容 sha256 `70501e76867d8929b3272e1c38b6fc2a3489be5dec109603e0b3efd2f170cef7` / **2411 B（LF blob 口径；工作树 CRLF 不是锚点）**；summary `manifests=26 rows=411 ok=410 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 8611af634aab9f1c123418adefae5714273292e0`（证据批提交；取证时 HEAD）。双命令：blob id = `git hash-object`；内容 sha256 = `git cat-file blob | sha256sum`。

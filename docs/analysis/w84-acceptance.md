@@ -8,9 +8,9 @@
 | 面 | 结果 | 证据 |
 |---|---|---|
 | CI 全链回填（P1-1） | **真收**：六 run 四字段，补 `2ed8d75` 二次红 + `77fe18b` 最终绿；推送行改七提交 | `w83-acceptance.md` §七、`handoff-20261203-wave83.md` §七 |
-| 契约⑧终态执行（P1-2） | **真收**：tip 终态重跑 `check-anchors`，输出另立 `evidence/raw/w84/` | `check_anchors_w84.txt` |
+| 契约⑧终态执行（P1-2） | **真收**：tip 终态重跑 `check-anchors`，输出另立 `evidence/raw/w84/` | `check_anchors_w84_final.txt`（32/24；W85 订正：原指证据批时点件） |
 | 绿纸三处同值 | **真收**：`w83-acceptance.md` 补绿纸锚点节 | `w83-acceptance.md` §八 |
-| `entries` 口径（P2-2/P2-4） | **真修**：五元组（证据批时点 28/20；收尾批后终态 32/24） | `check_anchors_w84.txt` + `check_anchors_w84_final.txt` |
+| `entries` 口径（P2-2/P2-4） | **真修**：五元组（证据批时点 28/20；收尾批后终态 32/24） | `check_anchors_w84_final.txt`（终态；W85 订正指路） |
 | `gen-manifest` 同源（P2-3） | **真修**：跑 83 产 11 行 == 入仓件逐字节 | `g5_verify_manifests_w84.txt` + 本件 §二 |
 | `w82-dispatch` 矛盾句（P2-1） | **真收**：矛盾括注删除 | `docs/w82-dispatch.md` :142 |
 | U3 逐字（深度线 P2-3） | **部分**：标注「脱敏转述」，不回写 provider 字面 | `docs/w83-dispatch.md` §一 |
@@ -37,7 +37,7 @@
 
 - 旧态：目录里有什么写什么 ⇒ 跑 `gen-manifest.py 83` 产 **13 行**（多清单自身 + 绿纸），与入仓 `MANIFEST_w83.txt` 的 11 行不同源。
 - 新态：默认 **11 行，与入仓件逐字节 `diff` 为空**；`--with-late` 13 行保留诊断面。
-- 判据：`diff <(gen-manifest.py 83 /tmp/x) <(tail -11 MANIFEST_w83.txt)` rc=0。
+- 判据：`diff <(tail -11 <生成产物>) <(tail -11 MANIFEST_w83.txt)` rc=0（W85 订正：原命令把含 5 行 header 的生成输出与 body 直比、实跑 rc=1 属命令错误非工具缺陷；W84 同源性已由逐字节 body diff 实证）。
 
 ### 3.2 `check-anchors.py`（P2-2/P2-4 两次遗留）
 

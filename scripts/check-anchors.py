@@ -209,12 +209,16 @@ def main():
             continue
         checked += 1
         ok, msgs = check_one(path, blob, sha, by, hd)
+        # W85（外审 P2-5 / R1）：OK/MISMATCH 输出行 doc 路径归一为 POSIX `/`
+        # （与 verify-manifests W76 展示层同型）；判定语义零变化 —— doc 只作
+        # 定位提示用，校验对象是 path 指向的绿纸四元组。
+        disp = doc.replace(os.sep, "/") if os.sep != "/" else doc
         if ok:
-            print("OK   %s -> %s" % (doc, path))
+            print("OK   %s -> %s" % (disp, path))
         else:
             bad += 1
             for m in msgs:
-                print("MISMATCH %s -> %s: %s" % (doc, path, m))
+                print("MISMATCH %s -> %s: %s" % (disp, path, m))
     # W84（外审 P2-2/P2-4 根因）：entries 旧口径 = scan_docs 返回总数，包含
     # 8+ 个「路径四元组全空」的登记形态（纯引用、无锚点值），被 continue 跳过
     # 却仍计入 summary ⇒ 「entries=26」与逐条 OK/MISMATCH 行数对不上，读者无法

@@ -11,6 +11,7 @@ unit-tests step 在 Gradle 之前执行。EXPECTED_TESTS 只统计 Kotlin @Test�
   3. selfref 不计入：自指显式可见用例必红。
 """
 
+import glob
 import hashlib
 import importlib.util
 import os
@@ -133,6 +134,23 @@ class RealManifestTests(unittest.TestCase):
         result = VM.verify_manifest(manifest, root)
         self.assertEqual(1, result["selfref"])
         self.assertEqual([], result["bad"])
+
+    def test_row_bucket_invariant_all_real_manifests(self):
+        """W85 不变式正控：rows == ok + bad + selfref 必须在全部真实清单上成立。
+
+        分桶逻辑改坏（漏计/重计任一桶）时此用例必红 —— summary 六值从此
+        可机器对账（与 check-anchors 五元组同物种），不再依赖人眼复算。
+        """
+        root = str(MODULE_PATH.parents[1])
+        for manifest in sorted(glob.glob(
+                os.path.join(root, "evidence", "raw", "w*", "MANIFEST_w*.txt"))):
+            result = VM.verify_manifest(manifest, root)
+            self.assertEqual(
+                result["rows"],
+                result["ok"] + len(result["bad"]) + result["selfref"],
+                msg="不变式破坏：%s rows=%d ok=%d bad=%d selfref=%d"
+                    % (manifest, result["rows"], result["ok"],
+                       len(result["bad"]), result["selfref"]))
 
 
 if __name__ == "__main__":
