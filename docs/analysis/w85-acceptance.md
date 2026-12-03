@@ -86,7 +86,15 @@
 - journal：166 行 / 83 对 / 0 未结算 / 0 孤儿（cancelled=true 10 / false 73）
 - 跨波代称对照：以 probe 内「端点 + 档位」双轴为唯一真值源；型号名 / URL / provider 名不入制品。
 
-## 七、绿纸锚点（本波）
+## 七、CI（公开 API 四字段，curl 直连 + cache-busting）
+
+- 推送 `4909359..19f4ffb`（四提交：两个代码批 + 证据批 + 收尾批）。
+- **代码面交付锚 = `19f4ffb` Build `47124031879` success**（head_sha=`19f4ffb31dba…`，push；五 job 全 success）。
+- **Secret 面 = `19f4ffb` Secret scan `47124031714` success**。
+- 四字段：`47124031879` Build/completed/success/push/`19f4ffb`；`47124031714` Secret/completed/success/push/`19f4ffb`。
+- 本波四提交同一 push ⇒ Build 覆盖全部代码改动；回填后的纯 `.md` 提交按 W29 只声明存在、不作交付锚。
+
+## 八、绿纸锚点（本波）
 
 | 字段 | 值 |
 |---|---|
@@ -100,7 +108,7 @@
 三处同值：本件 §七 / 台账 W85 段 / 交接 §八。
 双命令：blob = `git hash-object <file>`；内容 sha256 = `git cat-file blob <blob> | sha256sum`。
 
-## 八、未做 / 边界
+## 九、未做 / 边界
 
 - **未做**：`core-design` 模块级拆分（用户未给值）；`core-kernel` 二选一；发现 A；两版定版；MCP 端到端；1M 满窗；`retryMillis` 消费（A-9，登记观察）；显式 LENGTH 端到端（A-10，登记观察）；四闸门 selftest 生产入口推广（W84 已裁后续波）；empty 项分类（B-3，登记后续波）；3b-ext 受控占位符（B-1，复发再评）。
 - **不写成通过**：MCP ⛔vacuous；1M R4 永久不得写通过；「测试全绿」≠「行为级必红已证」；`cancelled=true` 的 17.4s 结算时延不写成「秒断」。

@@ -62,9 +62,15 @@
 
 ## 七、推仓与 CI（公开 API 四字段）
 
-**推送**：基线 `4909359` → 本波批次（代码批 `21795f1`/`5303a9d` → 证据批 `7242025` → 收尾批 → 终态证据批）。PAT 只作 URL inline 一次性使用、不落盘、不新增 remote；push 后回干净 URL。
+**推送**：`4909359..19f4ffb`（**四提交**：代码批 `21795f1` → 代码批 `5303a9d` → 证据批 `7242025` → 收尾批 `19f4ffb`；绿纸与终态 check-anchors 并入收尾批）。PAT 只作 URL inline 一次性使用、不落盘、不新增 remote；push 后回干净 URL。
 
-**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：待推送后回填本节（不得把「未行使」写成通过）。
+**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：
+
+- **代码面交付锚 = `19f4ffb` 的 Build `47124031879` success**（head_sha=`19f4ffb31dba…`，事件 push；五 job 全 success：Lint / Arch guard (26 guards + mutation selftest) / Unit tests / Secret scan / Assemble Debug (JDK 21)）。
+- **Secret 面 = `19f4ffb` 的 Secret scan `47124031714` success**。
+- 四字段：`47124031879` Build / completed / success / push / `19f4ffb`；`47124031714` Secret scan / completed / success / push / `19f4ffb`。
+- 本波四提交同一 push ⇒ CI 为 push head 跑，Build 覆盖全部代码改动（两个代码批 + 证据批 + 收尾批）。
+- 回填本段后的纯 `.md` 提交按 `paths-ignore` 跳过 Build、只跑 Secret —— 按 W29 只声明存在、不作交付锚。
 
 ## 八、收尾契约（一次性终止，W85 版）
 

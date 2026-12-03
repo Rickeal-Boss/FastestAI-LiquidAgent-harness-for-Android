@@ -1298,6 +1298,8 @@
 
 > **W84 tip 第五笔声明（A-4 / W29 口径）**：W84 第五笔 `4909359` 为纯 `.md` CI 回填提交，Secret `47081544143` success —— 按 W29 只声明存在、不作交付锚；本波三份文档已补该声明。
 
+> **CI（W85 本波四字段，curl 直连 + cache-busting 实取）**：推送 `4909359..19f4ffb`（四提交：代码批 `21795f1`/`5303a9d` + 证据批 `7242025` + 收尾批 `19f4ffb`）；代码面交付锚 = **`19f4ffb` Build `47124031879` success**（五 job 全 success）、Secret 面 `19f4ffb` `47124031714` success。四字段：`47124031879` Build/completed/success/push/`19f4ffb`；`47124031714` Secret/completed/success/push/`19f4ffb`。回填后的纯 `.md` 提交按 W29 只声明存在、不作交付锚。
+
 > **本波绿纸锚点（当场登记）**：`evidence/raw/w85/verify_manifests_w85_final.txt` git blob `01a2a2c36623d3b83d47e0a61cdb684ca2dd3429`、内容 sha256 `e965f4566c94f624d04f9b2ac840ecd0965370779adbfda965ffcfa2ed192663` / **2497 B（LF blob 口径；工作树 CRLF 2526 B 不是锚点）**；summary `manifests=27 rows=424 ok=423 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 72420258a06b18cce560014a8275faccf11ee4af`（证据批提交）。
 
 > **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段数 59→**60**，零 `W85-` 行。本波段内**不点名任何挂账号**（收口波无责任面变更）；`W16-03` 状态维持 `OPEN`（三模块拆分未动、等用户字面）。行级留痕 ≠ 销账。
