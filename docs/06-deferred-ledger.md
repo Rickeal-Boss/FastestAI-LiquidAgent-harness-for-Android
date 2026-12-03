@@ -1316,7 +1316,7 @@
 
 > **未美化判据（如实登记）**：① M4 变异 VACUOUS（字段不进 backoffMillis，改不改都绿）；② 审查席曾以过期快照误报「M5 残留」P0，主理人以磁盘 sha + MUTATION 零命中驳回，两次均以磁盘为准；③ 纯 retry 帧边界如实登记、不写成通过；④ 4B 判定只对当次同波实测负责，W83 历史 canned answer 是历史观察、非跨波外推；⑤ 停止三证首次时序失败判操作问题、非 app 缺陷；⑥ 门禁脱敏前红（g2 抬头含本机路径形态）根因与修法留痕，脱敏后三路全 0。
 
-> **CI（W86 本波四字段，curl 直连 + cache-busting 实取）**：见交接 §七回填（推仓后填写）。
+> **CI（W86 本波四字段，curl 直连 + cache-busting 实取）**：推送 `e63cd0b..2f55abe`（两提交同一 push：代码+证据+派单卡 `ac43cd9` + 收尾 `2f55abe`）。代码面交付锚 = **`2f55abe` Build `47148389355` success**（五 job 全 success：Lint / Secret scan / Assemble Debug / Unit tests / Arch guard，含 EXPECTED_TESTS 961 双向对账）；Secret 面 `2f55abe` `47148389186` success。四字段：`47148389355` Build / completed / success / push / `2f55abefd0331dd9c7719dd7151becd597032034`；`47148389186` Secret scan / completed / success / push / 同 head。
 
 > **本波绿纸锚点（当场登记）**：`evidence/raw/w86/verify_manifests_w86_final.txt` 入仓 git blob `8593e43bbaab7eeb651497361c30dde120651612`、内容 sha256 `8b9184dcf9ab5cf1084b69f0eb8ea7fbfd510e0ef6dfb133c63d5d298d5572e4` / **2797 B（LF blob 口径；工作树 CRLF 不是锚点）**；summary `manifests=28 rows=440 ok=439 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = ac43cd942871cd8aa76ddd31e539dc5f139c4b7b`（代码+证据批提交；取证时 HEAD，不再变）。
 

@@ -63,7 +63,7 @@
 
 **推送**：`e63cd0b..ac43cd9`（代码+证据+派单卡同批 `ac43cd9`；收尾批纯 `.md` 随后）。PAT 只作 URL inline 一次性使用、不落盘、不新增 remote；push 后回干净 URL。
 
-**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：见 §七回填（推仓后填写）。
+**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：推送 `e63cd0b..2f55abe`（两提交：代码+证据+派单卡 `ac43cd9`、收尾 `2f55abe`，同一 push）。**代码面交付锚 = `2f55abe` 的 Build `47148389355` success**（五 job 全 success：Lint / Secret scan / Assemble Debug / Unit tests / Arch guard）、Secret 面 `2f55abe` 的 Secret scan `47148389186` success。四字段：`47148389355` Build / completed / success / push / `2f55abefd0331dd9c7719dd7151becd597032034`；`47148389186` Secret scan / completed / success / push / 同 head。两提交同一 push ⇒ Build 覆盖全部代码改动（含 EXPECTED_TESTS 961 对账）。
 
 ## 八、收尾契约（一次性终止，W86 版）
 
