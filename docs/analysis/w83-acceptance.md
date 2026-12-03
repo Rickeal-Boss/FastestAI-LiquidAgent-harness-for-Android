@@ -63,7 +63,9 @@
 
 ## 七、CI（公开 API 四字段）
 
-交付判据 = 代码批 `c06463b` 的 Build / Secret scan 双 run（push `1d7d8f7..d350bf4`）；收尾批（文档 + 绿纸）为含证据件的 docs 提交，其 run 按 W29 只声明存在、不作交付锚。CI 四字段以 curl 直连 + cache-busting 实取，回填交接 §七。
+- **代码面交付锚 = `dd57a26` 的 Build `47029368166` success**（五 job 全 success；head_sha=`dd57a26f15a0…`；push `1d7d8f7..dd57a26` 含代码批 `c06463b` + 证据批 `d350bf4` + 收尾批 `dd57a26`）。
+- **Secret 面**：`dd57a26` Secret `47029368388` failure（3b-ext 命中台账描述句 `C:/temp/secret.txt`）⇒ 修复批 `c22206b` 脱敏后 Secret `47031185841` success（`c22206b` 纯 `.md`，Build 按 paths-ignore 跳过）。
+- 收尾/修复批按 W29 只声明存在、不作交付锚。CI 四字段 curl 直连 + cache-busting 实取。
 
 ## 八、未做 / 边界
 

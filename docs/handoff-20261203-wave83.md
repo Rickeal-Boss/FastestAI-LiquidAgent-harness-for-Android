@@ -54,9 +54,12 @@
 
 ## 七、推仓与 CI（公开 API 四字段）
 
-**推送**：`1d7d8f7..d350bf4`（两提交：代码批 `c06463b` → 证据批 `d350bf4`）。PAT 只作 URL inline 一次性使用，仓内不存任何 token，不新增 remote。
+**推送**：`1d7d8f7..c22206b`（四提交：代码批 `c06463b` → 证据批 `d350bf4` → 收尾批 `dd57a26` → 修复批 `c22206b`）。PAT 只作 URL inline 一次性使用、不落盘、不新增 remote；push 后 `git remote set-url` 回干净 URL。
 
-**CI（公开 API 四字段）**：交付判据 = 代码批 `c06463b` 的 Build / Secret scan 双 run，head_sha=`c06463b63dc171eb560dc730740b68b2adecc611`（push `1d7d8f7..d350bf4`，事件 push）。curl 直连 + cache-busting（`?_t=`）实取，回填本节。收尾批（文档 + 绿纸）为含证据件的 docs 提交，其 run 按 W29 只声明存在、不累计、不作交付锚。
+**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：
+- **代码面交付锚 = `dd57a26` 的 Build `47029368166` success**（push `1d7d8f7..dd57a26`，事件 push；五 job 全 success —— Unit tests / Assemble Debug (JDK 21) / Arch guard (26 guards + mutation selftes) / Lint / Secret scan，head_sha=`dd57a26f15a0…`）。代码改动（`c06463b`/`d350bf4`）与 `dd57a26` 同一 push，CI 为 push head 跑 ⇒ Build success 覆盖全部代码改动。
+- **Secret 面**：`dd57a26` 的 Secret scan `47029368388` **failure**（3b-ext 命中台账 W83 段 `C:/temp/secret.txt` 描述句）⇒ 修复批 `c22206b` 脱敏（改 `<本机路径形态>`），其 Secret scan `47031185841` **success**。`c22206b` 为纯 `.md` 提交，`build.yml` 按 `paths-ignore` 跳过 Build（既定口径，只声明存在）。
+- 收尾/修复批（文档 + 绿纸）按 W29 只声明存在、不累计、不作交付锚。
 
 ## 八、收尾契约（一次性终止）
 
@@ -64,7 +67,7 @@
 - ⑥ **含证据件的 docs 提交 run 只声明存在**（W29 口径）：不累计、不宣称 tip。
 - ⑦ **新增/修改的证据文本按 3b-ext 形态自扫**（不只 tracked 脚本）。
 - ⑧ **收尾批落盘后必须重跑 `check-anchors.py` 并把输出入证据**（A-8 断根，本波已落 `check_anchors_w83.txt` 26 条）。
-- **绿纸锚点（当场登记）**：`evidence/raw/w83/verify_manifests_w83_final.txt` git blob `c0d9c0b0a21678fb2d7e0e6273498c1e47ac9264`、内容 sha256 `0edcf1cecae575a2bd71017e6640d86708d45c586cf709ca986d474497441bc2` / **2325 B（LF blob 口径；工作树 CRLF 2352 B 不是锚点）**；summary `manifests=25 rows=399 ok=398 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = d350bf410277fd870bcfbaeed291c3cc48f25d40`。双命令：blob id = `git hash-object`；内容 sha256 = `git cat-file blob | sha256sum`。三限定：取证时 HEAD = `d350bf4`、交付锚 = CI 双 run head_sha、重出时 head 变化需重登记。
+- **绿纸锚点（当场登记）**：`evidence/raw/w83/verify_manifests_w83_final.txt` git blob `24dafa99e4f50f6cc0ffca8e750f70900df98a6a`、内容 sha256 `8591cd82b892acdf83d8fc78062cde0527ccde730a5b5b5442cb82c6de940f1e` / **2325 B（LF blob 口径；工作树 CRLF 2352 B 不是锚点）**；summary `manifests=25 rows=399 ok=398 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = c22206bf887af07b32ee2eb694ac9425b88bbc65`（修复批提交；证据批 `d350bf4` 后数据件型号名脱敏重出，绿纸随之重算）。双命令：blob id = `git hash-object`；内容 sha256 = `git cat-file blob | sha256sum`。三限定：取证时 HEAD = `c22206b`、交付锚 = Build `47029368166` head_sha、重出时 head 变化需重登记。
 - **机械复核**：`python scripts/check-anchors.py` 26 条 0 误差；`--selftest` 11 态全绿（含 head 形态四例）。
 
 ## 九、明确未做 / 边界
