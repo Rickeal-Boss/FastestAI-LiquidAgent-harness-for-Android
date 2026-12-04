@@ -70,13 +70,13 @@
 | run id | workflow | status / conclusion / event | head_sha | 处置 |
 |---|---|---|---|---|
 | `47294510610` | Build | completed / **success** / push | `2a3dfc1…` | 批A+B 构建绿 |
-| `47294510716` | Secret scan | completed / **failure** / push | `2a3dfc1…` | 3b-ext 命中：g6 证据件 ResourceWarning 带出本机路径形态 + det pm path 行 `e:/data/app` 子串误判 ⇒ 批C 修 |
+| `47294510716` | Secret scan | completed / **failure** / push | `2a3dfc1…` | 3b-ext 命中：g6 证据件 ResourceWarning 带出本机路径形态 + det 件安装路径行子串误判（盘符形态）⇒ 批C 修 |
 | `47296504255` | Secret scan | completed / **failure** / push | `5da1bef…` | 本地复现为绿（CI 侧 CRLF 工作树形态差异），批C2 随 MANIFEST 重生成带走 |
 | `47296504263` | Build | completed / **failure** / push | `5da1bef…` | Unit tests "Verify evidence manifests"：det/g6 改字节后 MANIFEST 过期 ⇒ 批C2 重生成 |
 | `47298121544` | Build | completed / **success** / push | `432b453…` | 构建绿 |
 | `47298121672` | Secret scan | completed / **failure** / push | `432b453…` | 测试文件字面 `\n\n` 触发 UNC 形态 ⇒ 批C3 chr(10) 拼装 |
 | `47302310600` | Build | completed / **success** / push | `acfc758…` | 构建绿 |
-| `47302310614` | Secret scan | completed / **failure** / push | `acfc758…` | g2/g2b 抬头 `/d/WBfil` 挂载形态（P2 类）⇒ 批C4 脱敏 |
+| `47302310614` | Secret scan | completed / **failure** / push | `acfc758…` | g2/g2b 抬头挂载路径形态（P2 类）⇒ 批C4 脱敏 |
 | `47304070237` | Build | completed / **success** / push | `07fbb7f…` | **交付锚**（五 job 全 success） |
 | `47304070404` | Secret scan | completed / **success** / push | `07fbb7f…` | **Secret 面交付锚** |
 
