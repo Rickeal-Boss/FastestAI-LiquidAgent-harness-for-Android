@@ -90,8 +90,9 @@
 | `47309606438` | Secret scan | completed / success / push | `8c61834…` | W88 tip（批D2） | 补登记，不作锚 |
 | `47340484792` | Secret scan | completed / success / push | `d5b7914…` | W89 tip（批C） | 补登记，不作锚 |
 | `47363286071` | Secret scan | completed / success / push | `ba5e573…` | W90 tip（批C） | 补登记，不作锚 |
+| `47411346794` | Secret scan | completed / success / push | `08c868b…` | W91 批B（纯 `.md` 收尾） | 只声明存在、不作锚（W29） |
 
-`--check-runs`（输入 = 推送后 API 最新 30 条 run id，见 `_scratch` 实跑记录）：**run_ids=30 unregistered=0 rc=0**（本波两条 + 上表五条 + 更早各波登记齐）。`evidence/raw/w91/ci_runs_w91.txt` 为**推送前** API 快照（30 条，冻结件，不回改）。
+`--check-runs`（输入 = 推送后 API 最新 30 条 run id，见 `_scratch` 实跑记录）：**run_ids=30 unregistered=0 rc=0**；批C（本条声明提交）自身的 Secret run 按 W29 由下一波 §七 补登记（机器判据 `--check-runs` 会在下一波把它列为未登记项）（本波两条 + 上表五条 + 更早各波登记齐）。`evidence/raw/w91/ci_runs_w91.txt` 为**推送前** API 快照（30 条，冻结件，不回改）。
 
 ## 八、收尾契约（一次性终止，W91 版）
 
