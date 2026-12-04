@@ -1321,3 +1321,21 @@
 > **本波绿纸锚点（当场登记）**：`evidence/raw/w86/verify_manifests_w86_final.txt` 入仓 git blob `8593e43bbaab7eeb651497361c30dde120651612`、内容 sha256 `8b9184dcf9ab5cf1084b69f0eb8ea7fbfd510e0ef6dfb133c63d5d298d5572e4` / **2797 B（LF blob 口径；工作树 CRLF 不是锚点）**；summary `manifests=28 rows=440 ok=439 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = ac43cd942871cd8aa76ddd31e539dc5f139c4b7b`（代码+证据批提交；取证时 HEAD，不再变）。
 
 > **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段数 60→**61**，零 `W86-` 行。本波段内**不点名任何挂账号**（代码波无责任面变更）；历史挂账号状态全部维持、销账权在用户。行级留痕 ≠ 销账。
+
+### W87 段（2026-12-04）— 结构专波：C1 core-design→:core-design-liquid / C2 core-kernel→:core-log
+
+> **代码提交锚**：代码+证据批 `7e35cad`（基线 `0442e2a`）。交付判据以代码提交+双 run 为锚，不硬写 tip sha。
+
+> **段性质**：用户已裁决的结构专波（`W86未做项裁决.md` C1=做 / C2=拆），唯一允许的真代码波。零功能增量、零阈值、零新增 CI job、零 `@Test` 增删（961 不变）、状态列零动、零 `W87-` 行。
+
+> **裁决落笔（C0-1~C0-4 / C1~C15 摘要）**：C1（core-design 拆 :core-design-liquid）与 C2（core-kernel 拆 :core-log，不取上限 450→500）本波落地；C3（两版定版）/C4（解析器窄修→钩子）/C5（3b-ext 白名单永久否决）/C6（empty=8 结案非缺陷）四项结案从 §九 清单删除；C7/C8/C9（1M 真压 / MCP 端到端 / 终局表述）合并为永久边界声明；C10~C14 转条件触发钩子（发现 A / --redact-hits / 终态锚搬 CI 并入 unit-tests / selftest 推广 / A-10 LENGTH）；C15（账本体检）不排期。§九 四栏制（ⓐ永久边界/ⓑ已结案/ⓒ条件钩子/ⓓ待字面）自本波起生效，「后续波候选」段取消。
+
+> **C1 出口判据（逐条实跑）**：① liquid/ 33 文件 awk NR 4079 行 + motion/ 3 文件 242 行 = 4321 行，与 W83 订正值逐字一致（count_lines/awk 双法）；② 拆后 core-design **8279/12600**（余 4321）、新模块 **4326/4400**（实占 4321 + 拆分开销 5）；③ 6 处必改面全落（MODULES 16→18、LINE_CAPS、MAIN_PATHS、CJK_SCAN_PATHS、FORBIDDEN_EDGES 18 模块、selftest preflight）+ `settings.gradle.kts` include + `01-architecture.md` 两张表；④ G2 `ok=27 vacuous=1 violation=0 fault=0`、全仓 **40257/42500**、`TOTAL_LINE_CAP 42500` 不动、拆分开销（recordLayer internal→public + KDoc 5 行）单独记账；⑤ G3 selftest **31/31**、G4 **961-0-0-0**（零 @Test 增删，`EXPECTED_TESTS` 961 不动）；⑥ 必红变异 M-C1（MODULES 删 core-log ⇒ G9 VIOLATION include=18/数组=17）RED→还原 sha `af38cff5…` 逐字节一致→GREEN。
+
+> **C2 出口判据（逐条实跑）**：① 31 文件引用逐件复核（main 23 + test 8 = 31，grep 全仓实跑）；② 新模块 **207/600**（拆出实占 207 + 真实余量）、core-kernel 上限 450 与 `TOTAL_LINE_CAP 42500` 不动（现 242/450 余 208）；③ FORBIDDEN_EDGES 单向边补钉（core-log 到 core-model 唯一出边）、G6 零回归；④ 必红变异 M-C2（core-log 加 :core-agent ⇒ G6 VIOLATION）RED→还原→GREEN。
+
+> **四闸门 + DET + 真机**：门禁默认态三路全 0 rc=0（脱敏前 7 件本机路径形态 RED，Python 归一后 GREEN）；arch-guard `PASS ok=27 vacuous=1 violation=0 fault=0`；arch-guard selftest **31/31 PASS**（343s）；fulltest **961/0/0/0**（16 模块有结果，无测试源集模块告警保留）；DET 删包重建两次同 sha **`dc0071ca60e985d6a60aa5f2879d9ecf98648000ce1650c3ff1885dd8489e6ed`** / 68,558,522 B（W86 旧锚 `e1ec0bb1…` → 本波新锚，字节数不变内容变 = 拆分确实入包），装机包 pm path 拉回同值。真机（Android 13 有线 adb，唤醒三步法；设备型号属隐私边界不复述）：端点 1（Lightning 30B）W87ECHO1 完整闭环（工具链 12 次 + 审批 + 思考过程 + 轮次收敛，run_settled tools=12 cancelled=false activeMs=92354，落盘逐字）；端点 2（Nano Omni 30B）W87ECHO2 完整闭环（skill_list + file_write + 缓存 93.8%，tools=4 cancelled=false）；停止三证**未行使**（端点响应 1.7-15.9s 完成，点停止时已结算 cancelled=false，多次含工具链窗口尝试均未命中）——如实登记、非 app 缺陷（操作时序）；journal **214 行 / 107 对 / 0 未结算 / 0 孤儿**（true 12 / false 95）；deviceLogTail 3 行脱敏判据；MCP 未测（U4）⇒ ⛔vacuous；1M 满窗未行使（R4）；截图/整段 logcat/凭据/端点标识零回灌。
+
+> **本波绿纸锚点（当场登记）**：`evidence/raw/w87/verify_manifests_w87_final.txt` 入仓 git blob `2e986f24b78b94cf30866e99a36ff1292ced2ae9`、内容 sha256 `1797364d814f490e06b3b8ba6957377db82314bc2f357fe7d1c8a3a254f5d9d8` / **2669 B（LF blob 口径；工作树 CRLF 不是锚点）**；summary `manifests=29 rows=453 ok=452 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 0442e2a9b5fdb6f80059b62b339feb19c8724d95`（代码批提交；取证时 HEAD）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
+
+> **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段数 61→**62**，零 `W87-` 行。本波段内**不点名任何挂账号**（结构专波无责任面变更）；历史挂账号状态全部维持、销账权在用户。行级留痕 ≠ 销账。
