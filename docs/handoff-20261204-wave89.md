@@ -85,6 +85,12 @@
 
 **W89 CI 红链**：本波推送**一次双绿，零判红**（批A 即 Build + Secret 双 success；无形态字面泄漏、无 MANIFEST 过期、无 EXPECTED_TESTS 失配）。批B 收尾为纯 `.md` 提交，按 `paths-ignore` 口径无 Build run，只声明存在（W29：不累计、不宣称 tip）。
 
+| run id | workflow | status / conclusion / event | head | 处置 |
+|---|---|---|---|---|
+| `47339083676` | Build | completed / **success** / push | `e3b8299` | **代码面交付锚**（五 job 全 success） |
+| `47339083716` | Secret scan | completed / **success** / push | `e3b8299` | **Secret 面交付锚** |
+| `47340042365` | Secret scan | completed / **success** / push | `5e60dd1` | 批B 收尾（纯 `.md`；W29 只声明存在，不作锚） |
+
 ## 八、收尾契约（一次性终止，W89 版）
 
 - ① `check-row-annotations 89` rc=0 ✅；② 状态列 awk 216/53/153/10 ✅、段 64 ✅、零 `W89-` 行 ✅；③ 脱敏 tracked + untracked 复扫 rc=0 ✅（门禁三路全 0）；④ `verify-manifests` rc=0 ✅ 且 W89 绿纸入仓 ✅；⑤ 变更报告按「本波区间 + 提交批次」✅。
