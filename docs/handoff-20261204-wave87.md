@@ -64,7 +64,7 @@
 
 **推送**：`0442e2a..7e35cad`（代码+证据批 `7e35cad`；收尾批纯 `.md` 随后）。PAT 只作 URL inline 一次性使用，不落盘、不新增 remote；push 后回干净 URL。
 
-**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：待收尾批推送后回填（本节由 CI 回填批补）。
+**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：推送 `0442e2a..2b11b10`（三提交同一 push：代码+证据批 `7e35cad` + 收尾批 `df1e739` + 后到件 `63b60bf` + CI 修复 `1ccb496` + head 订正 `2b11b10`，同一 push head `2b11b10`）。**代码面交付锚 = `2b11b10` 的 Build `47275538249` success**（五 job 全 success：Lint / Secret scan / Assemble Debug / Unit tests / Arch guard，含 EXPECTED_TESTS 961 对账）；Secret 面 `2b11b10` 的 Secret scan `47275538247` success。四字段：`47275538249` Build / completed / success / push / `2b11b100e5f42a40cf29525339803362189c8365`；`47275538247` Secret scan / completed / success / push / 同 head。
 
 ## 八、收尾契约（一次性终止，W87 版）
 

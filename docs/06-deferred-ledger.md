@@ -1326,6 +1326,8 @@
 
 > **代码提交锚**：代码+证据批 `7e35cad`（基线 `0442e2a`）。交付判据以代码提交+双 run 为锚，不硬写 tip sha。
 
+> **CI（W87 本波四字段，curl 直连 + cache-busting 实取）**：推送 `0442e2a..2b11b10`（代码+证据批 `7e35cad` + 收尾 `df1e739` + 后到件 `63b60bf` + CI 修复 `1ccb496` + head 订正 `2b11b10`，同一 push）。代码面交付锚 = **`2b11b10` Build `47275538249` success**（五 job 全 success）；Secret 面 `2b11b10` `47275538247` success。四字段：`47275538249` Build / completed / success / push / `2b11b100e5f42a40cf29525339803362189c8365`；`47275538247` Secret scan / completed / success / push / 同 head。
+
 > **段性质**：用户已裁决的结构专波（`W86未做项裁决.md` C1=做 / C2=拆），唯一允许的真代码波。零功能增量、零阈值、零新增 CI job、零 `@Test` 增删（961 不变）、状态列零动、零 `W87-` 行。
 
 > **裁决落笔（C0-1~C0-4 / C1~C15 摘要）**：C1（core-design 拆 :core-design-liquid）与 C2（core-kernel 拆 :core-log，不取上限 450→500）本波落地；C3（两版定版）/C4（解析器窄修→钩子）/C5（3b-ext 白名单永久否决）/C6（empty=8 结案非缺陷）四项结案从 §九 清单删除；C7/C8/C9（1M 真压 / MCP 端到端 / 终局表述）合并为永久边界声明；C10~C14 转条件触发钩子（发现 A / --redact-hits / 终态锚搬 CI 并入 unit-tests / selftest 推广 / A-10 LENGTH）；C15（账本体检）不排期。§九 四栏制（ⓐ永久边界/ⓑ已结案/ⓒ条件钩子/ⓓ待字面）自本波起生效，「后续波候选」段取消。
