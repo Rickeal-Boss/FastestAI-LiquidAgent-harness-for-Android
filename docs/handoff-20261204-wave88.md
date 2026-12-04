@@ -81,6 +81,7 @@
 | `47304070404` | Secret scan | completed / **success** / push | `07fbb7f…` | **Secret 面交付锚** |
 | `47307285213` | Secret scan | completed / **failure** / push | `3e9aef6…` | 批D 回填红链表两行描述含路径形态字面 ⇒ 批C5 改形态名 |
 | `47308098578` | Secret scan | completed / **success** / push | `117eb19…` | 批C5 后绿（tip 声明，不作锚） |
+| `47308837546` | Secret scan | completed / **success** / push | `3f9f4f5…` | 批D2 后绿（tip 声明，不作锚；本表随批D2 落盘） |
 
 本波 7 提交链上 5 次判红全部真修复（无 infrastructure 抖动、无未修复失败）：批C（证据件形态 2 处）→ 批C2（MANIFEST 同步）→ 批C3（测试字面拼装）→ 批C4（抬头脱敏）→ 批C5（红链表描述形态名）。`--check-runs` 自检：本表 12 run id 已全量登记。
 
