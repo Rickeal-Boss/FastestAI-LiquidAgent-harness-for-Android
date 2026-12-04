@@ -6,6 +6,20 @@ import java.io.InputStream
 data class BoundedText(val text: String, val truncated: Boolean)
 
 /**
+ * 有界字节读取结果（W89）。[data] 长度恒 ≤ maxBytes；[truncated] = 源中仍有未读字节。
+ *
+ * 内部数组容量可能大于 [size]（探测字节 + 倍增预留），一律以 [size] 为准取可见区。
+ */
+class BoundedBytes internal constructor(
+    internal val buffer: ByteArray,
+    val size: Int,
+    val truncated: Boolean,
+) {
+    /** 可见区字节（≤ maxBytes）。 */
+    val data: ByteArray get() = buffer.copyOf(size)
+}
+
+/**
  * 有界 UTF-8 读取（W77，外审 F-02）。
  *
  * 错误体与 MCP 响应过去用 `readBytes()` / `body.string()` 全量入内存后再截断：
@@ -15,6 +29,21 @@ data class BoundedText(val text: String, val truncated: Boolean)
 object BoundedRead {
 
     fun utf8(input: InputStream, maxBytes: Int): BoundedText {
+        val b = bytes(input, maxBytes)
+        // 只有真截断才回退边界：未截断时末尾半个字符说明**源本身**是坏 UTF-8，
+        // 让解码器给出 U+FFFD 才是诚实的结果（静默丢字节会把源缺陷藏起来）。
+        val end = if (b.truncated) charBoundary(b.buffer, b.size) else b.size
+        return BoundedText(String(b.buffer, 0, end, Charsets.UTF_8), b.truncated)
+    }
+
+    /**
+     * 有界字节读取（W89，外审 P1：importImage 无界 `readBytes()` OOM）。
+     *
+     * 与 [utf8] 同一实现核心：最多读 [maxBytes] + 1 字节，用多读 1 字节判断
+     * 是否真的超限；调用方拿到 [BoundedBytes] 后可自行解码（图片走
+     * `BitmapFactory.decodeByteArray`，不必先 `readBytes()` 全量入内存）。
+     */
+    fun bytes(input: InputStream, maxBytes: Int): BoundedBytes {
         require(maxBytes >= 0) { "maxBytes must be non-negative" }
         // +1 只用于探测「还有后续」，不会把整个流读进来；maxBytes 为 Int.MAX 时退回上限。
         val cap = if (maxBytes == Int.MAX_VALUE) Int.MAX_VALUE else maxBytes + 1
@@ -32,10 +61,7 @@ object BoundedRead {
         }
         val truncated = total > maxBytes
         val visible = minOf(total, maxBytes)
-        // 只有真截断才回退边界：未截断时末尾半个字符说明**源本身**是坏 UTF-8，
-        // 让解码器给出 U+FFFD 才是诚实的结果（静默丢字节会把源缺陷藏起来）。
-        val end = if (truncated) charBoundary(out, visible) else visible
-        return BoundedText(String(out, 0, end, Charsets.UTF_8), truncated)
+        return BoundedBytes(out, visible, truncated)
     }
 
     /**

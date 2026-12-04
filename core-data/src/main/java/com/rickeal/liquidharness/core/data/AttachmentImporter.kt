@@ -8,11 +8,11 @@ import android.util.Base64
 import com.rickeal.liquidharness.core.model.Attachment
 import com.rickeal.liquidharness.core.model.AttachmentKind
 import com.rickeal.liquidharness.core.model.newId
+import com.rickeal.liquidharness.core.net.BoundedRead
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import java.io.InputStream
 
 /**
  * 把 SAF 选中的 `content://` 导入成可发送的 [Attachment]。
@@ -48,8 +48,16 @@ class AttachmentImporter(private val appContext: Context) {
     suspend fun importImage(uri: String, displayName: String = ""): Result = withContext(Dispatchers.IO) {
         try {
             val parsed = Uri.parse(uri)
-            val bytes = appContext.contentResolver.openInputStream(parsed)?.use { it.readBytes() }
-                ?: return@withContext Result.Failed("cannot_open_uri")
+            // W89（外审 P1）：`readBytes()` 无界读 —— 用户误选超大文件（或恶意
+            // content:// 提供方）时全量入内存，OOM 发生在任何截断之前。改为
+            // 读取侧封顶 MAX_SOURCE_BYTES（32MB，足够任何正常照片；1.5MB 的
+            // MAX_IMAGE_BYTES 是重编码**后**上限，不能拿来卡原图）：超限直接
+            // 拒绝（fail-closed，不发半张图）。
+            val bounded = appContext.contentResolver.openInputStream(parsed)?.use { input ->
+                BoundedRead.bytes(input, MAX_SOURCE_BYTES)
+            } ?: return@withContext Result.Failed("cannot_open_uri")
+            if (bounded.truncated) return@withContext Result.Failed("image_too_large")
+            val bytes = bounded.data
             if (bytes.isEmpty()) return@withContext Result.Failed("empty_file")
 
             val bounds = measure(bytes) ?: return@withContext Result.Failed("decode_failed")
@@ -87,9 +95,14 @@ class AttachmentImporter(private val appContext: Context) {
     suspend fun importText(uri: String, displayName: String = ""): Result = withContext(Dispatchers.IO) {
         try {
             val parsed = Uri.parse(uri)
-            val text = appContext.contentResolver.openInputStream(parsed)?.use { input ->
-                readUtf8Capped(input, Attachment.MAX_TEXT_CHARS)
+            // W89（外审 P2）：私有 readUtf8Capped 按 8KB 块解码 —— 多字节字符
+            // 跨块会被解成 U+FFFD。改用 BoundedRead.utf8()（块内解码 + 截断点
+            // 回退到字符边界）；字节上限 = MAX_TEXT_CHARS × 3（UTF-8 最多 3 字节
+            // 换 1 字符，CJK 场景恰好打满，ASCII 场景更宽松）。截断标记保留。
+            val bounded = appContext.contentResolver.openInputStream(parsed)?.use { input ->
+                BoundedRead.utf8(input, Attachment.MAX_TEXT_CHARS * 3)
             } ?: return@withContext Result.Failed("cannot_open_uri")
+            val text = if (bounded.truncated) bounded.text + "\n[truncated]" else bounded.text
             if (text.isBlank()) return@withContext Result.Failed("empty_file")
             Result.Ok(
                 Attachment(
@@ -158,21 +171,20 @@ class AttachmentImporter(private val appContext: Context) {
         null
     }
 
-    private fun readUtf8Capped(input: InputStream, cap: Int): String {
-        val buffer = ByteArray(8 * 1024)
-        val out = StringBuilder()
-        while (out.length < cap) {
-            val read = input.read(buffer)
-            if (read <= 0) break
-            out.append(String(buffer, 0, read, Charsets.UTF_8))
-        }
-        if (out.length >= cap) out.append("\n[truncated]")
-        return out.toString()
-    }
-
-    private companion object {
+    internal companion object {
         /** 最长边上限。1568 是主流视觉编码器的有效分辨率上限，再大只是白烧 token。 */
         const val MAX_EDGE = 1_568
         const val JPEG_QUALITY = 85
+
+        /**
+         * 源图读取上限（W89）：32MB 足够任何正常照片（4000×3000 JPEG 约 2-4MB），
+         * 又能在读取侧封住「误选超大文件 / 恶意 content://」的 OOM —— 内存峰值
+         * 不再发生在任何截断之前。超限 fail-closed 拒绝，不发半张图。
+         *
+         * 注意与 [Attachment.MAX_IMAGE_BYTES]（1.5MB，重编码**后**上限）区分：
+         * 那是输出侧约束，不能拿来卡原图。两者的关系由
+         * `AttachmentImporterTest.sourceCapIsBoundedButLargerThanEncodedCap` 钉住。
+         */
+        const val MAX_SOURCE_BYTES = 32 * 1024 * 1024
     }
 }

@@ -49,4 +49,41 @@ class BoundedReadTest {
         assertEquals("ok", result.text)
         assertFalse(result.truncated)
     }
+
+    // ---- W89：字节维重载（importImage 无界 readBytes() OOM 的修复面）----
+
+    @Test
+    fun bytesReadsAtMostTheLimitPlusOneByteToDetectOverflow() {
+        val input = ByteArrayInputStream("0123456789".toByteArray())
+        var bytesRead = 0
+        val counting = object : java.io.InputStream() {
+            override fun read(): Int = input.read().also { if (it >= 0) bytesRead += 1 }
+            override fun read(b: ByteArray, off: Int, len: Int): Int =
+                input.read(b, off, len).also { if (it > 0) bytesRead += it }
+        }
+
+        val result = BoundedRead.bytes(counting, 4)
+
+        assertEquals(4, result.size)
+        assertTrue(result.truncated)
+        assertEquals(5, bytesRead)
+    }
+
+    @Test
+    fun bytesShortBodyIsNotMarkedTruncatedAndDataMatches() {
+        val result = BoundedRead.bytes(
+            ByteArrayInputStream("abc".toByteArray()), 8)
+        assertEquals(3, result.size)
+        assertFalse(result.truncated)
+        assertEquals(listOf<Byte>(97, 98, 99), result.data.toList())
+    }
+
+    @Test
+    fun bytesDataLengthNeverExceedsLimit() {
+        // 恶意/异常超大源：读取侧封顶，内存峰值发生在截断之前的问题被根治。
+        val huge = ByteArray(1024 * 1024) { 0x41 }
+        val result = BoundedRead.bytes(ByteArrayInputStream(huge), 64)
+        assertEquals(64, result.data.size)
+        assertTrue(result.truncated)
+    }
 }

@@ -1381,3 +1381,30 @@
 > **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段数 62→**63**，零 `W88-` 行。本波段内**不点名任何挂账号**（收口波无责任面变更）；历史挂账号状态全部维持、销账权在用户。行级留痕 ≠ 销账。
 
 > **本波绿纸锚点（当场登记）**：`evidence/raw/w88/verify_manifests_w88_final.txt` 入仓 git blob `71aeb42e2b11f72d53af97bc56e1bec06802cfda`、内容 sha256 `859a3bd67ad2a7bde37d10667f5f1b53b0a9e906b0f1072c19e298a4e9955263` / **2755 B（LF blob 口径）**；summary `manifests=30 rows=462 ok=461 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 3e1ec9ae568526534147de766f9ced67a5c7c680`（绿纸生成时 HEAD）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
+
+### W89 段（2026-12-04）— 代码修补波：锚点工具断根 / 运行期 IO 有界读 / G7 扩面 / CI 接入 --verify-all
+
+> **代码提交锚**：本波为代码波（core-net `BoundedRead` 字节维 + core-data `AttachmentImporter` 有界读 + 两处 Python 工具硬化 + arch-guard G7 扩面/G6 补边 + build.yml 接入 `--verify-all`）。交付判据以代码提交+双 run 为锚，不硬写 tip sha。
+
+> **段性质**：五份外审（深度线 / 莫斯线 / README 线 / 呈主理人线 / W87-W88 合并线）分歧逐条裁决（全文见 `docs/w89-dispatch.md`）。本波是 W83/W84/W85/W88 连续四个零 `.kt` 波后第二个真代码波（W86 后），主线 = 外审两轮未修的运行期缺陷 + W88 引入的锚点工具缺陷。**零阈值、零新增 CI job、零新增 G 编号、状态列零动、零 `W89-` 行。**
+
+> **裁决落笔（15 条摘要）**：① 四元组修法 = 工作树单源读字节三算（否决莫斯线 `hash-object -w` 方案 —— 会向对象库写悬空对象；否决全 index 口径 —— 会让 W88 已登记 9 行全部失效）；② 端点名清零 = A（redact W87 冻结件两行 → 重生成 MANIFEST_w87），范围限定 w87 一件（W32 等 56 个历史件按「历史段不回改」纪律不动）；③ `--check-runs` 排除输入自身；④ POSIX 绝对路径 isabs + realpath 双闸；⑤ wave 前缀校验；⑥ head merge-base 祖先校验；⑦ CI 接入 `--verify-all`（并入现有 unit-tests 的 Verify step，不新增 job）；⑧ G7 扫描面补 core-design-liquid + G6 补 core-model ↛ core-log/core-kernel/core-context；⑨ roadmap 守卫条数四处标注历史时点值；⑩ G19 空转登记为已知非缺陷；⑪ importImage/readUtf8Capped 本波修（落安全区 core-data + core-net）；⑫ 文本预检脚本不单开、登记已知边界；⑬ 最老两行挂账（上下文超报 / 400 自愈闭环）不并车、留待下一功能波；⑭ A-10 到点预设执行（维持宽口径）；⑮ 行数预算到点预设执行 A（功能只落安全区）。
+
+> **判据（真修，逐件实测）**：① `register_late_anchor.py` quad_tuple 单源化（读一次工作树字节 → `hash-object --stdin` 得 blob → 同一份字节算 sha/bytes；按 `git check-attr text` 决定是否 CRLF→LF 归一，保持 LF blob 口径与历史登记值可复核）；② `check-anchors.py` 删 `git show :path` index 回退（同型缺陷），统一工作树单源；③ 新增 `--verify-all`（全台账跨段扫描）+ isabs/realpath/wave/head 四闸；④ `BoundedRead.bytes()` 字节维重载（+1 字节探测超限，调用方 fail-closed）；⑤ `AttachmentImporter.importImage` 改有界读（源上限 32MB，与 1.5MB 编码后上限区分）、`importText` 删私有 `readUtf8Capped` 改 `BoundedRead.utf8()`（块内解码 + 截断点回退字符边界）；⑥ arch-guard G7 目标加 `core-design-liquid/src/main`、G6 core-model 禁止边补 core-log/core-kernel/core-context；⑦ selftest 新增 G7-liquid case（30→32 个变异自证）；⑧ build.yml Verify step 加 `--verify-all`、EXPECTED_TESTS 961→966。必红变异 M1（四元组不同源）/M2（脱敏短路）/M3（check-runs 自证）/M5（fake head）/M6（verify-all 漂移）实跑 RED→还原 cmp 逐字节一致（`evidence/raw/w89/mutation_rla_red_w89.txt`）。
+
+> **后到件登记（脚本产出）**：
+> late_anchor: path=evidence/raw/w89/verify_manifests_w89_final.txt sha256=20de52fcf5f3e4d72d5374fab842cdb6539ebee8953f92ac53608dfa624c065e bytes=2841 blob=a14d24737aae363e977aabfb7dd289782231befd head=8c618347d48d51894caf6b105697637dc4250220 at=2026-12-04T12:53:34Z
+
+> **端点代称（A 方案收口）**：`evidence/raw/w87/changed_files_report_w87.txt` 两行端点型号名改为「端点 1 / 端点 2」代称（W85 U3 口径），`MANIFEST_w87.txt` 重生成（12 行不变，仅该件 sha/bytes 更新）；W32 等历史证据件按「历史段不回改」纪律维持。现役树 `grep` 该两行零命中。
+
+> **四闸门 + DET（本波实跑）**：门禁默认态三路全 0 rc=0（g0）；arch-guard `PASS ok=27 vacuous=1 violation=0 fault=0`、全仓 **40295/42500**、G6 18 模块、G7 扩面后 OK、G9 include=18、G12 183/200、G20 149（g2）；arch-guard selftest **32/32 PASS**（517s，g2b）；fulltest **966/0/0/0**（g4，16 模块有结果告警保留）；DET 删包重建两次同 sha **`d319eaf121d914ccd1de11ae17ed2c686d71e32c71e569c589f867fa8e7369a4`** / 68,558,522 B + 装机包 pm path 拉回同值（`det_w89.txt`）；verify-manifests 全仓 **31 份 / 474 行 / ok=473 / bad=0 / selfref=1 / rc=0**；check-anchors **42/34/34/0/8**；Python unittest **33/33**。
+
+> **真机（Android 13 有线 adb，唤醒三步法）**：端点 1 回声（W89ECHO1，模型反问澄清、usage 1.8k/767、journal tools=0 activeMs=8473）+ 工具链（file_write 21ms → file_read 27ms → W89TOOLLOOP_OK，设备侧 `files/harness/workspace/w89.txt` 14 B 实读，tools=2 activeMs=64519）；端点 2 回声（W89ECHO2）+ 严格逐字（`W89-PROBE-7Q4`，缓存 92.6%）；journal **started=114 / settled=114 / 0 未结算**；deviceLogTail 3 类脱敏判据（auto_compact=noop below_trigger / prefix fp changed=none / cached=n/a-usage）；停止三证未行使（4 个 run 均 2.2-64.5s 内结算，如实登记）；MCP 未测（U4）⇒ ⛔vacuous；1M R4 永久边界；4B 未测；截图未回灌；整段 logcat / 凭据 / 端点标识零回灌。
+
+> **A-10 口径（到点预设执行）**：用户未给字面 ⇒ 按 W88 ⓓ 到点预设维持「宽口径已由 W45 交付」登记，窄口径钩子不触发；不写第三条重复用例。
+
+> **行数预算（到点预设执行 A）**：用户未给字面 ⇒ 按 W88 ⓓ 到点预设执行 A（功能只落安全区 core-engine / core-data / feature-tools；红区 core-agent 6467/6500、feature-chat 3474/3520、feature-settings 3452/3500、core-design-liquid 4326/4400、core-context 1571/1650 只做测试与文档）。本波修复全落安全区 ⇒ 合规。
+
+> **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段数 63→**64**，零 `W89-` 行。本波段内**不点名任何挂账号**（代码波无责任面变更）；历史挂账号状态全部维持、销账权在用户。行级留痕 ≠ 销账。
+
+> **本波绿纸锚点（当场登记）**：`evidence/raw/w89/verify_manifests_w89_final.txt` 入仓 git blob `a14d24737aae363e977aabfb7dd289782231befd`、内容 sha256 `20de52fcf5f3e4d72d5374fab842cdb6539ebee8953f92ac53608dfa624c065e` / **2841 B（LF blob 口径）**；summary `manifests=31 rows=474 ok=473 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 8c618347d48d51894caf6b105697637dc4250220`（绿纸生成时 HEAD）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。

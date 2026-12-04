@@ -47,10 +47,10 @@ W87 变更报告（结构专波：C1 core-design→:core-design-liquid + C2 core
        / 68,558,522 B；装机包 pm path 拉回同值（W86 旧锚 e1ec0bb1… → 本波新锚，
        字节数不变内容变 = 拆分确实入包）。
   真机（Android 13 有线 adb，唤醒三步法；设备型号属隐私边界不复述）：
-    端点 1（NV Lightning 30B）：W87ECHO1 完整闭环 —— 工具链 12 次（file_write/
+    端点 1：W87ECHO1 完整闭环 —— 工具链 12 次（file_write/
     file_read/审批弹窗）、思考过程、轮次上限正常收敛、run_settled tools=12
     cancelled=false activeMs=92354；落盘 w87probe.txt 逐字 W87ECHO1。
-    端点 2（NV Nano Omni 30B）：W87ECHO2 完整闭环 —— skill_list + file_write 审批、
+    端点 2：W87ECHO2 完整闭环 —— skill_list + file_write 审批、
     缓存 93.8%、run_settled tools=4 cancelled=false；落盘 w87probe.txt 逐字 W87ECHO2。
     停止三证：未行使（本波端点响应 1.7-15.9s 完成，点停止时已结算 cancelled=false；
     多次尝试含工具链窗口均未命中）——如实登记，不冒充通过，非 app 缺陷（操作时序）。

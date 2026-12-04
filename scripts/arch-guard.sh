@@ -264,7 +264,10 @@ TOTAL_LINE_CAP=42500
 #   （照 W66 的「非消费者 + 自身」模式：14 行加边 + 自身 1 行）；:core-overlay 自身
 #   只许依赖 :core-design —— feature-*、业务内核、app 全部列禁。
 FORBIDDEN_EDGES=(
-  "core-model|core-net,core-engine,core-agent,core-skills,core-mcp,core-data,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  # W89（外审 P1-1）：补 core-log 反向禁边 —— W87 拆出 :core-log 后，
+  # core-model 的禁止边表漏了它（其余 17 个模块都在），契约层反向依赖日志模块
+  # 会静默通过 G6。core-kernel / core-context 同理补齐（历史漏项，一并收口）。
+  "core-model|core-net,core-engine,core-agent,core-kernel,core-log,core-context,core-skills,core-mcp,core-data,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
   "core-net|core-agent,core-engine,core-skills,core-mcp,core-data,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
   "core-engine|core-agent,core-skills,core-mcp,core-data,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
   # W5 新增 :core-kernel —— 纯逻辑基座只依赖纯契约 :core-model，
@@ -780,10 +783,13 @@ g6() {
 # =============================================================================
 # G7 设计系统零业务
 # =============================================================================
+# W89（外审 P1-1，W87 轮起挂账）：扫描面补 :core-design-liquid ——
+# W87 结构专波把 liquid/ 4321 行下沉到新模块后，G7 只扫 core-design/src/main，
+# 新模块成为「零业务」判据的盲区（4326 行设计系统代码无人看守）。
 g7() {
   guard_absent "G7" "设计系统零业务" \
     'com\.rickeal\.liquidharness\.core\.(model|agent|net|engine|skills|mcp|data)' \
-    '' core-design/src/main
+    '' core-design/src/main core-design-liquid/src/main
 }
 
 # =============================================================================

@@ -124,6 +124,8 @@ CASES=(
   "G5b|仓库收口声明：删掉 repositoriesMode.FAIL_ON_PROJECT_REPOS|m_g5b|缺少必需声明：repositoriesMode"
   "G6|模块边界：core-model 依赖 :core-net（禁止边）|m_g6|core-model/build.gradle.kts -> :core-net"
   "G7|设计系统零业务：core-design 引用 core.model|m_g7|__SelftestG7.kt:3:import com.rickeal.liquidharness.core.model.GenerationRequest"
+  # W89（外审 P1-1）：G7 扩面第二态 —— 违规注入 :core-design-liquid 必红。
+  "G7|设计系统零业务：core-design-liquid 引用 core.agent|m_g7_liquid|__SelftestG7Liquid.kt:3:import com.rickeal.liquidharness.core.agent.AgentRunner"
   "G8|契约层纯 Kotlin：core-model 里 import android.content|m_g8|__SelftestG8.kt:3:import android.content.Context"
   # ⚠️ G9 的证据串里含**模块总数 + 1**。W5 加 :core-kernel 时这里写死的 `13` 立刻过期，
   #    以「判红了但证据串不匹配」的形式失败（守卫没错，是夹具的数字漂了）。
@@ -333,6 +335,19 @@ package com.rickeal.liquidharness.core.design
 import com.rickeal.liquidharness.core.model.GenerationRequest
 
 internal fun selftestG7(request: GenerationRequest?) = request?.toString()
+EOF
+}
+
+# W89（外审 P1-1）：G7 扩面后的第二条 case —— 违规注入到 :core-design-liquid
+# （W87 拆出的新模块）。旧夹具只注入 core-design，扩面后若新模块路径写错
+# （或 guard_absent 只扫第一个路径），本 case 会失败 ⇒ 证明扩面真实生效。
+m_g7_liquid() {
+  mk_file "$1" "core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/__SelftestG7Liquid.kt" <<'EOF'
+package com.rickeal.liquidharness.core.design.liquid
+
+import com.rickeal.liquidharness.core.agent.AgentRunner
+
+internal fun selftestG7Liquid(runner: AgentRunner?) = runner?.toString()
 EOF
 }
 

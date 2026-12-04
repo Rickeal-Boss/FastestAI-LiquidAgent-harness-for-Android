@@ -220,7 +220,10 @@ env:
   #   + SSE CRLFCRLF 分隔符按 4 字节计量的边界用例（SseEventParserTest）；956 + 2 = 958。
   # W86：+3 = SSE retry: 帧 retryMillis 消费的引擎级端到端 2（退避驱动 / HTTP头优先）
   #   + mergeRetryMillis 纯函数穷举 1（RemoteLlmEngineSseRetryTest）；958 + 3 = 961，同提交对账。
-  EXPECTED_TESTS: '961'
+  # W89：+5 = BoundedRead.bytes() 字节维有界读 3（超限截断 / 短源全量 / 1MB 源封顶）
+  #   + AttachmentImporter 上限策略不变量 2（源上限 > 编码上限 / 正常照片通过而超限被截断）；
+  #   961 + 5 = 966，同提交对账。
+  EXPECTED_TESTS: '966'
 
 jobs:
   # ===========================================================================
@@ -538,11 +541,16 @@ jobs:
         #   ① W70 4 空格行曾被 `\s{2}` 静默漏成 3/15 ⇒ 行为用例钉 15 行；
         #   ② 工具输出曾列入自身 MANIFEST 造成自指 rc=1 ⇒ 自指必须显式计数不隐藏；
         #   ③ 件数声明 / 行无法解析 / 重复路径 / 路径逃逸一律 rc=2，不得静默跳过。
+        # W89（外审 P1-3）：后到件锚点复核接入 —— `--verify-all` 扫全台账所有
+        #   `late_anchor:` 行逐行复算，任一登记 sha/bytes/blob 漂移 ⇒ 本步红。
+        #   这兑现 W87 ⓒ 钩子「终态锚搬 CI（并入 unit-tests，不新增 job）」：
+        #   W88 的「断根」只断了「值的计算」，跑不跑仍靠人记得；现在推送即判。
         # Python unittest 不计入 EXPECTED_TESTS（后者只数 Kotlin @Test）。
         run: |
           set -uo pipefail
           python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
           python3 scripts/verify-manifests.py
+          python3 scripts/register_late_anchor.py --verify-all
 
       - name: Reconcile EXPECTED_TESTS with real @Test count
         # 【双向对账】roadmap §5.1 的「基线同步」判据，落在 CI 里而不是文档里。

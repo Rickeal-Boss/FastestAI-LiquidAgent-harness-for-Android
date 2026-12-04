@@ -8,6 +8,14 @@ EXPECTED_TESTS 只统计 Kotlin @Test，故本条不改变 961 基线。
 必红样本（W88 实测，见 evidence/raw/w88/mutation_rla_red_w88.txt）：
   1. 脱敏检查短路：含盘符路径的登记被放行 ⇒ SENSITIVE_PATH 用例必红；
   2. verify 比对恒等：篡改 sha 后 verify 仍绿 ⇒ DRIFT 用例必红。
+
+W89 硬化新增（外审 P1/P2/P3，见 evidence/raw/w89/mutation_rla_red_w89.txt）：
+  3. 四元组同源：stage v1 → 工作树改 v2 ⇒ blob/sha256/bytes 必须全部 = v2
+     （旧实现 sha/bytes 退 index ⇒ 三项不同源，本用例必红）；
+  4. POSIX 绝对路径 / .. 逃逸拒登（isabs + realpath commonpath 双闸）；
+  5. --check-runs 排除输入文件自身（docs 内假 id 必须红，破循环论证）；
+  6. wave 前缀校验（wave=89 登记 w88/ 路径拒登）；
+  7. --verify-all 全台账复核（任一登记行漂移 ⇒ rc=1）。
 """
 
 import hashlib
@@ -58,6 +66,86 @@ class QuadFormatTests(unittest.TestCase):
         self.assertEqual(40, len(head))
 
 
+class QuadSameSourceTests(unittest.TestCase):
+    """W89 外审 P1：部分暂存时四元组必须同源（同一份工作树字节三算）。"""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="rla-src-w89-"))
+        self.ev = self.root / "evidence" / "raw" / "w99"
+        self.ev.mkdir(parents=True)
+        self.f = self.ev / "a.txt"
+        self.f.write_bytes(b"v1\n")
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t",
+                        "add", "-A"], cwd=self.root, check=True)
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t",
+                        "commit", "-qm", "init"], cwd=self.root, check=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_quad_is_same_source_when_worktree_modified(self):
+        # stage v2 → 工作树改 v3（未 staged）⇒ 三项必须全部指向 v3。
+        self.f.write_bytes(b"v2-longer-content\n")
+        subprocess.run(["git", "add", "evidence/raw/w99/a.txt"],
+                       cwd=self.root, check=True)
+        self.f.write_bytes(b"v3-even-longer-content\n")
+        old = RLA.ROOT
+        RLA.ROOT = str(self.root)
+        try:
+            blob, sha, nbytes, _ = RLA.quad_tuple("evidence/raw/w99/a.txt")
+        finally:
+            RLA.ROOT = old
+        wt = open(self.f, "rb").read().replace(b"\r\n", b"\n")
+        # blob 必须可由同一份字节复算（--stdin 口径）
+        r = subprocess.run(["git", "hash-object", "--stdin"],
+                           cwd=self.root, input=wt, capture_output=True)
+        self.assertEqual(r.stdout.decode().strip(), blob)
+        self.assertEqual(hashlib.sha256(wt).hexdigest(), sha)
+        self.assertEqual(len(wt), nbytes)
+        # 且必须不等于 index(v2) 口径 —— 证明没有退回 index
+        ix = subprocess.run(["git", "show", ":evidence/raw/w99/a.txt"],
+                            cwd=self.root, capture_output=True).stdout
+        self.assertNotEqual(hashlib.sha256(ix).hexdigest(), sha)
+
+
+class RegisterGuardTests(unittest.TestCase):
+    """W89 外审 P3：POSIX 绝对路径 / 逃逸 / wave 前缀拒登。"""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="rla-guard-w89-"))
+        (self.root / "evidence" / "raw" / "w89").mkdir(parents=True)
+        (self.root / "evidence" / "raw" / "w89" / "a.txt").write_bytes(b"x\n")
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.old = RLA.ROOT
+        RLA.ROOT = str(self.root)
+
+    def tearDown(self):
+        RLA.ROOT = self.old
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_posix_absolute_rejected(self):
+        # POSIX 绝对路径：Windows 走 PATH_ESCAPE（join 成盘符相对路径），
+        # Linux CI 走 ABSOLUTE_PATH（isabs）—— 两平台都 rc=1。
+        rc = RLA.cmd_register(89, "/etc/hostname")
+        self.assertEqual(1, rc)
+
+    def test_dotdot_escape_rejected(self):
+        rc = RLA.cmd_register(89, "../../etc/passwd")
+        self.assertEqual(1, rc)
+
+    def test_wave_prefix_mismatch_rejected(self):
+        # wave=89 但路径在 w88/ 下 ⇒ 拒登（防「行贴进任意段」）。
+        (self.root / "evidence" / "raw" / "w88").mkdir(parents=True)
+        (self.root / "evidence" / "raw" / "w88" / "b.txt").write_bytes(b"y\n")
+        rc = RLA.cmd_register(89, "evidence/raw/w88/b.txt")
+        self.assertEqual(1, rc)
+
+    def test_correct_wave_and_path_accepted(self):
+        rc = RLA.cmd_register(89, "evidence/raw/w89/a.txt")
+        self.assertEqual(0, rc)
+
+
 class VerifyDriftTests(unittest.TestCase):
     """verify 模式：台账无登记行 ⇒ rc=0 合法态；篡改 ⇒ DRIFT rc=1。"""
 
@@ -94,21 +182,112 @@ class VerifyDriftTests(unittest.TestCase):
         old = RLA.ROOT
         RLA.ROOT = str(self.root)
         try:
-            blob = RLA.git_blob_id(path)
-            data = RLA.blob_bytes(blob)
+            blob, sha, nbytes, _ = RLA.quad_tuple(path)
         finally:
             RLA.ROOT = old
-        sha = hashlib.sha256(data).hexdigest()
         (self.docs / "06-deferred-ledger.md").write_text(
             ("### W99 段" + chr(10) + chr(10)
              + "late_anchor: path=%s sha256=%s bytes=%d "
                "blob=%s head=%s at=2026-12-04T00:00:00Z"
              + chr(10) + chr(10) + "### W100 段")
-            % (path, "0" * 64, len(data), blob, "1" * 40), encoding="utf-8")
+            % (path, "0" * 64, nbytes, blob, "1" * 40), encoding="utf-8")
         old = RLA.ROOT
         RLA.ROOT = str(self.root)
         try:
             rc = RLA.cmd_verify(99)
+        finally:
+            RLA.ROOT = old
+        self.assertEqual(1, rc)
+
+    def test_fake_head_rejected(self):
+        # W89 外审 P3：head 只验格式挡不住手写随机 40 hex ——
+        # merge-base --is-ancestor 必须拦（fake head 判红）。
+        path = "evidence/raw/w99/a.txt"
+        old = RLA.ROOT
+        RLA.ROOT = str(self.root)
+        try:
+            blob, sha, nbytes, _ = RLA.quad_tuple(path)
+        finally:
+            RLA.ROOT = old
+        (self.docs / "06-deferred-ledger.md").write_text(
+            ("### W99 段" + chr(10) + chr(10)
+             + "late_anchor: path=%s sha256=%s bytes=%d "
+               "blob=%s head=%s at=2026-12-04T00:00:00Z"
+             + chr(10) + chr(10) + "### W100 段")
+            % (path, sha, nbytes, blob, "f" * 40), encoding="utf-8")
+        old = RLA.ROOT
+        RLA.ROOT = str(self.root)
+        try:
+            rc = RLA.cmd_verify(99)
+        finally:
+            RLA.ROOT = old
+        self.assertEqual(1, rc)
+
+
+class VerifyAllTests(unittest.TestCase):
+    """W89 外审 P1-3：--verify-all 全台账复核（CI step 的判据）。"""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="rla-all-w89-"))
+        self.docs = self.root / "docs"
+        self.docs.mkdir()
+        self.ev = self.root / "evidence" / "raw" / "w99"
+        self.ev.mkdir(parents=True)
+        (self.ev / "a.txt").write_bytes(b"alpha\n")
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t",
+                        "add", "-A"], cwd=self.root, check=True)
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t",
+                        "commit", "-qm", "init"], cwd=self.root, check=True)
+        old = RLA.ROOT
+        RLA.ROOT = str(self.root)
+        try:
+            blob, sha, nbytes, head = RLA.quad_tuple("evidence/raw/w99/a.txt")
+        finally:
+            RLA.ROOT = old
+        # 两个波段各一行登记，验证「全台账」跨段扫描
+        (self.docs / "06-deferred-ledger.md").write_text(
+            ("### W98 段" + chr(10) + chr(10)
+             + "late_anchor: path=evidence/raw/w99/a.txt sha256=%s bytes=%d "
+               "blob=%s head=%s at=2026-12-04T00:00:00Z"
+             + chr(10) + chr(10) + "### W99 段" + chr(10) + chr(10)
+             + "late_anchor: path=evidence/raw/w99/a.txt sha256=%s bytes=%d "
+               "blob=%s head=%s at=2026-12-04T00:00:00Z"
+             + chr(10) + chr(10) + "### W100 段")
+            % (sha, nbytes, blob, head, sha, nbytes, blob, head),
+            encoding="utf-8")
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_all_ok_green(self):
+        old = RLA.ROOT
+        RLA.ROOT = str(self.root)
+        try:
+            rc = RLA.cmd_verify_all()
+        finally:
+            RLA.ROOT = old
+        self.assertEqual(0, rc)
+
+    def test_any_drift_red(self):
+        # 篡改其中一行 sha 一位 ⇒ 全台账复核必须红（CI 判据会响）。
+        # 注意：必须保持 64 位 hex 长度 —— 插入字符会使该行不再匹配
+        # LATE_LINE_RE 而被静默跳过（假绿），这是判据自身的陷阱。
+        p = self.docs / "06-deferred-ledger.md"
+        t = p.read_text(encoding="utf-8")
+        old = RLA.ROOT
+        RLA.ROOT = str(self.root)
+        try:
+            _b, real_sha, _n, _h = RLA.quad_tuple("evidence/raw/w99/a.txt")
+        finally:
+            RLA.ROOT = old
+        bad_sha = ("c" + real_sha[1:]) if real_sha[0] != "c" else ("d" + real_sha[1:])
+        t = t.replace("sha256=" + real_sha, "sha256=" + bad_sha, 1)
+        p.write_text(t, encoding="utf-8")
+        old = RLA.ROOT
+        RLA.ROOT = str(self.root)
+        try:
+            rc = RLA.cmd_verify_all()
         finally:
             RLA.ROOT = old
         self.assertEqual(1, rc)

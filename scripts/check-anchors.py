@@ -83,22 +83,17 @@ def check_one(path, blob_reg, sha_reg, bytes_reg, head_reg):
         if not ok:
             msgs.append(m)
     blob = actual_blob
-    content = blob_content(blob)
+    # W89（外审 P1 同型）：W88 加的回退链 `git show :<path>` 读的是 **index** ——
+    # 与 hash-object（工作树口径）不同源，部分暂存时会静默假绿（登记 = index(v2)、
+    # 工作树 = v3，check_one 仍 OK）。删除 index 回退，统一为工作树单源：
+    # 校验对象 = 磁盘上被登记的那份字节；「已入仓但工作树已改」正确判红（漂移语义）。
+    try:
+        content = open(os.path.join(ROOT, path), "rb").read()
+    except OSError:
+        content = None
     if content is None:
-        # 未入仓文件（working tree only，如收尾批后到件）：cat-file 读不到，
-        # 退回 git show :<path>（index/blob 口径）；再退工作树 LF 归一。
-        r = subprocess.run(["git", "show", ":" + path], cwd=ROOT,
-                           capture_output=True)
-        if r.returncode == 0:
-            content = r.stdout
-        else:
-            try:
-                content = open(os.path.join(ROOT, path), "rb").read() \
-                    .replace(b"\r\n", b"\n")
-            except OSError:
-                content = None
-    if content is None:
-        return False, ["%s git cat-file blob 失败" % path]
+        return False, ["%s 工作树读取失败" % path]
+    content = content.replace(b"\r\n", b"\n")
     if sha_reg:
         import hashlib
         actual_sha = hashlib.sha256(content).hexdigest()
