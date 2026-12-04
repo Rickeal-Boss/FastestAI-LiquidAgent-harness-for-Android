@@ -26,8 +26,8 @@
 | 17 | deviceLogTail 脱敏 | 已交付 | `device_log_tail_w91.txt` 三类判据，经 pre_send_gate 复扫 PASS |
 | 18 | 证据 MANIFEST + 绿纸（全量机器输出） | 已交付 | `MANIFEST_w91.txt` 11 数据行 / 15 总行；绿纸 40 行 / 3331 B；见台账 W91 段 |
 | 19 | 台账 W91 段 + 四栏 handoff + 派单卡固定节 | 已交付 | `docs/06-deferred-ledger.md` W91 段；`docs/handoff-20261205-wave91.md` §九；`docs/w91-dispatch.md` §〇 上轮未闭环项复核 |
-| 20 | 历史 tip run 补登记 | 已交付 | 交接 §七 五行（W85/W86/W88/W89/W90 tip，W29 只声明）；API 列表 30 条入证据；`--check-runs` 待推送后复核 |
-| 21 | CI 双绿 | 待推送回填 | 见交接 §七四字段 |
+| 20 | 历史 tip run 补登记 | 已交付 | 交接 §七 五行（W85/W86/W88/W89/W90 tip，W29 只声明）；API 列表 30 条入证据；`--check-runs` run_ids=30 unregistered=0 rc=0 |
+| 21 | CI 双绿 | 已交付 | 交付锚 `2bed94f` Build `47410555085` success / Secret `47410554851` success（一次双绿，零判红；四字段见交接 §七） |
 
 ## 二、关键数字对照（本机实跑，锚点指路台账 W91 段）
 

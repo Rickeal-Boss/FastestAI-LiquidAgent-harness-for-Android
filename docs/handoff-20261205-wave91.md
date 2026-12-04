@@ -77,9 +77,9 @@
 
 ## 七、推仓与 CI（公开 API 四字段）
 
-**推送**：待推送。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
+**推送**：`ba5e573..2bed94f`（批A 代码+证据+文档单提交；批B 收尾纯 `.md` 随后）。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
 
-**本波 CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：待推送回填
+**本波 CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：推送 `ba5e573..2bed94f`（批A）。**代码面交付锚 = `2bed94f` 的 Build `47410555085` success**（五 job 全 success，含 EXPECTED_TESTS 978 对账、`--verify-all` 与 `verify-manifests`）；Secret 面 `2bed94f` 的 Secret scan `47410554851` success。四字段：`47410555085` Build / completed / success / push / `2bed94f95149…`；`47410554851` Secret scan / completed / success / push / 同 head。本波推送**一次双绿，零判红**。
 
 **历史 run 补登记（W29：只声明存在、不累计、不宣称 tip；本波用 API run 列表做 `--check-runs` 输入，机器比对人肉多抓到 2 条）**：
 
@@ -91,7 +91,7 @@
 | `47340484792` | Secret scan | completed / success / push | `d5b7914…` | W89 tip（批C） | 补登记，不作锚 |
 | `47363286071` | Secret scan | completed / success / push | `ba5e573…` | W90 tip（批C） | 补登记，不作锚 |
 
-`--check-runs evidence/raw/w91/ci_runs_w91.txt`（30 条 API 实取）在本表落盘后应 rc=0（待推送后复核）。
+`--check-runs`（输入 = 推送后 API 最新 30 条 run id，见 `_scratch` 实跑记录）：**run_ids=30 unregistered=0 rc=0**（本波两条 + 上表五条 + 更早各波登记齐）。`evidence/raw/w91/ci_runs_w91.txt` 为**推送前** API 快照（30 条，冻结件，不回改）。
 
 ## 八、收尾契约（一次性终止，W91 版）
 
