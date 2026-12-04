@@ -81,7 +81,9 @@
 
 **推送**：`8c61834..<批A 代码+证据+文档>`（批A：4 个 `.kt` + 3 个 Python 脚本 + 测试 + arch-guard/selftest/build.yml/roadmap + w87 证据 redact + w89 证据 11 件 + 台账/交接/验收物；批B 收尾纯 `.md`）。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
 
-**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：待推送后回填（见批B 收尾）。
+**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：推送 `8c61834..e3b8299`（批A 单提交：4 个 `.kt` + 3 个 Python 脚本 + 测试 + arch-guard/selftest/build.yml/roadmap + w87 证据 redact + w89 证据 11 件 + 台账/交接/验收物；批B 收尾纯 `.md` 随后）。**代码面交付锚 = `e3b8299` 的 Build `47339083676` success**（五 job 全 success，含 EXPECTED_TESTS 966 双向对账与新增的 `--verify-all` step）；Secret 面 `e3b8299` 的 Secret scan `47339083716` success。四字段：`47339083676` Build / completed / success / push / `e3b82996de185742c869a9c3c4d4291c2ab793b8`；`47339083716` Secret scan / completed / success / push / 同 head。
+
+**W89 CI 红链**：本波推送**一次双绿，零判红**（批A 即 Build + Secret 双 success；无形态字面泄漏、无 MANIFEST 过期、无 EXPECTED_TESTS 失配）。批B 收尾为纯 `.md` 提交，按 `paths-ignore` 口径无 Build run，只声明存在（W29：不累计、不宣称 tip）。
 
 ## 八、收尾契约（一次性终止，W89 版）
 
