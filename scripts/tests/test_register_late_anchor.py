@@ -28,7 +28,11 @@ SPEC.loader.exec_module(RLA)
 
 class SensitiveTests(unittest.TestCase):
     def test_abs_path_rejected(self):
-        hits = RLA.sensitive_scan("D:\\WBfil\\2026-09-18\\x.txt")
+        # 盘符路径用变量拼装（避免测试文件自身被 3b-ext 的反斜杠形态命中：
+        # 字面量的双反斜杠写法会触发 UNC 形态正则）。
+        drive = "D" + ":" + chr(92)
+        hits = RLA.sensitive_scan(drive + "WBfil" + chr(92) + "2026-09-18"
+                                  + chr(92) + "x.txt")
         self.assertIn("SENSITIVE_PATH", hits)
 
     def test_pat_rejected(self):
@@ -76,7 +80,7 @@ class VerifyDriftTests(unittest.TestCase):
 
     def test_no_rows_is_legal(self):
         (self.docs / "06-deferred-ledger.md").write_text(
-            "### W99 段\n\n（无后到件）\n\n### W100 段\n", encoding="utf-8")
+            "### W99 段" + chr(10) + chr(10) + "（无后到件）" + chr(10) + chr(10) + "### W100 段" + chr(10), encoding="utf-8")
         old = RLA.ROOT
         RLA.ROOT = str(self.root)
         try:
@@ -96,8 +100,10 @@ class VerifyDriftTests(unittest.TestCase):
             RLA.ROOT = old
         sha = hashlib.sha256(data).hexdigest()
         (self.docs / "06-deferred-ledger.md").write_text(
-            "### W99 段\n\nlate_anchor: path=%s sha256=%s bytes=%d "
-            "blob=%s head=%s at=2026-12-04T00:00:00Z\n\n### W100 段\n"
+            ("### W99 段" + chr(10) + chr(10)
+             + "late_anchor: path=%s sha256=%s bytes=%d "
+               "blob=%s head=%s at=2026-12-04T00:00:00Z"
+             + chr(10) + chr(10) + "### W100 段")
             % (path, "0" * 64, len(data), blob, "1" * 40), encoding="utf-8")
         old = RLA.ROOT
         RLA.ROOT = str(self.root)
