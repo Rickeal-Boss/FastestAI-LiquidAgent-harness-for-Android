@@ -25,7 +25,7 @@
 | 16 | deviceLogTail 脱敏 | 已交付 | `device_log_tail_w90.txt` 三类判据，经 pre_send_gate 复扫 PASS |
 | 17 | 证据 MANIFEST + 绿纸 | 已交付 | `MANIFEST_w90.txt` 11 行；绿纸锚点见台账 W90 段 |
 | 18 | 台账 W90 段 + 四栏 handoff | 已交付 | `docs/06-deferred-ledger.md` W90 段；`docs/handoff-20261204-wave90.md` §九 |
-| 19 | CI 双绿 | 待推送回填 | 推送后按公开 API 四字段核；本件先留空位（W29 口径不硬写 tip） |
+| 19 | CI 双绿 | 已交付 | 交付锚 `f1891a7` Build `47362788276` success / Secret `47362788251` success（一次双绿，零判红；四字段见交接 §七） |
 
 ## 二、关键数字对照（本机实跑，锚点指路台账 W90 段）
 

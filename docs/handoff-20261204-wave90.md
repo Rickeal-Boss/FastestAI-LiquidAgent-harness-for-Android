@@ -73,7 +73,14 @@
 
 **推送**：`d5b7914..c8b488f`（批A 代码+证据）→ 批B 收尾纯 `.md`（本交接 + 验收物 + 台账 W90 段 + 绿纸登记）。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
 
-**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：待推送后回填交付锚 Build / Secret 双 run 四字段。零判红则一次双绿；批B 收尾为纯 `.md` 提交按 `paths-ignore` 口径无 Build run，只声明存在（W29 不累计、不宣称 tip）。
+**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：推送 `d5b7914..f1891a7`（批A 代码+证据 `c8b488f` 与批B 收尾 `f1891a7` 同一次 push，GitHub 只在 push head `f1891a7` 起 run）。**代码面交付锚 = `f1891a7` 的 Build `47362788276` success**（五 job 全 success，含 EXPECTED_TESTS 966 对账与 `--verify-all` step）；Secret 面 `f1891a7` 的 Secret scan `47362788251` success。四字段：`47362788276` Build / completed / success / push / `f1891a726c8da58c167005f203b397d191a1f0a1`；`47362788251` Secret scan / completed / success / push / 同 head。
+
+**W90 CI 红链**：本波推送**一次双绿，零判红**（Build + Secret 双 success；无形态字面泄漏、无 MANIFEST 过期、无 EXPECTED_TESTS 失配）。批C 收尾为纯 `.md` 提交，按 `paths-ignore` 口径无 Build run，只声明存在（W29：不累计、不宣称 tip）。
+
+| run id | workflow | status / conclusion / event | head | 处置 |
+|---|---|---|---|---|
+| `47362788276` | Build | completed / **success** / push | `f1891a7` | **代码面交付锚**（五 job 全 success） |
+| `47362788251` | Secret scan | completed / **success** / push | `f1891a7` | **Secret 面交付锚** |
 
 ## 八、收尾契约（一次性终止，W90 版）
 
