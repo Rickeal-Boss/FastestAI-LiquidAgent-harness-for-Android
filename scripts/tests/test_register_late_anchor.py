@@ -399,6 +399,26 @@ class MalformedLineTests(unittest.TestCase):
                       + "a" * 64 + " bytes=4 blob=" + "b" * 40)
         self.assertEqual(1, len(RLA.malformed_late_lines(incomplete)))
 
+    def test_path_equals_with_space_variant_flagged(self):
+        """W91 P2：`path =`（等号前空格）旧正则两条都不匹配 ⇒ 静默跳过；现必抓。"""
+        variant = ("late_anchor: path =evidence/raw/w99/a.txt sha256="
+                   + "a" * 64 + " bytes=4 blob=" + "b" * 40 + " head=" + "c" * 40
+                   + " at=2026-12-04T00:00:00Z")
+        self.assertEqual(1, len(RLA.malformed_late_lines(variant)))
+
+    def test_path_uppercase_variant_flagged(self):
+        """W91 P2：`PATH=` 变体同型（旧正则 `path=` 大小写敏感 ⇒ 跳过）。"""
+        variant = ("late_anchor: PATH=evidence/raw/w99/a.txt sha256="
+                   + "a" * 64 + " bytes=4 blob=" + "b" * 40 + " head=" + "c" * 40
+                   + " at=2026-12-04T00:00:00Z")
+        self.assertEqual(1, len(RLA.malformed_late_lines(variant)))
+
+    def test_midline_prose_not_flagged(self):
+        """行中裸词（非行首）仍不得误判 —— 放宽只动行首形态，不动裸词面。"""
+        prose = ("W90 修了「改坏一个字段 late_anchor: path= 即静默跳过」的缝"
+                 + chr(10) + "- 行级留痕 ≠ 销账")
+        self.assertEqual([], RLA.malformed_late_lines(prose))
+
 
 class DotdotWaveTests(unittest.TestCase):
     """W90 呈主理人线 P2：`..` 归一化后判 wave 前缀，堵跨段登记。"""

@@ -1,20 +1,26 @@
 package com.rickeal.liquidharness.feature.tools
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,38 +46,44 @@ import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 
 /**
- * 沙箱文件子页（移植自旧仓 `SandboxFilesScreen`，只保留浏览主线）。
+ * 沙箱文件子页（W91 起是**树状懒加载**，取代逐层下钻）。
+ *
+ * ## 为什么从「一层一页」改成树
+ *
+ * 逐层下钻看一个深层文件的代价是「进去 4 次、回来 4 次」，而模型写出的路径本来就是
+ * 一次给全的（`notes/2026/11/plan.md`）。树把「找文件」变成一次滚动，且**展开才读盘**
+ * —— 宽目录不会因为画出来就变慢（懒加载的 key 集合在 [SandboxFilesViewModel]）。
  *
  * ## 相对旧仓删掉的东西
  *
- *  - **`FileProvider` + `ACTION_VIEW`「打开」出口**：需要 `:app` 声明 provider 路径表，
- *    且会把沙箱文件交给外部 App（旧仓自己就把它记成「出应用边界」待裁决项）。本波不引入。
+ *  - **`FileProvider` + `ACTION_VIEW`「打开」出口**：W91 只做 `ACTION_SEND` 分享
+ *    （用户手动导出），仍然不引入「点开就交给外部 App」的默认行为。
  *  - **`SandboxFileScanner` / 旧仓 `SandboxFilesViewModel`（core-data）**：本仓没有这套
  *    扫描器，且本波禁止改 core-data ⇒ 列目录就近落在 [SandboxFiles.kt] 的 `listDir`。
- *  - **入口卡的计数摘要 / 存储页分桶**：那是旧仓工具页与存储页的东西，本仓沙箱有独立路由。
+ *  - **面包屑与「返回上一层」**：树里位置由缩进表达，系统返回=退出该页（见 [SandboxFilesScreen]）。
  *
- * 新增（旧仓没有）：**删除**，必须过二次确认弹层（`LiquidDialog`）。
+ * 新增：**删除**（必须过二次确认弹层）与**分享**（目录行不分享：没有「分享一棵树」的语义）。
  *
- * 无状态：目录内容与动作全走参数；只有「待删除项」是局部 UI 状态。
+ * 无状态：可见节点与动作全走参数；只有「待删除项」是局部 UI 状态。
+ *
+ * @param onToggle 目录行的展开 / 折叠。文件行调用是 no-op（ViewModel 侧也拒绝）。
+ * @param onPreview 文本文件的应用内预览；不可预览的文件整行不可点。
+ * @param onDelete 已过二次确认的删除。删除**目录**时要求它已经空了（非空删除会失败并报错）。
+ * @param onShare 目录行不提供（行尾没有分享键），文件行一律可分享 —— 包括不可预览的二进制。
  */
 @Composable
 fun SandboxFilesScreen(
     state: SandboxUiState,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
-    onUp: () -> Unit,
-    onEnter: (String) -> Unit,
-    onPreview: (SandboxEntry) -> Unit,
-    onDelete: (SandboxEntry) -> Unit,
+    onToggle: (SandboxTreeNode) -> Unit,
+    onPreview: (SandboxTreeNode) -> Unit,
+    onDelete: (SandboxTreeNode) -> Unit,
+    onShare: (SandboxTreeNode) -> Unit,
     onDismissPreview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var pendingDelete by remember { mutableStateOf<SandboxEntry?>(null) }
-
-    // 系统返回键与顶栏返回钮**同语义**：子目录里先上溯一层。根层时本回调 disabled，
-    // 返回键回落到 app 级两段式（与其它设置子页一致）—— 那两个 BackHandler 的 enabled
-    // 条件互斥，本回调在目的地组合期注册得更晚，LIFO 下优先生效。
-    BackHandler(enabled = state.path.isNotEmpty()) { onUp() }
+    var pendingDelete by remember { mutableStateOf<SandboxTreeNode?>(null) }
 
     GlassScaffold(
         modifier = modifier,
@@ -83,7 +96,7 @@ fun SandboxFilesScreen(
                     GlassIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.sandbox_back),
-                        onClick = { if (state.path.isEmpty()) onBack() else onUp() },
+                        onClick = onBack,
                     )
                 },
             )
@@ -92,8 +105,9 @@ fun SandboxFilesScreen(
         SandboxFilesBody(
             state = state,
             onRefresh = onRefresh,
-            onEnter = onEnter,
+            onToggle = onToggle,
             onPreview = onPreview,
+            onShare = onShare,
             onRequestDelete = { pendingDelete = it },
         )
     }
@@ -103,7 +117,12 @@ fun SandboxFilesScreen(
         LiquidDialog(
             onDismissRequest = { pendingDelete = null },
             title = stringResource(R.string.sandbox_delete_title),
-            subtitle = stringResource(R.string.sandbox_delete_message, target.name),
+            // 用**相对路径**而不是单个名字：树里同名的 `plan.md` 可以出现在多个目录，
+            // 只说名字等于让用户在不知道删哪一个的情况下点「删除」。
+            subtitle = stringResource(
+                R.string.sandbox_delete_message,
+                target.path.joinToString("/"),
+            ),
             actions = { dismiss ->
                 GlassButton(
                     text = stringResource(R.string.sandbox_action_cancel),
@@ -130,122 +149,175 @@ fun SandboxFilesScreen(
 }
 
 /**
- * 内容块：面包屑 + 错误/加载/空态 + 条目列表。
+ * 内容块：错误 / 加载 / 空态 + 可见节点列表（+ 截断提示）。
  *
+ * 用 [LazyColumn] 而不是 `verticalScroll` 的 Column：树可能一次摊出 300 行，
+ * 全量组合会在展开一个大目录时明显卡顿；LazyColumn 只组合屏幕内的行。
  * 从 [SandboxFilesScreen] 原位抽出只为守 G11（方法 ≤120 行），没有别的分层含义。
  */
 @Composable
 private fun SandboxFilesBody(
     state: SandboxUiState,
     onRefresh: () -> Unit,
-    onEnter: (String) -> Unit,
-    onPreview: (SandboxEntry) -> Unit,
-    onRequestDelete: (SandboxEntry) -> Unit,
+    onToggle: (SandboxTreeNode) -> Unit,
+    onPreview: (SandboxTreeNode) -> Unit,
+    onShare: (SandboxTreeNode) -> Unit,
+    onRequestDelete: (SandboxTreeNode) -> Unit,
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
-    Column(
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .padding(bottom = LocalBottomBarOverlay.current),
+            .navigationBarsPadding(),
+        // 底部两份让位：悬浮页签（overlay）+ 本页内边距，顺序与其它子页一致。
+        contentPadding = PaddingValues(
+            start = 14.dp,
+            end = 14.dp,
+            top = 12.dp,
+            bottom = 12.dp + LocalBottomBarOverlay.current,
+        ),
         verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
     ) {
-        if (state.path.isNotEmpty()) {
-            Text(
-                text = state.path.joinToString("/"),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onGlassSubtle,
-            )
-        }
         val error = state.error
-        when {
-            error != null -> GlassEmptyState(
-                title = stringResource(errorTitle(error)),
-                subtitle = stringResource(errorHint(error)),
-                actions = listOf(
-                    GlassEmptyStateAction(
-                        label = stringResource(R.string.sandbox_retry),
-                        onClick = onRefresh,
-                    )
-                ),
-            )
-            state.entries.isEmpty() && state.loading -> GlassEmptyState(
-                title = stringResource(R.string.sandbox_loading),
-            )
-            state.entries.isEmpty() -> GlassEmptyState(
-                title = stringResource(
-                    if (state.path.isEmpty()) {
-                        R.string.sandbox_empty_root
-                    } else {
-                        R.string.sandbox_empty_dir
-                    }
-                ),
-                subtitle = stringResource(
-                    if (state.path.isEmpty()) {
-                        R.string.sandbox_empty_hint_root
-                    } else {
-                        R.string.sandbox_empty_hint_dir
-                    }
-                ),
-            )
-            else -> for (entry in state.entries) {
-                SandboxRow(
-                    entry = entry,
-                    onEnter = onEnter,
-                    onPreview = onPreview,
-                    onRequestDelete = { onRequestDelete(entry) },
+        // W91 审查 P2-3：错误改为**列表顶部 inline 横幅**，树照常渲染 ——
+        // 删非空目录失败时旧实现会把整棵树换成空态（展开态与滚动位置全丢）。
+        if (error != null) {
+            item(key = "__error__") {
+                GlassEmptyState(
+                    title = stringResource(errorTitle(error)),
+                    subtitle = stringResource(errorHint(error)),
+                    actions = listOf(
+                        GlassEmptyStateAction(
+                            label = stringResource(R.string.sandbox_retry),
+                            onClick = onRefresh,
+                        )
+                    ),
                 )
+            }
+        }
+        if (state.nodes.isEmpty()) {
+            when {
+                state.loading -> item {
+                    GlassEmptyState(title = stringResource(R.string.sandbox_loading))
+                }
+                // 有错误时上方横幅已说明原因，不再叠一个「沙箱还没有文件」的假空态。
+                error != null -> Unit
+                else -> item {
+                    // 树只有根层空态：目录空只可能是「展开了一个空目录」，那时父行自己就在屏幕上，
+                    // 不需要再给一句「点左上角返回」（那句话在树里已经不成立了）。
+                    GlassEmptyState(
+                        title = stringResource(R.string.sandbox_empty_root),
+                        subtitle = stringResource(R.string.sandbox_empty_hint_root),
+                    )
+                }
+            }
+        } else {
+            items(state.nodes, key = { it.path.joinToString("/") }) { node ->
+                SandboxTreeRow(
+                    node = node,
+                    onToggle = onToggle,
+                    onPreview = onPreview,
+                    onShare = onShare,
+                    onRequestDelete = { onRequestDelete(node) },
+                )
+            }
+            if (state.capped) {
+                item(key = "__capped__") {
+                    Text(
+                        text = stringResource(R.string.sandbox_node_cap, MAX_VISIBLE_NODES),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onGlassSubtle,
+                    )
+                }
             }
         }
     }
 }
 
 /**
- * 一个文件 / 目录行。
+ * 树里的一行。
  *
- *  - 目录：整行点击 → 下钻一层（不显示子项计数，那要额外扫一层目录）。
+ *  - 目录：整行点击 = 展开 / 折叠；行尾箭头同语义（两个都留，是因为「点整行」在长标题上
+ *    更容易命中，而箭头明确告诉用户「这里可以展开」）。
  *  - 文本文件：整行点击 → 应用内预览。
- *  - 其它（二进制 / 白名单外）：**整行不可点**，只剩行尾删除。旧仓给的是「交给外部
- *    应用打开」，本波没有那个出口（见类头），所以宁可不可点，也不留点了没反应的整行。
+ *  - 其它（二进制 / 白名单外）：**整行不可点**，但行尾**有分享键** —— 不可预览不等于不可导出。
+ *
+ * 缩进用 `padding(start = depth * 14.dp)` 作用在整行外层（含行尾动作键）：只缩进标题会
+ * 让深层行的动作键比标题更靠左，视觉上一行会被拆成两块。
  */
 @Composable
-private fun SandboxRow(
-    entry: SandboxEntry,
-    onEnter: (String) -> Unit,
-    onPreview: (SandboxEntry) -> Unit,
+private fun SandboxTreeRow(
+    node: SandboxTreeNode,
+    onToggle: (SandboxTreeNode) -> Unit,
+    onPreview: (SandboxTreeNode) -> Unit,
+    onShare: (SandboxTreeNode) -> Unit,
     onRequestDelete: () -> Unit,
 ) {
+    val entry = node.entry
     val onClickAction: (() -> Unit)? = when {
-        entry.isDirectory -> ({ onEnter(entry.name) })
-        isPreviewable(entry) -> ({ onPreview(entry) })
+        entry.isDirectory -> ({ onToggle(node) })
+        isPreviewable(entry) -> ({ onPreview(node) })
         else -> null
     }
-    GlassSettingRow(
-        title = entry.name,
-        subtitle = if (entry.isDirectory) {
-            stringResource(R.string.sandbox_directory)
-        } else {
-            stringResource(
-                R.string.sandbox_file_meta,
-                formatBytes(entry.sizeBytes),
-                formatTime(entry.lastModifiedMillis),
-            )
-        },
-        onClick = onClickAction,
-        trailing = {
-            GlassIconButton(
-                icon = Icons.Filled.Delete,
-                contentDescription = stringResource(R.string.sandbox_action_delete),
-                onClick = onRequestDelete,
-                size = 36.dp,
-                iconSize = 16.dp,
-                contentPadding = PaddingValues(10.dp),
-            )
-        },
-    )
+    // W91 审查 P2-7：缩进设上限 —— 深树（node_modules 式）每层 14dp 会把文件名挤没；
+    // 6 层之后不再加深（层级仍由展开/折叠表达）。
+    Box(modifier = Modifier.padding(start = (minOf(node.depth, 6) * 14).dp)) {
+        GlassSettingRow(
+            title = entry.name,
+            subtitle = if (entry.isDirectory) {
+                stringResource(R.string.sandbox_directory)
+            } else {
+                stringResource(
+                    R.string.sandbox_file_meta,
+                    formatBytes(entry.sizeBytes),
+                    formatTime(entry.lastModifiedMillis),
+                )
+            },
+            onClick = onClickAction,
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (entry.isDirectory) {
+                        GlassIconButton(
+                            icon = if (node.expanded) {
+                                Icons.Filled.ExpandMore
+                            } else {
+                                Icons.Filled.ChevronRight
+                            },
+                            contentDescription = stringResource(
+                                if (node.expanded) {
+                                    R.string.sandbox_collapse
+                                } else {
+                                    R.string.sandbox_expand
+                                }
+                            ),
+                            onClick = { onToggle(node) },
+                            size = 36.dp,
+                            iconSize = 16.dp,
+                            contentPadding = PaddingValues(10.dp),
+                        )
+                    } else {
+                        GlassIconButton(
+                            icon = Icons.Filled.Share,
+                            contentDescription = stringResource(R.string.sandbox_share),
+                            onClick = { onShare(node) },
+                            size = 36.dp,
+                            iconSize = 16.dp,
+                            contentPadding = PaddingValues(10.dp),
+                        )
+                    }
+                    GlassIconButton(
+                        icon = Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.sandbox_action_delete),
+                        onClick = onRequestDelete,
+                        size = 36.dp,
+                        iconSize = 16.dp,
+                        contentPadding = PaddingValues(10.dp),
+                    )
+                }
+            },
+        )
+    }
 }
 
 /**
@@ -303,15 +375,11 @@ private fun SandboxPreviewDialog(preview: SandboxPreview, onDismiss: () -> Unit)
     )
 }
 
+/** 副标题：计数口径是**可见节点**（不是整棵树），触顶时另有一行提示说明「还有更多」。 */
 @Composable
 private fun sandboxSubtitle(state: SandboxUiState): String = when {
     state.loading -> stringResource(R.string.sandbox_loading)
-    state.path.isEmpty() -> stringResource(R.string.sandbox_subtitle_root, state.entries.size)
-    else -> stringResource(
-        R.string.sandbox_subtitle_dir,
-        state.path.last(),
-        state.entries.size,
-    )
+    else -> stringResource(R.string.sandbox_subtitle_tree, state.nodes.size)
 }
 
 private fun errorTitle(error: SandboxError): Int = when (error) {

@@ -4,7 +4,7 @@
 
 ## 一、本波做了什么（一段话）
 
-按用户「读记忆 + 上三波 handoff + OPEN 行 + 四份外审报告、深度分析裁决分歧及方向、本地+adb 调试、真机没问题推仓、交外部审查」推进 W90 代码修补波。**主线 = 把 W89 接入 CI 的锚点门禁从「值可信但入口有缝」收口到 fail-closed**。四份外审收敛的真缝三处一次断根：① **归一口径分叉（外审 P1-A）** —— W89 把四元组改成工作树单源后，`register_late_anchor.py` 只在 `git check-attr text` == `set` 时归一 CRLF，`check-anchors.py` 无条件归一；`.gitattributes` 首行 `* text=auto` 让 `.py`/`.log`/`.csv`/无扩展名文件返回 `auto`，两脚本对同一 CRLF 文件算出不同 sha256（实测 6 B / `58055bdc…` vs 4 B / `911169dd…`），当前 10 个锚点全是 `.txt` 侥幸未中招 ⇒ 新建 `scripts/_anchor_bytes.py` 共享模块，`set`/`auto` 归一、`binary` 不归一，两脚本同 import。**② 畸形行静默跳过（呈主理人线 P0）** —— `LATE_LINE_RE` 只匹配完整行，改坏一个字段即被跳过、rows 10→9 仍 rc=0，已进 CI ⇒ 假绿放行；新增 `malformed_late_lines()`，判据 key on 行首形态 `late_anchor: path=`（实测台账 14 行含裸词、其中 4 行散文，裸词会误判），畸形行计入 bad。**③ `..` 跨段登记（呈主理人线 P2）** —— 纯 `startswith` 放行 `evidence/raw/w89/../w88/x` ⇒ normpath + 禁 `..` 分量。加两处卫生（删死代码 `blob_content()`、测试文件补尾换行）。**挂账方向项一律不代裁**：W22-03 顺延 17 波、W5-02/W9-08 并车、W22-05/W23-05 合并、W22-02/W23-02 注销均呈用户。方案席 spawn 遇 429（配额耗尽），按主理人铁律接手裁决与实现、不重试 spawn。真机三 nvidia 端点（Nano Omni 逐字 / Lightning 逐字 / Bolt 工具链落盘）；journal 117/117 零孤儿。
+按用户「读记忆 + 上三波 handoff + OPEN 行 + 四份外审报告、深度分析裁决分歧及方向、本地+adb 调试、真机没问题推仓、交外部审查」推进 W90 代码修补波。**主线 = 把 W89 接入 CI 的锚点门禁从「值可信但入口有缝」收口到 fail-closed**。四份外审收敛的真缝三处一次断根：① **归一口径分叉（外审 P1-A）** —— W89 把四元组改成工作树单源后，`register_late_anchor.py` 只在 `git check-attr text` == `set` 时归一 CRLF，`check-anchors.py` 无条件归一；`.gitattributes` 首行 `* text=auto` 让 `.py`/`.log`/`.csv`/无扩展名文件返回 `auto`，两脚本对同一 CRLF 文件算出不同 sha256（实测 6 B / `58055bdc…` vs 4 B / `911169dd…`），当前 10 个锚点全是 `.txt` 侥幸未中招 ⇒ 新建 `scripts/_anchor_bytes.py` 共享模块，`set`/`auto` 归一、`binary` 不归一，两脚本同 import。**② 畸形行静默跳过（呈主理人线 P0）** —— `LATE_LINE_RE` 只匹配完整行，改坏一个字段即被跳过、rows 10→9 仍 rc=0，已进 CI ⇒ 假绿放行；新增 `malformed_late_lines()`，判据 key on 行首形态 `late_anchor: path=`（实测台账 14 行含裸词、其中 4 行散文，裸词会误判），畸形行计入 bad。**③ `..` 跨段登记（呈主理人线 P2）** —— 纯 `startswith` 放行 `evidence/raw/w89/../w88/x` ⇒ normpath + 禁 `..` 分量。加两处卫生（删死代码 `blob_content()`、测试文件补尾换行）。**挂账方向项一律不代裁**：W22-03 顺延 17 波、W5-02/W9-08 并车、W22-05/W23-05 合并、W22-02/W23-02 注销均呈用户。方案席 spawn 遇 429（配额耗尽），按主理人铁律接手裁决与实现、不重试 spawn。真机三免费池端点（端点 2 逐字 / 端点 1 逐字 / 端点 3 工具链落盘）；journal 117/117 零孤儿。
 
 ## 二、分歧裁决摘要（四份外审逐条，全文见 `docs/w90-dispatch.md`）
 
@@ -43,7 +43,7 @@
 1. **停止三证未行使**：3 run 在 3.1-39.5s 内结算，未构造停止窗口 —— 如实登记未行使，非 app 缺陷，不冒充通过。
 2. **MCP 未测**：用户指令本波不测 ⇒ ⛔vacuous；仅理论推演（`usesCleartextTraffic=false` 否决未解、0 server），不推断「MCP 不可用」。
 3. **4B 模型未测**：W86 判模型侧智商问题，恢复条件 = 用户显式要求。
-4. **OR Dots3 未测**：端点列表存在但历史判不可用，本波只测 3 个 nvidia 端点。
+4. **端点 4 未测**：端点列表存在但历史判不可用，本波只测 3 个免费池端点。
 5. **挂账方向项不代裁**：W22-03 / W5-02 / W9-08 / 两组合并注销均呈用户，状态列零动。
 6. **首编不作锚**：本波首编与删包重建同 sha（零生产 Kotlin 改动），按 W82 口径锚仍取删包重建值。
 7. **429**：方案席 spawn 配额耗尽 ⇒ 主理人按铁律接手、不重试；四份外审裁决由主理人落笔（非成员产出代写）。
@@ -61,13 +61,13 @@
 | 闸 | 结果 |
 |---|---|
 | 0 门禁默认态 | 三路全 0 rc=0（g0_secret_gate_w90.txt） |
-| 1 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`；全仓 40295/42500、G12 183/200、G20 149 |
+| 1 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`；全仓 40295/42500、G12 183/200、G20 149（批A 时点；终态 154，W91 复跑） |
 | 1b arch-guard selftest | **32/32 PASS**（285s，后台跑） |
 | 2 fulltest | **966/0/0/0**（16 模块有结果，2 无测试源集告警保留） |
 | 3 DET | 删包重建两次同 sha `d319eaf1…` / 68,558,522 B；装机包 pm path 拉回同值（det_w90.txt） |
 | 4 verify-manifests | 32 份 / 485 行 / ok=484 / selfref=1 rc=0 |
 
-真机（Android 13 有线 adb，唤醒三步法 + 锁屏 KEYCODE_MENU 解锁；设备型号属隐私边界）：端点 2（NV Nano Omni 30B）严格逐字 `W90-PROBE-ALPHA`（1.8k/316、activeMs=7529）；端点 1（NV Lightning 30B）严格逐字 `W90-PROBE-BRAVO`（1.8k/121，端点切换 + 缓存重建）；端点 3（NV Bolt E4B）工具链（file_write 审批 → file_read 38ms → `W90-TOOL-BOLT`，设备侧 `w90bolt.txt` 13 B 实读，tools=2 activeMs=39554，缓存 97.7%）；journal **started=117/settled=117/0 未结算/0 孤儿**；deviceLogTail 三类脱敏判据经 pre_send_gate PASS；停止三证未行使（§四.1）；MCP ⛔vacuous；1M R4；4B 未测；OR Dots3 未测；截图未回灌；整段 logcat / 凭据 / 未打码账号字段 / 端点标识零回灌。
+真机（Android 13 有线 adb，唤醒三步法 + 锁屏 KEYCODE_MENU 解锁；设备型号属隐私边界）：端点 2 严格逐字 `W90-PROBE-ALPHA`（1.8k/316、activeMs=7529）；端点 1 严格逐字 `W90-PROBE-BRAVO`（1.8k/121，端点切换 + 缓存重建）；端点 3 工具链（file_write 审批 → file_read 38ms → `W90-TOOL-BOLT`，设备侧 `w90bolt.txt` 13 B 实读，tools=2 activeMs=39554，缓存 97.7%）；journal **started=117/settled=117/0 未结算/0 孤儿**；deviceLogTail 三类脱敏判据经 pre_send_gate PASS；停止三证未行使（§四.1）；MCP ⛔vacuous；1M R4；4B 未测；端点 4 未测；截图未回灌；整段 logcat / 凭据 / 未打码账号字段 / 端点标识零回灌。
 
 ## 七、推仓与 CI（公开 API 四字段）
 

@@ -43,23 +43,118 @@ data class SandboxPreview(
 /** 读 / 删失败的原因码（中文文案由 strings.xml 映射，本模块禁中文字面量）。 */
 enum class SandboxError { READ, DELETE }
 
-/** 沙箱浏览状态。[path] 是相对沙箱根的路径段（空 = 根层），不存绝对路径。 */
+/**
+ * 树中的一个**可见**节点。[path] 是从沙箱根起的相对段（含自身名，空 = 根，故节点永不为空）。
+ *
+ * 只存相对段、不存绝对路径：状态可以整份丢进日志排查而不会泄漏应用私有目录的绝对位置，
+ * 也让「越界判定」在 IO 侧只有两处闸（[SandboxFilesViewModel.resolve] 与 `listDir` 的
+ * canonical 前缀判定），任何路径消费都必须经过其中之一。
+ */
+data class SandboxTreeNode(
+    val path: List<String>,
+    val entry: SandboxEntry,
+    /** 根层子节点 depth=0；每深一层 +1（UI 只拿它算左缩进）。 */
+    val depth: Int,
+    /** 目录是否展开。文件恒 false（没有「展开一个文件」这回事）。 */
+    val expanded: Boolean,
+)
+
+/**
+ * 沙箱浏览状态。
+ *
+ * [nodes] 是**扁平化后的可见节点序列**（深度优先、父在子前）而不是树对象：
+ * `LazyColumn` 要的就是一维列表，把树摊平放在纯函数里也才能用 JVM 单测钉住顺序与截断。
+ * [capped] 表示触达 [MAX_VISIBLE_NODES]（界面必须说清「还有更多，折叠后再看」）。
+ */
 data class SandboxUiState(
-    val path: List<String> = emptyList(),
-    val entries: List<SandboxEntry> = emptyList(),
+    val nodes: List<SandboxTreeNode> = emptyList(),
     val loading: Boolean = false,
     val error: SandboxError? = null,
     val preview: SandboxPreview? = null,
+    val capped: Boolean = false,
 )
+
+/**
+ * 一次最多渲染多少个可见节点。
+ *
+ * 300 ≈ 一屏能滚到底的量级：再大的目录树（模型可能写出上千个文件的 `node_modules` 式结构）
+ * 一次性摊平会同时吃掉「重组开销」与「用户的耐心」。触顶**不是错误**，界面提示折叠即可。
+ * 超过上限的部分**仍然在缓存里**（[SandboxFilesViewModel.children]），折叠后照样能展开。
+ */
+internal const val MAX_VISIBLE_NODES = 300
 
 /** 预览字符上限：够看清是什么文件，又不至于把弹窗撑成阅读器。 */
 internal const val PREVIEW_LIMIT_CHARS = 8000
 
-/** 可应用内预览的扩展名。**白名单**：黑名单会把 `.log` / 无扩展名的日志漏出去。 */
-private val TEXT_EXTENSIONS = setOf(
+/**
+ * 可应用内预览的扩展名。**白名单**：黑名单会把 `.log` / 无扩展名的日志漏出去。
+ *
+ * `internal` 而非 private：[SandboxShare.sandboxMime] 要复用同一张表，决定报成文本还是
+ * `application/octet-stream`。**表内容一个字都没改**（22 项），只是把可见性放开 ——
+ * 分享与预览对「什么是文本」必须同口径，各抄一份表迟早会漂。
+ */
+internal val TEXT_EXTENSIONS = setOf(
     "txt", "md", "markdown", "json", "jsonl", "csv", "tsv", "xml", "yml", "yaml",
     "kt", "java", "js", "ts", "py", "sh", "html", "css", "log", "ini", "toml", "properties",
 )
+
+/**
+ * 把「根层列表 + 每个已展开目录的缓存子项 + 展开集合」扁平化成可见节点序列。
+ *
+ * 深度优先、父节点在子节点**之前**（`LazyColumn` 逐行渲染，子项必须紧跟父项，
+ * 否则缩进表达的层级关系会与视觉顺序矛盾）。
+ *
+ * 排序语义由调用方保证：`entries` 必须已经是 [listDir] 的顺序（目录在前、名字升序）。
+ * 本函数刻意**不再排序** —— 只做结构展开，排序只有一个实现，才不会两处漂移。
+ *
+ * 触达 [cap] ⇒ 立刻停手并返回 `capped=true`（不遍历剩余项：目录树可能有上千个兄弟，
+ * 「先摊完再截断」等于白跑一趟）。`cap` 可注入，单测才能在 3 个节点上验证截断。
+ *
+ * @return `(可见节点, 是否被截断)`。
+ */
+internal fun flattenTree(
+    rootEntries: List<SandboxEntry>,
+    children: Map<List<String>, List<SandboxEntry>>,
+    expanded: Set<List<String>>,
+    cap: Int = MAX_VISIBLE_NODES,
+): Pair<List<SandboxTreeNode>, Boolean> {
+    val out = ArrayList<SandboxTreeNode>(minOf(cap, 64))
+    var capped = false
+    // 局部递归函数：任何一层触顶都要让整轮遍历停下来，靠 out.size 判定而不是递归返回值，
+    // 这样父层不会把「子层已触顶」误当成「继续加兄弟」。
+    fun visit(entries: List<SandboxEntry>, parent: List<String>, depth: Int) {
+        for (entry in entries) {
+            if (out.size >= cap) {
+                capped = true
+                return
+            }
+            val path = parent + entry.name
+            val open = entry.isDirectory && path in expanded
+            out += SandboxTreeNode(
+                path = path,
+                entry = entry,
+                depth = depth,
+                expanded = open,
+            )
+            if (open) visit(children[path].orEmpty(), path, depth + 1)
+        }
+    }
+    visit(rootEntries, emptyList(), 0)
+    return out to capped
+}
+
+/**
+ * 展开这个目录时要不要发一次 IO。
+ *
+ * 缓存命中即「不要」—— 折叠只从 [flattenTree] 的 `expanded` 集合里移除、**不清缓存**，
+ * 所以「折叠再展开」不该再读一次盘（同一屏里反复点开合不该产生 IO 抖动）。
+ * 只有 [SandboxFilesViewModel.refresh] / `delete` 会主动丢弃缓存，让下次展开重读。
+ * 抽成纯函数是为了让这条「缓存语义」能被单测直接钉住（VM 需要协程 + 真实文件系统才能测）。
+ */
+internal fun needsLoad(
+    children: Map<List<String>, List<SandboxEntry>>,
+    path: List<String>,
+): Boolean = path !in children
 
 /**
  * 沙箱浏览的 ViewModel。
@@ -72,8 +167,9 @@ private val TEXT_EXTENSIONS = setOf(
  *
  * ## 能力边界
  *
- * 只做三件事：列一层目录、读一个文件的前 N 字符、删一项。**不做递归扫描** ——
- * 沙箱里可能有模型写出的深层目录树，递归统计会把「打开这一页」变成全盘遍历。
+ * 做四件事：列一层目录、**按需**列已展开的子目录、读一个文件的前 N 字符、删一项。
+ * **不做递归扫描** —— 沙箱里可能有模型写出的深层目录树，递归统计会把「打开这一页」
+ * 变成全盘遍历；[children] 只在用户真正展开某个目录时才填那一层。
  *
  * 失败一律折成 [SandboxError] 原因码，不抛给界面：读不到目录时必须能说清「是读不了」
  * 而不是「0 项」（后者会被读成「沙箱被清空了」）。
@@ -83,26 +179,77 @@ class SandboxFilesViewModel(private val root: File) : ViewModel() {
     private val _state = MutableStateFlow(SandboxUiState())
     val state: StateFlow<SandboxUiState> = _state.asStateFlow()
 
+    /** 目录 → 该层子项。key 是**相对沙箱根**的段（根层 = 空 list）。展开过才存在。 */
+    private val children = mutableMapOf<List<String>, List<SandboxEntry>>()
+
+    /** 当前展开的目录集合（只放目录，文件的 path 永远进不来）。 */
+    private val expanded = mutableSetOf<List<String>>()
+
     init {
         refresh()
     }
 
-    fun refresh() = viewModelScope.launch { load(_state.value.path) }
-
-    fun enter(name: String) = viewModelScope.launch { load(_state.value.path + name) }
-
-    fun up() = viewModelScope.launch {
-        val path = _state.value.path
-        if (path.isNotEmpty()) load(path.dropLast(1))
+    /**
+     * 重读**根层**并丢弃全部缓存。
+     *
+     * 刷新按钮的语义是「外面可能变了」：子目录缓存与展开集合一起清，否则模型刚写进去的
+     * 深层文件会藏在旧缓存后面（用户看到的是刷新前的树）。展开态一并收起是代价，
+     * 但它诚实 —— 刷新后不假装还记得你展开过什么。
+     */
+    fun refresh() = viewModelScope.launch {
+        _state.update { it.copy(loading = true, error = null) }
+        children.clear()
+        expanded.clear()
+        val entries = ioOrNull { listDir(root, root) }
+        if (entries == null) {
+            rebuild(error = SandboxError.READ)
+        } else {
+            children[emptyList()] = entries
+            rebuild()
+        }
     }
 
-    fun onPreview(entry: SandboxEntry) = viewModelScope.launch {
-        val file = resolve(_state.value.path, entry.name)
+    /**
+     * 展开 / 折叠一个目录。文件调用是 no-op（界面只给目录画箭头）。
+     *
+     * 读失败**不展开**：留一个展开了但空着的目录比报错更糟 —— 用户会以为那目录真没东西。
+     *
+     * W91 审查 P2-5：双击竞态守卫 —— 两次点击都在第一次 IO 返回前读到旧 `expanded`，
+     * 会并发两次读盘且最终态与最后一次点击意图相反。in-flight 集合把同一路径的
+     * 第二次点击挡在门外（`finally` 保证协程取消也清理）。
+     */
+    private val toggling = mutableSetOf<List<String>>()
+
+    fun toggle(node: SandboxTreeNode) = viewModelScope.launch {
+        if (!node.entry.isDirectory) return@launch
+        if (!toggling.add(node.path)) return@launch
+        try {
+            if (expanded.remove(node.path)) {
+                rebuild()
+                return@launch
+            }
+            if (needsLoad(children, node.path)) {
+                val entries = ioOrNull { listDir(root, dirOf(node.path)) }
+                if (entries == null) {
+                    rebuild(error = SandboxError.READ)
+                    return@launch
+                }
+                children[node.path] = entries
+            }
+            expanded.add(node.path)
+            rebuild()
+        } finally {
+            toggling.remove(node.path)
+        }
+    }
+
+    fun onPreview(node: SandboxTreeNode) = viewModelScope.launch {
+        val file = resolve(node.path.dropLast(1), node.entry.name)
         if (file == null) {
             _state.update { it.copy(error = SandboxError.READ) }
             return@launch
         }
-        val preview = ioOrNull { readPreview(file, entry) }
+        val preview = ioOrNull { readPreview(file, node.entry) }
         _state.update { it.copy(preview = preview) }
     }
 
@@ -110,10 +257,38 @@ class SandboxFilesViewModel(private val root: File) : ViewModel() {
         _state.update { it.copy(preview = null) }
     }
 
-    fun delete(entry: SandboxEntry) = viewModelScope.launch {
-        val removed = ioOrNull { resolve(_state.value.path, entry.name)?.delete() } == true
-        load(_state.value.path, deleteFailed = !removed)
+    /**
+     * 删除一项，然后重读**它所在的那一层**。
+     *
+     * 只重读父层（不整树 refresh）：用户展开的其它分支不该因为删了一个文件而全部收起。
+     * 顺手清掉被删项的整棵子树缓存 —— 删掉目录后再在同名位置出现新目录时，
+     * 复用一个已经失效的 children 缓存会显示「本来不存在」的内容。
+     */
+    fun delete(node: SandboxTreeNode) = viewModelScope.launch {
+        val removed = ioOrNull { resolve(node.path.dropLast(1), node.entry.name)?.delete() } == true
+        if (!removed) {
+            rebuild(error = SandboxError.DELETE)
+            return@launch
+        }
+        val parent = node.path.dropLast(1)
+        forgetSubtree(node.path)
+        children.remove(parent)
+        if (parent.isEmpty() || parent in expanded) {
+            ioOrNull { listDir(root, dirOf(parent)) }?.let { children[parent] = it }
+        }
+        rebuild()
     }
+
+    /**
+     * 取节点的真实文件（分享用）。
+     *
+     * 与 [onPreview] 同一条 `resolve` 路径（canonical 越界判定），越界返回 null；
+     * 调用方（分享出口）必须把 null 当失败提示，不得静默。
+     *
+     * 注：`canonicalFile` 会做一次文件系统解析（量级：几段路径，无递归），
+     * 当前在点击线程调用；若将来开 StrictMode 磁盘读罚则需改为 suspend + IO。
+     */
+    fun fileFor(node: SandboxTreeNode): File? = resolve(node.path.dropLast(1), node.entry.name)
 
     /**
      * 解析并**做 canonical 越界判定**；不在沙箱根之下返回 null。
@@ -134,20 +309,27 @@ class SandboxFilesViewModel(private val root: File) : ViewModel() {
         }
     }
 
-    private suspend fun load(path: List<String>, deleteFailed: Boolean = false) {
-        _state.update { it.copy(path = path, loading = true, error = null) }
-        val dir = path.fold(root) { current, segment -> File(current, segment) }
-        val entries = ioOrNull { listDir(root, dir) }
+    /** 相对段 → 沙箱根下的 `File`。只做拼接；越界判定仍由 [listDir] / [resolve] 负责。 */
+    private fun dirOf(path: List<String>): File =
+        path.fold(root) { dir, segment -> File(dir, segment) }
+
+    /** 丢掉 [path] 自身及其所有后代的缓存（删除后才需要：那些 key 已不可能再被展开到）。 */
+    private fun forgetSubtree(path: List<String>) {
+        children.keys.removeAll { it.size >= path.size && it.subList(0, path.size) == path }
+        expanded.removeAll { it.size >= path.size && it.subList(0, path.size) == path }
+    }
+
+    /**
+     * 用当前 [children] / [expanded] 重算可见节点并写回状态。
+     *
+     * [error] / [loading] 显式传：成功路径一律清错（`rebuild()`），
+     * 失败路径把原因码带进来 —— 否则「上次读失败」的红字会一直挂在一棵正常的树上。
+     * [preview] 不动：重算树不该顺手关掉用户正在看的预览弹层。
+     */
+    private fun rebuild(error: SandboxError? = null, loading: Boolean = false) {
+        val (nodes, capped) = flattenTree(children[emptyList()].orEmpty(), children, expanded)
         _state.update {
-            it.copy(
-                entries = entries.orEmpty(),
-                loading = false,
-                error = when {
-                    entries == null -> SandboxError.READ
-                    deleteFailed -> SandboxError.DELETE
-                    else -> null
-                },
-            )
+            it.copy(nodes = nodes, capped = capped, loading = loading, error = error)
         }
     }
 

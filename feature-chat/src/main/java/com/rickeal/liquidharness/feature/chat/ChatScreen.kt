@@ -54,6 +54,8 @@ import kotlinx.coroutines.delay
  *   本屏只负责「二次确认」这一步：确认对话框是压缩的**唯一**入口，因为压缩有不可忽视的
  *   代价（前缀缓存整段重建），把它做成一步到位的按钮等于把代价藏起来。
  * @param onUndoCompress 撤销压缩（清空切点）。null = 只读展示，不渲染撤销键。
+ * @param onOpenSandbox 顶栏的沙箱出口（W91 用户裁决：主页放文件出口，设置入口只剩空态里的
+ *   「去设置」）。null = 宿主不提供该能力，顶栏不渲染该图标。
  */
 @Composable
 fun ChatScreen(
@@ -67,6 +69,7 @@ fun ChatScreen(
     modifier: Modifier = Modifier,
     onNewConversation: (() -> Unit)? = null,
     onOpenDrawer: (() -> Unit)? = null,
+    onOpenSandbox: (() -> Unit)? = null,
     onPickImage: (() -> Unit)? = null,
     onRemoveAttachment: ((String) -> Unit)? = null,
     onCompressContext: (() -> Unit)? = null,
@@ -91,9 +94,9 @@ fun ChatScreen(
                 isStreaming = state.isStreaming,
                 round = state.round,
                 maxRounds = state.maxRounds,
-                onOpenSettings = onOpenSettings,
                 onNewConversation = onNewConversation,
                 onOpenDrawer = onOpenDrawer,
+                onOpenSandbox = onOpenSandbox,
                 // 入口非空才渲染菜单项；点击只负责「开确认框」，真正的压缩在确认之后。
                 onCompressContext = onCompressContext?.let { { confirmCompress = true } },
                 compressEnabled = !state.isStreaming,

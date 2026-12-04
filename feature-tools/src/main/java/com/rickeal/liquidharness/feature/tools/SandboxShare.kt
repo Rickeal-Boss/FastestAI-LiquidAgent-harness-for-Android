@@ -1,0 +1,89 @@
+package com.rickeal.liquidharness.feature.tools
+
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import java.io.File
+
+/**
+ * 沙箱文件的**系统分享**（`ACTION_SEND` + `FileProvider`）。
+ *
+ * ## 为什么是「分享」而不是「打开」
+ *
+ * W91 用户裁决：把文件导出去看（发给别的 App / 存到网盘）比在应用内假装一个阅读器更实用。
+ * `ACTION_VIEW` 要求目标 App 声明能处理该 MIME，沙箱里什么二进制都有，`ACTION_SEND`
+ * 的兼容面大得多；代价是「打开」这件事交给了接收方，本模块不解释内容。
+ *
+ * ## 边界（为什么敢把 `content://` 交出去）
+ *
+ * provider 的 paths 只登记了 `harness/workspace/` 一棵子树（`app/src/main/res/xml/file_paths.xml`）：
+ * `secrets/`、`logs/`、datastore 都不在表内 ⇒ [FileProvider.getUriForFile] 对它们直接抛
+ * `IllegalArgumentException`，**这一刻越界就失败了**，不会出现「分享键把 API Key 发出去」。
+ * URI 是**临时**授权（`FLAG_GRANT_READ_URI_PERMISSION`），接收方只读、且只在这一跳有效。
+ *
+ * ## authority 为什么是运行时拼的
+ *
+ * manifest 里写的是 `${applicationId}.sandbox`：debug 变体的 `applicationId` 带
+ * `.debug` 后缀，库模块里写死 `com.rickeal.liquidharness.sandbox` 会在 debug 包上
+ * 直接 `IllegalArgumentException`（provider 找不到）。`context.packageName` 与
+ * `${applicationId}` 在运行时同源，拼出来才对。
+ */
+
+/** provider authority 后缀。必须与 `AndroidManifest.xml` 的 `${applicationId}.sandbox` 对齐。 */
+private const val AUTHORITY_SUFFIX = ".sandbox"
+
+/** 只给「确实是 HTML / Markdown」的扩展名更精确的 MIME；其余文本一律 `text/plain`。 */
+private val HTML_EXTENSIONS = setOf("html", "htm")
+private val MARKDOWN_EXTENSIONS = setOf("md", "markdown")
+
+/**
+ * 扩展名 → MIME。未知一律 `application/octet-stream`，**不猜**。
+ *
+ * 猜错 MIME 的代价不对称：把二进制报成 `text/plain` 会让接收方按文本解码（乱码、甚至
+ * 触发某些编辑器的「修复」写回），把文本报成 `octet-stream` 只是少一个预览。
+ * 文本判定复用预览白名单 [TEXT_EXTENSIONS]，两个出口对「什么是文本」必须同口径。
+ */
+internal fun sandboxMime(name: String): String {
+    val ext = name.substringAfterLast('.', "").lowercase()
+    return when {
+        ext in HTML_EXTENSIONS -> "text/html"
+        ext in MARKDOWN_EXTENSIONS -> "text/markdown"
+        ext in TEXT_EXTENSIONS -> "text/plain"
+        else -> "application/octet-stream"
+    }
+}
+
+/**
+ * 用系统分享面板导出 [file]。
+ *
+ * 失败（文件不在 provider 登记的子树里 / 设备没有可接收的 App）⇒ Toast 提示，
+ * **不静默**：点了分享什么都没发生，用户只会以为键坏了。
+ */
+internal fun shareSandboxFile(context: Context, file: File?) {
+    // W91 审查 P1-1：fileFor 越界（符号链接走出沙箱）返回 null 时**不得静默** ——
+    // 与「点了分享没反应」同一个坏形态；统一走失败 Toast。
+    val target = file ?: return warnShareFailed(context)
+    val uri = runCatching {
+        FileProvider.getUriForFile(context, context.packageName + AUTHORITY_SUFFIX, target)
+    }.getOrElse {
+        warnShareFailed(context)
+        return
+    }
+    // 选择器本身也带 GRANT 位：部分接收方是从 chooser 那一跳拿的 URI。
+    val chooser = Intent.createChooser(
+        Intent(Intent.ACTION_SEND).apply {
+            type = sandboxMime(target.name)
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        },
+        context.getString(R.string.sandbox_share_title),
+    ).apply { addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    // 没有 Activity 能接时 startActivity 抛 ActivityNotFoundException；
+    // 非 Activity Context 少了 NEW_TASK 抛的是 AndroidRuntimeException —— 两者都在这里兜住。
+    runCatching { context.startActivity(chooser) }.onFailure { warnShareFailed(context) }
+}
+
+private fun warnShareFailed(context: Context) {
+    Toast.makeText(context, R.string.sandbox_shared_failed, Toast.LENGTH_SHORT).show()
+}

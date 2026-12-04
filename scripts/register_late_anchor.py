@@ -49,15 +49,21 @@ PAT_RE = re.compile(r"(?:ghp_|github_pat_)[A-Za-z0-9_]{20,}")
 RUN_ID_RE = re.compile(r"\b(4[0-9]{9,11})\b")
 LATE_LINE_RE = re.compile(
     r"late_anchor:\s*path=(\S+)\s+sha256=([0-9a-f]{64})\s+bytes=(\d+)\s+"
-    r"blob=([0-9a-f]{40})\s+head=([0-9a-f]{40})\s+at=(\S+)"
+    r"blob=([0-9a-f]{40})\s+head=([0-9a-f]{40})\s+at=(\S+)\s*$",
+    re.M,
 )
 # W90（呈主理人线 P0）：畸形登记行 fail-closed。
-# 判据必须 key on `late_anchor: path=` 行首形态（10 条真实登记行），不能用裸词
-# `late_anchor` —— 台账有 4 行散文提到该词（"late_anchor 行漂移判红"等），
-# 裸词会误判成畸形行。实测：前缀命中 10 行，裸词命中 14 行、其中 4 行散文。
-# 行首锚定（`> late_anchor: path=...`）比裸前缀更严，避免散文里引用格式串
+# 判据必须 key on `late_anchor` 行首形态（真实登记行），不能用裸词
+# `late_anchor` 出现在行中（台账有 4 行散文提到该词，行中裸词会误判）。
+# 行首锚定（`> late_anchor: ...`）比裸前缀更严，避免散文里引用格式串
 # 被当作登记行误判。
-LATE_START_RE = re.compile(r"^\s*>?\s*late_anchor:\s*path=")
+#
+# W91（W90 深度审查 P2 变体堵缝）：旧正则要求 `late_anchor:` 后紧跟 `path=`
+# （冒号后允许空白），`path =`（等号前空格）/ `PATH=` 这类畸形变体会**两条正则
+# 都不匹配 ⇒ 再次静默跳过**（与已修的缝同型、入口更窄）。放宽为
+# `^\s*>?\s*late_anchor\b`：凡以该词起首的行都进 malformed 判定（宁可误报不可漏报）。
+# 实测台账 11 行全匹配、行中裸词散文 0 误判（malformed=0）。
+LATE_START_RE = re.compile(r"^\s*>?\s*late_anchor\b")
 
 
 def malformed_late_lines(text):

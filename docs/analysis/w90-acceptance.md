@@ -21,7 +21,7 @@
 | 12 | check-anchors | 已交付 | scanned=46 checked=38 ok=38 mismatches=0 empty=8 |
 | 13 | verify-all 真树 | 已交付 | 全台账 11/11 ok rc=0（含本波新增 W90 绿纸登记；畸形行修复后无回归） |
 | 14 | DET 机器锚 | 已交付 | `det_w90.txt`：删包重建两次同 sha `d319eaf1…` + 装机包拉回同值 |
-| 15 | 真机多模型回归 | 已交付 | `device_probe_w90.txt`：3 个 nvidia 端点（Nano Omni 逐字 / Lightning 逐字 / Bolt 工具链）；journal 117/117 零孤儿 |
+| 15 | 真机多模型回归 | 已交付 | `device_probe_w90.txt`：3 个免费池端点（端点 2 逐字 / 端点 1 逐字 / 端点 3 工具链）；journal 117/117 零孤儿 |
 | 16 | deviceLogTail 脱敏 | 已交付 | `device_log_tail_w90.txt` 三类判据，经 pre_send_gate 复扫 PASS |
 | 17 | 证据 MANIFEST + 绿纸 | 已交付 | `MANIFEST_w90.txt` 11 行；绿纸锚点见台账 W90 段 |
 | 18 | 台账 W90 段 + 四栏 handoff | 已交付 | `docs/06-deferred-ledger.md` W90 段；`docs/handoff-20261204-wave90.md` §九 |
@@ -47,5 +47,5 @@
 2. MCP 未测：用户指令 ⇒ ⛔vacuous；仅理论推演（`usesCleartextTraffic=false` 未解、0 server），不推断「MCP 不可用」。
 3. 4B 模型未测：W86 判模型侧智商问题，恢复条件=用户显式要求。
 4. 1M 满窗真压（R4）：永久边界，档位闸 + RoundHeadGate 双阻断未解除。
-5. OR Dots3 未测：历史判不可用，本波只测 3 个 nvidia 端点。
+5. 端点 4 未测：历史判不可用，本波只测 3 个免费池端点。
 6. 首编不作锚：本波首编与删包重建同 sha（零生产 Kotlin 改动），但按 W82 口径锚仍取删包重建值。

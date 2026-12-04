@@ -28,16 +28,15 @@
     <string name="tools_source_mcp">MCP</string>
     <string name="tools_source_subagent">子代理</string>
 
-    <!-- 沙箱文件浏览 -->
+    <!-- 沙箱文件浏览（W91：逐层下钻 → 树状懒加载） -->
     <string name="sandbox_title">沙箱文件</string>
     <string name="sandbox_back">返回</string>
-    <string name="sandbox_subtitle_root">根层 · 共 %1$d 项</string>
-    <string name="sandbox_subtitle_dir">%1$s · 共 %2$d 项</string>
+    <!-- 计数口径是**可见节点**（已展开的部分），不是整棵树的文件总数：
+         总数要递归扫盘，与「展开才读盘」的懒加载正好相反。触顶时另有 sandbox_node_cap。 -->
+    <string name="sandbox_subtitle_tree">树状 · 共 %1$d 项</string>
     <string name="sandbox_loading">正在读取沙箱目录…</string>
     <string name="sandbox_empty_root">沙箱还没有文件</string>
     <string name="sandbox_empty_hint_root">Agent 写入的文件会出现在这里</string>
-    <string name="sandbox_empty_dir">这个目录是空的</string>
-    <string name="sandbox_empty_hint_dir">点左上角返回上一层</string>
     <string name="sandbox_error_read">读取沙箱目录失败</string>
     <string name="sandbox_error_read_hint">目录可能已被删除，或应用没有读权限</string>
     <string name="sandbox_error_delete">删除失败</string>
@@ -52,5 +51,18 @@
     <string name="sandbox_preview_close">关闭</string>
     <string name="sandbox_preview_binary">不是文本文件，不支持应用内预览</string>
     <string name="sandbox_preview_truncated">仅预览前 %1$d 个字符</string>
+
+    <!-- 树状浏览（W91） -->
+    <string name="sandbox_expand">展开</string>
+    <string name="sandbox_collapse">折叠</string>
+    <!-- 可见节点上限提示。%1$d = MAX_VISIBLE_NODES（300）。 -->
+    <!-- W91 审查 P2-4：树触顶文案不能隐含「一定有可折叠项」——根层 300+ 平铺文件时
+         没有目录可折，必须只说「只显示前 N 项」。 -->
+    <string name="sandbox_node_cap">仅显示前 %1$d 个可见节点</string>
+
+    <!-- 系统分享导出（W91） -->
+    <string name="sandbox_share">分享</string>
+    <string name="sandbox_share_title">导出去别处查看</string>
+    <string name="sandbox_shared_failed">分享失败：无法导出该文件</string>
 
 </resources>

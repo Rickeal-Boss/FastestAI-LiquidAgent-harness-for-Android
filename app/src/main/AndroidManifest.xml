@@ -35,6 +35,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- W91：沙箱文件导出（用户手动 ACTION_SEND，见 SandboxShare.kt）。
+             只暴露 workspace 子树：secrets/、logs/、datastore 不在 file_paths 里，
+             getUriForFile 对它们直接抛 IllegalArgumentException ⇒ 越界在这一刻失败。
+             authority 用 ${applicationId} 前缀：debug 变体带 .debug 后缀，
+             库模块里写死包名会在 debug 包上找不到 provider。 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.sandbox"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

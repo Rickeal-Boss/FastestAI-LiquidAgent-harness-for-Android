@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.feature.tools
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
@@ -71,15 +72,21 @@ fun NavGraphBuilder.toolsGraph(
             factory = SandboxFilesViewModel.Factory(sandboxRoot),
         )
         val state by viewModel.state.collectAsStateWithLifecycle()
+        // 分享要 Context（FileProvider + startActivity），但 VM 里刻意只认 File：
+        // 拿 Context 会让 ViewModel 持有 Activity 引用。合并点在本处 —— 外壳取 Context，
+        // VM 只交出 canonical 判定过的 File。
+        val context = LocalContext.current
 
         SandboxFilesScreen(
             state = state,
             onBack = { navController.popBackStack() },
             onRefresh = viewModel::refresh,
-            onUp = viewModel::up,
-            onEnter = viewModel::enter,
+            onToggle = viewModel::toggle,
             onPreview = viewModel::onPreview,
             onDelete = viewModel::delete,
+            // W91 审查 P1-1：越界（fileFor == null）由 shareSandboxFile 统一走失败 Toast，
+            // 不再用 ?.let 静默吞掉。
+            onShare = { node -> shareSandboxFile(context, viewModel.fileFor(node)) },
             onDismissPreview = viewModel::dismissPreview,
         )
     }

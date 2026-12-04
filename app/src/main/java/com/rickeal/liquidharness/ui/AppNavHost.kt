@@ -90,6 +90,8 @@ internal fun AppNavHost(
             ChatRoute(
                 container = container,
                 onOpenSettings = { navController.navigateTop(SettingsRoute.ROUTE) },
+                // W91：顶栏的沙箱出口（普通路由压栈，回来时回到对话页原位）。
+                onOpenSandbox = { navController.navigate(SandboxFilesRoute.ROUTE) },
                 onOpenDrawer = onOpenDrawer,
                 pendingImport = pendingImport,
             )
@@ -149,6 +151,7 @@ internal fun AppNavHost(
 private fun ChatRoute(
     container: AppContainer,
     onOpenSettings: () -> Unit,
+    onOpenSandbox: () -> Unit,
     onOpenDrawer: () -> Unit,
     pendingImport: MutableState<List<ChatMessage>?>,
 ) {
@@ -200,6 +203,7 @@ private fun ChatRoute(
         // 授权卡的三个键：裁决经 CompletableDeferred 回传给内核（见 resolveApproval）。
         onResolveApproval = viewModel::resolveApproval,
         onOpenDrawer = onOpenDrawer,
+        onOpenSandbox = onOpenSandbox,
         onNewConversation = viewModel::newConversation,
         onPickImage = if (visionEnabled) pickImage else null,
         onRemoveAttachment = viewModel::removeAttachment,

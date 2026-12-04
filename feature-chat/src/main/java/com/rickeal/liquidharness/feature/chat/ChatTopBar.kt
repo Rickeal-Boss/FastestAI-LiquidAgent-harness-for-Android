@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -26,13 +26,16 @@ import com.rickeal.liquidharness.core.design.LocalGlassColors
 /**
  * 对话页顶栏。
  *
- * 沿用旧仓的形态：标题 + 端点副标题，右侧「轮次指示器 → 溢出菜单 → 设置 → 新对话」。
+ * 沿用旧仓的形态：标题 + 端点副标题，右侧「轮次指示器 → 溢出菜单 → 沙箱工作空间 → 新对话」。
  * 顶栏图标一律 `pressOnly = true` —— 它们本来就贴在顶栏自己的玻璃上，
  * 再叠一层玻璃会浑浊，且会复现「镜面高光溢出盖住标题」的已知问题。
  *
- * 刻意不做居中标题（旧仓实读结论）：右侧 actions 恒有设置键、生成中还多一个
+ * 刻意不做居中标题（旧仓实读结论）：右侧 actions 恒有沙箱键、生成中还多一个
  * 宽度可变的轮次指示器，左侧为空 —— 两侧不等宽时居中会把标题挤向左侧。
  *
+ * @param onOpenSandbox 非空才渲染沙箱入口（W91 用户裁决：主页顶栏放文件出口，
+ *   设置入口只在「没有端点」的空态里出现）。null = 宿主不提供该能力，
+ *   不摆一个点了没反应的图标 —— 与 [onNewConversation] 同一条纪律。
  * @param onCompressContext 非空才渲染溢出菜单（W6 手动压缩的唯一入口）。null =
  *   宿主不提供该能力，不摆一个点了没反应的菜单项 —— 与 [onNewConversation] 同一条纪律。
  * @param compressEnabled 菜单项可用性。在途 run 时置 false：压缩会改写「本次 run 已发出
@@ -46,9 +49,9 @@ internal fun ChatTopBar(
     isStreaming: Boolean,
     round: Int,
     maxRounds: Int,
-    onOpenSettings: () -> Unit,
     onNewConversation: (() -> Unit)?,
     onOpenDrawer: (() -> Unit)? = null,
+    onOpenSandbox: (() -> Unit)? = null,
     onCompressContext: (() -> Unit)? = null,
     compressEnabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -83,13 +86,15 @@ internal fun ChatTopBar(
                     compressEnabled = compressEnabled,
                 )
             }
-            GlassIconButton(
-                icon = Icons.Filled.Settings,
-                contentDescription = stringResource(R.string.chat_settings),
-                onClick = onOpenSettings,
-                contentColor = colors.onGlassMuted,
-                pressOnly = true,
-            )
+            if (onOpenSandbox != null) {
+                GlassIconButton(
+                    icon = Icons.Filled.FolderOpen,
+                    contentDescription = stringResource(R.string.chat_sandbox),
+                    onClick = onOpenSandbox,
+                    contentColor = colors.onGlassMuted,
+                    pressOnly = true,
+                )
+            }
             if (onNewConversation != null) {
                 GlassIconButton(
                     icon = Icons.Filled.Add,

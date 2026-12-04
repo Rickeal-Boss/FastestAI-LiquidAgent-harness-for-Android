@@ -42,8 +42,8 @@
 
 - 台账 **216 / 53 CLOSED / 153 OPEN / 10 CARRIED**（awk 实跑），段数 62→**63**，零 `W88-` 行。
 - `check-row-annotations 88` rc=0（段内点名 1 ID，行内注记齐）。
-- `verify-manifests`：全仓 30 份 462 行 ok=461 selfref=1 backslash=31 rc=0（绿纸 W88）。
-- `check-anchors`：`scanned=41 checked=33 ok=33 mismatches=0 empty=8`。
+- `verify-manifests`：**绿纸＝批A 时点 30 份 462 行 ok=461**（纸内 head 时点值）；**终态实跑（W88 tip `8c61834` 树，W91 复跑）30 份 463 行 ok=462 selfref=1 rc=0**。
+- `check-anchors`：**终态 42/34/34/0/8**（`evidence/raw/w88/check_anchors_w88.txt` 已登记锚点；W91 在 W88 tip 树复跑同值。原写 `41/33` 为时点初值）。
 - `register_late_anchor --verify 88`：9 行 late_anchor 全 OK rc=0。
 - 零 `@Test` 增删（961→961）；Python unittest 16→**25**（新增 9 条，不计入 Kotlin 961）；全仓 main 40257/42500 不动。
 
@@ -83,7 +83,7 @@
 | `47308098578` | Secret scan | completed / **success** / push | `117eb19…` | 批C5 后绿（tip 声明，不作锚） |
 | `47308837546` | Secret scan | completed / **success** / push | `3f9f4f5…` | 批D2 后绿（tip 声明，不作锚；本表随批D2 落盘） |
 
-本波 7 提交链上 5 次判红全部真修复（无 infrastructure 抖动、无未修复失败）：批C（证据件形态 2 处）→ 批C2（MANIFEST 同步）→ 批C3（测试字面拼装）→ 批C4（抬头脱敏）→ 批C5（红链表描述形态名）。`--check-runs` 自检：本表 12 run id 已全量登记。
+本波 7 提交链上 **6 次判红全部真修复**（W91 终态订正：原写「5 次判红」，表内 failure run 实为 6 条：`47294510716` / `47296504255` / `47296504263` / `47298121672` / `47302310614` / `47307285213`；无 infrastructure 抖动、无未修复失败）：批C（证据件形态 2 处）→ 批C2（MANIFEST 同步）→ 批C3（测试字面拼装）→ 批C4（抬头脱敏）→ 批C5（红链表描述形态名）。`--check-runs` 自检：本表 **13** run id 已全量登记（W91 终态订正：原写 12）。
 
 ## 八、收尾契约（一次性终止，W88 版）
 

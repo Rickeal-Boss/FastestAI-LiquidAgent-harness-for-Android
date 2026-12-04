@@ -3,7 +3,8 @@
     <!-- 顶栏 -->
     <string name="chat_title">LiquidHarness</string>
     <string name="chat_subtitle_empty">未配置端点</string>
-    <string name="chat_settings">设置</string>
+    <!-- W91：主页顶栏的文件出口（设置入口只剩空态里的「去设置」，故不再有顶栏设置键文案）。 -->
+    <string name="chat_sandbox">沙箱工作空间</string>
     <string name="chat_action_new_conversation">新对话</string>
     <string name="chat_round_indicator">%1$d/%2$d 轮</string>
 

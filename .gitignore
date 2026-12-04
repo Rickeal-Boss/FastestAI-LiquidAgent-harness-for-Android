@@ -61,3 +61,6 @@ _w[0-9]*/
 _w[0-9][A-Za-z0-9_]*.py
 _w[0-9][A-Za-z0-9_]*.txt
 _w[0-9][A-Za-z0-9_]*.sh
+
+# ---- 本地 agent/IDE 会话状态（W91 审查 P2-9：未被 ignore 时 git add -A 会误提交）----
+.workbuddy/

@@ -361,6 +361,15 @@ selftest() {
   echo "gate(scope=_w81) after removal rc=$gate_rc (expect 0)"
   if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE9g: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
 
+  # W91 第十态：端点标识（型号名 / 厂商名）形态判据自证。
+  # 判据单源在 scripts/check_endpoint_names.py（CI 同名 step 同脚本）；此处只验
+  # 「脚本自身的 selftest 绿」—— 注入必红 / 在册豁免 / 移除回绿三态由脚本内自证，
+  # 不把型号字面写进本门禁（本脚本亦是 tracked 文件，写连续字面会自命中）。
+  local en_out en_rc
+  en_out=$(python3 "$ROOT/scripts/check_endpoint_names.py" --selftest 2>&1); en_rc=$?
+  printf '%s\n' "$en_out" | tail -2
+  if [ "$en_rc" -ne 0 ]; then echo "SELF_FAULT STATE10: endpoint-name selftest RED (rc=$en_rc)"; st_fail=$((st_fail+1)); fi
+
   echo "=== selftest end（探针已还原，工作树与 index 干净）==="
   echo "SELFTEST_FAILS=$st_fail"
   if [ "$st_fail" -gt 0 ]; then
@@ -464,5 +473,23 @@ if [ "$r1" -gt 0 ]; then
 fi
 echo "$r2_out" | grep -q '^RED' && { echo "$r2_out"; exit 1; }
 echo "$r3_out" | grep -q '^RED' && { echo "$r3_out"; exit 1; }
+
+# ── W91（P0 端点标识形态）：型号名 / 厂商名脱敏判据 ────────────────────────────
+# 四份 W90 外审收敛：W89 刚 redact 的端点型号名在 W90 新文本又写回 12 处，而门禁
+# 三路只认路径/设备标识/PAT 形态 ⇒ 绿门禁与污染并存。判据单源在
+# `scripts/check_endpoint_names.py`（与 CI secret-scan 的同名 step 同脚本同口径），
+# 行级白名单只豁免内容完全相同的历史行；新增/改写行一律判红。
+# 输出只含 path:line 与形态名，不回显命中行内容（内容本身就是被禁字面）。
+EN_OUT=$(python3 "$ROOT/scripts/check_endpoint_names.py" --scope local 2>&1); EN_RC=$?
+printf '%s\n' "$EN_OUT"
+if [ "$EN_RC" -ge 2 ]; then
+  echo "SELF_FAULT endpoint-name scan fault (rc=$EN_RC)"
+  exit 2
+fi
+if [ "$EN_RC" -ne 0 ]; then
+  echo "RED endpoint-name form leak (row-level unregistered hit)"
+  exit 1
+fi
+
 echo "OK no sensitive leak in tracked / untracked / ignored sweeps"
 exit 0
