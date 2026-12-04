@@ -78,7 +78,7 @@
 - ⑫ `EXPECTED_TESTS` 同提交对账：本波零 @Test 增删，961 不动。
 - ⑬ **后到件四元组由脚本生成**（W87 新）：sha256=`git cat-file blob <blob> | sha256sum`、bytes=`git cat-file -s <blob>`、head=`git rev-parse HEAD`、at=`date -u`，四项均不经人手（W86 P1-1 断根）。
 
-**W87 绿纸锚点（当场登记）**：`evidence/raw/w87/verify_manifests_w87_final.txt` git blob `70330a75fb90c69e204f5ad62a27d89253d74b3a`、内容 sha256 `e7bf8d8ffda7e555a0539ef52b2ae39e956cb9b712c675e50a473b6d52b3727f` / **2669 B（LF blob 口径）**；summary `manifests=29 rows=452 ok=451 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 0442e2a9b5fdb6f80059b62b339feb19c8724d95`。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
+**W87 绿纸锚点（当场登记）**：`evidence/raw/w87/verify_manifests_w87_final.txt` git blob `70330a75fb90c69e204f5ad62a27d89253d74b3a`、内容 sha256 `e7bf8d8ffda7e555a0539ef52b2ae39e956cb9b712c675e50a473b6d52b3727f` / **2669 B（LF blob 口径）**；summary `manifests=29 rows=452 ok=451 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 63b60bf18b2b6fb0f393c062c98e994d36faeb46`（绿纸生成时 HEAD；本件随 CI 修复批入仓）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
 
 ## 九、明确未做 / 边界（四栏制，W87 起生效）
 
