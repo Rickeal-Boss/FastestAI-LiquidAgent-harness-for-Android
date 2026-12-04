@@ -1,23 +1,8 @@
-D:\WBfil\2026-09-18-18-27-37\harness-v2\scripts\register_late_anchor.py:185: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\Users\\16896\\AppData\\Local\\Temp\\rla-runs-w88-wbnq9tbf\\runs.txt' mode='r' encoding='utf-8'>
-  text = open(file_path, encoding="utf-8", errors="replace").read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-.D:\WBfil\2026-09-18-18-27-37\harness-v2\scripts\register_late_anchor.py:185: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\Users\\16896\\AppData\\Local\\Temp\\rla-runs-w88-4a20flgj\\runs.txt' mode='r' encoding='utf-8'>
-  text = open(file_path, encoding="utf-8", errors="replace").read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-.D:\WBfil\2026-09-18-18-27-37\harness-v2\scripts\register_late_anchor.py:185: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\Users\\16896\\AppData\\Local\\Temp\\rla-runs-w88-f4x7ro6o\\runs.txt' mode='r' encoding='utf-8'>
-  text = open(file_path, encoding="utf-8", errors="replace").read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-.....warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
-D:\WBfil\2026-09-18-18-27-37\harness-v2\scripts\register_late_anchor.py:127: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\Users\\16896\\AppData\\Local\\Temp\\rla-w88-zouilrp8\\docs\\06-deferred-ledger.md' mode='r' encoding='utf-8'>
-  text = open(ledger, encoding="utf-8").read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.......warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
 .warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
-D:\WBfil\2026-09-18-18-27-37\harness-v2\scripts\register_late_anchor.py:127: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\Users\\16896\\AppData\\Local\\Temp\\rla-w88-muxje7fq\\docs\\06-deferred-ledger.md' mode='r' encoding='utf-8'>
-  text = open(ledger, encoding="utf-8").read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
 .................
 ----------------------------------------------------------------------
-Ran 25 tests in 1.919s
+Ran 25 tests in 1.700s
 
 OK
 summary: run_ids=1 unregistered=0 rc=0

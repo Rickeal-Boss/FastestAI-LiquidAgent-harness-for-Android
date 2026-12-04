@@ -36,7 +36,7 @@ Success: streamed 68558522 bytes
 $ adb shell pm install-commit 1576872702
 Success
 $ adb shell pm path com.rickeal.liquidharness.debug
-package:/data/app/~~…==/com.rickeal.liquidharness.debug-…==/base.apk
+package:<pm-path 已脱敏——安装路径含随机串形态，按隐私纪律不回灌>
 $ adb exec-out cat <pm path> > pulled_base.apk
 $ sha256sum pulled_base.apk
 dc0071ca60e985d6a60aa5f2879d9ecf98648000ce1650c3ff1885dd8489e6ed

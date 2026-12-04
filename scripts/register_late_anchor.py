@@ -69,7 +69,8 @@ def blob_bytes_direct(path):
                        capture_output=True)
     if r.returncode == 0:
         return r.stdout
-    data = open(os.path.join(ROOT, path), "rb").read()
+    with open(os.path.join(ROOT, path), "rb") as f:
+        data = f.read()
     return data.replace(b"\r\n", b"\n")
 
 
@@ -139,7 +140,8 @@ def ledger_wave_text(wave):
     ledger = os.path.join(ROOT, "docs", "06-deferred-ledger.md")
     if not os.path.exists(ledger):
         return None
-    text = open(ledger, encoding="utf-8").read()
+    with open(ledger, encoding="utf-8") as f:
+        text = f.read()
     m = re.search(r"^### W%d 段.*?$(.*?)^### W\d+ 段" % wave,
                   text, re.S | re.M)
     if m:
@@ -197,7 +199,8 @@ def cmd_check_runs(file_path):
     if not os.path.exists(file_path):
         print("FAULT：文件不存在：%s" % file_path)
         return 2
-    text = open(file_path, encoding="utf-8", errors="replace").read()
+    with open(file_path, encoding="utf-8", errors="replace") as f:
+        text = f.read()
     ids = sorted(set(RUN_ID_RE.findall(text)))
     if not ids:
         print("summary: run_ids=0 rc=0")
