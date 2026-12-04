@@ -86,6 +86,7 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 | 模块 | 职责 | 禁止 |
 |---|---|---|
 | `:core-model` | 纯数据契约 | 依赖 Android API、依赖任何其他本仓模块 |
+| `:core-kernel` | 策略基座（AgentPolicy；W87 拆出 `:core-log` 后仅存策略） | 依赖 `:core-model` 以外的任何模块 |
 | `:core-net` | HTTP/SSE、供应商适配 | 依赖 `core-agent` |
 | `:core-agent` | 内核：循环/工具/审批/压缩 | 依赖 `core-data`、依赖 `feature-*`、依赖 UI |
 | `:core-skills` | SKILL.md 解析与目录 | 反向被 `core-agent` 依赖实现（只经接口） |

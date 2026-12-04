@@ -85,6 +85,19 @@ def check_one(path, blob_reg, sha_reg, bytes_reg, head_reg):
     blob = actual_blob
     content = blob_content(blob)
     if content is None:
+        # 未入仓文件（working tree only，如收尾批后到件）：cat-file 读不到，
+        # 退回 git show :<path>（index/blob 口径）；再退工作树 LF 归一。
+        r = subprocess.run(["git", "show", ":" + path], cwd=ROOT,
+                           capture_output=True)
+        if r.returncode == 0:
+            content = r.stdout
+        else:
+            try:
+                content = open(os.path.join(ROOT, path), "rb").read() \
+                    .replace(b"\r\n", b"\n")
+            except OSError:
+                content = None
+    if content is None:
         return False, ["%s git cat-file blob 失败" % path]
     if sha_reg:
         import hashlib

@@ -77,7 +77,8 @@
 core-model   ← core-net ← core-engine
 core-model   ← core-skills
 core-model   ← core-net ← core-mcp
-core-model   ← core-kernel           （策略 / 日志 / 上下文工程，只依赖纯契约）
+core-model   ← core-kernel           （策略基座，只依赖纯契约）
+core-model   ← core-log              （诊断日志环形缓冲，W87 从 core-kernel 拆出）
 core-kernel  ← core-agent            （W5 拆分：core-agent 不再自己实现这三层）
 core-model   ← core-agent            （core-agent 不依赖 net/engine/skill/mcp）
 core-agent   ← core-skills            （适配器 → 端口）
@@ -86,6 +87,7 @@ core-agent   ← core-engine           （RemoteEngineBridge 在 core-data 实�
 core-model, core-agent, core-engine, core-skills, core-mcp ← core-data
 core-model, core-data ← feature-*
 core-design  ← feature-*, app        （core-design 反向零依赖）
+core-design  ← core-design-liquid    （W87 拆出：liquid/motion 渲染内核，core-design 经 api 传递消费）
 app          ← 全部
 ```
 
@@ -114,7 +116,7 @@ app          ← 全部
 | `:core-skills` | SKILL.md 解析、三级披露、来源扫描、导入校验 | 300 | 1000 | 无 |
 | `:core-mcp` | MCP Client：双 era 握手、tools/list、tools/call、命名空间 | 400 | 1400 | 无 |
 | `:core-data` | AppContainer、持久化、Keystore 信封、日志落盘 | **400** | 4500 | core-data 6818（模型下载 463 + 仓储 475 + 沙箱扫描 357 等丢弃） |
-| `:core-design` | LiquidGlass 设计系统（Glass 组件层；W87 拆出 `:core-design-liquid` 后 8279 行） | 600 | 12000 | core-design 11749（基本原样） |
+| `:core-design` | LiquidGlass 设计系统（Glass 组件层；W87 拆出 `:core-design-liquid` 后 8279 行） | 600 | 12600 | core-design 11749（基本原样） |
 | `:core-design-liquid` | Liquid Glass 渲染内核：liquid/（Backdrop / Highlight / Shadow / 阻尼拖拽）+ motion/（W87 从 `:core-design` 拆出；TOTAL_LINE_CAP 不动） | 600 | 4400 | 无（W87 新增，4321 行由 `:core-design` 搬入） |
 | `:core-chat` | 会话纯状态层：`AgentEvent` 归约、UI 状态、压缩区描述（W66 从 `:feature-chat` 拆出） | 500 | 680 | 无（W66 新增，596 行由 `:feature-chat` 搬入） |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条（W70 从 `:app` 拆出；TOTAL_LINE_CAP 不动） | 400 | 900 | 无（W70 新增，248+275 行由 `:app` 搬入） |

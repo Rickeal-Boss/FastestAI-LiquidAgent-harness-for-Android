@@ -799,7 +799,7 @@ jobs:
   #    「守卫悄悄跳过 = 守卫不存在」。
   # ===========================================================================
   arch-guard:
-    name: Arch guard (26 guards + mutation selftest)
+    name: Arch guard (28 guards + mutation selftest)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

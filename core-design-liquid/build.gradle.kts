@@ -5,7 +5,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 //
 // W87 结构专波（C1）：从 :core-design 拆出。拆的是行数不是上限 ——
 // liquid/ 33 文件 4079 行 + motion/ 3 文件 242 行 = 4321 行整体下沉，
-// core-design 12600 → 8279（余 4321），本模块 600/4400（实占 4321，余 79）。
+// core-design 12600 → 8279（余 4321），本模块 600/4400（实占 4326 = 4321 + recordLayer 可见性放宽 5 行，余 74）。
 // TOTAL_LINE_CAP 42500 一律不动（拆分不是扩容，W5 铁律 3）。
 //
 // ## 为什么单独成模块

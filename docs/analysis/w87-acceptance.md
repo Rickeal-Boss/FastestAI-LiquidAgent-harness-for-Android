@@ -14,10 +14,10 @@
 | 5 | 必红变异 M-C1（G9） | 已交付 | `evidence/raw/w87/mutation_c1_g9_red_w87.txt`：RED `include=18 / 数组=17`；还原 sha `af38cff5…` 逐字节一致 |
 | 6 | 必红变异 M-C2（G6） | 已交付 | `evidence/raw/w87/mutation_c2_g6_red_w87.txt`：RED `core-log -> :core-agent`；还原与 index 一致 |
 | 7 | 四闸门 | 已交付 | g0 三路 0；g2 PASS 27/1/0/0；g2b 31/31；g4 961/0/0/0 |
-| 8 | DET（删包重建两次比 sha） | 已交付 | `det_build{1,2,3}_w87.txt`：两次同 sha `dc0071ca…`/68,558,522 B；装机包拉回同值 |
+| 8 | DET（删包重建两次比 sha） | 已交付 | `det_build{1,2,3}_w87.txt`：两次同 sha `dc0071ca…`/68,558,522 B；装机包拉回同值（三件为构建日志，sha 行无独立证据件——W88 登记为已知缺口，见 W88 交接） |
 | 9 | 真机双端点回归 | 已交付 | 端点 1/2 闭环（journal 107 对 0 孤儿；落盘逐字）；停止三证未行使（如实登记） |
 | 10 | 台账 W87 段 + 四栏 handoff | 已交付 | `docs/06-deferred-ledger.md` W87 段；`docs/handoff-20261204-wave87.md` §九 |
-| 11 | 证据 MANIFEST + 绿纸 | 已交付 | `MANIFEST_w87.txt` 13 行；绿纸 2669 B/sha `1797364d…`/blob `2e986f24…` |
+| 11 | 证据 MANIFEST + 绿纸 | 已交付 | `MANIFEST_w87.txt` 12 行；绿纸 2669 B/sha `e7bf8d8f…`/blob `70330a75…` |
 | 12 | 4B 模型移出矩阵 | 未做（本波） | W86 条件已触发；本波未测、矩阵维持，恢复条件=用户显式要求（呈用户，不代销账） |
 
 ## 二、关键数字对照（本机实跑）
@@ -36,8 +36,8 @@
 | selftest | 31/31 | `bash scripts/arch-guard-selftest.sh` |
 | DET | `dc0071ca…`/68,558,522 B ×2 | 删包重建 |
 | journal | 214 行/107 对/0 孤儿 | `journal_tail_w87.txt` |
-| verify-manifests | 29/453/452/0/1 rc=0 | `g5` 绿纸 |
-| check-anchors | 38/30/30/0/8 | `check_anchors_w87.txt` |
+| verify-manifests | 29/452/451/0/1 rc=0 | `g5` 绿纸 `verify_manifests_w87_final.txt` |
+| check-anchors | 40/32/32/0/8 | `check_anchors_w87.txt` |
 | 台账 | 216/53/153/10、段 62 | awk 实跑 |
 
 ## 三、拆分开销记账（单独，非功能增量）
@@ -53,3 +53,4 @@
 - DET 首编（增量残留）`ace75560…` 不作锚。
 - MCP ⛔vacuous；1M R4 永久边界；4B 未测（条件已触发）。
 - 截图/整段 logcat/凭据/端点标识零回灌；本件不含会话历史与前瞻指令。
+- W87 后到件 check_anchors_w87.txt 无锚点登记（W88 契约⑬脚本化补登）。

@@ -4,7 +4,7 @@
 
 ## 一、本波做了什么（一段话）
 
-按用户「读记忆 + 上十波 handoff + OPEN 行、深度裁决分歧、先本地与真机再推仓 CI、不要零改动循环」推进。三份外审（R1 深审 / R2 路线 / R3 五波跨度）**19 项分歧逐条裁决**（`docs/w82-dispatch.md` §二）：**两处门禁真修** —— `GATE_SELFTEST_PATHS` 的静默旁路改 fail-closed（外审实测「`GATE_SELFTEST_PATHS=docs` 时全树探针 rc=0」，修后 rc=2 且打印 `SCOPE_LIMITED`）、`trap RETURN` 改 `EXIT`+`INT`/`TERM`（外审实测「杀 selftest 后探针留在 index」，修后 `staged=1 → exit=143 → in_index=no`）；`STATE 5` 改**自生成样本**（不再依赖本机历史日志，干净克隆不再 SKIP）。**两处文件级下沉**：`RemoteLlmEngine` 499→429（错误分类外提 `HttpFailureClassifier.kt`）、`AgentRunner` 199→183（cancel/常量/describe 外提 `AgentRunnerCancel.kt`，G12 余量 1→17）。新增 `scripts/check-anchors.py`（绿纸四元组机械复算，23 条 0 误差）。**第 0 车**先把 W81 的绿纸三元组订正到 LF blob 口径、清交接四处「CI 未触发」旧结论、补 W81 自身 head 身份表。真机三模型逐字 + 停止三证 + journal 64 对 0 孤儿 + 脱敏截图带外差分 0。
+按用户「读记忆 + 上十波 handoff + OPEN 行、深度裁决分歧、先本地与真机再推仓 CI、不要零改动循环」推进。三份外审（R1 深审 / R2 路线 / R3 五波跨度）**19 项分歧逐条裁决**（`docs/w82-dispatch.md` §二）：**两处门禁真修** —— `GATE_SELFTEST_PATHS` 的静默旁路改 fail-closed（外审实测「`GATE_SELFTEST_PATHS=docs` 时全树探针 rc=0」，修后 rc=2 且打印 `SCOPE_LIMITED`）、`trap RETURN` 改 `EXIT`+`INT`/`TERM`（外审实测「杀 selftest 后探针留在 index」，修后 `staged=1 → exit=143 → in_index=no`）；`STATE 5` 改**自生成样本**（不再依赖本机历史日志，干净克隆不再 SKIP）。**两处文件级下沉**：`RemoteLlmEngine` 499→429（错误分类外提 `HttpFailureClassifier.kt`）(W88 订正：现役 458 行，W86 retryMillis 消费 +29；本注记只更新现役值，历史时点值保留)、`AgentRunner` 199→183（cancel/常量/describe 外提 `AgentRunnerCancel.kt`，G12 余量 1→17）。新增 `scripts/check-anchors.py`（绿纸四元组机械复算，23 条 0 误差）。**第 0 车**先把 W81 的绿纸三元组订正到 LF blob 口径、清交接四处「CI 未触发」旧结论、补 W81 自身 head 身份表。真机三模型逐字 + 停止三证 + journal 64 对 0 孤儿 + 脱敏截图带外差分 0。
 
 ## 二、分歧裁决摘要（要点，全文见派单卡）
 
@@ -39,7 +39,7 @@
 
 | 文件 | 前 → 后 | 余量 | 判据 |
 |---|---|---|---|
-| `RemoteLlmEngine.kt` | 499 → **429** | 1 → 71 | core-engine 104 条全绿 |
+| `RemoteLlmEngine.kt` | 499 → **429**（W88 订正：现役 458 行，W86 retryMillis 消费 +29；本注记只更新现役值，历史时点值保留） | 1 → 71 | core-engine 104 条全绿 |
 | `AgentRunner.kt` | 199 → **183**（G12） | 1 → 17 | core-agent 298 条全绿 |
 
 全仓 40175 → **40224（+49）** = 两新文件的 header/package/import/KDoc 拆分开销（W66 先例 +41 同型）；`TOTAL_LINE_CAP 42500` 未动。

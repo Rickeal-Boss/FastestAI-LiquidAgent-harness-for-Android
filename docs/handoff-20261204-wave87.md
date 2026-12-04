@@ -43,8 +43,8 @@
 
 - 台账 **216 / 53 CLOSED / 153 OPEN / 10 CARRIED**（awk 实跑），段数 61→**62**，零 `W87-` 行。
 - `check-row-annotations 87` rc=0（NO_IDS：纯裁决段合法）。
-- `verify-manifests`：证据批时点 29 份/453 行/ok=452/selfref=1/backslash=31 rc=0；绿纸同值（见 §八）。
-- `check-anchors`：`scanned=38 checked=30 ok=30 mismatches=0 empty=8`。
+- `verify-manifests`：终态 29 份/452 行/ok=451/selfref=1/backslash=31 rc=0（终态；证据批时点 453/452 因后到件剔除收敛）；绿纸同值（见 §八）。
+- `check-anchors`：`scanned=40 checked=32 ok=32 mismatches=0 empty=8`（终态）。
 - 零 `@Test` 增删（961→961）；Python unittest 16/16（不计入 Kotlin 961）；全仓 main 40252→**40257**（+5 拆分开销）。
 
 ## 六、四闸门 + DET + 真机
@@ -56,15 +56,17 @@
 | 1b arch-guard selftest | **31/31 PASS**（343s，后台跑） |
 | 2 fulltest | **961/0/0/0**（16 模块有结果） |
 | 3 DET | 删包重建两次同 sha `dc0071ca…` / 68,558,522 B；装机包 pm path 拉回同值 |
-| 4 verify-manifests | 29 份 / 453 行 / ok=452 / selfref=1 rc=0 |
+| 4 verify-manifests | 29 份 / 452 行 / ok=451 / selfref=1 rc=0 |
 
-真机（Android 13 有线 adb，唤醒三步法；设备型号属隐私边界不复述）：端点 1（Lightning 30B）W87ECHO1 完整闭环 —— 工具链 12 次（file_write/file_read/审批弹窗）、思考过程、轮次上限正常收敛、run_settled tools=12 cancelled=false activeMs=92354，落盘 w87probe.txt 逐字 W87ECHO1；端点 2（Nano Omni 30B）W87ECHO2 完整闭环 —— skill_list + file_write 审批、缓存 93.8%、run_settled tools=4 cancelled=false，落盘逐字 W87ECHO2；停止三证未行使（§四.1）；journal 214 行 / **107 对 / 0 未结算 / 0 孤儿**（true 12 / false 95）；deviceLogTail 仅 3 行脱敏判据（auto_compact=noop below_trigger / prefix fp changed=none）；MCP 未测（U4）⇒ ⛔vacuous；1M 满窗未行使（R4）；截图未回灌；整段 logcat / 凭据 / 端点标识零回灌。
+真机（Android 13 有线 adb，唤醒三步法；设备型号属隐私边界不复述）：端点 1 W87ECHO1 完整闭环 —— 工具链 12 次（file_write/file_read/审批弹窗）、思考过程、轮次上限正常收敛、run_settled tools=12 cancelled=false activeMs=92354，落盘 w87probe.txt 逐字 W87ECHO1；端点 2 W87ECHO2 完整闭环 —— skill_list + file_write 审批、缓存 93.8%、run_settled tools=4 cancelled=false，落盘逐字 W87ECHO2；停止三证未行使（§四.1）；journal 214 行 / **107 对 / 0 未结算 / 0 孤儿**（true 12 / false 95）；deviceLogTail 仅 3 行脱敏判据（auto_compact=noop below_trigger / prefix fp changed=none）；MCP 未测（U4）⇒ ⛔vacuous；1M 满窗未行使（R4）；截图未回灌；整段 logcat / 凭据 / 端点标识零回灌。
 
 ## 七、推仓与 CI（公开 API 四字段）
 
 **推送**：`0442e2a..7e35cad`（代码+证据批 `7e35cad`；收尾批纯 `.md` 随后）。PAT 只作 URL inline 一次性使用，不落盘、不新增 remote；push 后回干净 URL。
 
 **CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：推送 `0442e2a..2b11b10`（三提交同一 push：代码+证据批 `7e35cad` + 收尾批 `df1e739` + 后到件 `63b60bf` + CI 修复 `1ccb496` + head 订正 `2b11b10`，同一 push head `2b11b10`）。**代码面交付锚 = `2b11b10` 的 Build `47275538249` success**（五 job 全 success：Lint / Secret scan / Assemble Debug / Unit tests / Arch guard，含 EXPECTED_TESTS 961 对账）；Secret 面 `2b11b10` 的 Secret scan `47275538247` success。四字段：`47275538249` Build / completed / success / push / `2b11b100e5f42a40cf29525339803362189c8365`；`47275538247` Secret scan / completed / success / push / 同 head。
+
+**W87 CI 红链补记（本波 W88 登记）**：后到件批 63b60bf 的 Build 47273899411 曾 failure（Unit tests job "Verify evidence manifests" 步骤，MANIFEST 内 check_anchors_w87.txt 旧行哈希过期），由 1ccb496 剔除该行修复；63b60bf 的 Secret scan 47273899487 success、tip 3e1ec9a 的 Secret scan 47276282467 success。失败已修复，此为 W29/W83 口径的披露链补登记。
 
 ## 八、收尾契约（一次性终止，W87 版）
 
@@ -102,7 +104,7 @@
 
 ### ⓓ 待字面（必须带截止波 + 到点预设；允许逐波列，到点自动执行）
 
-（无 —— 本波用户裁决已全部给值，无悬置项。）
+（无 —— 本波用户裁决已全部给值，无悬置项。「无悬置项」指 §九 四栏清单，台账状态列 153 OPEN 口径不变。）
 
 ## 十、交给外部审查团队的制品 + 边界声明
 
