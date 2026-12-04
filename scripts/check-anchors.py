@@ -23,6 +23,12 @@ import re
 import subprocess
 import sys
 
+# W90（外审 P1-A 断根）：与 register_late_anchor.py 共用唯一的字节归一实现。
+# W89 里本脚本无条件 CRLF→LF，register 只在 `text: set` 时归一 —— 两脚本对
+# `.py`/`.log` 等 `text: auto` 文件算出不同 sha256（实测分叉）。
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _anchor_bytes as AB
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 只校验**绿纸**（锚点制度的载体）。普通证据文件的字节数登记不属四元组制度，
@@ -50,11 +56,6 @@ def sh(cmd):
 def git_blob_id(path):
     r = sh(["git", "hash-object", path])
     return r.stdout.strip() if r.returncode == 0 else None
-
-
-def blob_content(blob):
-    r = subprocess.run(["git", "cat-file", "blob", blob], cwd=ROOT, capture_output=True)
-    return r.stdout if r.returncode == 0 else None
 
 
 def match_prefix(registered, actual, field):
@@ -93,7 +94,9 @@ def check_one(path, blob_reg, sha_reg, bytes_reg, head_reg):
         content = None
     if content is None:
         return False, ["%s 工作树读取失败" % path]
-    content = content.replace(b"\r\n", b"\n")
+    # W90（外审 P1-A）：归一判定与 register_late_anchor.py 共用 _anchor_bytes ——
+    # 绿纸是 .txt（text: set）故行为不变，但两脚本从此不可能再口径分叉。
+    content = AB.normalize_bytes(path, content, root=ROOT)
     if sha_reg:
         import hashlib
         actual_sha = hashlib.sha256(content).hexdigest()

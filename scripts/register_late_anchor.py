@@ -33,6 +33,10 @@ import re
 import subprocess
 import sys
 
+# W90（外审 P1-A 断根）：两脚本共用唯一的字节归一实现，杜绝口径分叉。
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _anchor_bytes as AB
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 脱敏前置（防泄漏）：登记路径指向仓外绝对路径形态 ⇒ 拒登。
@@ -47,13 +51,29 @@ LATE_LINE_RE = re.compile(
     r"late_anchor:\s*path=(\S+)\s+sha256=([0-9a-f]{64})\s+bytes=(\d+)\s+"
     r"blob=([0-9a-f]{40})\s+head=([0-9a-f]{40})\s+at=(\S+)"
 )
+# W90（呈主理人线 P0）：畸形登记行 fail-closed。
+# 判据必须 key on `late_anchor: path=` 行首形态（10 条真实登记行），不能用裸词
+# `late_anchor` —— 台账有 4 行散文提到该词（"late_anchor 行漂移判红"等），
+# 裸词会误判成畸形行。实测：前缀命中 10 行，裸词命中 14 行、其中 4 行散文。
+# 行首锚定（`> late_anchor: path=...`）比裸前缀更严，避免散文里引用格式串
+# 被当作登记行误判。
+LATE_START_RE = re.compile(r"^\s*>?\s*late_anchor:\s*path=")
+
+
+def malformed_late_lines(text):
+    """返回 (行号, 原文)：以登记行形态起首但字段不完整的行（W90 fail-closed）。"""
+    out = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if LATE_START_RE.match(line) and not LATE_LINE_RE.search(line):
+            out.append((lineno, line.strip()))
+    return out
 
 
 def sh(args):
     return subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
 
 
-def worktree_bytes(path):
+def worktree_bytes(path, root=None):
     """读一次工作树字节并应用 git clean 过滤（单源）：blob / sha256 / bytes
     三算共用这一份。
 
@@ -61,20 +81,13 @@ def worktree_bytes(path):
     sha256/bytes 在 cat-file 失败后取 index（git show :path）—— 部分暂存时
     三项指向两个不同版本。现在只读工作树一次，全部字段从同一份字节算出。
 
-    LF 归一（W85 绿纸确立的 blob 口径）：仓库 .gitattributes 声明
-    `*.txt text eol=lf` ⇒ 入仓 blob 恒 LF；工作树可能是 CRLF（Windows 侧
-    脚本写盘），按 clean 过滤 CRLF→LF 后再算 —— 与 `git hash-object <path>`
-    的过滤结果一致，历史登记值（LF 口径）继续可复核。二进制件（*.png）
-    不归一（`binary` 属性），按原始字节算。
+    W90（外审 P1-A）：归一判定从本函数下沉到 `scripts/_anchor_bytes.py`
+    共享模块（check-anchors.py 同步 import 同一份），修 W89 的
+    `endswith("text: set")` 漏 `text: auto` 缺陷 —— .py/.log/.csv/无扩展名
+    文件在 `.gitattributes` `* text=auto` 下 returning `auto`，git clean
+    filter 会归一而旧实现不归一，两脚本对同一文件算出不同 sha256。
     """
-    with open(os.path.join(ROOT, path), "rb") as f:
-        data = f.read()
-    r = subprocess.run(["git", "check-attr", "text", "--", path],
-                       cwd=ROOT, capture_output=True, text=True)
-    is_text = r.returncode == 0 and r.stdout.strip().endswith("text: set")
-    if is_text:
-        data = data.replace(b"\r\n", b"\n")
-    return data
+    return AB.worktree_bytes(path, root=root or ROOT)
 
 
 def git_blob_of_data(data):
@@ -155,8 +168,12 @@ def cmd_register(wave, path):
         return 2
     # W89（外审 P3）：wave 参数此前完全未使用（登记 w85 路径传 88 照打）——
     # 现在强制路径前缀 evidence/raw/w<wave>/，防「行贴进任意段」。
-    if not path.replace(os.sep, "/").startswith("evidence/raw/w%d/" % wave):
-        print("RED WAVE_MISMATCH：路径不在 evidence/raw/w%d/ 下，拒登" % wave)
+    # W90（呈主理人线 P2）：先归一化再判前缀，堵 `evidence/raw/w89/../w88/x`
+    # 这类纯字符串 startswith 放行的跨段登记（实测 rc=0 放行）。
+    norm_path = os.path.normpath(path).replace(os.sep, "/")
+    if ".." in path.replace(os.sep, "/").split("/") or \
+            not norm_path.startswith("evidence/raw/w%d/" % wave):
+        print("RED WAVE_MISMATCH：路径（归一化后）不在 evidence/raw/w%d/ 下或含 .. 分量，拒登" % wave)
         return 1
     try:
         blob, sha, nbytes, head = quad_tuple(path)
@@ -210,9 +227,17 @@ def ledger_all_late_lines():
     return rows, text
 
 
-def _verify_rows(rows, label):
-    """逐行复核 late_anchor 行。返回 (rc, ok, bad)。"""
+def _verify_rows(rows, label, malformed=()):
+    """逐行复核 late_anchor 行。返回 (rc, ok, bad)。
+
+    W90（呈主理人线 P0）：畸形行（以登记形态起首但字段不完整）计入 bad，
+    不再静默跳过 —— 否则删一个字段即可让 CI 的 --verify-all 假绿放行。
+    """
     bad = 0
+    for lineno, excerpt in malformed:
+        print("BAD  L%d MALFORMED 畸形登记行（字段不全，拒绝静默跳过）：%s"
+              % (lineno, excerpt[:100]))
+        bad += 1
     for row in rows:
         if len(row) == 7:
             lineno, path, sha_reg, bytes_reg, blob_reg, head_reg, at_reg = row
@@ -264,25 +289,31 @@ def cmd_verify(wave):
         print("FAULT：台账不存在")
         return 2
     rows = LATE_LINE_RE.findall(seg)
-    if not rows:
+    malformed = malformed_late_lines(seg)
+    if not rows and not malformed:
         # 合法态：不是每波都有后到件（NO_LATE_ANCHOR_ROWS 不判红）。
         print("summary: wave=%d late_anchor_rows=0 NO_LATE_ANCHOR_ROWS rc=0"
               % wave)
         return 0
-    rc, ok, bad = _verify_rows(rows, "wave=%d" % wave)
+    rc, ok, bad = _verify_rows(rows, "wave=%d" % wave, malformed)
     return rc
 
 
 def cmd_verify_all():
-    """全台账复核（W89 接 CI）：任何波次的任何登记行漂移 ⇒ rc=1。"""
-    rows, _text = ledger_all_late_lines()
+    """全台账复核（W89 接 CI）：任何波次的任何登记行漂移 ⇒ rc=1。
+
+    W90（呈主理人线 P0）：畸形行（以登记形态起首但字段不全）同样判红，
+    消除「改坏一个字段 → 该行被 LATE_LINE_RE 忽略 → 静默假绿」的缝。
+    """
+    rows, text = ledger_all_late_lines()
     if rows is None:
         print("FAULT：台账不存在")
         return 2
-    if not rows:
+    malformed = malformed_late_lines(text)
+    if not rows and not malformed:
         print("summary: all waves late_anchor_rows=0 NO_LATE_ANCHOR_ROWS rc=0")
         return 0
-    rc, ok, bad = _verify_rows(rows, "all")
+    rc, ok, bad = _verify_rows(rows, "all", malformed)
     return rc
 
 

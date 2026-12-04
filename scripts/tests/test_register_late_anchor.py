@@ -16,6 +16,15 @@ W89 硬化新增（外审 P1/P2/P3，见 evidence/raw/w89/mutation_rla_red_w89.t
   5. --check-runs 排除输入文件自身（docs 内假 id 必须红，破循环论证）；
   6. wave 前缀校验（wave=89 登记 w88/ 路径拒登）；
   7. --verify-all 全台账复核（任一登记行漂移 ⇒ rc=1）。
+
+W90 断根新增（四份外审收敛点，见 evidence/raw/w90/mutation_rla_red_w90.txt）：
+  8. 归一口径共享：`_anchor_bytes.normalize_bytes` 对 `text: auto`（.py/.log）
+     和 `text: set`（.txt）都归一，对 `binary` 不归一 —— 旧 register 只认
+     `text: set`，与 check-anchors 无条件归一产生分叉（实测 6B vs 4B）；
+  9. 畸形登记行判红：以登记形态起首但字段不全的行必须计入 bad（旧实现
+     LATE_LINE_RE.search 不匹配 ⇒ 静默跳过，rows 10→9 仍 rc=0）；散文里
+     提到 `late_anchor` 的行不得误判；
+  10. `..` 跨段登记拒登：`evidence/raw/w89/../w88/x` 旧实现 rc=0 放行。
 """
 
 import hashlib
@@ -32,6 +41,11 @@ SPEC = importlib.util.spec_from_file_location("register_late_anchor_w88",
                                               MODULE_PATH)
 RLA = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(RLA)
+
+AB_SPEC = importlib.util.spec_from_file_location(
+    "anchor_bytes_w90", Path(__file__).resolve().parents[1] / "_anchor_bytes.py")
+AB = importlib.util.module_from_spec(AB_SPEC)
+AB_SPEC.loader.exec_module(AB)
 
 
 class SensitiveTests(unittest.TestCase):
@@ -324,6 +338,91 @@ class CheckRunsTests(unittest.TestCase):
 
     def test_empty_green(self):
         self.assertEqual(0, self._run("no ids here\n"))
+
+
+class SharedNormalizeTests(unittest.TestCase):
+    """W90 外审 P1-A：`_anchor_bytes` 归一必须覆盖 text:auto 与 text:set，
+    binary 不归一 —— 两脚本共用同一函数，杜绝 sha256 口径分叉。"""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="rla-norm-w90-"))
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        # 模拟仓内 .gitattributes：* text=auto / *.txt text eol=lf / *.png binary
+        (self.root / ".gitattributes").write_text(
+            "* text=auto\n*.txt text eol=lf\n*.png binary\n", encoding="utf-8")
+        self.old = AB.ROOT
+
+    def tearDown(self):
+        AB.ROOT = self.old
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def _norm(self, rel, data):
+        return AB.normalize_bytes(rel, data, root=str(self.root))
+
+    def test_text_auto_is_normalized(self):
+        # .py 在 `* text=auto` 下 check-attr 返回 auto ⇒ 必须归一
+        self.assertEqual(b"a\nb\n", self._norm("scripts/x.py", b"a\r\nb\r\n"))
+
+    def test_text_set_is_normalized(self):
+        self.assertEqual(b"a\nb\n", self._norm("docs/x.txt", b"a\r\nb\r\n"))
+
+    def test_binary_not_normalized(self):
+        self.assertEqual(b"a\r\nb\r\n", self._norm("img/x.png", b"a\r\nb\r\n"))
+
+    def test_no_extension_auto_normalized(self):
+        # 无扩展名文件同样 auto ⇒ 归一（旧 register 漏掉的分支）
+        self.assertEqual(b"a\nb\n", self._norm("LICENSE", b"a\r\nb\r\n"))
+
+
+class MalformedLineTests(unittest.TestCase):
+    """W90 呈主理人线 P0：畸形登记行必须判红，不得静默跳过；散文不得误判。"""
+
+    def test_malformed_counts_as_bad(self):
+        good = ("late_anchor: path=evidence/raw/w99/a.txt sha256=" + "a" * 64
+                + " bytes=4 blob=" + "b" * 40 + " head=" + "c" * 40
+                + " at=2026-12-04T00:00:00Z")
+        bad = good.replace("sha256=" + "a" * 64, "sha256=DEADBEEF")
+        # 两行都含前缀，但只有 bad 畸形 ⇒ malformed_late_lines 应抓到 bad
+        mal = RLA.malformed_late_lines(good + chr(10) + bad)
+        self.assertEqual(1, len(mal))
+        self.assertIn("DEADBEEF", mal[0][1])
+
+    def test_prose_not_flagged(self):
+        prose = "台账 late_anchor 行漂移判红" + chr(10) + \
+                "--check-runs 排除输入自身" + chr(10) + \
+                "`register_late_anchor.py` 三模式"
+        self.assertEqual([], RLA.malformed_late_lines(prose))
+
+    def test_any_field_missing_flagged(self):
+        # 缺 head 字段 —— 旧 LATE_LINE_RE.search 不匹配 ⇒ 静默跳过；现在必抓
+        incomplete = ("late_anchor: path=evidence/raw/w99/a.txt sha256="
+                      + "a" * 64 + " bytes=4 blob=" + "b" * 40)
+        self.assertEqual(1, len(RLA.malformed_late_lines(incomplete)))
+
+
+class DotdotWaveTests(unittest.TestCase):
+    """W90 呈主理人线 P2：`..` 归一化后判 wave 前缀，堵跨段登记。"""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="rla-dd-w90-"))
+        (self.root / "evidence" / "raw" / "w89").mkdir(parents=True)
+        (self.root / "evidence" / "raw" / "w88").mkdir(parents=True)
+        (self.root / "evidence" / "raw" / "w89" / "a.txt").write_bytes(b"x\n")
+        (self.root / "evidence" / "raw" / "w88" / "b.txt").write_bytes(b"y\n")
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.old = RLA.ROOT
+        RLA.ROOT = str(self.root)
+
+    def tearDown(self):
+        RLA.ROOT = self.old
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_dotdot_cross_segment_rejected(self):
+        rc = RLA.cmd_register(89, "evidence/raw/w89/../w88/b.txt")
+        self.assertEqual(1, rc)
+
+    def test_normal_path_still_accepted(self):
+        self.assertEqual(0, RLA.cmd_register(89, "evidence/raw/w89/a.txt"))
 
 
 if __name__ == "__main__":
