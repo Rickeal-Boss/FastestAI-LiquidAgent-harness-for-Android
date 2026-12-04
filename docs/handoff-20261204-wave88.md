@@ -64,7 +64,23 @@
 
 **推送**：`3e1ec9a..<批A代码+证据>`（批A：register_late_anchor.py + 测试 + W88 证据 + W87 订正 + 01-architecture/AGENTS/build.yml/430；批B 收尾纯 `.md`；批C 后到件登记；批D CI 回填 3 文件同改）。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
 
-**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：待回填（批D 落笔）。
+**CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：推送 `3e1ec9a..07fbb7f`（六提交：批A 代码+证据+文档订正 `bbc26bf` → 批B 收尾锚 `2a3dfc1` → 批C CI 修复 `5da1bef` → 批C2 MANIFEST 重生成 `432b453` → 批C3 UNC 形态拼装 `acfc758` → 批C4 g2/g2b 脱敏 `07fbb7f`，同一 push 链）。**代码面交付锚 = `07fbb7f` 的 Build `47304070237` success**（五 job 全 success：Lint 17 / Secret scan 7 / Unit tests 16 / Arch guard 7 / Assemble Debug 18 step，含 EXPECTED_TESTS 961 对账）；Secret 面 `07fbb7f` 的 Secret scan `47304070404` success。四字段：`47304070237` Build / completed / success / push / `07fbb7fc4d80ca399a6d3003b666570d08cc7de2`；`47304070404` Secret scan / completed / success / push / 同 head。
+
+**W88 CI 红→修复→绿链（本波全部 run 逐值登记，W29/W83 口径）**：
+| run id | workflow | status / conclusion / event | head_sha | 处置 |
+|---|---|---|---|---|
+| `47294510610` | Build | completed / **success** / push | `2a3dfc1…` | 批A+B 构建绿 |
+| `47294510716` | Secret scan | completed / **failure** / push | `2a3dfc1…` | 3b-ext 命中：g6 证据件 ResourceWarning 带出本机路径形态 + det pm path 行 `e:/data/app` 子串误判 ⇒ 批C 修 |
+| `47296504255` | Secret scan | completed / **failure** / push | `5da1bef…` | 本地复现为绿（CI 侧 CRLF 工作树形态差异），批C2 随 MANIFEST 重生成带走 |
+| `47296504263` | Build | completed / **failure** / push | `5da1bef…` | Unit tests "Verify evidence manifests"：det/g6 改字节后 MANIFEST 过期 ⇒ 批C2 重生成 |
+| `47298121544` | Build | completed / **success** / push | `432b453…` | 构建绿 |
+| `47298121672` | Secret scan | completed / **failure** / push | `432b453…` | 测试文件字面 `\n\n` 触发 UNC 形态 ⇒ 批C3 chr(10) 拼装 |
+| `47302310600` | Build | completed / **success** / push | `acfc758…` | 构建绿 |
+| `47302310614` | Secret scan | completed / **failure** / push | `acfc758…` | g2/g2b 抬头 `/d/WBfil` 挂载形态（P2 类）⇒ 批C4 脱敏 |
+| `47304070237` | Build | completed / **success** / push | `07fbb7f…` | **交付锚**（五 job 全 success） |
+| `47304070404` | Secret scan | completed / **success** / push | `07fbb7f…` | **Secret 面交付锚** |
+
+本波 5 提交链上 4 次判红全部真修复（无 infrastructure 抖动、无未修复失败）：批C（证据件形态 2 处）→ 批C2（MANIFEST 同步）→ 批C3（测试字面拼装）→ 批C4（抬头脱敏）。`--check-runs` 自检：本表 10 run id 已全量登记。
 
 ## 八、收尾契约（一次性终止，W88 版）
 

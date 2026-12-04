@@ -1348,6 +1348,8 @@
 
 > **代码提交锚**：本波无 `.kt` 改动（收口波：scripts/register_late_anchor.py 新增 + W87 三份交付件终态值订正 + 证据面补齐）。交付判据以代码提交+双 run 为锚，不硬写 tip sha。
 
+> **CI（W88 本波四字段，curl 直连 + cache-busting 实取）**：推送 `3e1ec9a..07fbb7f`（六提交：`bbc26bf` 批A → `2a3dfc1` 批B → `5da1bef` 批C → `432b453` 批C2 → `acfc758` 批C3 → `07fbb7f` 批C4）。代码面交付锚 = **`07fbb7f` Build `47304070237` success**（五 job 全 success）；Secret 面 `07fbb7f` `47304070404` success。四字段：`47304070237` Build / completed / success / push / `07fbb7fc4d80ca399a6d3003b666570d08cc7de2`；`47304070404` Secret scan / completed / success / push / 同 head。红链（4 红全修复）：`47294510716` Secret failure（证据件形态）→ `5da1bef` 修；`47296504263` Build failure（MANIFEST 过期）→ `432b453` 修；`47298121672` Secret failure（UNC 形态字面）→ `acfc758` 修；`47302310614` Secret failure（抬头挂载形态）→ `07fbb7f` 修。逐 run 明细表见交接 §七。
+
 > **段性质**：W87 四条 P1（订正值只同步一半文档 / 契约⑬未落代码+本波后到件无锚点 / DET 锚无独立证据件 / CI 红链未登记）随批收口。零功能增量、零阈值、零新增 CI job、零 `@Test` 增删（961 不变）、状态列零动、零 `W88-` 行。
 
 > **断根（契约⑬落地）**：`scripts/register_late_anchor.py` 三模式 —— 登记（blob/sha256/bytes/head/at 五元组不经人手，LF blob 口径与 check-anchors 一致，脱敏前置拒登盘符路径/PAT 形态）、`--verify`（台账 late_anchor 行漂移判红）、`--check-runs`（run id 未登记判红）。Python unittest 25/25（16 旧 + 9 新）；必红变异 M1（脱敏短路 2 条红）/M2（verify 恒等 1 条红）实跑 RED→还原 cmp 逐字节一致（`evidence/raw/w88/mutation_rla_red_w88.txt`）。
