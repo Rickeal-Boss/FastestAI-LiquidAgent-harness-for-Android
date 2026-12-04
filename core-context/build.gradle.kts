@@ -73,6 +73,9 @@ dependencies {
     // ChatMessage / TokenEstimator 等契约类经它传递可见。
     api(project(":core-kernel"))
 
+    // W87 结构专波（C2）：AgentLogStore 拆出为 :core-log，两个压缩器静态调用它。
+    implementation(project(":core-log"))
+
     // LayeredContextCompressor 是 suspend 函数（摘要器是挂起调用），
     // 且 context 的 6 支 JVM 单测里有 runBlocking —— 需要 kotlinx-coroutines-core。
     implementation(libs.kotlinx.coroutines.android)

@@ -108,12 +108,14 @@ app          ← 全部
 | `:core-model` | 数据契约 + 纯函数工具（estimator / redactor / accumulator） | 300 | 2600 | core-model 4360，其中端侧专属 ~2600 丢弃 |
 | `:core-net` | HTTP 传输、SSE 字节级分帧、JSON-RPC 编解码、URL 安全校验 | 400 | 1200 | 无（旧仓全仓禁网络栈） |
 | `:core-engine` | 三族 adapter、请求构造、流解码、工具增量装配、重试、取消 | 500 | 2600 | core-engine 4662（端侧 4200 丢弃） |
-| `:core-kernel` | 纯逻辑基座：策略（AgentPolicy）、日志（AgentLogStore）、上下文工程（压缩/前缀指纹/结构化摘要） | 400 | 1800 | 无（W5 从 `:core-agent` 下沉 1557 行） |
+| `:core-kernel` | 纯逻辑基座：策略（AgentPolicy） | 400 | 450 | 无（W5 从 `:core-agent` 下沉 1557 行；W87 拆出 `:core-log` 后只留 policy/ 242 行） |
+| `:core-log` | 进程内诊断日志环形缓冲（AgentLogStore，W87 从 `:core-kernel` 拆出；TOTAL_LINE_CAP 不动） | 400 | 600 | 无（W87 新增，207 行由 `:core-kernel` 搬入） |
 | `:core-agent` | 内核：工具契约、主循环、审批、prompt 组装、记忆/技能工具 | **400** | 6500 | core-agent 8989（文本协议 286 + 热保护 44 + history 333 + 主循环膨胀） |
 | `:core-skills` | SKILL.md 解析、三级披露、来源扫描、导入校验 | 300 | 1000 | 无 |
 | `:core-mcp` | MCP Client：双 era 握手、tools/list、tools/call、命名空间 | 400 | 1400 | 无 |
 | `:core-data` | AppContainer、持久化、Keystore 信封、日志落盘 | **400** | 4500 | core-data 6818（模型下载 463 + 仓储 475 + 沙箱扫描 357 等丢弃） |
-| `:core-design` | LiquidGlass 设计系统 | 600 | 12000 | core-design 11749（基本原样） |
+| `:core-design` | LiquidGlass 设计系统（Glass 组件层；W87 拆出 `:core-design-liquid` 后 8279 行） | 600 | 12000 | core-design 11749（基本原样） |
+| `:core-design-liquid` | Liquid Glass 渲染内核：liquid/（Backdrop / Highlight / Shadow / 阻尼拖拽）+ motion/（W87 从 `:core-design` 拆出；TOTAL_LINE_CAP 不动） | 600 | 4400 | 无（W87 新增，4321 行由 `:core-design` 搬入） |
 | `:core-chat` | 会话纯状态层：`AgentEvent` 归约、UI 状态、压缩区描述（W66 从 `:feature-chat` 拆出） | 500 | 680 | 无（W66 新增，596 行由 `:feature-chat` 搬入） |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条（W70 从 `:app` 拆出；TOTAL_LINE_CAP 不动） | 400 | 900 | 无（W70 新增，248+275 行由 `:app` 搬入） |
 | `:feature-chat` | 会话 UI、运行编排、事件归约、落库 | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
@@ -149,6 +151,8 @@ app          ← 全部
 | MCP | `:core-mcp` | `com.rickeal.liquidharness.core.mcp` | `core-mcp/src/main/java/com/rickeal/liquidharness/core/mcp/` |
 | 持久化 | `:core-data` | `com.rickeal.liquidharness.core.data` | `core-data/src/main/java/com/rickeal/liquidharness/core/data/` |
 | 设计系统 | `:core-design` | `com.rickeal.liquidharness.core.design` | `core-design/src/main/java/com/rickeal/liquidharness/core/design/` |
+| 渲染内核 | `:core-design-liquid` | `com.rickeal.liquidharness.core.design.liquid`（motion 同前缀） | `core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/` |
+| 诊断日志 | `:core-log` | `com.rickeal.liquidharness.core.agent.log` | `core-log/src/main/java/com/rickeal/liquidharness/core/agent/log/` |
 | 会话状态 | `:core-chat` | `com.rickeal.liquidharness.core.chat` | `core-chat/src/main/java/com/rickeal/liquidharness/core/chat/` |
 | 覆盖层 | `:core-overlay` | `com.rickeal.liquidharness.core.overlay` | `core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/` |
 | 会话 UI | `:feature-chat` | `com.rickeal.liquidharness.feature.chat` | `feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/` |

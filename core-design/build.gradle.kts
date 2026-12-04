@@ -62,6 +62,12 @@ dependencies {
     // GlassImageThumb 用 androidx.core.net.toUri（Uri → File），旧仓同款依赖。
     implementation(libs.androidx.core.ktx)
 
+    // W87 结构专波（C1）：liquid/ + motion/ 下沉为 :core-design-liquid（4321 行），
+    // 本模块 18 个 Glass 组件 import liquid 渲染原语 ⇒ api 传递（feature 模块经
+    // core-design 仍可见 liquid 符号，app / core-overlay 的 import 零改动）。
+    // 反向边由 G6 禁止边钉住：core-design-liquid ↛ core-design / 任何业务模块。
+    api(project(":core-design-liquid"))
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
 }

@@ -50,6 +50,9 @@ dependencies {
     // 用 api 而不是 implementation：:app 经 :feature-chat 传递可见这些公开类型。
     api(project(":core-chat"))
 
+    // W87 结构专波（C2）：ConversationOps 静态调用 AgentLogStore（已拆出为 :core-log）。
+    implementation(project(":core-log"))
+
     // 本模块自己也要声明 BOM：catalog 里的 compose 坐标不带版本，
     // 不能只依赖 core-design 的 api platform 传递（可读性与隔离性都更好）。
     implementation(platform(libs.androidx.compose.bom))

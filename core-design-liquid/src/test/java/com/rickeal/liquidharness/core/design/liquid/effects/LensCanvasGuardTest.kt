@@ -75,7 +75,9 @@ class LensCanvasGuardTest {
     @Test
     fun lensConsumesPlanBeforeShaderConstruction() {
         val rel = "src/main/java/com/rickeal/liquidharness/core/design/liquid/effects/Lens.kt"
-        val candidates = listOf(File(rel), File("core-design/$rel"))
+        // W87 结构专波（C1）：本测试随 Lens.kt 迁入 :core-design-liquid，
+        // 仓库根候选从 core-design/ 改为 core-design-liquid/。
+        val candidates = listOf(File(rel), File("core-design-liquid/$rel"))
         val source = candidates.firstOrNull { it.isFile }?.readText()
         assertNotNull(
             source,

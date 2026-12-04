@@ -25,15 +25,21 @@ dependencyResolutionManagement {
 
 rootProject.name = "FastestAI-Harness"
 
-// ---- 16 个模块，按依赖拓扑排序（下层在前） ----
+// ---- 18 个模块，按依赖拓扑排序（下层在前） ----
 // W66 从 :feature-chat 拆出 :core-chat（UI 状态 + 事件归约，纯状态层），
 // W70 从 :app 拆出 :core-overlay（覆盖层 UI）⇒ 15 → 16 个模块。
+// W87 结构专波：从 :core-kernel 拆出 :core-log（AgentLogStore，C2）、
+// 从 :core-design 拆出 :core-design-liquid（liquid/ + motion/ 渲染内核，C1）⇒ 16 → 18 个模块。
 include(":core-model")
 include(":core-net")
 // :core-engine 在 core-net 之后、core-agent 之前：依赖 core-model + core-net，
 // 被 core-agent 的 LlmEngine 端口反向实现（core-agent ← core-engine，方向不可逆）。
 include(":core-engine")
 include(":core-kernel")
+// W87（C2）：AgentLogStore 从 :core-kernel 拆出为 :core-log（core-kernel 449/450 触顶）。
+// 方向单向：:core-log → :core-model（SecretRedactor）；消费者 core-agent / core-context /
+// core-data / feature-chat / app 各自 implementation 依赖它。
+include(":core-log")
 // W7 开波第一件事（关闭挂账 W6-07）：context/ 从 :core-kernel 下沉为 :core-context。
 // 方向单向固定为 core-context → core-kernel（policy/log 留在原处）：BudgetFormula 依赖
 // AgentPolicy、两个压缩器依赖 AgentLogStore，没有这条边编译立刻红。放在 core-agent 之前
@@ -47,6 +53,10 @@ include(":core-chat")
 include(":core-skills")
 include(":core-mcp")
 include(":core-data")
+// W87（C1）：liquid/ + motion/ 从 :core-design 拆出为 :core-design-liquid（4321 行，
+// core-design 12600/12600 顶格）。方向单向：core-design → core-design-liquid
+// （Glass 组件用 liquid 渲染原语），反向边由 G6 禁止边钉住。
+include(":core-design-liquid")
 include(":core-design")
 // W70：从 :app 拆出覆盖层 UI（会话抽屉 / 页签导航条）为 :core-overlay。
 // 依赖方向单向：:core-design → :core-overlay → :app（只认 core-design，见 FORBIDDEN_EDGES）。

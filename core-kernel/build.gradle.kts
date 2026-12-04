@@ -79,6 +79,9 @@ kotlin {
 dependencies {
     api(project(":core-model"))
 
+    // W87 结构专波（C2）：AgentLogStore（207 行）+ 单测拆出为 :core-log
+    // （本模块 449/450 触顶）。本模块只留 policy/AgentPolicy.kt（242 行），
+    // 不再引用 AgentLogStore ⇒ 零新增依赖边；上限 450 不动（余 208）。
     // W7：LayeredContextCompressor（suspend）已随 context/ 迁入 :core-context，
     // 它才是 kotlinx-coroutines-core 的唯一消费者（CancellationException /
     // currentCoroutineContext / isActive）⇒ 该依赖一并迁走，本模块不再需要。

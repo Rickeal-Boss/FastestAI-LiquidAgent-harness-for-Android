@@ -23,7 +23,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SHADERS = ROOT / "core-design" / "src" / "main" / "java" / "com" / "rickeal" / "liquidharness" / "core" / "design" / "liquid" / "Shaders.kt"
+# W87 结构专波（C1）：liquid/ 拆出为 :core-design-liquid ⇒ 测试路径随之迁移。
+SHADERS = ROOT / "core-design-liquid" / "src" / "main" / "java" / "com" / "rickeal" / "liquidharness" / "core" / "design" / "liquid" / "Shaders.kt"
 
 
 def shader_source() -> str:
@@ -76,7 +77,7 @@ class ShaderSafeNormalizeTests(unittest.TestCase):
 
     def test_success_path_logs_once_for_device_evidence(self):
         """W24-01 触发信号③：成功路径必须有一次性的设备侧可观测事件（m3 必红）。"""
-        lens = (ROOT / "core-design" / "src" / "main" / "java" / "com" / "rickeal" /
+        lens = (ROOT / "core-design-liquid" / "src" / "main" / "java" / "com" / "rickeal" /
                 "liquidharness" / "core" / "design" / "liquid" / "effects" / "Lens.kt")
         src = lens.read_text(encoding="utf-8")
         self.assertIn("AtomicBoolean", src, "一次性探针缺失 —— 逐帧日志会刷屏，device 取证不可用")

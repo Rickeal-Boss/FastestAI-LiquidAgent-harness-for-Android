@@ -19,8 +19,13 @@ import androidx.compose.ui.unit.toIntSize
  *  避免依赖编译器实验开关 —— 这是本移植的刻意偏离。
  *
  * 端口自 Kyant0 backdrop 库（Apache-2.0）。
+ *
+ * W87 结构专波（C1）可见性订正：原 `internal`（同模块可见）。liquid/ 拆出为
+ * :core-design-liquid 后，`core-design` 的 OverlayBackdropBlur 跨模块调用它
+ * ⇒ 按本仓铁律「跨模块复用必须抽 public」提升为 public。这是拆分开销
+ * （可见性放宽），不是功能增量 —— 单独记账，不计入功能行。
  */
-internal fun DrawScope.recordLayer(
+fun DrawScope.recordLayer(
     density: Density,
     layer: GraphicsLayer,
     size: IntSize = this.size.toIntSize(),

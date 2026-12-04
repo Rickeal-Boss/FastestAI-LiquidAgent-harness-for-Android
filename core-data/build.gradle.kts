@@ -48,6 +48,9 @@ dependencies {
     api(project(":core-skills"))
     api(project(":core-mcp"))
 
+    // W87 结构专波（C2）：AgentLogStore 拆出为 :core-log，本模块 5 个文件静态调用。
+    implementation(project(":core-log"))
+
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)

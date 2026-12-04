@@ -140,6 +140,9 @@ dependencies {
     // 若 core-overlay 改 api→implementation 或再拆分，app 不会隐性编译红。
     implementation(project(":core-design"))
 
+    // W87 结构专波（C2）：DiagnosticLogSink 静态调用 AgentLogStore（已拆出为 :core-log）。
+    implementation(project(":core-log"))
+
     implementation(platform(libs.androidx.compose.bom))
 
     implementation(libs.androidx.compose.ui)

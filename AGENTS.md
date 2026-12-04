@@ -91,7 +91,9 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 | `:core-skills` | SKILL.md 解析与目录 | 反向被 `core-agent` 依赖实现（只经接口） |
 | `:core-mcp` | MCP Client | 同上 |
 | `:core-data` | 持久化（端点/密钥/会话） | 依赖 `feature-*` |
-| `:core-design` | 设计系统 | 依赖业务模块 |
+| `:core-design` | 设计系统（Glass 组件层） | 依赖业务模块 |
+| `:core-design-liquid` | 渲染内核（liquid/ + motion/，W87 从 `:core-design` 拆出） | 依赖任何模块（零 project 依赖） |
+| `:core-log` | 诊断日志环形缓冲（W87 从 `:core-kernel` 拆出） | 依赖 `:core-model` 以外的任何模块 |
 | `:feature-*` | 界面 + ViewModel | 互相依赖 |
 | `:app` | 壳、DI 装配 | 承载业务逻辑 |
 
