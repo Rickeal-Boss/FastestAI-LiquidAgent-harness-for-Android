@@ -20,6 +20,7 @@
 | 11 | MCP | ⛔ vacuous | 用户指令本波不测；仅理论推演（`usesCleartextTraffic=false` 未解、0 server） |
 | 12 | 1M 满窗真压 | ⛔ 不适用 | R4 永久边界，档位闸 + RoundHeadGate 双阻断未解除 |
 | 13 | ③ 文件添加到对话框 | ⛔ 未做（顺延） | 行数预算裁决（`feature-chat` 余 38）；W94 |
+| 14 | 交付锚双绿 | ✅ 通过 | `fe708cf`：Build `47503921635`（五 job）+ Secret `47503921583` 双 success |
 
 ## 二、数字对账（三处一致）
 

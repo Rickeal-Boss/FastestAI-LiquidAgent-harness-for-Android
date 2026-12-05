@@ -80,7 +80,9 @@
 
 ## 七、推仓与 CI（公开 API 四字段）
 
-**推送**：`668d06d..a0dfb1d`（批A 代码+证据+文档单提交）→ `a0dfb1d..7583eea`（批B：CI 首跑真修复）→ 本批（纯文档：补登记）。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
+**推送**：`668d06d..a0dfb1d`（批A 代码+证据+文档单提交）→ `a0dfb1d..7583eea`（批B：CI 首跑真修复）→ `7583eea..2834841`（批C：补登记 run，纯 `.md`）→ `2834841..21e75bf`（批D：空提交复核，实测不触发 Build）→ `21e75bf..fe708cf`（批E：交付锚，真改非 docs 文件 ⇒ 双 workflow）。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
+
+**交付锚 = `fe708cf`：Build `47503921635` success（五 job 全 success：Assemble / Arch guard / Unit tests / Lint / Secret）+ Secret scan `47503921583` success。**
 
 **本波 CI 实情（不写「一次双绿」，failure 如实登记）**：
 
@@ -92,6 +94,8 @@
 | `47502779440` | Secret scan | completed / success / push | `7583eea…` | W93 批B | 批B 修复生效（Secret 面复绿） |
 | `47503302209` | Secret scan | completed / success / push | `2834841…` | W93 批C（纯 `.md`，Build 0 run = paths-ignore 既定口径） | 只声明存在、不作锚 |
 | `47503519029` | Secret scan | completed / success / push | `21e75bf…` | W93 批D（**空提交**） | 只声明存在、不作锚；**实测：空提交触发不了 Build**（无文件变更 ⇒ paths 过滤 0 run），已写进 `build.yml` 的 `on.push` 注释 |
+| `47503921635` | Build | completed / success / push | `fe708cf…` | W93 批E | **本波交付锚**：五 job 全 success（含 Unit tests `--check-runs` 差集归零） |
+| `47503921583` | Secret scan | completed / success / push | `fe708cf…` | W93 批E | **本波交付锚**：与 Build 构成双绿 |
 | `47490922475` | Secret scan | completed / success / push | `668d06d…` | W92 批E tip | 本波补登记；不作锚 |
 | `47490717397` | Build | completed / success / push | `49a5f0b…` | W92 批D 交付锚的 Build | 本波补登记（W92 §七 表只登记同锚的 Secret 行；「散文提及不算登记」正是本波收紧口径抓到的） |
 
