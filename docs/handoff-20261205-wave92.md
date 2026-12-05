@@ -74,7 +74,7 @@
 
 **推送**：`719d0ba..<本波 tip>`（批A 代码+证据+文档单提交；收尾批随后）。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
 
-**本波 CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：推送后补登记（见下方「历史 run 补登记」与最终 tip 声明）。本波交付锚 = 代码批的 Build + Secret 双 run（四字段以 API 实取为准）。
+**本波 CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：终态交付锚 = `49a5f0b` 的 Build `47490717397` / completed / success / push / `49a5f0bda6bf…` + Secret `47490717211` / completed / success / push / 同 head；五 job 全 success（Unit tests / Arch guard / Lint / Assemble / Secret）。代码批 `77cb5bd` 首跑两红已于批B 修复并如实登记于下表。
 
 **历史 run 补登记（W29：只声明存在、不累计、不宣称 tip）**：
 
@@ -87,6 +87,7 @@
 | `47489916717` | Build | completed / **failure** / push | `9633128…` | W92 批B（CI 修复） | 如实登记：Unit tests 差集仍检查到批A 未登记的 failure run；本批补登记后断根 |
 | `47490249589` | Secret scan | completed / success / push | `6676b45…` | W92 批C（纯 `.md` 收尾，Build 0 run = paths-ignore 既定口径） | 只声明存在、不作锚 |
 | `47490418895` | Build | completed / **failure** / workflow_dispatch | `6676b45…` | W92 手动触发验证 | Unit tests ✅ / Arch guard ✅ / Assemble ✅ / Lint ✅；Secret scan failure 为 dispatch 缺 `--log-opts=-1` 扫全历史命中历史假密钥（既有行为差异，非本波引入） |
+| `47490717211` | Secret scan | completed / success / push | `49a5f0b…` | W92 批D（终态，差集断根验证） | **本波 CI 双绿**：Secret `47490717211` + Build `47490717397`（五 job 全 success，含 Unit tests `--check-runs`） |
 
 本波最后一批纯 `.md` 提交自身 tip run 按契约⑥由下一波 §七 补登记（机器判据在下一波列为未登记项不算判红）。`evidence/raw/w92/ci_runs_w92.txt` 为 W91 三 head 按 head 过滤的 4 条 run（抬头写死 head 列表 + `total_count` + `generated_at`），非「最近 N 条」快照。
 
