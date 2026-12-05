@@ -117,7 +117,7 @@
 - ⑮ **测试面板表述纪律**：豁免表只让差值有归属，不提高覆盖；不得表述成「已解决覆盖问题」。
 - ⑯ **三处 prose 数字以当波机器输出为锚，同提交对账**；禁止沿用上一波基线值（W92 于此自摔：机器写 34/506/505，prose 仍写 33/496/495）。
 
-**W93 绿纸锚点（当场登记）**：`evidence/raw/w93/verify_manifests_w93_final.txt` 入仓 git blob `4b28e7654252443ad6c9390432a7674c92baa479`、内容 sha256 `7ab7bff22a29a8ffe176c064b156cf2986e29aa315c1b2d958281c8bf25205de` / **3183 B（LF blob 口径）/ 37 行（全量逐件，非摘要）**；summary `manifests=35 rows=515 ok=514 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 668d06d…`（生成时 HEAD，非交付锚）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
+**W93 绿纸锚点（当场登记）**：`evidence/raw/w93/verify_manifests_w93_final.txt` 入仓 git blob `4b28e7654252443ad6c9390432a7674c92baa479`、内容 sha256 `7ab7bff22a29a8ffe176c064b156cf2986e29aa315c1b2d958281c8bf25205de` / **3183 B（LF blob 口径）/ 37 行（全量逐件，非摘要）**；summary `manifests=35 rows=515 ok=514 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = a0dfb1d…`（W94 按契约⑯订正：批B 重出绿纸后的生成时 HEAD，非交付锚；原写 `668d06d…` 是批A 时点、已过期）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
 
 ## 九、明确未做 / 边界（四栏制）
 

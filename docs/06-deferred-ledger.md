@@ -1489,7 +1489,7 @@
 
 > **W92 遗留随批**：① 收尾三处数字按机器输出订正（`verify-manifests 34/506/505`、`--verify-all 16/16`），W93 契约新增 ⑯「三处 prose 数字以当波机器输出为锚」；② 方向项措辞收回用户单点（见 W5-02 行内 W93 注记），性质改判权仍在用户；③ 批E tip run 与批D Build run 补登记（`--check-runs` 收紧口径抓到的「散文提及不算登记」）；④ CI 差集硬化（`build.yml` 注释对齐 `base..HEAD`、`gen-ci-runs` 补「窗口不足」判据与 `newest_run_at` 差值、`--check-runs` 收紧到表内登记行 + grep 故障显式 rc=2）；⑤ `arch-guard` 抬头生产点内置脱敏（`root = <workspace>`）；⑥ 分享授权位改常量形态 + 真机落盘字节 sha256 读回（闭环 W92 的「未读回」）。
 
-> **判据（真修，逐件实测）**：Kotlin `@Test` 990→**995**（`EXPECTED_TESTS` 同提交）；Python unittest 61→**72**（`gen-ci-runs` 窗口/抬头 8 + 差集口径 2 + 台账表形态 1）；`fulltest` **995/0/0/0**（17 模块 + 1 登记豁免）；`arch-guard` `PASS ok=27 vacuous=1 violation=0 fault=0`、全仓 **40695/42500**（core-agent 6470/6500 余 30、feature-chat 3482/3520 余 38、feature-tools 1354/2600）；`arch-guard-selftest` **32/32 PASS**（283s，本波改了抬头渲染 ⇒ 必跑）；门禁默认态 3b-ext 三路全 0 + 端点标识 tracked 1538 / local 1546 / `legacy_exempt=1354` / `unregistered=0` rc=0 + 端点 selftest GREEN。
+> **判据（真修，逐件实测）**：Kotlin `@Test` 990→**995**（`EXPECTED_TESTS` 同提交）；Python unittest 61→**72**（`gen-ci-runs` 窗口/抬头 8 + 差集口径 2 + 台账表形态 1）；`fulltest` **995/0/0/0**（17 模块 + 1 登记豁免）；`arch-guard` `PASS ok=27 vacuous=1 violation=0 fault=0`、全仓 **40695/42500**（core-agent 6470/6500 余 30、feature-chat 3482/3520 余 38、feature-tools 1354/2600）；`arch-guard-selftest` **32/32 PASS**（283s，本波改了抬头渲染 ⇒ 必跑）；门禁默认态 3b-ext 三路全 0 + 端点标识 **tracked 1539 / local 1555**（W94 按契约⑯订正：原写批A 时点 1538/1546，g0 终态复核行为 1539/1555）/ `legacy_exempt=1354` / `unregistered=0` rc=0 + 端点 selftest GREEN；`verify-manifests` **35/515/514**（selfref=1 rc=0）、`--verify-all` **20/20 ok rc=0**（W94 补登 W93 终态值，原段仅写 W92 基线 16/16）。
 
 > **真机（Android 13 有线 adb；设备型号属隐私边界不复述）**：装 DET clean 包（`lastUpdateTime` 本波构建时点；`endpoints.json` / `secrets/` 保留 ⇒ 密钥留设备零重录）；单模型回声严格逐字 `w93echo`（1.8k in / 140 out）；分享字节级闭环 —— `SEND typ=text/plain flg=0x8080001 clip={text/plain {U(content)}}` → 接收方「保存到文件管理」→ `/sdcard/Download/…/output.txt` 9 B，**源 sha256 == 落盘 sha256**；journal **125/125 / 0 孤儿**；MCP ⛔vacuous（本波不测，仅理论推演）；1M R4 永久边界；4B / 第三方端点不测；停止三证未行使；截图 / 整段 logcat / 凭据 / 端点标识零回灌（deviceLogTail 仅判据行）。
 
@@ -1504,3 +1504,21 @@
 > late_anchor: path=evidence/raw/w93/device_probe_w93.txt sha256=2ccfc9b4d66060a28cbb16c928a250419850e77872a6c42689a9b939fd895d26 bytes=3032 blob=88ac45b33704e96c303907000ea675d36befe1ec head=a0dfb1de3bd1b7baa24bf0712d9a32930ee6dd3a at=2026-12-05T09:07:46Z
 > late_anchor: path=evidence/raw/w93/verify_manifests_w93_final.txt sha256=7ab7bff22a29a8ffe176c064b156cf2986e29aa315c1b2d958281c8bf25205de bytes=3183 blob=4b28e7654252443ad6c9390432a7674c92baa479 head=a0dfb1de3bd1b7baa24bf0712d9a32930ee6dd3a at=2026-12-05T09:07:46Z
 > late_anchor: path=evidence/raw/w93/check_anchors_w93.txt sha256=3816452cb2cce91923d88e37b57d80dc48c1ce6b7f5df647f52c7af53b46c492 bytes=3674 blob=11f2e720ab6344de1642e40de8433b9e13b9193c head=a0dfb1de3bd1b7baa24bf0712d9a32930ee6dd3a at=2026-12-05T09:07:47Z
+
+### W94 段（2026-12-05）— 内核自愈补缺（W9-08 收口）+ 功能车③（文本附件）
+
+> **波次定性**：四份 W93 外审 20 条逐条裁决（见 `docs/w94-dispatch.md` §〇）；**不开纯登记波**，内核补缺与功能车③双车。批A `a714442`（内核 3 缺口 + 账行登记）→ 批B `076ab5a`（③ 附件 + EXPECTED_TESTS 998）→ 证据/文档批。零新增挂账号、状态列零动。
+
+> **主车一（内核补缺，W9-08 代码面闭合）**：① 账行 `target` 由 `messageBudget` 改打 `forcedBudget`（P1-2，未乘 0.6 的错值会误导排障）；② 发现③ force 且压缩器无损放弃时换维度调 `HardBudgetShrinker.shrinkToCharCap`（「单轮 + 大批工具」是 400 最常见形态），`shrunk>0` 才算真动作，新账行 `overflow_shrink_inplace`；③ 发现② 自愈后仍 400 落第三态 `OVERFLOW_PERSISTED`（与 `not compressible` 互斥）；④ 进度判据由消息条数改 `calibrationChars` 字符量（原地收缩一条不删，条数判会漏）；⑤ 发现① `force` 绕过 `compressContext` 在 KDoc 声明为唯一绕过路径（行为变更呈用户裁决，本波不改行为）。新账行同批登记 `DiagnosticLogSink.PROBE_FORMS` + `EXPECTED_CLAIMS 16→17`（契约⑰，断根 W93 批A 判红同型）。判据 = `GenerationRoundOverflowRecoveryTest` **8 条**（原 5 + 新 3），**真机 400 未构成**（device 侧零 `overflow_*` 账行，未触发非通过）。
+
+> **主车二（功能车③，最小闭环）**：`rememberFilePicker`（原零调用点）→ `ChatViewModel.attachText` → `AttachmentImporter.importText`（原零调用方）接线；Add 按钮改 `DropdownMenu` 两项（图片受 `supportsVision` 闸门，文本恒可用）；`ConversationOps` 抽 `add()` 公共落点共用 `MAX_ATTACHMENTS` 与失败路径。真机 picker → chip → 请求体含附件名（prompt 1085→2404），模型准确回呼附件名；正文拼接由 JVM `textAttachmentIsInlinedIntoTextPart` 钉住。feature-chat 3482→**3517/3520（余 3）**，不拆模块、不调 `LINE_CAPS`。
+
+> **ⓒ 到期处置（W94 到点，逐条）**：G6 三条禁边 selftest **收**（补 3 条变异 case，32→35，**35/35 PASS**）；`--sync` 机械写三处 **不收**（永久降级单源引用 + 机器对账，呈用户确认后销案）；`sensitive_scan` 双实现统一 **缓**（收交叉用例，不统一异构代码，呈用户）；G7 结构变异 **不收**（已有 `m_g7` + `m_g7_liquid` 两条）；G24 新守卫 **不收**（M3 净 0，否决）、G20 反向对账 **缓**。新增触发式钩子：`gen-ci-runs` 窗口不足 + 有命中定级、`late_anchor` 假绿面收紧（本波未触发）。
+
+> **判据（真修，逐件实测）**：Kotlin `@Test` 995→**998**（`EXPECTED_TESTS` 同提交）；Python unittest **72/72**；`fulltest` **998/0/0/0**（17 模块 + 1 登记豁免）；`arch-guard` `PASS ok=27 vacuous=1 violation=0 fault=0`、全仓 **40762/42500**（core-agent 6495/6500 余 5、feature-chat 3517/3520 余 3、feature-tools 1354/2600）；`arch-guard-selftest` **35/35 PASS**（326s，三条 W89 补禁边首次入回归）；w55 认领 **17 条 rc=0**；门禁 3b-ext 三路全 0 + 端点 scanned 1564 / exempt 1354 / unregistered 0 rc=0；`verify-manifests` **36/524/523**（selfref=1 rc=0）、`check-anchors` **50/42/42/0/8**、`--verify-all` **20/20 ok rc=0**。
+
+> **真机（Android 13 有线 adb；设备型号属隐私边界不复述）**：装 DET clean 包（`lastUpdateTime` 19:02:55；本机 adb 不支持 install-create 三步法 ⇒ `pm install -r`，数据/密钥保留）；③ 文本附件端到端（Add → 「添加文本文件」→ SAF → chip `w94attac` → 题面 `read the attached file` → run `adbb99c0…` settled → prompt 1085→2404 → 模型回呼附件名）；W9-08 三项补缺真机未行使（400 不可构造）；journal **126/126 / 0 孤儿**；MCP ⛔vacuous（本波不测，仅理论推演）；1M R4 永久边界；4B / 第三方端点不测；分享字节闭环沿用 W93 证据（本波未重复真机，不冒充）；截图 / 整段 logcat / 凭据 / 端点标识零回灌。
+
+> **四栏制边界**：ⓐ 永久边界（1M R4 / MCP vacuous / 终局表述）维持；ⓑ ①② 源码预览已结案（W91）；ⓒ W94 到点逐条处置（G6 收、`--sync` 不收、`sensitive_scan` 缓、G7 不收、G24 不收 / G20 缓）+ 新增两条触发式钩子；ⓓ W5-02（建议改判待字面）/ W9-08（本波代码面闭合，销账权仍在用户）+ 其余方向项与沙箱归属、⑤ 会话管理、测试面板表述、`actions: read`（保留）—— 全部销账权在用户，本波不代裁。
+
+> **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段 68→**69**，零 `W94-` 行。本段**不新增 `W94-` 挂账号**；零销账（行级留痕 ≠ 销账）。W93 段两处 prose 按契约⑯订正：门禁 `1538/1546`→`1539/1555`、补 `verify-all 20/20` 与 `verify-manifests 35/515/514`；交接 §八 绿纸 head `668d06d…`→`a0dfb1d…`。**冻结件字节未动**。
