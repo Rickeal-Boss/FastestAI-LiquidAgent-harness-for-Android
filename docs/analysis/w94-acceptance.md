@@ -41,7 +41,7 @@
 | 段数 | 68 | **69** | `grep -c '^### W[0-9]\+ 段'` |
 | `W94-` 行 | 0 | **0** | grep |
 | G20 / G12 | 154 / 183 | **154 / 183** | `g2_arch_guard_w94.txt` |
-| check-anchors | 50/42/42/0/8 | **50/42/42/0/8** | `--verify-all` 前复核 |
+| check-anchors | 50/42/42/0/8 | **51/43/43/0/8** | `check_anchors` 终态（新增 W94 验收物引用） |
 | verify-all | 20/20 | **30/30 ok rc=0** | `register_late_anchor.py --verify-all` |
 | verify-manifests | 35/515/514 | **36/524/523**（selfref=1；W94 MANIFEST 9 行，绿纸为后到件） | `verify_manifests_w94_final.txt` |
 | 端点门禁 | 1539/1555 | **scanned 1564 / legacy_exempt 1354 / unregistered 0 rc=0** | `g0_gate_default_w94.txt` |

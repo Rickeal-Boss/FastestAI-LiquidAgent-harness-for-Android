@@ -62,7 +62,7 @@
 - 台账 **216 / 53 CLOSED / 153 OPEN / 10 CARRIED**（awk 实跑），段数 68→**69**，零 `W94-` 行。
 - `check-row-annotations 93` rc=0（W93 段 2 个 ID 行内均有注记）。
 - `verify-manifests`：全仓 **36 份 / 524 行 / ok=523 / selfref=1 / rc=0**（W94 MANIFEST 9 行；绿纸为后到件由 late_anchor 登记，不计入 MANIFEST）。
-- `check-anchors`：**50/42/42/0/8**；`--verify-all`：**30/30 ok rc=0**。
+- `check-anchors`：**51/43/43/0/8**；`--verify-all`：**30/30 ok rc=0**。
 - Python unittest **72/72**；Kotlin `@Test` **995→998**；全仓 main 40695→**40762/42500**（core-agent 6470→6495/6500 余 5、feature-chat 3482→3517/3520 余 3、feature-tools 1354/2600）。
 - DET sha `5d841bcd…` / 68,610,218 B；journal **126/126 / 0 孤儿**。
 
