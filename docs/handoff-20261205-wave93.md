@@ -90,6 +90,8 @@
 | `47501873690` | Build | completed / success / push | `a0dfb1d…` | W93 批A | 五 job 全 success（批A 的 Build 面本身是绿的） |
 | `47502779403` | Build | completed / **failure** / push | `7583eea…` | W93 批B | Unit tests 的差集步骤红：`a0dfb1d` 的两条 run 尚未登记（**机器正确抓到场内中间提交的漏登记**，本批补登记后断根） |
 | `47502779440` | Secret scan | completed / success / push | `7583eea…` | W93 批B | 批B 修复生效（Secret 面复绿） |
+| `47503302209` | Secret scan | completed / success / push | `2834841…` | W93 批C（纯 `.md`，Build 0 run = paths-ignore 既定口径） | 只声明存在、不作锚 |
+| `47503519029` | Secret scan | completed / success / push | `21e75bf…` | W93 批D（**空提交**） | 只声明存在、不作锚；**实测：空提交触发不了 Build**（无文件变更 ⇒ paths 过滤 0 run），已写进 `build.yml` 的 `on.push` 注释 |
 | `47490922475` | Secret scan | completed / success / push | `668d06d…` | W92 批E tip | 本波补登记；不作锚 |
 | `47490717397` | Build | completed / success / push | `49a5f0b…` | W92 批D 交付锚的 Build | 本波补登记（W92 §七 表只登记同锚的 Secret 行；「散文提及不算登记」正是本波收紧口径抓到的） |
 
