@@ -105,27 +105,32 @@ internal class ConversationOps(
     }
 
     /**
-     * 导入一张图片到待发送附件。
-     *
-     * 三条失败路径都**不静默**：解码失败 / 超过 1.5 MiB / 系统没装解码器，
-     * 全部走 `errorMessage`（用户在输入框上方能看到具体原因）。
-     *
-     * 为什么不在 Composable 里做：解码是阻塞 IO（可能要读 10 MB 原图），
-     * Composable 里做会卡主线程；`AttachmentImporter` 内部已切 IO 线程。
+     * 导入图片 / 文本附件到待发送附件（共用 [add] 的上限与失败路径）。
+     * 解码 / 读取是阻塞 IO，`AttachmentImporter` 内部已切 IO 线程 ⇒ Composable 不碰字节。
      */
     fun attachImage(uri: String, name: String) {
-        scope.launch {
-            when (val result = container.attachments.importImage(uri, name)) {
-                is AttachmentImporter.Result.Ok -> state.update {
-                    // 上限 4 张：再多会让单次请求的图片 token 超过正文预算。
-                    if (it.attachments.size >= MAX_ATTACHMENTS) it else {
-                        it.copy(attachments = it.attachments + result.attachment)
-                    }
-                }
+        scope.launch { add(container.attachments.importImage(uri, name)) }
+    }
 
-                is AttachmentImporter.Result.Failed -> state.update {
-                    it.copy(errorMessage = "attachment failed: " + result.reason)
+    /** 导入一个文本 / Markdown 附件（同一上限、同一失败路径，见 [add]）。 */
+    fun attachText(uri: String, name: String) {
+        scope.launch { add(container.attachments.importText(uri, name)) }
+    }
+
+    /**
+     * 附件入列的公共落点：上限 [MAX_ATTACHMENTS] 条、失败走 `errorMessage`（不静默）；图片与文本共用一份。
+     */
+    private fun add(result: AttachmentImporter.Result) {
+        when (result) {
+            is AttachmentImporter.Result.Ok -> state.update {
+                // 上限 4 条：再多会让单次请求的附件 token 超过正文预算。
+                if (it.attachments.size >= MAX_ATTACHMENTS) it else {
+                    it.copy(attachments = it.attachments + result.attachment)
                 }
+            }
+
+            is AttachmentImporter.Result.Failed -> state.update {
+                it.copy(errorMessage = "attachment failed: " + result.reason)
             }
         }
     }

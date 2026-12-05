@@ -158,6 +158,8 @@ class ChatViewModel(
 
     fun attachImage(uri: String, name: String) = ops.attachImage(uri, name)
 
+    fun attachText(uri: String, name: String) = ops.attachText(uri, name)
+
     fun removeAttachment(id: String) = ops.removeAttachment(id)
 
     fun dismissError() = ops.dismissError()

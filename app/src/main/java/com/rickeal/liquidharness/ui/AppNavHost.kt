@@ -178,6 +178,10 @@ private fun ChatRoute(
     val pickImage = com.rickeal.liquidharness.feature.chat.rememberImagePicker { uri, name ->
         viewModel.attachImage(uri, name)
     }
+    // SAF 文本 / Markdown 选择器（与图片同一通道；读取在 core-data 的 AttachmentImporter）。
+    val pickText = com.rickeal.liquidharness.feature.chat.rememberFilePicker { uri, name ->
+        viewModel.attachText(uri, name)
+    }
 
     // W8：Markdown 渲染开关。**单一真值源 = DataStore**，这里直接 collect 作参数下传，
     // 不进 ChatUiState / ChatViewModel（后者余 13 行且 G23 钉死调用点）。
@@ -206,6 +210,7 @@ private fun ChatRoute(
         onOpenSandbox = onOpenSandbox,
         onNewConversation = viewModel::newConversation,
         onPickImage = if (visionEnabled) pickImage else null,
+        onPickText = pickText,
         onRemoveAttachment = viewModel::removeAttachment,
         imageInputLocked = !visionEnabled,
         renderMarkdown = renderMarkdown.value,

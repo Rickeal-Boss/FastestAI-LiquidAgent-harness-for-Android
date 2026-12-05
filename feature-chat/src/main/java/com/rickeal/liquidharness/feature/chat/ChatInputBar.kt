@@ -67,6 +67,8 @@ internal fun ChatInputBar(
     modifier: Modifier = Modifier,
     attachments: List<Attachment> = emptyList(),
     onPickImage: (() -> Unit)? = null,
+    /** 文本 / Markdown 附件入口（SAF `text/plain` + `text/markdown`）；null = 宿主不提供。 */
+    onPickText: (() -> Unit)? = null,
     onRemoveAttachment: ((String) -> Unit)? = null,
     /**
      * W8（NEW-D / 台账 W3-07）：端点未声明图片输入时为 true ⇒ **保留禁用态入口**（不静默隐藏），
@@ -87,6 +89,8 @@ internal fun ChatInputBar(
     // 用户继续打字（过滤词变了）理应重新看到匹配面板；选中回填也会走这条重置。
     var skillMenuDismissed by remember { mutableStateOf(false) }
     LaunchedEffect(draft) { skillMenuDismissed = false }
+    // Add 按钮的弹出菜单（图片 / 文本文件两项）：点面板外或选中一项即关。
+    var attachMenuExpanded by remember { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth()) {
         if (attachments.isNotEmpty()) {
             AttachmentStrip(
@@ -95,17 +99,37 @@ internal fun ChatInputBar(
             )
         }
         GlassBottomBar(modifier = Modifier.fillMaxWidth()) {
-            if (onPickImage != null || imageInputLocked) {
-                GlassIconButton(
-                    icon = Icons.Filled.Add,
-                    contentDescription = stringResource(
-                        if (imageInputLocked) R.string.chat_attach_locked else R.string.chat_action_attach,
-                    ),
-                    onClick = onPickImage ?: {},
-                    size = 40.dp,
-                    iconSize = 20.dp,
-                    contentColor = if (imageInputLocked) colors.onGlassSubtle else colors.onGlass,
-                )
+            if (onPickImage != null || onPickText != null || imageInputLocked) {
+                Box {
+                    GlassIconButton(
+                        icon = Icons.Filled.Add,
+                        contentDescription = stringResource(
+                            if (imageInputLocked) R.string.chat_attach_locked else R.string.chat_action_attach,
+                        ),
+                        onClick = { attachMenuExpanded = true },
+                        size = 40.dp,
+                        iconSize = 20.dp,
+                        contentColor = if (imageInputLocked) colors.onGlassSubtle else colors.onGlass,
+                    )
+                    DropdownMenu(
+                        expanded = attachMenuExpanded,
+                        onDismissRequest = { attachMenuExpanded = false },
+                    ) {
+                        val items = listOfNotNull(
+                            onPickImage?.let { R.string.chat_action_attach_image to it },
+                            onPickText?.let { R.string.chat_action_attach_text to it },
+                        )
+                        for ((label, pick) in items) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(label)) },
+                                onClick = {
+                                    attachMenuExpanded = false
+                                    pick()
+                                },
+                            )
+                        }
+                    }
+                }
             }
             Box(
                 modifier = Modifier
