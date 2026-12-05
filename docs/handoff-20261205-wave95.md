@@ -77,6 +77,8 @@
 | `47515117096` | Secret scan | completed / success / push | `b9d80e9` | W94 交付锚 | 同上补表内行（原只在散文） |
 | `47527458544` | Secret scan | completed / success / push | `66c71cb` | W95 批A | 本波首条 Secret run |
 | `47527458559` | Build | completed / **failure** / push | `66c71cb` | W95 批A | **根因：W94 批J tip run `47515697184` 未登记**（`--check-runs` 差集抓到的正是它）⇒ 批B 补表内行；单测/装配/lint/arch-guard 四 job 全 success，只有 Unit tests job 的 check-runs 步骤红 |
+| `47529741025` | Secret scan | completed / success / push | `6b89417` | W95 批B+C tip | 批B+C 合并 push 的 Secret 面 |
+| `47529741004` | Build | completed / **failure** / push | `6b89417` | W95 批B+C tip | **根因：`--check-runs` 把一次 push 里的「中间提交」也当成历史 tip 逐个要求 run**（`94d8c31` 从未单独 push ⇒ 无 run）⇒ `gen-ci-runs` 在 API 窗口不足时判 FAULT。批D 修口径：只查 `BASE_SHA`；其余四 job success |
 
 > 批B（台账 / 交接 / 验收 / 派单卡 + 证据）与批C（CI 回填）的 run 见 `docs/w95-dispatch.md` 与终稿 §七 回填；**最后一批纯 `.md` 提交自身 tip run 由下一波声明**（契约⑥）。
 

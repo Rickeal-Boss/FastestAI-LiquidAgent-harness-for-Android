@@ -565,11 +565,11 @@ jobs:
         #   W88 的「断根」只断了「值的计算」，跑不跑仍靠人记得；现在推送即判。
         # W92（外审 P1-1「批C tip 时序循环」）：`--check-runs` 接入 —— 差集从人工跑变成
         #   推送即判。三个必须做对的点：
-        #   ① 输入 = **`BASE_SHA..HEAD` 中除 HEAD 以外**的中间批（单提交波退回 `BASE_SHA`
-        #      = 上一波 tip），由 `gen-ci-runs.py` 按 head 过滤产出。W93 订正：原注释写
-        #      「本波 head 的 API 实取列表」，与终态实现（查 BASE_SHA 区间）不符；实现是
-        #      对的（同一次 push 的另一个 workflow run 的 head 也是 HEAD 且尚未登记 ⇒
-        #      只排除当前 run id 不够，W92 首跑实摔）。
+        #   ① 输入 = **`BASE_SHA`（上一次远端 tip）**，由 `gen-ci-runs.py` 按 head 过滤产出。
+        #      W93 订正过「查 BASE_SHA 区间」的口径；W95 再订正：区间里的**中间提交**不会
+        #      各自触发 workflow（一次 push 只有 tip 触发），逐个要求有 run 会假红 —— 见
+        #      下面 run 段内的实摔记录。只查 BASE_SHA 即可，每个历史 tip 会在下一次 push
+        #      被查一次。
         #   ② 排除当前 run（`github.run_id`）：同一次 run 内取不到自己（run 尚未出现在
         #      列表里）是物理事实，由收尾契约⑥「最后一批纯 `.md` 提交自身 tip run 由
         #      下一波声明」兜住 —— 这破「最后一条 tip 永远差一波」的循环。
@@ -590,15 +590,18 @@ jobs:
           # BASE_SHA（上一波 tip，应已由本波 §七 登记）。
           # W92 首跑实摔：只排除当前 run id 不够 —— 同一次 push 的**另一个**
           # workflow（Secret scan）run 的 head 也是 HEAD 且尚未登记 ⇒ rc=1。
-          head_sha="$(git rev-parse HEAD)"
+          # W95（本波实摔，真判据假红）：原实现把 `BASE..HEAD` 的**全部非 HEAD 提交**当成
+          # 「历史 tip」逐个要求有 run。但一次 push 可以含多个提交，只有 **push 的 tip**
+          # 会触发 workflow，中间提交天然没有自己的 run ⇒ API 窗口不足时 `gen-ci-runs.py`
+          # 判 FAULT（本次 W95 批B+C 合并 push 实摔：中间提交 94d8c31 无 run）。
+          # 口径收敛：只查 `BASE_SHA`（上一次远端 tip = 上一个 push 的 tip）。每个历史 tip
+          # 都会在**下一次 push** 成为 BASE_SHA 被查一次，契约⑥ 的「tip run 由下一波声明」
+          # 仍成立；想额外核对某个中间提交的 run，用同脚本 `--sha <sha>` 手工跑。
           shas=()
           if [ -n "${BASE_SHA:-}" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
-            while IFS= read -r s; do
-              [ -n "$s" ] && [ "$s" != "$head_sha" ] && shas+=(--sha "$s")
-            done < <(git rev-list "$BASE_SHA..HEAD" 2>/dev/null)
-            [ "${#shas[@]}" -eq 0 ] && shas=(--sha "$BASE_SHA")
+            shas=(--sha "$BASE_SHA")
           else
-            echo "::notice::无 BASE_SHA（新分支 / dispatch）—— 差集改查 HEAD 的祖先 tip"
+            echo "::notice::无 BASE_SHA（新分支 / dispatch）—— 差集改查 HEAD 的父提交"
             shas=(--sha "$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)")
           fi
           python3 scripts/gen-ci-runs.py "${shas[@]}" \

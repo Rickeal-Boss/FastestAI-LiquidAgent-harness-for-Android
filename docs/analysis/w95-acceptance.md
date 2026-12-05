@@ -69,7 +69,8 @@
 | 批次 | head | Build | Secret scan |
 |---|---|---|---|
 | A：两模块下沉 + 判据脚本 | `66c71cb` | `47527458559` **failure**（Unit tests job 的 `--check-runs` 抓到 W94 批J tip run 未登记；Assemble / Arch guard / Lint / Secret 四 job success） | `47527458544` success |
-| B：台账 / 交接 / 验收 / 派单卡 + 证据 | 见交接 §七回填 | 见交接 §七回填 | 见交接 §七回填 |
+| B+C：台账 / 交接 / 验收 / 派单卡 + 证据 | `6b89417` | `47529741004` **failure**（check-runs 把中间提交当历史 tip，假红；批D 修口径） | `47529741025` success |
+| D：check-runs 口径修正 + 本表回填 | 见交接 §七回填 | 见交接 §七回填 | 见交接 §七回填 |
 
 > 批A 的失败是真判据、真修复：W94 的 `47515697184`（批J tip）与 `47515463595`（批I）从未进过表内行，本波按 W94 审查 P2-2 补登记（批B），下一 push 应复绿。
 
