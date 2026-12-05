@@ -5,7 +5,7 @@
 ba7743bfe71de0a816b2a2c687355d73d982a2a4d067ef7cac1b913cc0749c76  1450  evidence/raw/w94/det_w94.txt
 e0c739560a5c1a98f247176898621330e6a97283ca38c15d707d7f3f81be8bd3  1100  evidence/raw/w94/device_log_tail_w94.txt
 b354ce03d06c8c1ee36c078e1975d70c2c0c5031b8dd49d7bf40dbde46a05882  2964  evidence/raw/w94/device_probe_w94.txt
-d55a3fb0ad1d883902f3412833982ef244c7c5d2d819eadefa32bdafbf203c56  1031  evidence/raw/w94/g0_secret_gate_w94.txt
+d55a3fb0ad1d883902f3412833982ef244c7c5d2d819eadefa32bdafbf203c56  1031  evidence/raw/w94/g0_gate_default_w94.txt
 a594406c460bf6d6faf3460049277a299e6e0a0b3db032f068c5947a7ebcf6af  3778  evidence/raw/w94/g2_arch_guard_w94.txt
 bb7524c980e4fda46c3243ebd3c95b859e7e1bcb97efd201ea1aa711655ac185  3235  evidence/raw/w94/g2b_arch_guard_selftest_w94.txt
 3e73ee5b3c6d90ce86714842d1b6274c26bf983ad852b19a5c06f2a72076654a  26930  evidence/raw/w94/g4_fulltest_w94.txt
