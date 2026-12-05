@@ -81,6 +81,10 @@
 | run id | workflow | status / conclusion / event | head | 归属 | 处置 |
 |---|---|---|---|---|---|
 | `47411539270` | Secret scan | completed / success / push | `719d0ba…` | W91 批C tip（纯 `.md` 收尾） | 本波补登记，`--check-runs` 差集归零；不作锚 |
+| `47489589165` | Build | completed / **failure** / push | `77cb5bd…` | W92 代码批（批A） | 只声明存在、如实登记失败；不作锚（首跑失败根因见本节开头） |
+| `47489589166` | Secret scan | completed / **failure** / push | `77cb5bd…` | W92 代码批（批A） | 同上 |
+| `47489916691` | Secret scan | completed / success / push | `9633128…` | W92 批B（CI 修复） | 只声明存在、不作锚 |
+| `47489916717` | Build | completed / **failure** / push | `9633128…` | W92 批B（CI 修复） | 如实登记：Unit tests 差集仍检查到批A 未登记的 failure run；本批补登记后断根 |
 
 本波最后一批纯 `.md` 提交自身 tip run 按契约⑥由下一波 §七 补登记（机器判据在下一波列为未登记项不算判红）。`evidence/raw/w92/ci_runs_w92.txt` 为 W91 三 head 按 head 过滤的 4 条 run（抬头写死 head 列表 + `total_count` + `generated_at`），非「最近 N 条」快照。
 
