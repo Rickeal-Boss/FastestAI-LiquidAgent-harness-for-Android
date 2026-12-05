@@ -33,10 +33,14 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** 端点未配置时的错误码。上屏文案由 `strings.xml` 按这个 key 映射（守卫 G16）。 */
-internal const val NO_ENDPOINT = "no endpoint configured"
+/**
+ * W95：本常量随运行状态层迁入 :core-chat-state；[com.rickeal.liquidharness.feature.chat.ChatErrorPanel]
+ * （:feature-chat）仍按码值分支 ⇒ 由 internal 提升为模块公开（跨 Gradle 模块 internal 不可见）。
+ */
+const val NO_ENDPOINT = "no endpoint configured"
 
 /** 前置装配失败（F-06）。固定 ASCII 码，避免把异常正文（可能含本机路径）上屏。 */
-internal const val RUN_SETUP_FAILED = "run setup failed"
+const val RUN_SETUP_FAILED = "run setup failed"
 
 /**
  * 对话页 ViewModel。

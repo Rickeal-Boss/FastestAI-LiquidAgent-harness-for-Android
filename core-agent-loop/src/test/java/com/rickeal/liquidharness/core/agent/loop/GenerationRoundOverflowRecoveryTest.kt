@@ -281,9 +281,14 @@ class GenerationRoundOverflowRecoveryTest {
     }
 
     /**
-     * 缺口 B：单轮 + 一大批工具 ⇒ 压缩器无损放弃后，**必须换维度原地收缩并重发**。
+     * 缺口 B + W95（外审 P1-2）：单轮 + 一大批工具 ⇒ 压缩器无损放弃后，**必须换维度原地收缩并重发**。
      * 只断言「没超字符」无法区分「没超」与「没检查」，所以同时钉住 `shrunk=` 账行与
      * 「第二次请求字符量真的变小了」。
+     *
+     * system 取 40k 字符（大于 24k 的工作副本）——这是 `forcedCap` 量纲错误的判别形态：
+     * 旧式 `0.6 × (system + body)` 会大于 body 本身 ⇒ `shrinkToCharCap` 直接 no-op ⇒
+     * `shrunk=0` ⇒ 不重发（本用例会红）。W95 减去 system 份额后才砍得动；断言仍是行为级
+     * （两次请求 + shrunk 账行），不新增 @Test（998 对账）。
      */
     @Test
     fun inPlaceShrinkResendsWhenNoMessageCanBeDropped() {
@@ -291,8 +296,9 @@ class GenerationRoundOverflowRecoveryTest {
         val events = mutableListOf<AgentEvent>()
         val engine = RecordingEngine(listOf(listOf(overflow()), FakeEngine.textOnly("ok")))
         val ctx = context(engine, events, history = toolHeavyHistory(), userInput = "")
+        val largeSystem = "s".repeat(40_000)
 
-        val outcome = runBlocking { round().run(ctx, "sys") }
+        val outcome = runBlocking { round().run(ctx, largeSystem) }
 
         assertEquals(RoundOutcome.TextOnly(FinishReason.STOP), outcome)
         assertEquals("原地收缩也是真动作 ⇒ 必须重发一次", 2, engine.generateCount)

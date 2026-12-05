@@ -12,8 +12,12 @@ import kotlin.coroutines.cancellation.CancellationException
  * ② 发送侧装饰 —— `/name` 行首归一 + 白名单过滤（W17 收口 ①②，见 `SkillMention` 类头）；
  * ③ 显示剥引导 —— `send()` 落气泡的是装饰后文本（wire = 存储 ⇒ 跨轮请求体逐字节稳定，
  * 修外审 N1/P2-1 前缀分叉），UI 原文由 [displayText] 剥引导保证。
+ *
+ * W95：本对象随运行状态层迁入 :core-chat-state，`ChatBubble`（:feature-chat）仍调用
+ * [displayText] ⇒ 由 `internal` 提升为模块公开（跨 Gradle 模块 internal 不可见；
+ * 拆的是构建边界，包名与 API 形态不变）。
  */
-internal object ChatSkillInput {
+object ChatSkillInput {
 
     private const val TAG = "ChatSkillInput"
 

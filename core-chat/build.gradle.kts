@@ -48,6 +48,9 @@ kotlin {
 dependencies {
     api(project(":core-model"))
     api(project(":core-agent"))
+    // W95：EventReducer 用 loop 的 TRUNCATED_KIND（原经 :core-agent 传递可见）。
+    // loop/ 拆出 :core-agent-loop 后显式声明；方向单向 core-chat → core-agent-loop → core-agent。
+    implementation(project(":core-agent-loop"))
 
     // 本模块唯一的 Compose 依赖：`@Immutable` 注解（androidx.compose.runtime）。
     // BOM 必须在本模块自己声明一次：catalog 坐标不带版本，不能指望上游传递。

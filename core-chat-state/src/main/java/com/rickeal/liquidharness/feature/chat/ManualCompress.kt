@@ -95,7 +95,7 @@ internal data class ManualCompressOutcome(
  * 单独成常量而不是内联字符串：`ChatViewModel` 要拿它跟 `errorMessage` 比对来决定上屏
  * 哪句话（与 [NO_ENDPOINT] 同一套做法），两处字面量漂移会让提示永远走「未知错误」分支。
  */
-internal const val MANUAL_COMPRESS_NOOP = "manual compress: nothing to drop"
+const val MANUAL_COMPRESS_NOOP = "manual compress: nothing to drop"
 
 /**
  * 手动压缩入口。

@@ -41,6 +41,10 @@ dependencies {
     api(project(":core-model"))
     // AppContainer 暴露 AgentRunner / RemoteLlmEngine 工厂，二者出现在公开签名里，故用 api
     api(project(":core-agent"))
+    // W95：loop/ 与 AgentRunner 门面从 :core-agent 拆出为 :core-agent-loop。
+    // AppContainer.agentRunnerFor() 的返回类型是 AgentRunner ⇒ api 传递可见。
+    // 方向单向：core-data → core-agent-loop → core-agent。
+    api(project(":core-agent-loop"))
     api(project(":core-engine"))
     // HttpTransport 只在装配处（AppContainer）实例化，不外泄类型
     implementation(project(":core-net"))

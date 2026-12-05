@@ -40,8 +40,12 @@ import com.rickeal.liquidharness.core.model.ToolSpec
  * 主构造器只收 `ClipboardManager?`：`invoke` 不需要 `Context`（`ClipData.Item.text` 足够
  * 处理纯文本），JVM 单测因此可以直接构造本类并断言判定方法（传 `null` 即「剪贴板
  * 不可用」分支）。
+ *
+ * W95：构造器由 `internal` 提升为公开 —— 审批判据（`ApprovalChokepointAuditTest` /
+ * `ToolApprovalFlowTest`）随 `loop/` 迁入 :core-agent-loop，跨 Gradle 模块 internal 不可见；
+ * 语义不变（仍然只供「无 Context 的纯判定」使用，运行时入口仍是 `ToolContext` 重载）。
  */
-class ClipboardTool internal constructor(
+class ClipboardTool(
     private val clipboard: ClipboardManager?,
 ) : ParamGatedTool, EffectAwareTool, PolicyGatedTool {
 

@@ -69,7 +69,8 @@ REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
 SINK="$REPO/app/src/main/java/com/rickeal/liquidharness/DiagnosticLogSink.kt"
 COMP="$REPO/core-context/src/main/java/com/rickeal/liquidharness/core/agent/context/ContextCompressor.kt"
 STORE="$REPO/core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointStore.kt"
-BUDGET="$REPO/core-agent/src/main/java/com/rickeal/liquidharness/core/agent/loop/ContextBudget.kt"
+# W95：loop/ 从 :core-agent 拆出为 :core-agent-loop（写点随资产迁移）。
+BUDGET="$REPO/core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/ContextBudget.kt"
 
 for f in "$SINK" "$COMP" "$STORE" "$BUDGET"; do
   if [ ! -f "$f" ]; then
@@ -407,7 +408,7 @@ POSITIVE += [
      render_call(budget_src, 'context compressed before round ', {'__default__': D})),
 ]
 # W57 三类非锚点写点（locator 是源码里的字符串前缀，不是「应该有」的正则）
-conv = open(os.path.join(repo, 'feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ConversationOps.kt'),
+conv = open(os.path.join(repo, 'core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ConversationOps.kt'),
             encoding='utf-8').read()
 layer = open(os.path.join(repo, 'core-context/src/main/java/com/rickeal/liquidharness/core/agent/context/LayeredContextCompressor.kt'),
              encoding='utf-8').read()

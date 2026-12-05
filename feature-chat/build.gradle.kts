@@ -49,6 +49,9 @@ dependencies {
     // W66：状态层（ChatUiState / EventReducer）已拆到 :core-chat。
     // 用 api 而不是 implementation：:app 经 :feature-chat 传递可见这些公开类型。
     api(project(":core-chat"))
+    // W95：运行状态层（ChatViewModel / ConversationOps 等）拆到 :core-chat-state。
+    // UI 组件直接构造 / 观察 ChatViewModel ⇒ api 传递可见。
+    api(project(":core-chat-state"))
 
     // W87 结构专波（C2）：ConversationOps 静态调用 AgentLogStore（已拆出为 :core-log）。
     implementation(project(":core-log"))

@@ -70,6 +70,10 @@
 > 框内仍按旧版列出 `EventReducer`，**以本节注与 §二 预算表为唯一真值源**。W67 复核后保留该注记：
 > 重排上图属于纯排版动作，会让「图与表两份真值」再次短暂分叉，收益低于成本；新增模块时仍须同步
 > `settings.gradle.kts`、`arch-guard.sh` 五处表与本文件两张表。
+>
+> **W95 注（上图同样未重排）**：`loop/` + `AgentRunner` 门面从 `:core-agent` 下沉为 `:core-agent-loop`；
+> `ChatViewModel` / `ConversationOps` / 手动压缩 / 历史映射从 `:feature-chat` 下沉为 `:core-chat-state`。
+> 上图仍按 W87 版画，以本节注、上表与 §一「依赖拓扑」为唯一真值源。
 
 ### 依赖拓扑（硬边，由守卫 G9 机械校验）
 
@@ -84,8 +88,13 @@ core-model   ← core-agent            （core-agent 不依赖 net/engine/skill/
 core-agent   ← core-skills            （适配器 → 端口）
 core-agent   ← core-mcp
 core-agent   ← core-engine           （RemoteEngineBridge 在 core-data 实现端口并委托 RemoteLlmEngine）
+core-agent   ← core-agent-loop       （W95 拆出：TurnLoop/GenerationRound/自愈/AgentRunner 门面）
+core-agent-loop ← core-chat         （EventReducer 用 TRUNCATED_KIND）
+core-agent-loop, core-agent ← core-data （AppContainer.agentRunnerFor 返回 AgentRunner）
 core-model, core-agent, core-engine, core-skills, core-mcp ← core-data
 core-model, core-data ← feature-*
+core-chat, core-data, core-agent-loop, core-agent ← core-chat-state  （W95 拆出：ChatViewModel 与会话操作层）
+core-chat-state ← feature-chat
 core-design  ← feature-*, app        （core-design 反向零依赖）
 core-design  ← core-design-liquid    （W87 拆出：liquid/motion 渲染内核，core-design 经 api 传递消费）
 app          ← 全部
@@ -112,15 +121,17 @@ app          ← 全部
 | `:core-engine` | 三族 adapter、请求构造、流解码、工具增量装配、重试、取消 | 500 | 2600 | core-engine 4662（端侧 4200 丢弃） |
 | `:core-kernel` | 纯逻辑基座：策略（AgentPolicy） | 400 | 450 | 无（W5 从 `:core-agent` 下沉 1557 行；W87 拆出 `:core-log` 后只留 policy/ 242 行） |
 | `:core-log` | 进程内诊断日志环形缓冲（AgentLogStore，W87 从 `:core-kernel` 拆出；TOTAL_LINE_CAP 不动） | 400 | 600 | 无（W87 新增，207 行由 `:core-kernel` 搬入） |
-| `:core-agent` | 内核：工具契约、主循环、审批、prompt 组装、记忆/技能工具 | **400** | 6500 | core-agent 8989（文本协议 286 + 热保护 44 + history 333 + 主循环膨胀） |
+| `:core-agent` | 内核：工具契约、审批、prompt 组装、记忆/技能工具（W95 拆出 `:core-agent-loop` 后 3588 行） | **400** | 6500 | core-agent 8989（文本协议 286 + 热保护 44 + history 333 + 主循环膨胀） |
+| `:core-agent-loop` | 运行编排层：TurnLoop / GenerationRound / 上下文预算 / 400 自愈 / AgentRunner 门面（W95 从 `:core-agent` 拆出；TOTAL_LINE_CAP 不动） | **400** | 3100 | 无（W95 新增，2907 行由 `:core-agent` 搬入） |
 | `:core-skills` | SKILL.md 解析、三级披露、来源扫描、导入校验 | 300 | 1000 | 无 |
 | `:core-mcp` | MCP Client：双 era 握手、tools/list、tools/call、命名空间 | 400 | 1400 | 无 |
 | `:core-data` | AppContainer、持久化、Keystore 信封、日志落盘 | **400** | 4500 | core-data 6818（模型下载 463 + 仓储 475 + 沙箱扫描 357 等丢弃） |
 | `:core-design` | LiquidGlass 设计系统（Glass 组件层；W87 拆出 `:core-design-liquid` 后 8279 行） | 600 | 12600 | core-design 11749（基本原样） |
 | `:core-design-liquid` | Liquid Glass 渲染内核：liquid/（Backdrop / Highlight / Shadow / 阻尼拖拽）+ motion/（W87 从 `:core-design` 拆出；TOTAL_LINE_CAP 不动） | 600 | 4400 | 无（W87 新增，4321 行由 `:core-design` 搬入） |
 | `:core-chat` | 会话纯状态层：`AgentEvent` 归约、UI 状态、压缩区描述（W66 从 `:feature-chat` 拆出） | 500 | 680 | 无（W66 新增，596 行由 `:feature-chat` 搬入） |
+| `:core-chat-state` | 运行状态层：ChatViewModel / ConversationOps / 手动压缩 / 历史映射（W95 从 `:feature-chat` 拆出；TOTAL_LINE_CAP 不动） | 500 | 1500 | 无（W95 新增，1375 行由 `:feature-chat` 搬入） |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条（W70 从 `:app` 拆出；TOTAL_LINE_CAP 不动） | 400 | 900 | 无（W70 新增，248+275 行由 `:app` 搬入） |
-| `:feature-chat` | 会话 UI、运行编排、事件归约、落库 | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
+| `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
 | `:feature-settings` | 端点/Skill/MCP/审批/诊断 管理 UI | 500 | 3000 | feature-settings + feature-models 合并 |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
 | `:app` | Application、导航、首启引导 | 350 | 1600 | app 3100（LiquidAgentApp 1342 必须拆） |
@@ -149,6 +160,7 @@ app          ← 全部
 | 传输 | `:core-net` | `com.rickeal.liquidharness.core.net` | `core-net/src/main/java/com/rickeal/liquidharness/core/net/` |
 | 供应商协议 | `:core-engine` | `com.rickeal.liquidharness.core.engine` | `core-engine/src/main/java/com/rickeal/liquidharness/core/engine/` |
 | 内核 | `:core-agent` | `com.rickeal.liquidharness.core.agent` | `core-agent/src/main/java/com/rickeal/liquidharness/core/agent/` |
+| 运行编排 | `:core-agent-loop` | `com.rickeal.liquidharness.core.agent` / `...core.agent.loop`（包名保留，W95 拆出） | `core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/` |
 | 技能 | `:core-skills` | `com.rickeal.liquidharness.core.skills` | `core-skills/src/main/java/com/rickeal/liquidharness/core/skills/` |
 | MCP | `:core-mcp` | `com.rickeal.liquidharness.core.mcp` | `core-mcp/src/main/java/com/rickeal/liquidharness/core/mcp/` |
 | 持久化 | `:core-data` | `com.rickeal.liquidharness.core.data` | `core-data/src/main/java/com/rickeal/liquidharness/core/data/` |
@@ -156,6 +168,7 @@ app          ← 全部
 | 渲染内核 | `:core-design-liquid` | `com.rickeal.liquidharness.core.design.liquid`（motion 同前缀） | `core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/` |
 | 诊断日志 | `:core-log` | `com.rickeal.liquidharness.core.agent.log` | `core-log/src/main/java/com/rickeal/liquidharness/core/agent/log/` |
 | 会话状态 | `:core-chat` | `com.rickeal.liquidharness.core.chat` | `core-chat/src/main/java/com/rickeal/liquidharness/core/chat/` |
+| 会话运行状态 | `:core-chat-state` | `com.rickeal.liquidharness.feature.chat`（包名保留，W95 拆出） | `core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/` |
 | 覆盖层 | `:core-overlay` | `com.rickeal.liquidharness.core.overlay` | `core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/` |
 | 会话 UI | `:feature-chat` | `com.rickeal.liquidharness.feature.chat` | `feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/` |
 | 设置 UI | `:feature-settings` | `com.rickeal.liquidharness.feature.settings` | `feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/` |

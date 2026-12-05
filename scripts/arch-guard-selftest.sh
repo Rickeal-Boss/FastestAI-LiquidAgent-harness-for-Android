@@ -63,7 +63,8 @@ REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
 GUARD="scripts/arch-guard.sh"
 APP_MANIFEST="app/src/main/AndroidManifest.xml"
 LINT_BASELINE="app/lint-baseline.xml"
-AGENT_RUNNER="core-agent/src/main/java/com/rickeal/liquidharness/core/agent/AgentRunner.kt"
+# W95：AgentRunner 门面随 loop/ 拆出 :core-agent-loop（G12 上限 200 行与文件同一份资产）。
+AGENT_RUNNER="core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/AgentRunner.kt"
 # W6：挂账单一台账。G20 的判据域 = 「handoff 里的 ID」×「台账」，
 # 副本里缺这个文件时 G20 会 SELF_FAULT ⇒ 自证无法归因，故 preflight 必须前置断言它存在。
 LEDGER="docs/06-deferred-ledger.md"
@@ -603,7 +604,8 @@ m_g22() {
 m_g23() {
   # 删掉 ChatViewModel 里 .autoCompactOnSettled( 调用行 ⇒ G23 必红（调用 0 ≠ 1；
   # 守卫已剥注释，KDoc 里的提及不计入，删调用后 calls=0）。
-  local abs="$1/feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt"
+  # W95：ChatViewModel 迁入 :core-chat-state（G23 扫描面随资产迁移）。
+  local abs="$1/core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt"
   [ -f "$abs" ] || return 1
   grep -q '\.autoCompactOnSettled(' "$abs" || return 1
   sed -i '/\.autoCompactOnSettled(/d' "$abs"
@@ -650,9 +652,11 @@ preflight() { # $1 = 树
   # W7：补齐 W6 漏掉的 core-kernel，并加入新模块 core-context（与 MODULES 14 个对齐）。
   # W70：加入 :core-overlay（15 → 16 个模块，与 arch-guard.sh 的 MODULES 对齐）。
   # W87 结构专波：加入 :core-log（C2）与 :core-design-liquid（C1）⇒ 16 → 18 个模块。
+  # W95 结构专波：加入 :core-agent-loop 与 :core-chat-state ⇒ 18 → 20 个模块。
   # 这份清单是「副本结构完整性」的前置断言，漏项不会判红但会让该模块的 case 无人看守。
   for m in core-model core-net core-engine core-kernel core-log core-context core-agent \
-           core-chat core-skills core-mcp core-data core-design-liquid core-design core-overlay \
+           core-agent-loop core-chat core-skills core-mcp core-data core-chat-state \
+           core-design-liquid core-design core-overlay \
            feature-chat feature-settings feature-tools app; do
     [ -f "$t/$m/build.gradle.kts" ] || miss+=("$m/build.gradle.kts")
   done

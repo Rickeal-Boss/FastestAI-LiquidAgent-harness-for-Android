@@ -165,7 +165,12 @@ class ContextBudget(
         val charCap = promptCharCap(ctx.request.endpoint, ctx.policy, ctx.state.measuredCharsPerToken)
         // W93：400 已证明估算偏乐观 ⇒ 相对**这份请求的实际大小**砍 0.6（相对预算砍在低估时一条都丢不掉）。
         val forcedBudget = (minOf(messageBudget, estimated) * FORCED_COMPRESS_TARGET_RATIO).toInt().coerceAtLeast(1)
-        val forcedCap = (minOf(charCap, HardBudgetShrinker.promptChars(full)) * FORCED_COMPRESS_TARGET_RATIO).toInt().coerceAtLeast(1)
+        // W95（外审 P1-2）：`shrinkToCharCap` 的 `charCap` 语义是「留给工作副本的那一份」，
+        // 而 `full` 含 system ⇒ 直接传 0.6×full 等于把 system 重复计入，收缩力度弱于标称 0.6；
+        // system 很大且窗口很紧时会 no-op，退化成 `not_compressible`。先减掉 system 份额。
+        val systemChars = HardBudgetShrinker.promptChars(listOf(system))
+        val forcedCap = (minOf(charCap, HardBudgetShrinker.promptChars(full)) * FORCED_COMPRESS_TARGET_RATIO - systemChars)
+            .toInt().coerceAtLeast(1)
         val compressed = activeCompressor(ctx).compress(listOf(system) + body, if (force) forcedBudget else messageBudget, if (force) forcedCap else charCap)
         val keptBody = compressed.filter { it.role != Role.SYSTEM }
         if (keptBody.size >= body.size) {
