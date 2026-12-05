@@ -22,8 +22,9 @@ W91 的 `evidence/raw/w91/ci_runs_w91.txt` 抬头写「最近 30 条 Actions run
   # 本地：列出 HEAD 的 run（需 GITHUB_TOKEN；公开仓也可不带）
   python3 scripts/gen-ci-runs.py --out /tmp/ci_runs.txt
 
-  # CI：本波两个提交，排除当前 run
-  python3 scripts/gen-ci-runs.py --sha "$BASE_SHA" --sha "$GITHUB_SHA" \
+  # CI：差集检查「已声明应登记的历史 run」—— 用 BASE_SHA（上一波 tip），
+  # 不查本波 HEAD（同一次 push 的其它 workflow run 尚未登记，属契约⑥ 例外）。
+  python3 scripts/gen-ci-runs.py --sha "$BASE_SHA" \
       --exclude-run-id "$GITHUB_RUN_ID" --out ci_runs.txt
 
   # 离线：从 stdin 读 JSON（测试用），不联网
