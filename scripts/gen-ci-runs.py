@@ -88,7 +88,34 @@ def select(payload, shas, exclude_run_id):
     return out
 
 
-def render(runs, shas, total_count, exclude_run_id, generated_at):
+def window_state(payload, per_page):
+    """API 窗口是否够用（W93 外审 P2-1）。
+
+    `per_page=100` 只取最近 100 条；`total_count` 大于取回条数时，窗口外的提交
+    可能**根本没被看**。空匹配必须区分「本波确实没有 run」与「窗口不够看不见」——
+    前者 rc=1（判据未行使），后者也是 rc=1 但必须说清原因，不能混成一个数字。
+    返回 `(fetched, total, enough)`。
+    """
+    fetched = len(payload.get("workflow_runs", []))
+    total = int(payload.get("total_count") or 0)
+    return fetched, total, total <= fetched
+
+
+def _age_seconds(newest_at, generated_at):
+    """`newest_at`（UTC ISO8601，Z 结尾）到生成时刻的秒数；解析不了返回 -1。"""
+    if not newest_at or not generated_at:
+        return -1
+    try:
+        fmt = "%Y-%m-%dT%H:%M:%SZ"
+        a = datetime.datetime.strptime(newest_at, fmt).replace(tzinfo=datetime.timezone.utc)
+        b = datetime.datetime.strptime(generated_at, fmt).replace(tzinfo=datetime.timezone.utc)
+        return int((b - a).total_seconds())
+    except (TypeError, ValueError):
+        return -1
+
+
+def render(runs, shas, total_count, exclude_run_id, generated_at, window_enough=True):
+    newest = max((r.get("created_at") or "" for r in runs), default="")
     lines = [
         "W92 Actions run 列表 — 按 head 过滤（公开 API，cache-busting）",
         "=" * 60,
@@ -96,7 +123,12 @@ def render(runs, shas, total_count, exclude_run_id, generated_at):
         "total_count = %d（API 全量总数，非本文件条数）" % total_count,
         # W92 首跑实摔：抬头若写**具体数字**，`--check-runs` 的 RUN_ID_RE 会把它
         # 当成列表里的 run 去查登记 ⇒ 未登记 rc=1。抬头只写形态，不写数字。
-        "exclude_current_run = yes（当前 run 取不到自己，由契约⑥ 兜住）"
+        "exclude_current_run = yes（当前 run 取不到自己，由契约⑥ 兜住）",
+        # W93 D4：让「尚未生成」与「漏取」可区分 —— 生成时刻与新近 run 之差。
+        "newest_run_at = %s（age_seconds=%d，-1 = 本文件无 run 或无 created_at）"
+        % (newest or "-", _age_seconds(newest, generated_at)),
+        "api_window_enough = %s（per_page=100；false = 窗口外提交未被窥视）"
+        % ("yes" if window_enough else "no"),
         "generated_at = %s" % generated_at,
         "本文件条数 = %d" % len(runs),
         "字段 = id | workflow | status | conclusion | event | head | created_at",
@@ -139,20 +171,27 @@ def main():
         return 2
 
     runs = select(payload, shas, args.exclude_run_id)
-    text = render(runs, shas, payload.get("total_count", 0),
-                  args.exclude_run_id,
-                  datetime.datetime.now(datetime.timezone.utc)
-                  .strftime("%Y-%m-%dT%H:%M:%SZ"))
+    fetched, total, enough = window_state(payload, 100)
+    generated_at = (datetime.datetime.now(datetime.timezone.utc)
+                    .strftime("%Y-%m-%dT%H:%M:%SZ"))
+    text = render(runs, shas, total, args.exclude_run_id, generated_at, enough)
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
-    print("wrote %s (%d runs / total_count=%s)"
-          % (_rel(args.out), len(runs),
-             payload.get("total_count")))
+    print("wrote %s (%d runs / total_count=%s window_enough=%s)"
+          % (_rel(args.out), len(runs), total, "yes" if enough else "no"))
     # 无匹配 run 视为故障：本波一次都没触发 CI 时，这份「空列表」看起来和干净一样。
     if not runs:
-        print("FAULT：本波 head %s 未匹配到任何 run —— 判据未行使，拒绝放行"
-              % ", ".join(shas), file=sys.stderr)
+        if not enough:
+            print("FAULT：API 窗口不足（取回 %d / 全量 %d）且本波 head %s 无匹配 —— "
+                  "可能是窗口外提交未被窥视，拒绝放行（W93 外审 P2-1）"
+                  % (fetched, total, ", ".join(shas)), file=sys.stderr)
+        else:
+            print("FAULT：本波 head %s 未匹配到任何 run —— 判据未行使，拒绝放行"
+                  % ", ".join(shas), file=sys.stderr)
         return 1
+    if not enough:
+        print("WARN：API 窗口不足（取回 %d / 全量 %d），本波命中 %d 条但窗口外未窥视"
+              % (fetched, total, len(runs)), file=sys.stderr)
     return 0
 
 

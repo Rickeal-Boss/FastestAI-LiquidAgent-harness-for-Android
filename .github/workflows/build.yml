@@ -228,7 +228,11 @@ env:
   #   + 分享 MIME 映射 2（文本扩展名 / 未知回落 octet-stream）；966 + 10 = 976。
   # W91 审查补强：+2 = 可见节点上限常量钉 300 / needsLoad 深层未缓存路径；
   #   976 + 2 = 978，同提交对账。
-  EXPECTED_TESTS: '990'
+  # W92：+12 = 分享授权面 8（MIME 五态 / 大小写 / 白名单同口径 / 授权位）
+  #   + 策略默认值不变量 4；978 + 12 = 990，同提交对账。
+  # W93：+5 = 400 超窗自愈 5（压缩后重发一次成功 / 不可压不重发 / 已吐正文不重发 /
+  #   自愈每 run 只一次 / 估算远低预算仍按实际大小压缩）；990 + 5 = 995，同提交对账。
+  EXPECTED_TESTS: '995'
 
 jobs:
   # ===========================================================================
@@ -557,9 +561,12 @@ jobs:
         #   这兑现 W87 ⓒ 钩子「终态锚搬 CI（并入 unit-tests，不新增 job）」：
         #   W88 的「断根」只断了「值的计算」，跑不跑仍靠人记得；现在推送即判。
         # W92（外审 P1-1「批C tip 时序循环」）：`--check-runs` 接入 —— 差集从人工跑变成
-        #   推送即判。两个必须做对的点：
-        #   ① 输入 = **本波 head 的 API 实取列表**（`gen-ci-runs.py` 按 head 过滤），
-        #      不是「最近 30 条」快照 —— 后者会漏掉本波自己的 run（W91 实证）。
+        #   推送即判。三个必须做对的点：
+        #   ① 输入 = **`BASE_SHA..HEAD` 中除 HEAD 以外**的中间批（单提交波退回 `BASE_SHA`
+        #      = 上一波 tip），由 `gen-ci-runs.py` 按 head 过滤产出。W93 订正：原注释写
+        #      「本波 head 的 API 实取列表」，与终态实现（查 BASE_SHA 区间）不符；实现是
+        #      对的（同一次 push 的另一个 workflow run 的 head 也是 HEAD 且尚未登记 ⇒
+        #      只排除当前 run id 不够，W92 首跑实摔）。
         #   ② 排除当前 run（`github.run_id`）：同一次 run 内取不到自己（run 尚未出现在
         #      列表里）是物理事实，由收尾契约⑥「最后一批纯 `.md` 提交自身 tip run 由
         #      下一波声明」兜住 —— 这破「最后一条 tip 永远差一波」的循环。
@@ -592,8 +599,8 @@ jobs:
             shas=(--sha "$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)")
           fi
           python3 scripts/gen-ci-runs.py "${shas[@]}" \
-            --exclude-run-id "$GITHUB_RUN_ID" --out _ci_runs_w92.txt
-          python3 scripts/register_late_anchor.py --check-runs _ci_runs_w92.txt
+            --exclude-run-id "$GITHUB_RUN_ID" --out _ci_runs_w93.txt
+          python3 scripts/register_late_anchor.py --check-runs _ci_runs_w93.txt
 
       - name: Reconcile EXPECTED_TESTS with real @Test count
         # 【双向对账】roadmap §5.1 的「基线同步」判据，落在 CI 里而不是文档里。
@@ -934,6 +941,10 @@ jobs:
       - name: gitleaks（正则 + 熵；快、误报多）
         # 用官方 action：自带默认规则集与 PR 注解。扫描范围 = 本次推送的提交区间
         # （首次推送/新分支时 before 为空 ⇒ 退化为全历史）。
+        # W93 裁决（外审 P2-4）：`workflow_dispatch` 没有 `before` ⇒ 同样退化为全历史，
+        # 会命中 `.gitleaks.toml` 未放行的历史样例 ⇒ 该事件下本 job 判红属**已知行为**。
+        # 不给全部事件加 `--log-opts`（那会把 push 的区间扫描也改成单提交，弱化判据）。
+        # ⇒ **dispatch 的结论不作验收依据**，验收路径只有 push run。
         # ⚠️ 组织账号需要 GITLEAKS_LICENSE；本仓是个人账号，无需。若将来迁到组织
         #    名下，要么加该 secret（那会破坏本文件头的「零密钥」约束），要么改用
         #    官方二进制 —— 两者取其一，**不要**把本步骤改成 continue-on-error。

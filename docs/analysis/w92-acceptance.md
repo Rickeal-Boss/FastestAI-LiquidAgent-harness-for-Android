@@ -33,8 +33,8 @@
 | `W92-` 行 | 0 | **0** | grep |
 | G20 / G12 | 154 / 183 | **154 / 183** | `g2_arch_guard_w92.txt` |
 | check-anchors | 48/40/40/0/8 | **49/41/41/0/8**（终态） | `check_anchors_w92.txt` |
-| verify-all | 15/15 | **15/15**（W92 绿纸后到件另登记） | `--verify-all` |
-| 端点门禁 | 1519/1354/0 | **1525/1354/0** | `g0_secret_gate_w92.txt` |
+| verify-all | 15/15 | **16/16**（W93 订正；W92 绿纸后到件已登记） | `--verify-all` |
+| 端点门禁 | 1519/1354/0 | **1525（批A 时点）/ 1538（终态）** /1354/0 | `g0_secret_gate_w92.txt` + W93 终态复算 |
 | CI 差集 | unregistered=1 | **unregistered=0 rc=0** | 本件 §一.1 |
 | journal | 122/122 | **124/124 / 0 孤儿** | `journal_tail_w92.txt` |
 

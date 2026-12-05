@@ -51,7 +51,7 @@
 
 - 台账 **216 / 53 CLOSED / 153 OPEN / 10 CARRIED**（awk 实跑），段数 66→**67**，零 `W92-` 行。
 - `check-row-annotations 92`：OK（W92 段提及 7 个 ID，行内均有 W92 注记）。
-- `verify-manifests`：全仓 **33 份 / 496 行 / ok=495 / selfref=1 / rc=0**（本波绿纸与 MANIFEST 生成后再复核，见 §六/§八）。
+- `verify-manifests`：全仓 **34 份 / 506 行 / ok=505 / selfref=1 / rc=0**（W93 订正：本波新增 `MANIFEST_w92` 10 数据行，原写 33/496/495 系沿用 W91 基线；机器输出以 `verify_manifests_w92_final.txt` summary 为准，见 §六/§八）。
 - `check-anchors`：**49/41/41/0/8**（终态）；`--verify-all`：**16/16 ok rc=0**（W92 绿纸后到件已登记）。
 - Python unittest **59→61**；Kotlin `@Test` **978→990**；全仓 main 40653→**40680/42500**（feature-tools 1317→1344，其余模块不变）。
 
@@ -64,7 +64,7 @@
 | 1b arch-guard selftest | 本波未改 arch-guard 判据面 ⇒ 未重跑（W91 基线 32/32，G6/G7 ⓒ 缓议维持） |
 | 2 fulltest | **990/0/0/0**（g4，17 模块有结果 + 1 登记豁免） |
 | 3 DET | 两次删包重建同 sha（见 `evidence/raw/w92/det_w92.txt`）+ 装机包拉回同值 |
-| 4 verify-manifests | 33 份 / 496 行 / ok=495 / selfref=1 rc=0 |
+| 4 verify-manifests | 34 份 / 506 行 / ok=505 / selfref=1 rc=0（W93 订正，同 §五） |
 
 真机（Android 13 有线 adb，唤醒三步法；设备型号属隐私边界不复述）：分享键 → `ChooserActivity`（`clip={text/plain {U(content)}}`、`flg=0x8080001` 含 GRANT_READ）→ 接收方「文件管理」`ShareActivity` 保存页；沙箱树 30 项、文件行分享键在位；多模型端点：厂商节点 A（30B/TEXT）严格逐字 `w92 zulu`（1.8k/73），厂商节点 B（高代码档）非逐字如实登记；端点切换 `empty_session char_floor_unmeasured` 诊断可见；journal **124/124 / 0 孤儿**；deviceLogTail 经 pre_send_gate PASS；停止三证未行使；MCP ⛔vacuous；1M R4；4B / 第三方端点不测；截图未回灌；整段 logcat / 凭据 / 未打码账号字段 / 端点标识零回灌。
 
@@ -121,7 +121,7 @@
 - 5 条（`--sync` / `sensitive_scan` 双实现 / G6 三条禁边 selftest / G7 结构变异 / G24·G20）**到点预设统一为**：到点必须显式给 收 / 缓 / 不收 + 理由，并呈用户确认；**销案 / 删覆盖一律不自动执行**。截止 W94 或触发式不变。
 
 ### ⓓ 待字面（必须带截止波 + 到点预设）
-- W22-03（第 18 波顺延）/ W5-02（代码面已闭，改判真机面永久边界）/ W9-08（需内核新路径）/ W22-05·W23-05 / W22-02·W23-02 / 沙箱 per-session / ⑤ 会话管理 / ③（W93）/ 测试面板表述 / `actions: read` 权限面 —— 销账权在用户，本波不代裁。
+- W22-03（第 18 波顺延）/ W5-02（代码面已闭，**是否改判真机面永久边界呈用户复核、待字面**）/ W9-08（需内核新路径）/ W22-05·W23-05 / W22-02·W23-02 / 沙箱 per-session / ⑤ 会话管理 / ③（W93）/ 测试面板表述 / `actions: read` 权限面 —— 销账权在用户，本波不代裁。
 
 ## 十、交给外部审查团队的制品 + 边界声明
 

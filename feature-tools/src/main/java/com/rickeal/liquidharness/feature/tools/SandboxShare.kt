@@ -61,19 +61,29 @@ internal fun sandboxMime(name: String): String {
  * 抽出来只为把「报什么 MIME / 给不给读权 / 要不要 ClipData」这三件会**静默出错**的事
  * 钉在 JVM 单测里（[SandboxShareTest]）：`Intent` 不是纯的，构造留在 [shareSandboxFile]。
  *
- * `grantRead` / `clipData` 给默认值且恒为 `true`：Android 10+ 起接收方要读 `content://`
- * 需要 `ClipData` 承载授权，只给 intent flag 在「从 ClipData 取 URI」的接收方会读空 ——
- * 这两个位被「顺手优化」掉时单测必红。
+ * 授权面收口在 [SandboxShareAuth] 常量、且 [SandboxShareSpec] 的两个位**必填**：
+ * Android 10+ 接收方要读 `content://` 需要 `ClipData` 承载授权，只给 intent flag 会读空。
+ * 调用方无法「顺手省略」；把常量改成 false（变异）⇒ 授权面那条单测必红（不是恒真式）。
  */
 internal data class SandboxShareSpec(
     val mime: String,
-    val grantRead: Boolean = true,
-    val clipData: Boolean = true,
+    val grantRead: Boolean,
+    val clipData: Boolean,
 )
+
+/** 分享授权面的唯一真值源。**判据钉在这里**：改成 false ⇒ 单测必红。 */
+internal object SandboxShareAuth {
+    const val GRANT_READ = true
+    const val CLIP_DATA = true
+}
 
 /** 文件名 → 分享决策。纯函数：不碰 `Context` / `Intent`。 */
 internal fun sandboxShareSpec(name: String): SandboxShareSpec =
-    SandboxShareSpec(mime = sandboxMime(name))
+    SandboxShareSpec(
+        mime = sandboxMime(name),
+        grantRead = SandboxShareAuth.GRANT_READ,
+        clipData = SandboxShareAuth.CLIP_DATA,
+    )
 
 /**
  * 用系统分享面板导出 [file]。

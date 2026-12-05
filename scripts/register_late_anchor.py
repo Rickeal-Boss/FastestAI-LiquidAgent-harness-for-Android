@@ -339,9 +339,18 @@ def cmd_check_runs(file_path):
     exclude = os.path.basename(os.path.abspath(file_path))
     unregistered = []
     for rid in ids:
+        # W93（呈主理人线 P2-1）：判定口径从「docs 任意文本提及」收紧为
+        # **表内登记行**（`| <rid> | ...`）或台账 late_anchor 行。理由：散文里
+        # 顺带一提的 run id 在 W92 把一条未进 §七 表的 run 判成了「已登记」——
+        # 那正是我们要抓的漏行。宁可多红一次也不放行。
+        pattern = "^[|][[:space:]]*`?" + rid + "`?[[:space:]]*[|]|^[>]?[[:space:]]*late_anchor:.*" + rid
         r = subprocess.run(
-            ["grep", "-rq", "--exclude=" + exclude, rid, docs],
+            ["grep", "-rEq", "--exclude=" + exclude, pattern, docs],
             capture_output=True, text=True)
+        if r.returncode >= 2:
+            # 故障不得被当成「未登记」放行或误判：显式 rc=2（W93）。
+            print("FAULT：grep 失败 rc=%d rid=%s" % (r.returncode, rid))
+            return 2
         if r.returncode != 0:
             unregistered.append(rid)
     for rid in unregistered:
@@ -360,7 +369,7 @@ def main():
     ap.add_argument("--verify-all", action="store_true",
                     help="复核台账全部 late_anchor 行（CI step，W89 接入）")
     ap.add_argument("--check-runs", metavar="FILE",
-                    help="复核文本内 run id 是否已在 docs/ 登记（排除输入自身）")
+                    help="复核文本内 run id 是否已在 docs/ 表内登记（排除输入自身；W93 收紧）")
     args = ap.parse_args()
     if args.verify is not None:
         return cmd_verify(args.verify)

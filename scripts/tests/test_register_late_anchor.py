@@ -312,8 +312,10 @@ class CheckRunsTests(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp(prefix="rla-runs-w88-"))
         self.docs = self.root / "docs"
         self.docs.mkdir()
-        (self.docs / "h.md").write_text("run 47273899411 已登记\n",
-                                        encoding="utf-8")
+        # W93：登记口径收紧为「表内登记行」—— 夹具改成 §七 表形态。
+        (self.docs / "h.md").write_text(
+            "| run id | workflow |\n|---|---|\n| `47273899411` | Secret scan |\n",
+            encoding="utf-8")
 
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
@@ -335,6 +337,19 @@ class CheckRunsTests(unittest.TestCase):
 
     def test_all_registered_green(self):
         self.assertEqual(0, self._run("Build 47273899411\n"))
+
+    def test_prose_mention_still_unregistered(self):
+        """W93 P2-1：只在散文里提到的 run id **不再**算登记（W92 因此漏判一行）。"""
+        (self.docs / "p.md").write_text(
+            "本次 Build 47276660001 已跑完，详见下表。\n", encoding="utf-8")
+        self.assertEqual(1, self._run("Build 47276660001\n"))
+
+    def test_ledger_late_anchor_line_counts(self):
+        """台账 late_anchor 行内提到 run id 仍算登记（历史形态兼容）。"""
+        (self.docs / "l.md").write_text(
+            "> late_anchor: path=evidence/raw/w99/a.txt run=47276660002\n",
+            encoding="utf-8")
+        self.assertEqual(0, self._run("Build 47276660002\n"))
 
     def test_empty_green(self):
         self.assertEqual(0, self._run("no ids here\n"))

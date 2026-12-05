@@ -19,6 +19,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/** 400 自愈压缩目标比：0.6 比软预算 0.75 更狠 —— 这里已证明估算偏乐观。 */
+internal const val FORCED_COMPRESS_TARGET_RATIO = 0.6f
+
 /**
  * 单轮生成：组装请求 → 收流 → 转发事件 → 失败重试一次 → 给出本轮结论。
  *
@@ -66,6 +69,9 @@ class GenerationRound(
     private val budget: ContextBudget = ContextBudget(),
 ) {
 
+    /** 本 run 已用过 400 自愈的 runId（`AgentRunner` 按端点缓存 ⇒ 按 runId 划界）。 */
+    private var overflowHealedRunId: String? = null
+
     /** 跑完一轮。**保证返回时已 emit 终态事件**（`Terminated` 分支内已 emit `Failed`）。 */
     suspend fun run(ctx: TurnContext, systemText: String): RoundOutcome {
         var attempt = 0
@@ -81,30 +87,45 @@ class GenerationRound(
         ctx.checkActive()
         val textBefore = ctx.state.textLength()
         val reasoningBefore = ctx.state.reasoningLength()
-        return when (val result = attemptOnce(ctx, buildMessages(ctx, systemText), attempt)) {
-            is Attempt.Completed -> {
-                // 「空输出」必须把思考通道算进去：只吐 thinking 的流不是空输出
-                // （外审 P0-2：引擎侧已判「有内容」，内核侧不能判「空」）。
-                val produced = (ctx.state.textLength() - textBefore) +
-                    (ctx.state.reasoningLength() - reasoningBefore)
-                when {
-                    produced == 0 && result.calls.isEmpty() ->
-                        if (prepareRetry(ctx, attempt, textBefore, reasoningBefore, EMPTY_OUTPUT)) null
-                        else RoundOutcome.Terminated
+        var messages = buildMessages(ctx, systemText)
+        while (true) {
+            when (val result = attemptOnce(ctx, messages, attempt)) {
+                is Attempt.Completed -> {
+                    // 「空输出」必须把思考通道算进去：只吐 thinking 的流不是空输出
+                    // （外审 P0-2：引擎侧已判「有内容」，内核侧不能判「空」）。
+                    val produced = (ctx.state.textLength() - textBefore) +
+                        (ctx.state.reasoningLength() - reasoningBefore)
+                    return when {
+                        produced == 0 && result.calls.isEmpty() ->
+                            if (prepareRetry(ctx, attempt, textBefore, reasoningBefore, EMPTY_OUTPUT)) null
+                            else RoundOutcome.Terminated
 
-                    result.calls.isEmpty() -> RoundOutcome.TextOnly(result.finishReason)
-                    else -> RoundOutcome.ToolCalls(result.calls, result.finishReason)
+                        result.calls.isEmpty() -> RoundOutcome.TextOnly(result.finishReason)
+                        else -> RoundOutcome.ToolCalls(result.calls, result.finishReason)
+                    }
                 }
-            }
 
-            is Attempt.Retryable ->
-                if (prepareRetry(ctx, attempt, textBefore, reasoningBefore, result.message, result.truncatedStream)) null
-                else RoundOutcome.Terminated
+                is Attempt.Retryable ->
+                    return if (prepareRetry(ctx, attempt, textBefore, reasoningBefore, result.message, result.truncatedStream)) null
+                    else RoundOutcome.Terminated
 
-            is Attempt.Fatal -> {
-                // W49/W50：Fatal 自带标签与落盘摘要；仅 frame: 支（provider 原文）走固定摘要 `provider error`，固定模板支保留原摘要。
-                termination.emitFailed(ctx, result.message, result.cause, result.evidenceTag, result.digest)
-                RoundOutcome.Terminated
+                is Attempt.Fatal -> {
+                    // W93：400 超窗且本轮未吐任何内容 ⇒ 强制压缩一次后重发（每 run 只许一次）。
+                    val healable = result.overflow && ctx.state.runId != overflowHealedRunId &&
+                        ctx.state.textLength() == textBefore && ctx.state.reasoningLength() == reasoningBefore
+                    if (healable) {
+                        val before = ctx.state.working().count { !it.isEmpty }
+                        messages = budget.prepare(ctx, systemText, force = true)
+                        if (ctx.state.working().count { !it.isEmpty } < before) {
+                            overflowHealedRunId = ctx.state.runId
+                            ctx.emit(AgentEvent.Retrying(OVERFLOW_COMPRESSED))
+                            continue
+                        }
+                    }
+                    val digest = if (healable) OVERFLOW_NOT_COMPRESSIBLE else result.digest
+                    termination.emitFailed(ctx, result.message, result.cause, result.evidenceTag, digest)
+                    return RoundOutcome.Terminated
+                }
             }
         }
     }
@@ -281,7 +302,9 @@ class GenerationRound(
 
         failure?.let { failed ->
             return if (failed.retryable) Attempt.Retryable(failed.message, failed.truncatedStream)
-            else Attempt.Fatal(failed.message, null, failed.evidenceTag, if (failed.evidenceTag.startsWith("frame:")) "provider error" else if (failed.evidenceTag == "engine:config" || failed.evidenceTag == "engine:no-events") "engine failure" else null)
+            else Attempt.Fatal(failed.message, null, failed.evidenceTag,
+                if (failed.evidenceTag.startsWith("frame:")) "provider error" else if (failed.evidenceTag == "engine:config" || failed.evidenceTag == "engine:no-events") "engine failure" else null,
+                failed.kind == EngineErrorKind.CONTEXT_OVERFLOW)
         }
 
         val produced = fragments.snapshot()
@@ -351,10 +374,16 @@ class GenerationRound(
             val cause: Throwable?,
             val evidenceTag: String = "",
             val digest: String? = null,
+            /** `CONTEXT_OVERFLOW`：唯一允许「压缩后重发」的入口。 */
+            val overflow: Boolean = false,
         ) : Attempt
     }
 
     private companion object {
         const val EMPTY_OUTPUT = "empty output"
+        /** 自愈重发前的提示（沿用 `AgentEvent.Retrying`，不新增事件类型）。 */
+        const val OVERFLOW_COMPRESSED = "context overflow: compressed"
+        /** 400 但一条历史都丢不掉 ⇒ 重发必再 400，不重发。 */
+        const val OVERFLOW_NOT_COMPRESSIBLE = "context overflow not compressible"
     }
 }

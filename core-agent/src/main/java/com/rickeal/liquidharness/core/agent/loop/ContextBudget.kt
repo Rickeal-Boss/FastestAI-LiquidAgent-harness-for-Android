@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.core.agent.loop
 import com.rickeal.liquidharness.core.agent.context.ContextCompressor
 import com.rickeal.liquidharness.core.agent.context.ContextSummarizer
 import com.rickeal.liquidharness.core.agent.context.CutPolicy
+import com.rickeal.liquidharness.core.agent.context.HardBudgetShrinker
 import com.rickeal.liquidharness.core.agent.context.LayeredContextCompressor
 import com.rickeal.liquidharness.core.agent.context.PrefixFingerprint
 import com.rickeal.liquidharness.core.agent.context.PrefixSegmentKind
@@ -52,23 +53,10 @@ import com.rickeal.liquidharness.core.model.promptCacheStatus
  * 请求（端点会报错，可见），也不要把 `assistant.tool_calls` 与 `tool` 结果拆散
  * （端点 400，且现场已经被破坏）。
  *
- * ## W4 新增的三件事
+ * ## W4 起的账本（三条结论）
  *
- * 1. **工具声明计入预算**（`system + tools + working`）。工具面为空时估算值与改动前
- *    逐值相同（判据 A6③ 的回归钉）。
- * 2. **工具面 run 内快照**（[toolSpecsFor]）。`TurnLoop` 已经快照了 system 文本，工具声明
- *    漏了同一步 ⇒ run 中途 MCP 注册 / 开关工具会让 `body.tools` 中段增删 ⇒ 前缀失效。
- * 3. **分段前缀指纹**（[observePrefix]）。每请求一行 INFO 账；**变化记 WARN** —— 缓冲满时
- *    `AgentLogStore` 优先丢 INFO，而「前缀被谁改了」恰恰是排查时最该留下的那条。
- *
- * ## 指纹状态为什么放在本类而不是 `RunState`（本波如实登记的妥协）
- *
- * design §3.A.4 把 `promptSections` / `toolSpecs` / `lastPrefixFingerprint` 记在 `RunState`。
- * 本波 A 组的文件域不含 `loop/RunState.kt`（另一路开发正在改相邻文件，同改必然冲突），
- * 故状态就近放在本类，**按 `runId` 划界**：runId 变了就整份重置（[toolSpecsFor]）。
- * 语义等价性：`AgentRunner.runMutex` 保证同一时刻只有一个 run，因此「按 runId 重置」
- * 与「每 run 新建一份」在可观测行为上一致；代价是 `GenerationRound` 若被并发复用会串账，
- * 而现役装配不会。**W5 应把它搬进 `RunState`**，与 design 对齐。
+ * 工具声明计入预算且 run 内快照（[toolSpecsFor]）；每请求一行分段前缀 INFO、变化记 WARN；
+ * 指纹状态按 `runId` 就近留在本类（design 要求搬进 `RunState`，W5 对齐）。
  *
  * @param compressor 压缩器。默认 = 水位线 0.6 + `TURN_ALIGNED`（理由见
  *   `DEFAULT_COMPRESS_TARGET_RATIO` 与 `CutPolicy`）。
@@ -147,7 +135,7 @@ class ContextBudget(
      *
      * 超预算才压缩；压缩后**再 sanitize 一次**（压缩可能丢掉某条结果的宿主声明）。
      */
-    suspend fun prepare(ctx: TurnContext, systemText: String): List<ChatMessage> {
+    suspend fun prepare(ctx: TurnContext, systemText: String, force: Boolean = false): List<ChatMessage> {
         val specs = toolSpecsFor(ctx)
         val system = systemMessage(ctx, systemText)
         val body = ctx.state.working().filterNot { it.isEmpty }
@@ -157,7 +145,7 @@ class ContextBudget(
         val toolTokens = TokenEstimator.estimateToolSpecs(specs)
         val estimated = estimatePrompt(ctx, full, toolTokens)
         observePrefix(ctx, systemText, full, specs, estimated)
-        if (!ctx.policy.compressContext) {
+        if (!force && !ctx.policy.compressContext) {
             // 压缩总开关（`AgentPolicy.compressContext`，默认 true）。W6 已把设置页开关
             // → SettingsRepository → AppContainer → AgentPolicy 全链接线（台账 W6-01
             // 已 CLOSED），不再是「声明了没消费者」。关掉后本行日志是唯一可见证据，别删：
@@ -165,14 +153,17 @@ class ContextBudget(
             AgentLogStore.info("compress=disabled_by_policy prompt=" + estimated + " budget=" + budget)
             return full
         }
-        if (estimated <= budget) return full
+        if (!force && estimated <= budget) return full
 
         // 工具声明也占窗口，而压缩器只看 messages ⇒ 先把工具那一段从预算里扣掉，
         // 否则「工具面几千 token」时压缩器会以为还很宽松、一条都不丢（假压缩）。
         val messageBudget = (budget - toolTokens).coerceAtLeast(1)
         // W54 · P0-2：与 `PreStepBudget` 共用同一字符 cap（只按 token 压缩会「压完仍熔断」）。
         val charCap = promptCharCap(ctx.request.endpoint, ctx.policy, ctx.state.measuredCharsPerToken)
-        val compressed = activeCompressor(ctx).compress(listOf(system) + body, messageBudget, charCap)
+        // W93：400 已证明估算偏乐观 ⇒ 相对**这份请求的实际大小**砍 0.6（相对预算砍在低估时一条都丢不掉）。
+        val forcedBudget = (minOf(messageBudget, estimated) * FORCED_COMPRESS_TARGET_RATIO).toInt().coerceAtLeast(1)
+        val forcedCap = (minOf(charCap, HardBudgetShrinker.promptChars(full)) * FORCED_COMPRESS_TARGET_RATIO).toInt().coerceAtLeast(1)
+        val compressed = activeCompressor(ctx).compress(listOf(system) + body, if (force) forcedBudget else messageBudget, if (force) forcedCap else charCap)
         val keptBody = compressed.filter { it.role != Role.SYSTEM }
         if (keptBody.size >= body.size) {
             // 无损放弃：压缩器没能安全丢掉任何一条 ⇒ 不改写历史（见类头最后一段）。
@@ -193,6 +184,7 @@ class ContextBudget(
             "context compressed before round " + ctx.state.round + ": " + body.size + " -> " +
                 keptBody.size + " messages (estimated " + estimated + " > budget " + budget + ")"
         )
+        if (force) AgentLogStore.warn("overflow_forced_compress messages=" + body.size + "->" + keptBody.size + " target=" + messageBudget)
         val keptFull = sanitizeForProvider(listOf(system) + keptBody)
         // 压缩本身就是一次前缀失效事件：立刻用**压缩后**的指纹覆盖账本，
         // 否则下一轮会把「压缩造成的变化」记成「这一轮的新变化」（判据 A5）。
@@ -341,31 +333,13 @@ class ContextBudget(
     }
 
     /**
-     * `cached=` 字段。
-     *
-     * ⚠️ 它是**本 run 累计**的命中量，不是本请求的：`prepare` 发生在生成之前，此时本请求的
-     * `usage` 还不存在。本请求的命中量由 `GenerationRound` 的 `Usage` 分支记（那一行是
-     * per-request 真值）。本字段在这里的价值是「这个 run 至今有没有任何命中」—— W42 起
-     * HIT/MISS 态的值带 `(cumulative)` 后缀明示口径。一个 token 都没回报过 ⇒ `n/a`，
-     * 不伪装成 0（「未上报」与「0 命中」不可分辨是本仓已判死的失真形态，design §2.4）。
-     * provider 报了 usage 但没报缓存字段时同样是 `n/a`。
-     *
-     * W9-04 口径订正（W12-02 四态接线）：本标签经 [promptCacheStatus] 显式分四态——
-     * `USAGE_NOT_OBSERVED`→`n/a-usage`（截至上一条请求未收到真实 usage）、
-     * `CACHE_FIELDS_NOT_REPORTED`→`n/a-fields`（报了 usage 没报缓存字段）、
-     * `HIT`/`MISS`→实际命中量。**不再**把「未上报」与「0 命中」合并在一个 `n/a` 里。
-     * W42 订正（W41 时序缺陷）：`usageObserved` **不再**拿累计 token 反推（估算兜底
-     * 也会累加，会把「没测」写成「没上报」），也**不再**读每轮 `beginRound` 重置的
-     * `usageObservedThisRound`（`TurnLoop` 每轮先 `beginRound` 再 run ⇒ 发送前
-     * 读到的必是刚清零的 `false`，四态在生产路径退化为恒 `n/a-usage`）。改读
-     * [RunState.usageEverObserved]：run 级持久标志，`recordUsage` 置位、估算不置位、
-     * 不随 `beginRound` 重置 ⇒ 发送前读到的是「此前任何一条请求有没有真值」。
-     *
-     * W44 口径边界补写（不改语义）：run 级累计窗口下，`n/a-fields` 只表示
-     * **整个 run 从未收到缓存字段**（`RunState.cachedPromptTokens` 只在非 null 时
-     * 累加、从不清零 ⇒ run 内报过一次缓存字段后，此标签上 `n/a-fields` 结构不可达），
-     * 无法表达「本轮缺字段」；「本轮」的 per-request 四态由 `StreamAccumulator` /
-     * `EventReducer` 的 UI 路径独立表达，两条路径各表各的、不互相冒充。
+     * `cached=` 字段。⚠️ 口径是**本 run 累计**命中量，不是本请求（本请求真值在
+     * `GenerationRound` 的 `Usage` 分支），HIT/MISS 值必须带 `(cumulative)` 后缀。
+     * 四态：`n/a-usage`（截至上一条请求无真实 usage）/ `n/a-fields`（报了 usage 无缓存字段）/
+     * `HIT` / `MISS`；**「未上报」≠「0 命中」**，不许合并成裸 `n/a`（design §2.4）。
+     * `usageObserved` 读 run 级持久标志 [RunState.usageEverObserved]，不拿累计 token 反推、
+     * 也不读每轮 `beginRound` 重置的本轮标志（那条生产路径恒退化为 `n/a-usage`）。
+     * `n/a-fields` 只表示整个 run 未收到过缓存字段；「本轮」四态由 UI 路径独立表达。
      */
     private fun cachedLabel(ctx: TurnContext): String = when (
         promptCacheStatus(
