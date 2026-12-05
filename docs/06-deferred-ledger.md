@@ -1551,3 +1551,6 @@ late_anchor: path=evidence/raw/w94/device_log_tail_w94.txt sha256=e0c739560a5c1a
 > **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段 69→**70**，零 `W95-` 行。本段**不新增挂账号**；拆分三方维持 OPEN（销账权在用户），本段不点名其他行。
 
 row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
+
+> **W95 后到件登记（脚本产出）**：
+> late_anchor: path=evidence/raw/w95/verify_manifests_w95_final.txt sha256=94b1882caeeedcb15c65f0bec7c5470f3dcaf9eb9440c37e1f005beadd2cafbb bytes=3353 blob=0ac129a7e82d02756efd7f3ca0b64a4c836e8451 head=66c71cb7fb264573b7de9257f41060a8f763ab0f at=2026-12-05T14:09:30Z

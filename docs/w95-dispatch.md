@@ -183,7 +183,7 @@ system 很大时收缩不足甚至 no-op。
 | path | `evidence/raw/w95/verify_manifests_w95_final.txt` |
 | sha256 | `94b1882caeeedcb15c65f0bec7c5470f3dcaf9eb9440c37e1f005beadd2cafbb` |
 | bytes | 3353（LF 口径） |
-| blob | 批B 提交后由 `git rev-parse :<path>` 取，批C 登记 |
+| blob | `0ac129a7e82d02756efd7f3ca0b64a4c836e8451`（`git rev-parse :<path>`，批B 提交后取） |
 | head | `66c71cb7fb264573b7de9257f41060a8f763ab0f`（生成时 HEAD，非交付锚） |
 | at | 2026-12-05T14:09:30Z |
 

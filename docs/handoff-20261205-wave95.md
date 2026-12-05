@@ -48,7 +48,7 @@
 
 - 台账 **216 / 53 CLOSED / 153 OPEN / 10 CARRIED**（awk 实跑），段 69→**70**，零 `W95-` 行。
 - `check-row-annotations --latest` rc=0（W95 段 2 个 ID：行内注记 0 / 段 + 派单卡载体 2）。
-- `verify-manifests` **37/535/ok=534/bad=0/selfref=1 rc=0**；`check-anchors` **54/44/44/0/10**；`--verify-all` 见批C 回填（W95 绿纸后到件登记后）。
+- `verify-manifests` **37/535/ok=534/bad=0/selfref=1 rc=0**；`check-anchors` **54/44/44/0/10**；`--verify-all` **31/31 ok rc=0**（W95 绿纸后到件登记后）。
 - Python unittest **72/72**；Kotlin `@Test` **998**（零增删）；全仓 main **40779/42500**。
 - DET sha `134bc4ab…` / 68,610,218 B（两轮真 clean 同 sha + 装机包拉回同值）；journal **128/128 / 0 孤儿**。
 
@@ -99,7 +99,7 @@
 - ⑰ 新账行必同批登记：`DiagnosticLogSink.PROBE_FORMS` + `w55` 的 `EXPECTED_CLAIMS`（本波零新账行 ⇒ 17 条不变）。
 - ⑱ **新增 / 拆分模块必过第 7 面**：G9 五方一致断言（`include == MODULES == 目录 == MAIN_PATHS == FORBIDDEN_EDGES`，CJK = 模块数 − 1）+ 两条回环禁边变异必红（本波新增纪律）。
 
-**W95 绿纸锚点（当场登记）**：`evidence/raw/w95/verify_manifests_w95_final.txt` 内容 sha256 `94b1882caeeedcb15c65f0bec7c5470f3dcaf9eb9440c37e1f005beadd2cafbb` / **3353 B（LF blob 口径）**；summary `manifests=37 rows=535 ok=534 bad=0 selfref=1 faults=0 backslash=31 rc=0`（三处对账锚 = 37/535/534）；纸内 `head = 66c71cb…`（批A 提交后重出，非交付锚）。blob id 与四元组登记见 `docs/w95-dispatch.md` §八与台账 W95 段。
+**W95 绿纸锚点（当场登记）**：`evidence/raw/w95/verify_manifests_w95_final.txt` 内容 sha256 `94b1882caeeedcb15c65f0bec7c5470f3dcaf9eb9440c37e1f005beadd2cafbb` / **3353 B（LF blob 口径）**；summary `manifests=37 rows=535 ok=534 bad=0 selfref=1 faults=0 backslash=31 rc=0`（三处对账锚 = 37/535/534）；纸内 `head = 66c71cb…`（批A 提交后重出，非交付锚）。入仓 git blob `0ac129a7e82d02756efd7f3ca0b64a4c836e8451`；四元组登记见 `docs/w95-dispatch.md` §八与台账 W95 段。
 
 ## 九、明确未做 / 边界（四栏制）
 

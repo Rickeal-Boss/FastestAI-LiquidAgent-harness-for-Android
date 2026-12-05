@@ -49,7 +49,7 @@
 | G20 / G12 | 154 / 183 | **154 / 183** | `g2_arch_guard_w95.txt` |
 | verify-manifests | 36/524/523 | **37 / 535 / ok=534 / bad=0 / selfref=1 rc=0** | `verify_manifests_w95_final.txt`（终态，含 W95 MANIFEST 11 行） |
 | check-anchors | 51/43/43/0/8 | **54/44/44/0/10** | `check_anchors_w95.txt`（终态重跑） |
-| verify-all | 30/30 | **见批C 回填** | `register_late_anchor.py --verify-all`（W95 绿纸后到件登记后） |
+| verify-all | 30/30 | **31/31 ok rc=0** | `register_late_anchor.py --verify-all`（W95 绿纸后到件登记后） |
 | 端点门禁 | 1569/1354/0 | **scanned 1584 / legacy_exempt 1354 / unregistered 0 rc=0** | `g0_gate_default_w95.txt`（local 口径） |
 | selftest | 35/35 | **35/35 PASS（286s）** | `g2b_arch_guard_selftest_w95.txt` |
 | journal | 126/126 | **128/128 / 0 孤儿** | `journal_tail_w95.txt` |
