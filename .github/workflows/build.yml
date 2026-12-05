@@ -574,14 +574,23 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
           python3 scripts/verify-manifests.py
           python3 scripts/register_late_anchor.py --verify-all
-          # 本波 run 列表：base..HEAD 的每个提交都算「本波」。base 取不到（新分支 /
-          # dispatch）时退回只查 HEAD —— 显式 ::notice::，不静默。
+          # 差集检查的是「**已声明应登记**的历史 run」，不是「本波刚触发、还没登记的 run」。
+          # 契约⑥：最后一批提交自身 tip run 由下一波声明；因此这里检查
+          # `base..HEAD` 中**除 HEAD 以外**的提交（中间批），单提交波则退回检查
+          # BASE_SHA（上一波 tip，应已由本波 §七 登记）。
+          # W92 首跑实摔：只排除当前 run id 不够 —— 同一次 push 的**另一个**
+          # workflow（Secret scan）run 的 head 也是 HEAD 且尚未登记 ⇒ rc=1。
+          head_sha="$(git rev-parse HEAD)"
           shas=()
           if [ -n "${BASE_SHA:-}" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
-            while IFS= read -r s; do [ -n "$s" ] && shas+=(--sha "$s"); done \
-              < <(git rev-list "$BASE_SHA..HEAD" 2>/dev/null)
+            while IFS= read -r s; do
+              [ -n "$s" ] && [ "$s" != "$head_sha" ] && shas+=(--sha "$s")
+            done < <(git rev-list "$BASE_SHA..HEAD" 2>/dev/null)
+            [ "${#shas[@]}" -eq 0 ] && shas=(--sha "$BASE_SHA")
+          else
+            echo "::notice::无 BASE_SHA（新分支 / dispatch）—— 差集改查 HEAD 的祖先 tip"
+            shas=(--sha "$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)")
           fi
-          [ "${#shas[@]}" -eq 0 ] && shas=(--sha "$(git rev-parse HEAD)")
           python3 scripts/gen-ci-runs.py "${shas[@]}" \
             --exclude-run-id "$GITHUB_RUN_ID" --out _ci_runs_w92.txt
           python3 scripts/register_late_anchor.py --check-runs _ci_runs_w92.txt

@@ -1477,6 +1477,6 @@
 > **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变，段数 66→**67**，零 `W92-` 行。本段**不新增 `W92-` 挂账号**；方向项一律呈用户、不代裁。行级留痕 ≠ 销账。
 
 > **W92 后到件登记（脚本产出）**：
-> late_anchor: path=evidence/raw/w92/verify_manifests_w92_final.txt sha256=173d9c2aa76f7da388ace879ec83d58433a66003d03239eaa846f4e777a32ae9 bytes=3298 blob=43d5a4f8c0dca43d89e1b7c45ccdb0173eaff7d4 head=719d0ba149082080563c150d73fe31f4b9570be0 at=2026-12-05T06:32:38Z
+> late_anchor: path=evidence/raw/w92/verify_manifests_w92_final.txt sha256=3058174fdcbfcb8b3391471a22911473e3a8fa937e001ed90703554368895a60 bytes=3298 blob=7ab5e2052c7757ca249ed1f55aabc511dbbdc469 head=77cb5bd2e2196402625c25178f52c5ab4b422998 at=2026-12-05T06:37:09Z
 
 > **历史 tip run 补登记（W29：只声明存在、不累计、不宣称 tip）**：`47411539270`（Secret scan / completed / success / push / W91 批C tip `719d0ba`）—— 由本波补登记，`--check-runs` 差集因此归零；本波自身最后一批纯 `.md` 提交的 tip run 按契约⑥由下一波声明。

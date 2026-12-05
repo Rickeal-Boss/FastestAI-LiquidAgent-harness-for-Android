@@ -49,6 +49,14 @@ def git(args):
     return subprocess.run(["git"] + args, cwd=ROOT, capture_output=True, text=True)
 
 
+def _rel(path):
+    """安全相对路径：跨盘（Windows 不同挂载）时 relpath 抛 ValueError ⇒ 退回原样。"""
+    try:
+        return os.path.relpath(path, ROOT)
+    except ValueError:
+        return path
+
+
 def head_sha():
     r = git(["rev-parse", "HEAD"])
     return r.stdout.strip() if r.returncode == 0 else ""
@@ -85,8 +93,9 @@ def render(runs, shas, total_count, exclude_run_id, generated_at):
         "=" * 60,
         "head = %s" % ", ".join(shas),
         "total_count = %d（API 全量总数，非本文件条数）" % total_count,
-        "exclude_run_id = %s（当前 run 取不到自己，由契约⑥ 兜住）"
-        % (exclude_run_id or "<none>"),
+        # W92 首跑实摔：抬头若写**具体数字**，`--check-runs` 的 RUN_ID_RE 会把它
+        # 当成列表里的 run 去查登记 ⇒ 未登记 rc=1。抬头只写形态，不写数字。
+        "exclude_current_run = yes（当前 run 取不到自己，由契约⑥ 兜住）"
         "generated_at = %s" % generated_at,
         "本文件条数 = %d" % len(runs),
         "字段 = id | workflow | status | conclusion | event | head | created_at",
@@ -136,7 +145,7 @@ def main():
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print("wrote %s (%d runs / total_count=%s)"
-          % (os.path.relpath(args.out, ROOT), len(runs),
+          % (_rel(args.out), len(runs),
              payload.get("total_count")))
     # 无匹配 run 视为故障：本波一次都没触发 CI 时，这份「空列表」看起来和干净一样。
     if not runs:

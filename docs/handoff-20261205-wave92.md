@@ -70,6 +70,8 @@
 
 ## 七、推仓与 CI（公开 API 四字段）
 
+> **CI 首跑两处失败与本批修复（如实登记）**：代码批 `77cb5bd` 首跑 Secret scan `47489589166` failure（根因：`g2_arch_guard_w92.txt:2` 从 arch-guard 原始输出拷入时未脱敏本机路径，违反「原始输出入证据前脱敏 `<workspace>`」铁律）+ Unit tests failure（根因：`--check-runs` 抬头写死 `exclude_run_id` 具体数字被 `RUN_ID_RE` 误当 run；且单提交波检查了本波 head 的其它 workflow run，与契约⑥「最后一批由下一波声明」冲突）。两者均非功能缺陷；本批脱敏 + 抬头改形态 + 差集改查 `BASE_SHA`（上一波 tip）后重推。
+
 **推送**：`719d0ba..<本波 tip>`（批A 代码+证据+文档单提交；收尾批随后）。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
 
 **本波 CI（公开 API 四字段，curl 直连 + cache-busting 实取）**：推送后补登记（见下方「历史 run 补登记」与最终 tip 声明）。本波交付锚 = 代码批的 Build + Secret 双 run（四字段以 API 实取为准）。
@@ -96,7 +98,7 @@
 - ⑭ **台账 / 交接不得以 `late_anchor` 起首写散文**（`LATE_START_RE = ^\s*>?\s*late_anchor\b` 会判 MALFORMED → `--verify-all` 红；宁可误报不可漏报）。
 - ⑮ **测试面板表述纪律**：豁免表只让差值有归属，不提高覆盖；不得表述成「已解决覆盖问题」。
 
-**W92 绿纸锚点（当场登记）**：`evidence/raw/w92/verify_manifests_w92_final.txt` git blob `43d5a4f8c0dca43d89e1b7c45ccdb0173eaff7d4`、内容 sha256 `173d9c2aa76f7da388ace879ec83d58433a66003d03239eaa846f4e777a32ae9` / **3298 B（LF blob 口径）/ 40 行（全量逐件，非摘要）**；summary `manifests=34 rows=506 ok=505 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 719d0ba…`（生成时 HEAD，即交付锚前基线）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
+**W92 绿纸锚点（当场登记）**：`evidence/raw/w92/verify_manifests_w92_final.txt` git blob `7ab5e2052c7757ca249ed1f55aabc511dbbdc469`、内容 sha256 `3058174fdcbfcb8b3391471a22911473e3a8fa937e001ed90703554368895a60` / **3298 B（LF blob 口径）/ 40 行（全量逐件，非摘要）**；summary `manifests=34 rows=506 ok=505 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 77cb5bd…`（生成时 HEAD，即代码批交付锚）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
 
 ## 九、明确未做 / 边界（四栏制）
 

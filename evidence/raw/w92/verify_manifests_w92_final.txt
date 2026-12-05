@@ -1,8 +1,8 @@
 verify-manifests 全量逐件复核（W92 绿纸，非摘要）
-head = 719d0ba149082080563c150d73fe31f4b9570be0
-at = 2026-12-05T06:32:37Z
+head = 77cb5bd2e2196402625c25178f52c5ab4b422998
+at = 2026-12-05T06:37:09Z
 ============================================================
-verify-manifests: head = 719d0ba149082080563c150d73fe31f4b9570be0  ts = 2026-12-05T06:32:37Z
+verify-manifests: head = 77cb5bd2e2196402625c25178f52c5ab4b422998  ts = 2026-12-05T06:37:09Z
   evidence/raw/w59/MANIFEST_w59.txt  rows=21  verified=21  selfref=0  backslash=0  OK
   evidence/raw/w60/MANIFEST_w60.txt  rows=25  verified=25  selfref=0  backslash=0  OK
   evidence/raw/w61/MANIFEST_w61.txt  rows=13  verified=13  selfref=0  backslash=0  OK
