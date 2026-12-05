@@ -42,7 +42,7 @@
 | `W94-` 行 | 0 | **0** | grep |
 | G20 / G12 | 154 / 183 | **154 / 183** | `g2_arch_guard_w94.txt` |
 | check-anchors | 50/42/42/0/8 | **50/42/42/0/8** | `--verify-all` 前复核 |
-| verify-all | 20/20 | **20/20 ok rc=0** | `register_late_anchor.py --verify-all` |
+| verify-all | 20/20 | **30/30 ok rc=0** | `register_late_anchor.py --verify-all` |
 | verify-manifests | 35/515/514 | **36/524/523**（selfref=1；W94 MANIFEST 9 行，绿纸为后到件） | `verify_manifests_w94_final.txt` |
 | 端点门禁 | 1539/1555 | **scanned 1564 / legacy_exempt 1354 / unregistered 0 rc=0** | `g0_secret_gate_w94.txt` |
 | selftest | 32/32 | **35/35 PASS（326s）** | `g2b_arch_guard_selftest_w94.txt` |

@@ -62,7 +62,7 @@
 - 台账 **216 / 53 CLOSED / 153 OPEN / 10 CARRIED**（awk 实跑），段数 68→**69**，零 `W94-` 行。
 - `check-row-annotations 93` rc=0（W93 段 2 个 ID 行内均有注记）。
 - `verify-manifests`：全仓 **36 份 / 524 行 / ok=523 / selfref=1 / rc=0**（W94 MANIFEST 9 行；绿纸为后到件由 late_anchor 登记，不计入 MANIFEST）。
-- `check-anchors`：**50/42/42/0/8**；`--verify-all`：**20/20 ok rc=0**。
+- `check-anchors`：**50/42/42/0/8**；`--verify-all`：**30/30 ok rc=0**。
 - Python unittest **72/72**；Kotlin `@Test` **995→998**；全仓 main 40695→**40762/42500**（core-agent 6470→6495/6500 余 5、feature-chat 3482→3517/3520 余 3、feature-tools 1354/2600）。
 - DET sha `5d841bcd…` / 68,610,218 B；journal **126/126 / 0 孤儿**。
 
@@ -111,7 +111,21 @@
 - ⑯ **三处 prose 数字以当波机器输出为锚，同提交对账**；禁止沿用上一波基线值。
 - ⑰ **新账行必同批登记**：AgentLogStore 固定形态账行新增 ⇒ 同步 `DiagnosticLogSink.PROBE_FORMS` + `w55` 的 `EXPECTED_CLAIMS`（W88/W89/W92/W93 连续四波同型返工，本波断根）。
 
-<!-- W94-GREENPAPER -->
+**W94 绿纸锚点（当场登记）**：`evidence/raw/w94/verify_manifests_w94_final.txt` 入仓 git blob `b1560649d00bcfa28074f2cbf5f4495c513c0225`、内容 sha256 `dcf321edb61472863f1c6f0ea8527be5519b7d8de0f7ea9dd95f537e62ffa9b0` / **3267 B（LF blob 口径）/ 38 行**；summary `manifests=36 rows=524 ok=523 bad=0 selfref=1 faults=0 backslash=31 rc=0`（三处对账锚 = **36/524/523**）；纸内 `head = 076ab5af…`（生成时 HEAD，批B 后、非交付锚；批D `27563c5` 改了 selftest 脚本后绿纸 head 仍为祖先，按契约 blob id 漂移已重算登记）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
+
+**W94 后到件四元组登记**（全部证据件，脚本生成；`late_anchor:` 起首行按契约⑭只在台账/交接独立行出现）：
+
+late_anchor: path=evidence/raw/w94/verify_manifests_w94_final.txt sha256=dcf321edb61472863f1c6f0ea8527be5519b7d8de0f7ea9dd95f537e62ffa9b0 bytes=3267 blob=b1560649d00bcfa28074f2cbf5f4495c513c0225 head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:45Z
+late_anchor: path=evidence/raw/w94/det_w94.txt sha256=ba7743bfe71de0a816b2a2c687355d73d982a2a4d067ef7cac1b913cc0749c76 bytes=1450 blob=cd34590172b505aefe41f3f6a4bdfd92b1419573 head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:46Z
+late_anchor: path=evidence/raw/w94/g2b_arch_guard_selftest_w94.txt sha256=bb7524c980e4fda46c3243ebd3c95b859e7e1bcb97efd201ea1aa711655ac185 bytes=3235 blob=eab955c9acd3c65021e957c7d2e0858cb37a9d3d head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:46Z
+late_anchor: path=evidence/raw/w94/device_probe_w94.txt sha256=b354ce03d06c8c1ee36c078e1975d70c2c0c5031b8dd49d7bf40dbde46a05882 bytes=2964 blob=aca6ae56ab943af4a65c0e9e960704cfedf40344 head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:46Z
+late_anchor: path=evidence/raw/w94/g0_secret_gate_w94.txt sha256=d55a3fb0ad1d883902f3412833982ef244c7c5d2d819eadefa32bdafbf203c56 bytes=1031 blob=db088ff8a26d1a3cddb7c86ad08d13bab6f1d0ef head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:47Z
+late_anchor: path=evidence/raw/w94/g2_arch_guard_w94.txt sha256=a594406c460bf6d6faf3460049277a299e6e0a0b3db032f068c5947a7ebcf6af bytes=3778 blob=30f6848155ec94d65d2eab554b4d225cdd397d5e head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:47Z
+late_anchor: path=evidence/raw/w94/g4_fulltest_w94.txt sha256=3e73ee5b3c6d90ce86714842d1b6274c26bf983ad852b19a5c06f2a72076654a bytes=26930 blob=ec082a3d047c61bb055480219348482cb3f3111f head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:47Z
+late_anchor: path=evidence/raw/w94/g6_python_unittest_w94.txt sha256=29002f702137bfdf5e31637bf68b1c6edb87cc08aa2d8dfb56c278809bdb0e93 bytes=72 blob=af3e8c3b3e065d590356c5cadaed35ce95553da1 head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:47Z
+late_anchor: path=evidence/raw/w94/journal_tail_w94.txt sha256=0164c29cde81ce5f942b14eb91f447b1aefd48a115a999d5a67d7c583e254e45 bytes=172 blob=fc34cec5f60e06e78bce5bf2486647a9b6a6e7fc head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:48Z
+late_anchor: path=evidence/raw/w94/device_log_tail_w94.txt sha256=e0c739560a5c1a98f247176898621330e6a97283ca38c15d707d7f3f81be8bd3 bytes=1100 blob=789607fe008fe8077a1f54b99d86b3cf13f6d19f head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:48Z
+
 
 ## 九、明确未做 / 边界（四栏制）
 
