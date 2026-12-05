@@ -134,6 +134,9 @@ class ContextBudget(
      * 缺结果的 tool_call 会由 `sanitizeForProvider` 补上一条合成结果，那段字节也要算钱。
      *
      * 超预算才压缩；压缩后**再 sanitize 一次**（压缩可能丢掉某条结果的宿主声明）。
+     *
+     * `force=true`（400 自愈）是**唯一绕过 `compressContext` 开关**的路径 ——
+     * 不发注定 400 的请求优先于省 token（此处只声明语义，行为变更须用户裁决）。
      */
     suspend fun prepare(ctx: TurnContext, systemText: String, force: Boolean = false): List<ChatMessage> {
         val specs = toolSpecsFor(ctx)
@@ -170,6 +173,20 @@ class ContextBudget(
             // 措辞必须**可机读**（`compress_skipped=not_compressible`）：旧文案
             // `context over budget but not compressible` 在 W5 排障时被误读成「没有压缩逻辑」，
             // 而它其实正是「压缩跑了、但没有可丢的东西」这条结论本身。
+            // W9-08 缺口 B：force 时换维度再试一次 —— 一条不删，只把最旧的工具结果正文换占位
+            // （`HardBudgetShrinker`；「单轮 + 一大批工具」是 400 最常见形态，`shrunk > 0` 才算真动作）。
+            if (force) {
+                val shrunk = HardBudgetShrinker.shrinkToCharCap(keptBody, forcedCap)
+                if (shrunk.shrunk > 0) {
+                    ctx.state.replaceWorking(shrunk.messages)
+                    ctx.state.invalidatePromptAnchor()
+                    AgentLogStore.warn(
+                        "overflow_shrink_inplace messages=" + body.size + " shrunk=" + shrunk.shrunk +
+                            " chars=" + shrunk.chars + " cap=" + forcedCap
+                    )
+                    return sanitizeForProvider(listOf(system) + shrunk.messages)
+                }
+            }
             AgentLogStore.warn(
                 "compress_skipped=not_compressible prompt=" + estimated + " budget=" + budget +
                     " messages=" + body.size
@@ -184,7 +201,7 @@ class ContextBudget(
             "context compressed before round " + ctx.state.round + ": " + body.size + " -> " +
                 keptBody.size + " messages (estimated " + estimated + " > budget " + budget + ")"
         )
-        if (force) AgentLogStore.warn("overflow_forced_compress messages=" + body.size + "->" + keptBody.size + " target=" + messageBudget)
+        if (force) AgentLogStore.warn("overflow_forced_compress messages=" + body.size + "->" + keptBody.size + " target=" + forcedBudget)
         val keptFull = sanitizeForProvider(listOf(system) + keptBody)
         // 压缩本身就是一次前缀失效事件：立刻用**压缩后**的指纹覆盖账本，
         // 否则下一轮会把「压缩造成的变化」记成「这一轮的新变化」（判据 A5）。

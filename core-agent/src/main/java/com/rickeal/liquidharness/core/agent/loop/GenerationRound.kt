@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.agent.loop
 
+import com.rickeal.liquidharness.core.agent.context.HardBudgetShrinker
 import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.ChatMessage
@@ -114,15 +115,20 @@ class GenerationRound(
                     val healable = result.overflow && ctx.state.runId != overflowHealedRunId &&
                         ctx.state.textLength() == textBefore && ctx.state.reasoningLength() == reasoningBefore
                     if (healable) {
-                        val before = ctx.state.working().count { !it.isEmpty }
+                        // 进度判据用**字符量**而不是条数：缺口 B 的原地收缩一条都不删（只换占位）。
+                        val before = HardBudgetShrinker.calibrationChars(ctx.state.working())
                         messages = budget.prepare(ctx, systemText, force = true)
-                        if (ctx.state.working().count { !it.isEmpty } < before) {
+                        if (HardBudgetShrinker.calibrationChars(ctx.state.working()) < before) {
                             overflowHealedRunId = ctx.state.runId
                             ctx.emit(AgentEvent.Retrying(OVERFLOW_COMPRESSED))
                             continue
                         }
                     }
-                    val digest = if (healable) OVERFLOW_NOT_COMPRESSIBLE else result.digest
+                    val digest = when {
+                        healable -> OVERFLOW_NOT_COMPRESSIBLE
+                        result.overflow && ctx.state.runId == overflowHealedRunId -> OVERFLOW_PERSISTED
+                        else -> result.digest
+                    }
                     termination.emitFailed(ctx, result.message, result.cause, result.evidenceTag, digest)
                     return RoundOutcome.Terminated
                 }
@@ -385,5 +391,7 @@ class GenerationRound(
         const val OVERFLOW_COMPRESSED = "context overflow: compressed"
         /** 400 但一条历史都丢不掉 ⇒ 重发必再 400，不重发。 */
         const val OVERFLOW_NOT_COMPRESSIBLE = "context overflow not compressible"
+        /** 自愈已试过、重发仍 400 ⇒ 第三态，与前两态互斥（别落回 `result.digest` 的 null）。 */
+        const val OVERFLOW_PERSISTED = "context overflow persisted after forced compress"
     }
 }

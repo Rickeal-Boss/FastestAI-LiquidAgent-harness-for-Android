@@ -1,6 +1,8 @@
 package com.rickeal.liquidharness.core.agent.loop
 
 import com.rickeal.liquidharness.core.agent.AgentRequest
+import com.rickeal.liquidharness.core.agent.context.HardBudgetShrinker
+import com.rickeal.liquidharness.core.agent.context.contextBudgetTokens
 import com.rickeal.liquidharness.core.agent.engine.LlmEngine
 import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
@@ -14,6 +16,9 @@ import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.model.GenerationRequest
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.model.Role
+import com.rickeal.liquidharness.core.model.TokenEstimator
+import com.rickeal.liquidharness.core.model.ToolCall
+import com.rickeal.liquidharness.core.model.ToolResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -77,6 +82,32 @@ class GenerationRoundOverflowRecoveryTest {
         )
     }
 
+    /**
+     * 单轮 + 3 个大工具结果（`[MODEL(calls), TOOL(results)]`）：压缩器的安全切点会一路回溯到
+     * 下标 0（首条不是 TOOL ⇒ 返回 0）⇒ 保留区 = 全部 ⇒ **无损放弃**。
+     * 这正是 400 超窗最常见的形态，也是缺口 B 的触发条件（换维度原地收缩）。
+     */
+    private fun toolHeavyHistory(): List<ChatMessage> = listOf(
+        ChatMessage(
+            role = Role.MODEL,
+            toolCalls = listOf(
+                ToolCall(id = "c1", name = "file_read", argumentsJson = "{}"),
+                ToolCall(id = "c2", name = "file_read", argumentsJson = "{}"),
+                ToolCall(id = "c3", name = "file_read", argumentsJson = "{}"),
+            ),
+        ),
+        ChatMessage(
+            role = Role.TOOL,
+            toolResults = listOf(
+                ToolResult(callId = "c1", name = "file_read", output = "a".repeat(8_000)),
+                ToolResult(callId = "c2", name = "file_read", output = "b".repeat(8_000)),
+                ToolResult(callId = "c3", name = "file_read", output = "c".repeat(8_000)),
+            ),
+        ),
+    )
+
+    private val endpoint = RemoteEndpoint(id = "ep-1", name = "fake")
+
     private fun context(
         engine: LlmEngine,
         events: MutableList<AgentEvent>,
@@ -84,7 +115,7 @@ class GenerationRoundOverflowRecoveryTest {
         userInput: String = "hello",
     ): TurnContext {
         val request = AgentRequest(
-            endpoint = RemoteEndpoint(id = "ep-1", name = "fake"),
+            endpoint = endpoint,
             history = history,
             userInput = userInput,
         )
@@ -101,8 +132,9 @@ class GenerationRoundOverflowRecoveryTest {
     private fun round(): GenerationRound =
         GenerationRound(backoff = {}, budget = ContextBudget(summarizerFactory = null))
 
+    /** 请求字符量：与预算/硬闸同一把尺（含工具结果正文，不只 `text`）。 */
     private fun requestChars(request: GenerationRequest): Int =
-        request.messages.sumOf { it.text.length }
+        HardBudgetShrinker.calibrationChars(request.messages)
 
     @Test
     fun overflowWithoutOutputCompressesAndResendsOnce() {
@@ -217,5 +249,97 @@ class GenerationRoundOverflowRecoveryTest {
         assertEquals("自愈只许一次：第二次 400 必须落成失败", 2, engine.generateCount)
         assertEquals(1, events.filterIsInstance<AgentEvent.Failed>().size)
         assertEquals(1, events.filterIsInstance<AgentEvent.Retrying>().size)
+    }
+
+    /**
+     * 缺口 A：`overflow_forced_compress` 账行的 `target=` 必须是**真正传给压缩器**的
+     * `forcedBudget`（`min(messageBudget, estimated) × 0.6`），不是软预算 `messageBudget`。
+     * 打错字段的后果是排障时按「压到 20928 却没压够」误判，而实际目标是 9k 量级。
+     */
+    @Test
+    fun forcedCompressLogTargetIsTheForcedBudgetNotTheSoftBudget() {
+        AgentLogStore.clear()
+        val events = mutableListOf<AgentEvent>()
+        val engine = RecordingEngine(listOf(listOf(overflow()), FakeEngine.textOnly("ok")))
+        val ctx = context(engine, events, history = longHistory())
+
+        val outcome = runBlocking { round().run(ctx, "sys") }
+
+        assertEquals(RoundOutcome.TextOnly(FinishReason.STOP), outcome)
+        val line = AgentLogStore.recent().firstOrNull {
+            it.level == AgentLogStore.Level.WARN && it.message.contains("overflow_forced_compress")
+        }
+        assertTrue("强制压缩必须留下账行（vacuous 自检）", line != null)
+        val target = Regex("target=(\\d+)").find(line!!.message)?.groupValues?.get(1)?.toInt()
+        assertTrue("账行必须带 target= 数值", target != null)
+        // 首轮未压缩 ⇒ 请求 0 就是估算所依据的那份 `full`（锚点为 0，工具面为空）。
+        val messageBudget = contextBudgetTokens(endpoint, AgentPolicy())
+        val estimated = TokenEstimator.estimateMessages(engine.requests[0].messages)
+        val forced = (minOf(messageBudget, estimated) * 0.6f).toInt().coerceAtLeast(1)
+        assertEquals("target 必须是 forcedBudget", forced, target)
+        assertTrue("target 不得等于软预算: $target vs $messageBudget", target != messageBudget)
+    }
+
+    /**
+     * 缺口 B：单轮 + 一大批工具 ⇒ 压缩器无损放弃后，**必须换维度原地收缩并重发**。
+     * 只断言「没超字符」无法区分「没超」与「没检查」，所以同时钉住 `shrunk=` 账行与
+     * 「第二次请求字符量真的变小了」。
+     */
+    @Test
+    fun inPlaceShrinkResendsWhenNoMessageCanBeDropped() {
+        AgentLogStore.clear()
+        val events = mutableListOf<AgentEvent>()
+        val engine = RecordingEngine(listOf(listOf(overflow()), FakeEngine.textOnly("ok")))
+        val ctx = context(engine, events, history = toolHeavyHistory(), userInput = "")
+
+        val outcome = runBlocking { round().run(ctx, "sys") }
+
+        assertEquals(RoundOutcome.TextOnly(FinishReason.STOP), outcome)
+        assertEquals("原地收缩也是真动作 ⇒ 必须重发一次", 2, engine.generateCount)
+        val first = requestChars(engine.requests[0])
+        val second = requestChars(engine.requests[1])
+        assertTrue("第二次请求必须明显更小: $first -> $second", second < first)
+        assertTrue(
+            "原地收缩必须留下可机读账行（含 shrunk= 与 chars=）",
+            AgentLogStore.recent().any {
+                it.level == AgentLogStore.Level.WARN &&
+                    it.message.contains("overflow_shrink_inplace") &&
+                    it.message.contains("shrunk=") &&
+                    it.message.contains("chars=")
+            },
+        )
+        assertTrue("自愈成功不得对用户可见失败", events.none { it is AgentEvent.Failed })
+    }
+
+    /**
+     * 缺口 C：连续两次 400 ⇒ 第二次必须落**第三态**摘要
+     * （`context overflow persisted after forced compress`），不许落回 `result.digest`（通常 null）
+     * 而让用户看到一次「普通失败」、日志里没有任何「自愈已试过」的痕迹。
+     */
+    @Test
+    fun secondOverflowReportsPersistedDigest() {
+        AgentLogStore.clear()
+        val events = mutableListOf<AgentEvent>()
+        val engine = RecordingEngine(
+            listOf(listOf(overflow()), listOf(overflow()), FakeEngine.textOnly("must not be used"))
+        )
+        val ctx = context(engine, events, history = longHistory())
+
+        val outcome = runBlocking { round().run(ctx, "sys") }
+
+        assertEquals(RoundOutcome.Terminated, outcome)
+        assertEquals("自愈只许一次", 2, engine.generateCount)
+        assertTrue(
+            "第二次 400 必须落第三态摘要",
+            AgentLogStore.recent().any {
+                it.message.contains("context overflow persisted after forced compress")
+            },
+        )
+        assertTrue(
+            "三态互斥：本 run 已自愈过 ⇒ 不得再报 not compressible",
+            AgentLogStore.recent().none {
+                it.message.contains("run failed: context overflow not compressible")
+            },
+        )
     }
 }

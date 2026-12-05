@@ -182,6 +182,8 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             Regex("""^compress_align=skipped extra=\d+ cap=\d+ budget=\d+$"""),
             // W93：400 自愈强压账行（ContextBudget 写点；messages/after 与目标预算均为数字）。
             Regex("""^overflow_forced_compress messages=\d+->\d+ target=\d+$"""),
+            // W9-08 缺口 B：400 自愈原地收缩账行（ContextBudget 写点；shrunk/chars/cap 均为数字）。
+            Regex("""^overflow_shrink_inplace messages=\d+ shrunk=\d+ chars=\d+ cap=\d+$"""),
             Regex("""^compress=disabled_by_policy prompt=\d+ budget=\d+$"""),
             Regex("""^context_overflow_prevented: chars=\d+ cap=\d+$"""),
             Regex("""^run cancelled: chars=\d+ rounds=\d+$"""),

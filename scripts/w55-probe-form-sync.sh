@@ -520,7 +520,9 @@ for f in all_forms:
 # 只藏在 OK 行文本里被静默吞掉（外审 M 型：首字面量改名 15→14 一度 rc=0 假绿）。
 # W93：+1 = 400 自愈强压账行 `overflow_forced_compress messages=… target=…`
 #   （ContextBudget 新写点，已在 PROBE_FORMS 登记；认得清才不落盘）。
-EXPECTED_CLAIMS = 16
+# W9-08：+1 = 400 自愈原地收缩账行 `overflow_shrink_inplace messages=… shrunk=… chars=… cap=…`
+#   （ContextBudget 新写点，已在 PROBE_FORMS 登记；同上，认得清才不落盘）。
+EXPECTED_CLAIMS = 17
 
 # 一次性豁免清单：这些写点当前不是 PROBE_FORMS 账行（自由文本诊断日志 / 不入落盘
 # 白名单的固定形态），首字面量失配不算认领逃逸。按「写点首个字符串字面量」逐条显式
