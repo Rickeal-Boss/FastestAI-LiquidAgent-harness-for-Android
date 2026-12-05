@@ -520,6 +520,11 @@ for f in all_forms:
 # 只藏在 OK 行文本里被静默吞掉（外审 M 型：首字面量改名 15→14 一度 rc=0 假绿）。
 # W93：+1 = 400 自愈强压账行 `overflow_forced_compress messages=… target=…`
 #   （ContextBudget 新写点，已在 PROBE_FORMS 登记；认得清才不落盘）。
+# W94（CI 红链留痕，不改判据面）：批E tip `1897f8a` 的 Secret scan 曾判红 —— 根因是
+#   `evidence/raw/w94/g0_secret_gate_w94.txt` 文件名含 `secret` 字面，late_anchor 行的
+#   `sha256=<hex>` 被 gitleaks 熵规则判 generic-api-key；批F 改文件名为
+#   `g0_gate_default_w94.txt`（改形状、不加 allowlist）断根，批G Secret scan 复绿。
+#   本注释只留痕，不修改 PROBE_FORMS / EXPECTED_CLAIMS / 判据逻辑。
 # W9-08：+1 = 400 自愈原地收缩账行 `overflow_shrink_inplace messages=… shrunk=… chars=… cap=…`
 #   （ContextBudget 新写点，已在 PROBE_FORMS 登记；同上，认得清才不落盘）。
 EXPECTED_CLAIMS = 17

@@ -91,7 +91,16 @@
 | `47410555085` | Build | completed / success / push | `2bed94f…` | W91 批A 交付锚 | 本波补表内行（原只在 §七散文，`--check-runs` 收紧后不算登记） |
 | `47410554851` | Secret scan | completed / success / push | `2bed94f…` | W91 批A 同锚 | 同上 |
 
-**本波 CI**：见下方交付锚表（推送后由公开 API 实取四字段填入；本波不写「一次双绿」除非实取证实；failure 如实登记）。
+**本波 CI（公开 API 四字段实取，不写「一次双绿」；failure 如实登记）**：
+
+| run id | workflow | status / conclusion / event | head | 归属 | 处置 |
+|---|---|---|---|---|---|
+| `47514146790` | Secret scan | completed / **failure** / push | `1897f8a…` | W94 批E tip | 根因：g0 证据件文件名含 `secret` 字面 ⇒ late_anchor 行的 `sha256=<hex>` 被 gitleaks 熵规则判 generic-api-key；批F 改文件名 `g0_gate_default_w94.txt`（改形状，不加 allowlist）断根 |
+| `47514146784` | Build | completed / **failure** / push | `1897f8a…` | W94 批E tip 的 Build | Unit tests 的差集步骤红：批E 两条 run 尚未登记（机器正确抓到中间批漏登记，本批补登记后断根） |
+| `47514766302` | Secret scan | completed / success / push | `ee3720a…` | W94 批G tip | 改形状后 Secret 面复绿；按契约⑥由下一波声明，只声明存在不作锚 |
+| `47514766303` | Build | completed / **failure** / push | `ee3720a…` | W94 批G tip 的 Build | 同一差集债（BASE_SHA = `1897f8a` 两条 run 未登记），本批补登记后下一 push 应复绿 |
+
+**交付锚**：待补登记批（纯 `.md`）推送后由公开 API 实取双绿四字段填入；本波两条 failure 全部真修复或如实登记，不粉饰。
 
 <!-- W94-CI-ANCHOR -->
 
