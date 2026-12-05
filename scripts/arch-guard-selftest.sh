@@ -123,6 +123,12 @@ CASES=(
   "G5a|禁 jitpack：settings 里加 jitpack 仓库|m_g5a|jitpack.io"
   "G5b|仓库收口声明：删掉 repositoriesMode.FAIL_ON_PROJECT_REPOS|m_g5b|缺少必需声明：repositoriesMode"
   "G6|模块边界：core-model 依赖 :core-net（禁止边）|m_g6|core-model/build.gradle.kts -> :core-net"
+  # W94（ⓒ 到期收口）：W89 补入的三条新禁边此前无 selftest 回归 case —— 若有人误删
+  # FORBIDDEN_EDGES 里的 core-log / core-kernel / core-context 反向边，旧 selftest 不会变红。
+  # 三条各造一条变异，预期证据串取守卫 details 的「$f -> :$dep」形态（各模块/依赖互异，batch 不撞）。
+  "G6|模块边界：core-model 依赖 :core-log（W89 补禁边）|m_g6_model_log|core-model/build.gradle.kts -> :core-log"
+  "G6|模块边界：core-kernel 依赖 :core-log（W89 补禁边）|m_g6_kernel_log|core-kernel/build.gradle.kts -> :core-log"
+  "G6|模块边界：core-log 依赖 :core-kernel（W89 补禁边）|m_g6_log_kernel|core-log/build.gradle.kts -> :core-kernel"
   "G7|设计系统零业务：core-design 引用 core.model|m_g7|__SelftestG7.kt:3:import com.rickeal.liquidharness.core.model.GenerationRequest"
   # W89（外审 P1-1）：G7 扩面第二态 —— 违规注入 :core-design-liquid 必红。
   "G7|设计系统零业务：core-design-liquid 引用 core.agent|m_g7_liquid|__SelftestG7Liquid.kt:3:import com.rickeal.liquidharness.core.agent.AgentRunner"
@@ -326,6 +332,20 @@ m_g5b() {
 
 m_g6() {
   append_line "$1" "core-model/build.gradle.kts" 'implementation(project(":core-net"))'
+}
+
+# W94（ⓒ 到期收口）：W89 三条新禁边的变异。各落在不同模块的 build.gradle.kts，
+# 与 m_g6 的 core-model→:core-net 互不覆盖（batch 同树，四个 module|dep 对互异）。
+m_g6_model_log() {
+  append_line "$1" "core-model/build.gradle.kts" 'implementation(project(":core-log"))'
+}
+
+m_g6_kernel_log() {
+  append_line "$1" "core-kernel/build.gradle.kts" 'implementation(project(":core-log"))'
+}
+
+m_g6_log_kernel() {
+  append_line "$1" "core-log/build.gradle.kts" 'implementation(project(":core-kernel"))'
 }
 
 m_g7() {
