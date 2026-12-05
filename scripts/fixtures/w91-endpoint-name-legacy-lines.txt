@@ -1,6 +1,6 @@
 # 端点标识行级双键白名单（W91）—— <sha256>  <path>，两键同中才豁免。
 # 只允许登记历史段；新写正文一律用代称（端点 1/2/3）。
-# 重建：python scripts/check_endpoint_names.py --rebuild-book（diff 必须人工审阅）
+# 重建：python scripts/check_endpoint_names.py --rebuild-book --allow-new N（diff 必须人工审阅）
 000370a8c408bdf0d588fbac1e44f71710b8db0d33ba192bdf2b6f05f8edd0a3  docs/notes/w7-plan.md
 00317d6f52919e2a47965d62e7cf6f339ab7561e89552c414cd04cd0372f808c  docs/notes/w5-provider-matrix.md
 00b953ba1dbd628d0f8adfc76647f8b95653ff6b0329790269879126084bf0bf  evidence/w31-matrix-summary.json
@@ -241,6 +241,7 @@
 2cafe876b4e2cd1742f652cb403c48514dd788c911dcaac73b05db4efc426b46  docs/handoff-20261107-wave11.md
 2cf9a1e053561849cb2b2b6bb3c20c15aec67a8676c9869629d9f55d8477ccca  evidence/w36-matrix-summary.json
 2d1c3bf287242de3681bd1614bb62b809bab0d7cb126bfef1af91c15e514d5be  docs/analysis/w43-acceptance.md
+2d2ada3004e80fbb2d19109220e0c8e6c2f80acb05f0085a91e59936bbc7f2ea  docs/06-deferred-ledger.md
 2d46fb7fa0dc455f9b8d75c3b888cdb7d4a5c6dc47da3cd8d3ff64a258ce360a  docs/analysis/w56-acceptance.md
 2da656b927bfb702bd0ea1868262b5ff6de4651f437e5daeb5c58da2bfa0c267  docs/06-deferred-ledger.md
 2db83e6a1e4ab4e6bef620400c2f55ea9df961e1f21814be73f1f10e6d34ba9f  core-model/src/main/java/com/rickeal/liquidharness/core/model/RemoteEndpoint.kt
@@ -367,6 +368,7 @@
 4bcb0e30b0b18c44642cfd1d5a56a147daa3f79a86a83904f3b472a8e3739a75  evidence/w34-matrix-summary.json
 4c1bec7b2d74b54c979fa7085ac0f7d93bb3774450d29df60225aaedae95c626  evidence/w33-matrix-summary.json
 4c1d2c9aabac2f06b2d826154711b1f2c89cb2920f565581bd40547741998ea4  evidence/w34-matrix-summary.json
+4c4ee56611ce4cc95e9fe2e315257164d51ae3e077f03512a25b4b8f9049cc97  docs/06-deferred-ledger.md
 4cb3f22138e69fc5a90e00ef41e90c0e49cc8345e8082e6306d9afa4d1dfdb16  docs/notes/w7-provider-matrix.md
 4ce095f93b958a8d7ad2cfa9411dce93622111994b4e06e80659d6cff5dfc3dd  docs/w70-dispatch.md
 4d338b039c44b8b52b3eb603887014d0afd5f70155e795b5f3b2ea0beaabdc95  evidence/raw/w41/e02_dots3.json
@@ -450,7 +452,6 @@
 5cd17d20f33316f9dbb9809d499a6b82c6f73bd15f7bf01257be02347541ff29  evidence/raw/w34/e03_nano_strict.json
 5d0f6ab90b69a035eb742a67992d850b556b2146ac653309b6889fc101b4e674  docs/analysis/w42-acceptance.md
 5d736891bf0ab3c1daea336ac73d49c3ff4e73ba0948ad9cf43f28cd9405b17e  docs/w49-dispatch.md
-5d8571152585c4614b73d343fdbb4c449ac4b77bbe480cc9ee7d40f7c4e96e49  docs/06-deferred-ledger.md
 5dc2d902dfb0be002aefc423bf196ab93a8dc8901521216a8a71879c57dfcb33  docs/analysis/w8-provider-probe.md
 5dc6b392144631de713154e53533e8e8327df96f3444806819cf19f2e129732c  docs/handoff-20261118-wave24.md
 5df12732a6850f31769557c035cf93b5526ecbea3a7de70b977a6ff7ee6bac58  docs/notes/w5-provider-matrix.md
@@ -1147,7 +1148,6 @@ df604e6ab4e49d5f54ea23e003b2030986e702161db21a1069923a7ac93f8fa3  docs/handoff-2
 df68305464f691e19e012b7f68cbb953ebeb6518cd421a819487716174705474  evidence/raw/w36/iterations.jsonl
 df86c925fb180915d7eda4eb4872cfa41de1cc3478f90b1e43e9de6a1bc0820a  evidence/raw/w39/e01_lightning.json
 df8a1a9eed52d45cb4f5084a7fbbe8285dcba94b89fce81918dcb0cc801099c8  docs/notes/w9-wave-plan.md
-df901b9adfdac918d87f4fd149c7576389b660754bb55b5b362d4b5b09995288  docs/06-deferred-ledger.md
 dfb16ae878f44e2bc103467bbd0b694e76be58b0740090fc059d78ccb0eaafbb  evidence/raw/w39/f1_vision.json
 dfc0aee8bfdece4376ce7116f72a849b9b02578c06bb5f2409d110d9b20e28c8  docs/analysis/w35-acceptance.md
 e0182105192ed11e208ed6bfc8cca75a21c0041b9f3b8bcaf3d6330d0d68882d  docs/analysis/w23-acceptance.md

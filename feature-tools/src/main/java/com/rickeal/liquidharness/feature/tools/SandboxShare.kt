@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.feature.tools
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -55,6 +56,26 @@ internal fun sandboxMime(name: String): String {
 }
 
 /**
+ * 分享 intent 的**纯决策**：MIME + 授权面。
+ *
+ * 抽出来只为把「报什么 MIME / 给不给读权 / 要不要 ClipData」这三件会**静默出错**的事
+ * 钉在 JVM 单测里（[SandboxShareTest]）：`Intent` 不是纯的，构造留在 [shareSandboxFile]。
+ *
+ * `grantRead` / `clipData` 给默认值且恒为 `true`：Android 10+ 起接收方要读 `content://`
+ * 需要 `ClipData` 承载授权，只给 intent flag 在「从 ClipData 取 URI」的接收方会读空 ——
+ * 这两个位被「顺手优化」掉时单测必红。
+ */
+internal data class SandboxShareSpec(
+    val mime: String,
+    val grantRead: Boolean = true,
+    val clipData: Boolean = true,
+)
+
+/** 文件名 → 分享决策。纯函数：不碰 `Context` / `Intent`。 */
+internal fun sandboxShareSpec(name: String): SandboxShareSpec =
+    SandboxShareSpec(mime = sandboxMime(name))
+
+/**
  * 用系统分享面板导出 [file]。
  *
  * 失败（文件不在 provider 登记的子树里 / 设备没有可接收的 App）⇒ Toast 提示，
@@ -70,13 +91,19 @@ internal fun shareSandboxFile(context: Context, file: File?) {
         warnShareFailed(context)
         return
     }
+    val spec = sandboxShareSpec(target.name)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = spec.mime
+        putExtra(Intent.EXTRA_STREAM, uri)
+        // W92 P2-1：ClipData 是 Android 10+ 的授权载体。label 传 null —— 文件名可能带隐私。
+        if (spec.clipData) {
+            setClipData(ClipData.newUri(context.contentResolver, null, uri))
+        }
+        if (spec.grantRead) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
     // 选择器本身也带 GRANT 位：部分接收方是从 chooser 那一跳拿的 URI。
     val chooser = Intent.createChooser(
-        Intent(Intent.ACTION_SEND).apply {
-            type = sandboxMime(target.name)
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        },
+        send,
         context.getString(R.string.sandbox_share_title),
     ).apply { addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     // 没有 Activity 能接时 startActivity 抛 ActivityNotFoundException；

@@ -64,6 +64,20 @@ done
 if [ -n "$settings_file" ]; then
   expected_mods="$(grep -hE '^[[:space:]]*include[[:space:]]*\(' "$settings_file" 2>/dev/null \
     | grep -oE '"[^"]+"' | wc -l | tr -d ' ')"
+  # W92（外审发现①「测试面板裂缝」）：把 include 的模块名也读出来，供下面
+  # 「哪些模块没有 TEST-*.xml」逐名比对 —— 只报一个数字差，人会去猜是哪个模块。
+  # 与 expected_mods 同源（同一文件同一 grep），不引入第二套口径。
+  mod_names="$(grep -hE '^[[:space:]]*include[[:space:]]*\(' "$settings_file" 2>/dev/null \
+    | grep -oE '"[^"]+"' | tr -d '"' | tr -d ':' | LC_ALL=C sort)"
+fi
+
+# W92：已豁免测试模块登记表（模块名 → 理由）。表内模块无 TEST-*.xml 时只说明、
+# 表外模块无 XML 时 warning **并列出模块名**。本表不提高覆盖率，只让差值有归属。
+exempt_file="scripts/test-module-exemptions.txt"
+exempt_mods=""
+if [ -f "$exempt_file" ]; then
+  exempt_mods="$(grep -vE '^[[:space:]]*(#|$)' "$exempt_file" 2>/dev/null \
+    | cut -d'|' -f1 | tr -d ' ' | LC_ALL=C sort)"
 fi
 
 # ---- 跑测试（仅默认模式）----
@@ -200,9 +214,32 @@ summarize_tests() {
     fi
     nmod="${#M_TOTAL[@]}"
     echo "[fulltest] 覆盖模块数：$nmod（settings include 条目 = ${expected_mods}）"
+    # W92（外审发现①）：逐名比对「settings 里有、但没汇总到 XML」的模块。
+    # 表内（exempt_mods）⇒ 一行说明；表外 ⇒ warning 且列出模块名（新增缺口必红眼）。
+    # 注意：本段只改可见性，不改退出码 —— 与 W87 以来「NO-SOURCE 不判红」口径一致。
     if [ "$SUMMARY_ONLY" -eq 0 ] && [ "$expected_mods" -gt 0 ] && [ "$nmod" -ne "$expected_mods" ]; then
-      # 只 warning 不判红：NO-SOURCE 模块（无测试源集）合法地没有 XML。
-      echo "::warning::汇总到的模块数 = $nmod，与 settings 的 include 数 $expected_mods 不一致 —— 可能有模块未跑 / 结果目录缺失 / 该模块本就没有测试源集，请人工核对"
+      missing=""
+      nexempt=0
+      while IFS= read -r m; do
+        [ -z "$m" ] && continue
+        if printf '%s\n' "${!M_TOTAL[@]}" | grep -qx "$m"; then
+          continue
+        fi
+        if printf '%s\n' "$exempt_mods" | grep -qx "$m"; then
+          nexempt=$((nexempt + 1))
+        else
+          missing="${missing}${m} "
+        fi
+      done <<< "$mod_names"
+      if [ "$nexempt" -gt 0 ]; then
+        echo "[fulltest] 已豁免测试模块 $nexempt 个（见 $exempt_file）—— 表内模块无 JVM 可测纯逻辑，非「已通过」"
+      fi
+      if [ -n "$missing" ]; then
+        echo "::warning::以下模块既无 TEST-*.xml 也未登记豁免：$missing —— 要么补最小测试源集，要么在 $exempt_file 登记理由"
+      fi
+      if [ -z "$missing" ] && [ "$nexempt" -eq 0 ]; then
+        echo "::warning::汇总到的模块数 = $nmod，与 settings 的 include 数 $expected_mods 不一致 —— 可能有模块未跑 / 结果目录缺失，请人工核对"
+      fi
     fi
   fi
   echo "-------------------------------------------------------------------"

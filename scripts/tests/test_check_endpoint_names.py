@@ -127,6 +127,41 @@ class LegacyLineBookTests(unittest.TestCase):
             finally:
                 CEN.tracked_files = old_tf
 
+    def test_rebuild_without_allow_new_is_fault(self):
+        """W92 外审 P2：重建必须显式声明新增键数 —— 缺声明 ⇒ rc=2（旁路收窄）。
+
+        必红样本：把 `allow_new is None` 的守卫删掉 ⇒ 本用例红（会静默写册）。
+        """
+        old_book = CEN.BOOK
+        old_tf = CEN.tracked_files
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                CEN.BOOK = os.path.join(d, "book.txt")
+                CEN.tracked_files = lambda: []
+                self.assertEqual(2, CEN.cmd_rebuild_book(None))
+            finally:
+                CEN.BOOK = old_book
+                CEN.tracked_files = old_tf
+
+    def test_rebuild_allow_new_mismatch_is_fault(self):
+        """W92：声明数 ≠ 实算新增 ⇒ rc=2，且**不得**写册（先人工审 diff）。"""
+        old_book = CEN.BOOK
+        old_tf = CEN.tracked_files
+        with tempfile.TemporaryDirectory() as d:
+            book = os.path.join(d, "book.txt")
+            try:
+                CEN.BOOK = book
+                CEN.tracked_files = lambda: []
+                # 实算新增 0，声明 1 ⇒ 不符
+                self.assertEqual(2, CEN.cmd_rebuild_book(1))
+                self.assertFalse(os.path.exists(book), "判红后不得写册")
+                # 声明 0 且实算 0 ⇒ 通过并写册
+                self.assertEqual(0, CEN.cmd_rebuild_book(0))
+                self.assertTrue(os.path.exists(book))
+            finally:
+                CEN.BOOK = old_book
+                CEN.tracked_files = old_tf
+
 
 class SelfScanTests(unittest.TestCase):
     def test_script_source_has_no_contiguous_model_literal(self):

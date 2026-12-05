@@ -33,6 +33,13 @@ W89 已按 A 方案把 w87 冻结件里的端点型号名 redact 成代称；W90
   python scripts/check_endpoint_names.py --rebuild-book # 重建行级双键白名单（人工审阅后提交）
 
 退出码：0 通过 / 1 判红 / 2 故障。
+
+## 最低版本：Python ≥ 3.11（W92 外审 P2-3 补声明）
+
+`_WORDS` 里「裸 provider 缩写」一条用 `(?-i:...)` 在**组内**关闭外层 `(?i:)` 的
+大小写不敏感 —— 组内 `-i` 标志是 Python 3.11 才支持的语法。3.10 及更早会在
+`re.compile` 抛 `re.error` ⇒ 本脚本 rc=2（故障不放行，不会假绿），但排障信息会
+指向正则而不是版本。CI runner 与开发机均为 3.11+；低于此版本请先升级。
 """
 import argparse
 import hashlib
@@ -101,6 +108,18 @@ def untracked_files():
     if r.returncode != 0:
         raise RuntimeError("git ls-files --others rc=%d" % r.returncode)
     return [p for p in r.stdout.split("\0") if p and not _skip_untracked(p)]
+
+
+def _rel(path):
+    """安全相对路径：跨盘（Windows 不同挂载）时 relpath 抛 ValueError ⇒ 退回原样。
+
+    W92 实测：测试把 BOOK 指到临时目录（C:）而仓在 D:，`os.path.relpath` 直接抛
+    `ValueError: path is on mount 'C:', start on mount 'D:'` —— 输出路径不该让门禁崩。
+    """
+    try:
+        return os.path.relpath(path, ROOT)
+    except ValueError:
+        return path
 
 
 def line_sha(line):
@@ -178,7 +197,7 @@ def cmd_scan(scope):
     book = load_book()
     if not book:
         print("FAULT: 行级白名单缺失或为空 —— 判据未行使即放行视为故障：%s"
-              % os.path.relpath(BOOK, ROOT))
+              % _rel(BOOK))
         return 2
     files = tracked_files()
     if scope == "local":
@@ -195,9 +214,21 @@ def cmd_scan(scope):
     return print_result(unregistered, legacy, scanned)
 
 
-def cmd_rebuild_book():
-    """重建行级双键白名单：把当前全树**所有**命中行的 (哈希, 路径) 写册。"""
+def cmd_rebuild_book(allow_new=None):
+    """重建行级双键白名单：把当前全树**所有**命中行的 (哈希, 路径) 写册。
+
+    W92（外审 P2「一键豁免旁路」）：重建时必须显式声明「新增了多少键」——
+    `--allow-new N` 与实算 `新增键数` 不符 ⇒ rc=2 拒绝写册。
+
+    为什么是「新增键」而不是「新增行」：同一行搬到新路径 = 新增一个双键（旧键仍在册），
+    这正是要拦的形态（W48→W49 同型：历史行复制到新文件被静默豁免）。
+    改写既有行 = 旧键消失 + 新键出现 ⇒ 也计入新增。
+
+    制度边界仍在（本脚本无法判断「这个新增键是不是历史段」），但旁路从
+    「一键全收」收窄成「必须报数、数不对就红」—— 人工审 diff 时有了机器对账锚。
+    """
     files = tracked_files()
+    old = load_book()
     keys = set()
     counted = 0
     for p in files:
@@ -210,15 +241,24 @@ def cmd_rebuild_book():
             if PATTERN.search(line):
                 keys.add((line_sha(line), p))
                 counted += 1
+    new_keys = keys - old
+    if allow_new is None:
+        print("FAULT：重建必须显式声明新增键数 —— 加 --allow-new N（N = 新增双键数）。"
+              "实算新增 %d 个。" % len(new_keys))
+        return 2
+    if allow_new != len(new_keys):
+        print("FAULT：--allow-new %d 与实算新增 %d 不符 —— 拒绝写册（先人工审 diff 再改声明）"
+              % (allow_new, len(new_keys)))
+        return 2
     os.makedirs(os.path.dirname(BOOK), exist_ok=True)
     with open(BOOK, "w", encoding="utf-8", newline="\n") as f:
         f.write("# 端点标识行级双键白名单（W91）—— <sha256>  <path>，两键同中才豁免。\n")
         f.write("# 只允许登记历史段；新写正文一律用代称（端点 1/2/3）。\n")
-        f.write("# 重建：python scripts/check_endpoint_names.py --rebuild-book（diff 必须人工审阅）\n")
+        f.write("# 重建：python scripts/check_endpoint_names.py --rebuild-book --allow-new N（diff 必须人工审阅）\n")
         for h, p in sorted(keys):
             f.write("%s  %s\n" % (h, p))
-    print("wrote %s (%d unique line-path keys / %d hit lines)"
-          % (os.path.relpath(BOOK, ROOT), len(keys), counted))
+    print("wrote %s (%d unique line-path keys / %d hit lines / +%d new keys)"
+          % (_rel(BOOK), len(keys), counted, len(new_keys)))
     return 0
 
 
@@ -326,11 +366,13 @@ def main():
     ap.add_argument("--scope", choices=["tracked", "local"], default="tracked")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--rebuild-book", action="store_true")
+    ap.add_argument("--allow-new", type=int, default=None, metavar="N",
+                    help="重建时显式声明新增双键数（W92）；与实算不符 ⇒ rc=2")
     args = ap.parse_args()
     if args.selftest:
         return cmd_selftest()
     if args.rebuild_book:
-        return cmd_rebuild_book()
+        return cmd_rebuild_book(args.allow_new)
     try:
         return cmd_scan(args.scope)
     except RuntimeError as e:

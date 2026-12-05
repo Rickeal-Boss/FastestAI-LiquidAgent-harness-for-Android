@@ -228,7 +228,7 @@ env:
   #   + 分享 MIME 映射 2（文本扩展名 / 未知回落 octet-stream）；966 + 10 = 976。
   # W91 审查补强：+2 = 可见节点上限常量钉 300 / needsLoad 深层未缓存路径；
   #   976 + 2 = 978，同提交对账。
-  EXPECTED_TESTS: '978'
+  EXPECTED_TESTS: '990'
 
 jobs:
   # ===========================================================================
@@ -534,6 +534,12 @@ jobs:
     name: Unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # W92：本 job 要读 Actions run 列表（`--check-runs` 的输入生产者）⇒ 需要
+    #   `actions: read`。顶层是 `contents: read`（最小权限），job 级叠加这一项，
+    #   不放宽顶层。写权限一律不给（本 job 不写仓库任何内容）。
+    permissions:
+      contents: read
+      actions: read
 
     steps:
       - name: Checkout
@@ -550,12 +556,35 @@ jobs:
         #   `late_anchor:` 行逐行复算，任一登记 sha/bytes/blob 漂移 ⇒ 本步红。
         #   这兑现 W87 ⓒ 钩子「终态锚搬 CI（并入 unit-tests，不新增 job）」：
         #   W88 的「断根」只断了「值的计算」，跑不跑仍靠人记得；现在推送即判。
+        # W92（外审 P1-1「批C tip 时序循环」）：`--check-runs` 接入 —— 差集从人工跑变成
+        #   推送即判。两个必须做对的点：
+        #   ① 输入 = **本波 head 的 API 实取列表**（`gen-ci-runs.py` 按 head 过滤），
+        #      不是「最近 30 条」快照 —— 后者会漏掉本波自己的 run（W91 实证）。
+        #   ② 排除当前 run（`github.run_id`）：同一次 run 内取不到自己（run 尚未出现在
+        #      列表里）是物理事实，由收尾契约⑥「最后一批纯 `.md` 提交自身 tip run 由
+        #      下一波声明」兜住 —— 这破「最后一条 tip 永远差一波」的循环。
+        #   ③ 本步需要 `actions: read`（读 Actions run）+ `GITHUB_TOKEN`（写列表那步用），
+        #      二者都在 job 级 permissions / env 里显式声明，不靠默认。
         # Python unittest 不计入 EXPECTED_TESTS（后者只数 Kotlin @Test）。
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -uo pipefail
           python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
           python3 scripts/verify-manifests.py
           python3 scripts/register_late_anchor.py --verify-all
+          # 本波 run 列表：base..HEAD 的每个提交都算「本波」。base 取不到（新分支 /
+          # dispatch）时退回只查 HEAD —— 显式 ::notice::，不静默。
+          shas=()
+          if [ -n "${BASE_SHA:-}" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            while IFS= read -r s; do [ -n "$s" ] && shas+=(--sha "$s"); done \
+              < <(git rev-list "$BASE_SHA..HEAD" 2>/dev/null)
+          fi
+          [ "${#shas[@]}" -eq 0 ] && shas=(--sha "$(git rev-parse HEAD)")
+          python3 scripts/gen-ci-runs.py "${shas[@]}" \
+            --exclude-run-id "$GITHUB_RUN_ID" --out _ci_runs_w92.txt
+          python3 scripts/register_late_anchor.py --check-runs _ci_runs_w92.txt
 
       - name: Reconcile EXPECTED_TESTS with real @Test count
         # 【双向对账】roadmap §5.1 的「基线同步」判据，落在 CI 里而不是文档里。
