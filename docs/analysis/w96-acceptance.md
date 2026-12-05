@@ -31,7 +31,7 @@
 | 22 | 1M 满窗真压 | ⛔ 不适用 | R4 永久边界 |
 | 23 | C.3 辅助同源 | ⚠️ 部分 | 无独立判别用例，随 C.1/C.2 覆盖 |
 | 24 | 分享字节闭环 / 停止三证 | ⚠️ 本波未行使 | 沿用 W93/W92 证据，不冒充 |
-| 25 | 交付锚双绿 | 见 §四 | 推送后 API 四字段实取回填 |
+| 25 | 交付锚双绿 | ✅ 通过 | `1fdec2a`：Build `47541390446` + Secret `47541390608` 双 success，五 job 全绿，零红链 |
 
 ## 二、数字对账（三处一致）
 
@@ -66,7 +66,7 @@
 
 ## 四、CI 与交付锚
 
-推送后由公开 API `?_t` cache-busting 实取双 workflow 四字段，回填交接 §七表与本节。红链如实登记。
+交付锚 `1fdec2a`（本波唯一代码提交）：Build `47541390446` completed/success（五 job 全 success：Secret / Lint / Assemble / Unit tests / Arch guard）+ Secret `47541390608` completed/success，公开 API `?_t` cache-busting 实取四字段。Unit tests 的 check-runs 查 `BASE_SHA=79287ab`，其 run `47530926918` 已补表内行 ⇒ rc=0，零红链。最后一批纯 `.md` 回填提交的自身 tip run 由下一波声明（契约⑥）。
 
 ## 五、边界与未做（如实）
 

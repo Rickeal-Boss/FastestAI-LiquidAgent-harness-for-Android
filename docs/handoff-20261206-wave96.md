@@ -73,11 +73,11 @@
 | run id | workflow | status / conclusion / event | head | 归属 | 处置 |
 |---|---|---|---|---|---|
 | `47530926918` | Secret scan | completed / success / push | `79287ab` | W95 批E tip | **本波补表内行**（批D 查 BASE_SHA ⇒ 下次 BASE=批E tip，差集必抓；API 实取） |
-| （推送后回填） | Build | — | 批A tip | W96 交付锚 | 五 job 全绿为交付判据 |
-| （推送后回填） | Secret scan | — | 批A tip | W96 交付锚 | 同 head 双绿 |
+| `47541390446` | Build | completed / success / push | `1fdec2a` | **W96 交付锚（批A）** | 五 job 全 success（Secret / Lint / Assemble / Unit tests / Arch guard）；Unit tests 的 check-runs 只查 `BASE_SHA=79287ab`，其 run `47530926918` 已在表内 |
+| `47541390608` | Secret scan | completed / success / push | `1fdec2a` | W96 交付锚（批A） | 同 head 双绿 |
 
-> **交付锚 = 推送后双绿代码提交**（四字段 API 实取、`?_t` cache-busting）；红链如实登记，不写「一次双绿」。
-> 最后一批纯 `.md` 提交自身 tip run 由下一波声明（契约⑥）。
+> **交付锚 = `1fdec2a`：Build `47541390446` success + Secret `47541390608` success（公开 API 四字段实取，`?_t` cache-busting，五 job 全 success）。** 本波唯一代码提交双绿，零红链。
+> 最后一批纯 `.md` 提交（§七回填）自身 tip run 由下一波声明（契约⑥）。
 
 <!-- W96-CI-ANCHOR -->
 
