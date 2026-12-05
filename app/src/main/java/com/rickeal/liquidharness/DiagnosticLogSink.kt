@@ -180,6 +180,8 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             Regex("""^layered compress: mode=L2 dropped=\d+ droppedTokens=\d+ summaryTokens=\d+$"""),
             // compress_align / compress=disabled_by_policy / context_overflow_prevented / run cancelled。
             Regex("""^compress_align=skipped extra=\d+ cap=\d+ budget=\d+$"""),
+            // W93：400 自愈强压账行（ContextBudget 写点；messages/after 与目标预算均为数字）。
+            Regex("""^overflow_forced_compress messages=\d+->\d+ target=\d+$"""),
             Regex("""^compress=disabled_by_policy prompt=\d+ budget=\d+$"""),
             Regex("""^context_overflow_prevented: chars=\d+ cap=\d+$"""),
             Regex("""^run cancelled: chars=\d+ rounds=\d+$"""),

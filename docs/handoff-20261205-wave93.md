@@ -63,14 +63,14 @@
 - `check-row-annotations 93`：OK（W93 段提及的 ID 行内均有 W93 注记）。
 - `verify-manifests`：全仓 **35 份 / 515 行 / ok=514 / selfref=1 / rc=0**（W93 新增 `MANIFEST_w93` 9 数据行；数字以当波机器输出为锚）。
 - `check-anchors`：**50/42/42/0/8**（终态，W93 新增绿纸锚点 1 条后重跑）；`--verify-all`：**20/20 ok rc=0**（W93 新增 4 行后到件）。
-- Python unittest **61→72**；Kotlin `@Test` **990→995**；全仓 main 40680→**40693/42500**（core-agent 6469→6470 净 +1、feature-tools 1344→1354 净 +10）。
+- Python unittest **61→72**；Kotlin `@Test` **990→995**；全仓 main 40680→**40695/42500**（core-agent 6470（DiagnosticLogSink 的新账行不改 core-agent）、feature-tools 1344→1354 净 +10）。
 
 ## 六、四闸门 + DET + 真机
 
 | 闸 | 结果 |
 |---|---|
 | 0 门禁默认态 | 3b-ext 三路全 0 + 端点标识 tracked `1539` / local `1555`（批A 时点 1538/1546，双标注）+ `legacy_exempt=1354` / `unregistered=0` rc=0 + 端点 selftest GREEN（g0） |
-| 1 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`；全仓 40693/42500、core-agent 6470/6500、feature-chat 3482/3520、G20 154（g2） |
+| 1 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`；全仓 40695/42500、core-agent 6470/6500、feature-chat 3482/3520、G20 154（g2） |
 | 1b arch-guard selftest | **32/32 PASS**（283s；本波改了 arch-guard 抬头渲染 ⇒ 必跑） |
 | 2 fulltest | **995/0/0/0**（g4，17 模块有结果 + 1 登记豁免） |
 | 3 DET | 两次「真 clean」构建同 sha `f1c23e79ca19d64a45a5adca8daa2fcab148a58d333826625f6370d524450288` / 68,593,002 B + 装机包拉回同值 |
@@ -106,7 +106,7 @@
 - ⑮ **测试面板表述纪律**：豁免表只让差值有归属，不提高覆盖；不得表述成「已解决覆盖问题」。
 - ⑯ **三处 prose 数字以当波机器输出为锚，同提交对账**；禁止沿用上一波基线值（W92 于此自摔：机器写 34/506/505，prose 仍写 33/496/495）。
 
-**W93 绿纸锚点（当场登记）**：`evidence/raw/w93/verify_manifests_w93_final.txt` 入仓 git blob `9490754bd2571d135da91ab0a0a585ad7b46b937`、内容 sha256 `b39d1457bfb3fe25e8d325a3d3f5fdfe651de0e1045a29436afe818b141a4b5d` / **3183 B（LF blob 口径）/ 37 行（全量逐件，非摘要）**；summary `manifests=35 rows=515 ok=514 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 668d06d…`（生成时 HEAD，非交付锚）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
+**W93 绿纸锚点（当场登记）**：`evidence/raw/w93/verify_manifests_w93_final.txt` 入仓 git blob `4b28e7654252443ad6c9390432a7674c92baa479`、内容 sha256 `7ab7bff22a29a8ffe176c064b156cf2986e29aa315c1b2d958281c8bf25205de` / **3183 B（LF blob 口径）/ 37 行（全量逐件，非摘要）**；summary `manifests=35 rows=515 ok=514 bad=0 selfref=1 faults=0 backslash=31 rc=0`；纸内 `head = 668d06d…`（生成时 HEAD，非交付锚）。双命令：blob id = `git rev-parse :<path>`；内容 sha256 = `git cat-file blob | sha256sum`。
 
 ## 九、明确未做 / 边界（四栏制）
 

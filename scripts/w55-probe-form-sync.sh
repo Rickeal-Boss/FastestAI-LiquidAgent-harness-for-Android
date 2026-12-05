@@ -518,7 +518,9 @@ for f in all_forms:
 # ---------- W58 认领逃逸堵漏（P0-1）：显式基线 + 认领失败必红 ----------
 # 认领基线与 EXPECTED_TESTS 同型：写成常数，波动即判红并要求归因，不允许认领数
 # 只藏在 OK 行文本里被静默吞掉（外审 M 型：首字面量改名 15→14 一度 rc=0 假绿）。
-EXPECTED_CLAIMS = 15
+# W93：+1 = 400 自愈强压账行 `overflow_forced_compress messages=… target=…`
+#   （ContextBudget 新写点，已在 PROBE_FORMS 登记；认得清才不落盘）。
+EXPECTED_CLAIMS = 16
 
 # 一次性豁免清单：这些写点当前不是 PROBE_FORMS 账行（自由文本诊断日志 / 不入落盘
 # 白名单的固定形态），首字面量失配不算认领逃逸。按「写点首个字符串字面量」逐条显式

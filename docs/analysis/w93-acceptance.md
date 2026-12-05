@@ -27,7 +27,7 @@
 |---|---|---|---|
 | Kotlin `@Test` | 990 | **995** | `build.yml EXPECTED_TESTS: '995'` + 全树严格行首实扫 995 |
 | Python unittest | 61 | **72** | `g6_python_unittest_w93.txt`（Ran 72 / OK） |
-| 全仓 main 行 | 40680 | **40693** / 42500 | `g2_arch_guard_w93.txt` G10 |
+| 全仓 main 行 | 40680 | **40695** / 42500 | `g2_arch_guard_w93.txt` G10 |
 | core-agent | 6469 | **6470** / 6500（余 30） | 同上 |
 | feature-tools | 1344 | **1354** / 2600 | 同上 |
 | feature-chat | 3482 | **3482** / 3520（余 38，本波不动） | 同上 |
@@ -48,7 +48,7 @@
 | 闸 | 结果 | 证据文件 |
 |---|---|---|
 | g0 门禁默认态 | 3b-ext 三路全 0 + 端点 tracked 1539 / local 1555 / 1354 / 0 rc=0（批A 时点 1538/1546） + 端点 selftest GREEN | `g0_secret_gate_w93.txt` |
-| g2 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`、40693/42500 | `g2_arch_guard_w93.txt` |
+| g2 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`、40695/42500 | `g2_arch_guard_w93.txt` |
 | g2b arch-guard selftest | **32/32 PASS**（283s） | `g2b_arch_guard_selftest_w93.txt` |
 | g4 fulltest | **995/0/0/0**，17 有结果 + 1 豁免 | `g4_fulltest_w93.txt` |
 | g6 Python unittest | **Ran 72 / OK** | `g6_python_unittest_w93.txt` |
