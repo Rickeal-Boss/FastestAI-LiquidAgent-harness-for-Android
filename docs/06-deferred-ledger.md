@@ -1497,7 +1497,7 @@
 
 > **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段数 67→**68**，零 `W93-` 行。本段**不新增 `W93-` 挂账号**；W5-02 / W9-08 两行为 W93 行内复核注记（状态维持、销账权在用户）；方向项一律呈用户、不代裁。行级留痕 ≠ 销账。
 
-> **历史 tip run 补登记（W29：只声明存在、不累计、不宣称 tip）**：`47490922475`（Secret scan / completed / success / push / W92 批E tip `668d06d`）、`47490717397`（Build / completed / success / push / W92 批D 交付锚 `49a5f0b`，W92 §七 表只登记了同锚的 Secret 行）—— 由本波补登记，`--check-runs` 差集因此归零；本波自身最后一批纯 `.md` 提交的 tip run 按契约⑥由下一波声明。
+> **历史 tip run 与波内 run 登记（W29：只声明存在、不累计、不宣称 tip）**：`47490922475`（Secret scan / success / push / W92 批E tip `668d06d`）、`47490717397`（Build / success / push / W92 批D 交付锚 `49a5f0b`）、`47501873653`（Secret scan / **failure** / push / W93 批A `a0dfb1d`，根因 = 新账行未在 PROBE_FORMS 认领，批B 真修复）、`47501873690`（Build / success / push / 同 head）、`47502779403`（Build / **failure** / push / W93 批B `7583eea`，差集抓到场内中间提交未登记，本批补登记）、`47502779440`（Secret scan / success / push / 同 head）。本波自身最后一批纯 `.md` 提交的 tip run 按契约⑥由下一波声明。
 
 > **W93 后到件登记（脚本产出）**：
 > late_anchor: path=evidence/raw/w93/det_w93.txt sha256=48fcc566f57f7b26a4b598b2c7fbbe3da49d2aa867c92de9ff21e0fb187813dd bytes=1917 blob=ec75071f730cf3f5b525ba557dc11b4cc103f5d3 head=a0dfb1de3bd1b7baa24bf0712d9a32930ee6dd3a at=2026-12-05T09:07:45Z

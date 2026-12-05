@@ -40,7 +40,7 @@
 | verify-all | 16/16 | **20/20** | `--verify-all` |
 | verify-manifests | 34/506/505 | **35/515/514** | `verify_manifests_w93_final.txt` |
 | 端点门禁 | 1525（批A）/1538（W92 终态） | **tracked 1539 / local 1555**（批A 时点 1538/1546，双标注） | `g0_secret_gate_w93.txt` |
-| CI 差集 | unregistered=0 | **unregistered=0 rc=0** | §七 |
+| CI 差集 | unregistered=0 | **批A/B 内 4 条 run 未登记被抓红 → 本批补登记 → 归零** | §七（两项 failure 如实登记，不写「一次双绿」） |
 | journal | 124/124 | **125/125 / 0 孤儿** | `journal_tail_w93.txt` |
 
 ## 三、四闸门 + DET 证据

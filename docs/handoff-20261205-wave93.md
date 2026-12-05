@@ -80,16 +80,21 @@
 
 ## 七、推仓与 CI（公开 API 四字段）
 
-**推送**：`668d06d..<本波 tip>`（批A 代码+证据+文档单提交；收尾批随后）。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
+**推送**：`668d06d..a0dfb1d`（批A 代码+证据+文档单提交）→ `a0dfb1d..7583eea`（批B：CI 首跑真修复）→ 本批（纯文档：补登记）。PAT 只 URL inline 一次性、不落盘、不新增 remote；push 后回干净 URL。
 
-**历史 run 补登记（W29：只声明存在、不累计、不宣称 tip）**：
+**本波 CI 实情（不写「一次双绿」，failure 如实登记）**：
 
 | run id | workflow | status / conclusion / event | head | 归属 | 处置 |
 |---|---|---|---|---|---|
-| `47490922475` | Secret scan | completed / success / push | `668d06d…` | W92 批E tip（纯 `.md` 收尾） | 本波补登记，`--check-runs` 差集因此归零；不作锚 |
-| `47490717397` | Build | completed / success / push | `49a5f0b…` | W92 批D 交付锚的 Build | 本波补登记（W92 §七 表只登记了同锚的 Secret 行；**散文提及不算登记**，这正是本波收紧口径抓到的） |
+| `47501873653` | Secret scan | completed / **failure** / push | `a0dfb1d…` | W93 批A | 根因：W9-08 新账行 `overflow_forced_compress` 未在 `PROBE_FORMS` 认领 ⇒ w55 判「认领逃逸」；批B 真修复（加形态 + 基线 15→16） |
+| `47501873690` | Build | completed / success / push | `a0dfb1d…` | W93 批A | 五 job 全 success（批A 的 Build 面本身是绿的） |
+| `47502779403` | Build | completed / **failure** / push | `7583eea…` | W93 批B | Unit tests 的差集步骤红：`a0dfb1d` 的两条 run 尚未登记（**机器正确抓到场内中间提交的漏登记**，本批补登记后断根） |
+| `47502779440` | Secret scan | completed / success / push | `7583eea…` | W93 批B | 批B 修复生效（Secret 面复绿） |
+| `47490922475` | Secret scan | completed / success / push | `668d06d…` | W92 批E tip | 本波补登记；不作锚 |
+| `47490717397` | Build | completed / success / push | `49a5f0b…` | W92 批D 交付锚的 Build | 本波补登记（W92 §七 表只登记同锚的 Secret 行；「散文提及不算登记」正是本波收紧口径抓到的） |
 
-`evidence/raw/w92/ci_runs_w92.txt` 系**批A 时点**产物（抬头 `exclude_run_id = <none>`），终态 render 已改 `exclude_current_run = yes`；作为冻结件不重生成，时点差异在此登记，不读成缺陷。
+本批（纯 `.md`）自身 tip run 按契约⑥由下一波声明；`--check-runs` 本批输入 = `a0dfb1d..7583eea`（含两笔，均已在上表登记）。
+`evidence/raw/w92/ci_runs_w92.txt` 系**批A 时点**产物（抬头 `exclude_run_id = <none>`），终态 render 已改 `exclude_current_run = yes`；作为冻结件不重生成，时点差异在此登记。
 
 ## 八、收尾契约（一次性终止，W93 版）
 
