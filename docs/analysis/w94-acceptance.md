@@ -44,7 +44,7 @@
 | check-anchors | 50/42/42/0/8 | **50/42/42/0/8** | `--verify-all` 前复核 |
 | verify-all | 20/20 | **30/30 ok rc=0** | `register_late_anchor.py --verify-all` |
 | verify-manifests | 35/515/514 | **36/524/523**（selfref=1；W94 MANIFEST 9 行，绿纸为后到件） | `verify_manifests_w94_final.txt` |
-| 端点门禁 | 1539/1555 | **scanned 1564 / legacy_exempt 1354 / unregistered 0 rc=0** | `g0_secret_gate_w94.txt` |
+| 端点门禁 | 1539/1555 | **scanned 1564 / legacy_exempt 1354 / unregistered 0 rc=0** | `g0_gate_default_w94.txt` |
 | selftest | 32/32 | **35/35 PASS（326s）** | `g2b_arch_guard_selftest_w94.txt` |
 | 账行认领 | 16 条 | **17 条 rc=0** | `w55-probe-form-sync.sh` |
 | journal | 125/125 | **126/126 / 0 孤儿** | `journal_tail_w94.txt` |
