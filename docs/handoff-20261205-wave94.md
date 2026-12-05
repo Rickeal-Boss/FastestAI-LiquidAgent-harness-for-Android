@@ -100,7 +100,9 @@
 | `47514766302` | Secret scan | completed / success / push | `ee3720a…` | W94 批G tip | 改形状后 Secret 面复绿；按契约⑥由下一波声明，只声明存在不作锚 |
 | `47514766303` | Build | completed / **failure** / push | `ee3720a…` | W94 批G tip 的 Build | 同一差集债（BASE_SHA = `1897f8a` 两条 run 未登记），本批补登记后下一 push 应复绿 |
 
-**交付锚**：待补登记批（纯 `.md`）推送后由公开 API 实取双绿四字段填入；本波两条 failure 全部真修复或如实登记，不粉饰。
+**交付锚 = `b9d80e9`：Build `47515117095` success（五 job 全 success：Assemble / Arch guard + mutation selftest / Unit tests / Lint / Secret）+ Secret `47515117096` success。** 四字段：Build `47515117095` / completed / success / push / `b9d80e9…`；Secret `47515117096` / completed / success / push / 同 head（公开 API `?_t` cache-busting 实取）。
+
+**本波红链如实（不写「一次双绿」）**：`47514146790` Secret failure（g0 文件名含 `secret` 字面 ⇒ late_anchor 熵命中，批F 改名断根）+ `47514146784` Build failure（差集抓到批E 两条 run 未登记，批H 补表内行断根）+ `47514766303` Build failure（同差集债，BASE_SHA=`1897f8a`）；四条全部真修复，交付锚双绿。批H tip 自身 run 按契约⑥由下一波声明。
 
 <!-- W94-CI-ANCHOR -->
 

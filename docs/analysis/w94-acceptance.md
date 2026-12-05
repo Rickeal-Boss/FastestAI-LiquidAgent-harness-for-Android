@@ -24,7 +24,7 @@
 | 15 | MCP | ⛔ vacuous | 用户指令本波不测；仅理论推演（`usesCleartextTraffic=false` 未解、0 server） |
 | 16 | 1M 满窗真压 | ⛔ 不适用 | R4 永久边界，档位闸 + RoundHeadGate 双阻断未解除 |
 | 17 | 分享字节闭环回归 | ⚠️ 本波未重复真机 | W93 已闭（sha256 相等）；本波未再行使，沿用 W93 证据不冒充 |
-| 18 | 交付锚双绿 | ✅ 通过 | 见交接 §七（代码 tip 双 workflow 全 success，公开 API 四字段实取） |
+| 18 | 交付锚双绿 | ✅ 通过 | `b9d80e9`：Build `47515117095`（五 job 全 success）+ Secret `47515117096` success（公开 API 四字段实取）；3 条 failure run 全真修复 |
 
 ## 二、数字对账（三处一致）
 
