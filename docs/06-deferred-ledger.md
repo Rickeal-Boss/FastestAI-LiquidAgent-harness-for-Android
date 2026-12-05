@@ -1533,3 +1533,21 @@ late_anchor: path=evidence/raw/w94/g4_fulltest_w94.txt sha256=3e73ee5b3c6d90ce86
 late_anchor: path=evidence/raw/w94/g6_python_unittest_w94.txt sha256=29002f702137bfdf5e31637bf68b1c6edb87cc08aa2d8dfb56c278809bdb0e93 bytes=72 blob=af3e8c3b3e065d590356c5cadaed35ce95553da1 head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:47Z
 late_anchor: path=evidence/raw/w94/journal_tail_w94.txt sha256=0164c29cde81ce5f942b14eb91f447b1aefd48a115a999d5a67d7c583e254e45 bytes=172 blob=fc34cec5f60e06e78bce5bf2486647a9b6a6e7fc head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:48Z
 late_anchor: path=evidence/raw/w94/device_log_tail_w94.txt sha256=e0c739560a5c1a98f247176898621330e6a97283ca38c15d707d7f3f81be8bd3 bytes=1100 blob=789607fe008fe8077a1f54b99d86b3cf13f6d19f head=27563c58a755f51c1a0fa4221b77e7896aed5c96 at=2026-12-05T11:21:48Z
+
+### W95 段（2026-12-05）— 结构专波：两模块下沉（core-agent-loop / core-chat-state）
+
+> **波次定性**：四条字面裁决（落地口径见 `docs/w95-dispatch.md` §〇）；本波 = **结构专波**（非功能车、非纯登记波），一次提交完成两处下沉、不拆两波；发版暂缓，四条均不触发 `release.yml`。零新增挂账号、状态列零动、零 `W95-` 行。
+
+> **主车（结构拆分，一次过 7 处必改面）**：`core-agent` 6495/6500（余 5）⇒ `loop/` 17 文件 2683 行 + `AgentRunner`/`AgentRunnerCancel` 224 行下沉 `:core-agent-loop`（实占 2912，400/3100，余 188）；`feature-chat` 3517/3520（余 3）⇒ 运行状态层 7 文件 1371 行下沉 `:core-chat-state`（实占 1379，500/1500，余 121）。**拆分参数订正**：`AgentRequest.kt` 留在 `:core-agent`（`AgentPromptComposer` 引用它；随门面搬走会形成回环）。包名保留（`core.agent` / `core.agent.loop` / `feature.chat`）⇒ 下游 import 零改动。7 处必改面全落：`MODULES` 18→20、`LINE_CAPS` 仅新增 2 条（既有 18 条一字不动）、`MAIN_PATHS`/`CJK_SCAN_PATHS` 各补 2 条、`FORBIDDEN_EDGES` 20 行（新增两条回环禁边 + 放行 5 条消费边）、selftest `preflight()` 与 `AGENT_RUNNER`/`m_g23` 路径随资产迁移、**第 7 项扫描面** = G9 扩为五方一致（`include == MODULES == 目录 == MAIN_PATHS == FORBIDDEN_EDGES`，`CJK == 模块数 − 1`）并逐模块断言存在。另同步 `01-architecture.md` 两表 + 拓扑块、`AGENTS.md` 模块表、`w55` 两处写点路径、`check-row-annotations` 的 `--latest` 与「段 + 派单卡」载体形态（W94 收尾写错波次的断根）。
+
+> **P1-2 随下沉同批修**：`ContextBudget.prepare(force=true)` 的 `forcedCap` 由 `0.6 × min(charCap, full)` 改为再减 `promptChars(system)`（`shrinkToCharCap` 的 cap 语义是「留给工作副本的那一份」，system 原先被重复计入）。不新增 @Test（保 998）：既有 `inPlaceShrinkResendsWhenNoMessageCanBeDropped` 的 system 改 40k 字符 —— 旧式 no-op ⇒ 不重发 ⇒ 用例红；新式砍得动。
+
+> **判据（真修，逐件实测）**：Kotlin `@Test` **998**（零增删，`EXPECTED_TESTS '998'` 未动）；Python unittest **72/72**；`fulltest` **998/0/0/0**（19 模块有结果 + 1 登记豁免 `:core-overlay`，settings include=20）；`arch-guard` `PASS ok=27 vacuous=1 violation=0 fault=0`、全仓 **40779/42500**（core-agent 3592/6500、core-agent-loop 2912/3100、feature-chat 2146/3520、core-chat-state 1379/1500、feature-settings 3452/3500）；`arch-guard-selftest` **35/35 PASS（286s）**；G6/G9 新面变异必红（两条回环边 + 扫描面缺失，见 `mutation_w95.txt`，还原 sha256 一致）；`verify-manifests` / `check-anchors` / `--verify-all` 终态见 `evidence/raw/w95/`。
+
+> **真机（Android 13 有线 adb；设备型号属隐私边界不复述）**：装 DET clean 包（`134bc4ab…` / 68,610,218 B；`pm install -r`，`endpoints.json`/`secrets/` 保留 ⇒ 密钥留设备零重录）；**单模型逐字回声** `w95echo`（run `c69793f1…`，activeMs=4299、tools=0、settled，prompt 1084 / out 50）；**多轮工具 run**（run `ca8f4a46…`，tools=11、审批卡拒绝路径、达轮次上限、settled —— 模型侧 agentic 行为，如实登记）；**手动压缩**（「压缩上下文」→ 确认框 → `manual_compress=noop reason=manual compress: nothing to drop`）与**自动压缩评估**（`auto_compact=noop reason=below_trigger`）均在迁移后的状态层真机执行；journal **128/128 / 0 孤儿**；MCP ⛔vacuous（本波不测，仅理论推演）；1M R4 永久边界；4B / 第三方端点不测；分享字节闭环与停止三证沿用既有证据、不冒充本波行使；截图 / 整段 logcat / 凭据 / 端点标识零回灌。
+
+> **四栏制边界**：ⓐ 永久边界（1M R4 / MCP vacuous / 终局表述）维持；**本波新增**：W9-08 与 W5-02 的真机面按 R4 句式「条件触发 + 永久不得写成通过」（结案注记只落本段 + `docs/w95-dispatch.md`，两行均不追加行内注记，避击穿双键白名单）；ⓑ ①② 源码预览已结案，另新增 `--sync` / `sensitive_scan` 两项**字面销案**（裁决层关闭，不自动执行）；ⓒ 条件触发钩子维持（G6/G7/G24/G20、`gen-ci-runs` 窗口、`late_anchor` 假绿面）；ⓓ 其余 9 件按 `docs/w95-dispatch.md` §五：4/5/8 集拍给值「维持」，1/6/7/9 具名截止波 W97 + 到点值（维持现状），不再「用户给字面为止」。
+
+> **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段 69→**70**，零 `W95-` 行。本段**不新增挂账号**；拆分三方维持 OPEN（销账权在用户），本段不点名其他行。
+
+row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
