@@ -116,9 +116,10 @@ class GenerationRound(
                         ctx.state.textLength() == textBefore && ctx.state.reasoningLength() == reasoningBefore
                     if (healable) {
                         // 进度判据用**字符量**而不是条数：缺口 B 的原地收缩一条都不删（只换占位）。
-                        val before = HardBudgetShrinker.calibrationChars(ctx.state.working())
+                        // W96（③P2-4）：必须用 promptChars（含图片当量）——纯图片被丢时 calibrationChars（只算文本）不变会误判「无进展」；cpt 标定的 calibrationCharsForRound 职责不同，不动。
+                        val before = HardBudgetShrinker.promptChars(ctx.state.working())
                         messages = budget.prepare(ctx, systemText, force = true)
-                        if (HardBudgetShrinker.calibrationChars(ctx.state.working()) < before) {
+                        if (HardBudgetShrinker.promptChars(ctx.state.working()) < before) {
                             overflowHealedRunId = ctx.state.runId
                             ctx.emit(AgentEvent.Retrying(OVERFLOW_COMPRESSED))
                             continue

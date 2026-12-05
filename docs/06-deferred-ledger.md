@@ -1554,3 +1554,25 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **W95 后到件登记（脚本产出）**：
 > late_anchor: path=evidence/raw/w95/verify_manifests_w95_final.txt sha256=94b1882caeeedcb15c65f0bec7c5470f3dcaf9eb9440c37e1f005beadd2cafbb bytes=3353 blob=0ac129a7e82d02756efd7f3ca0b64a4c836e8451 head=66c71cb7fb264573b7de9257f41060a8f763ab0f at=2026-12-05T14:09:30Z
+
+### W96 段（2026-12-06）— 审查债核修波：拆双量 / 改尺 / carrier 硬化 / 判据回归
+
+> **波次定性**：四份 W95 外审报告的分歧裁决 + 审查债核修（落地口径见 `docs/w96-dispatch.md` §〇）。主理人逐条回现役源码核实 + 方案席独立复核（11/12 预判一致、4 处精修采纳）；**不开功能车、不调上限、零销账**。发版暂缓，不触发 `release.yml`。零新增挂账号、状态列零动、零 W96 复合编号行。本段**不点名任何挂账 ID 字面**（避免 carrier 反向断言把历史行判击穿；真机面 R4 永久边界见派单卡 §五）。
+
+> **主车（三处核修 + 判据回归）**：① `ContextBudget.prepare(force)` 的 `forcedCap` 拆双量 —— `compressCharCap`（整请求口径，W94 原式不减 system）喂压缩器、`shrinkCharCap`（= 前者减 systemChars，body 口径）喂原地收缩器；订正 W95「修法成立」被行为级测试掩盖的假象（`compress` 的 charBudget 在 `ContextCompressor.kt:91,153-155` 是整请求口径，减 system 后塌成 1 ⇒ L1 char 维退化）。② `GenerationRound:120,122` 进度判据 `calibrationChars`→`promptChars`（含图片当量），纯图片被丢仍重发；cpt 标定的 `calibrationCharsForRound` 职责不同、不动。③ `check-row-annotations.sh` carrier 硬化：固定白名单（裁决①的两个载体 ID）+ 结案语义锚 + 行内零注记反向断言（前移至 covered 判定前），三变异必红、正控 rc=0、还原 sha256 逐字节一致。判据回归：`arch-guard-selftest.sh` G6 两条回环禁边入 CASES，35→37（35 变异 + 2 VAC），37/37 PASS（434s），两条新 case 真响。
+
+> **判别必红（真修，逐件实测）**：C.1 账行 char_budget 字段（新态 30136 = 0.6×min(50227,64033)，旧态 1）必红；C.2 纯图片被丢仍重发（旧尺不重发）必红；carrier 三变异（空载体 / 白名单外 ID / 行内补注记）rc=2/2/1；G6 两 case 注入必红、还原全绿。C.3 测试辅助 requestChars 改 promptChars 无独立判别、随 C.1/C.2 覆盖，⚠️ 如实登记。全部变异注入已还原，冻结件字节不动。
+
+> **判据（机器输出）**：Kotlin `@Test` **998**（零增删）；Python **72/72**；`fulltest` **998/0/0/0**（19 模块 + 1 登记豁免）；`arch-guard` `PASS ok=27 vacuous=1 violation=0 fault=0`、全仓 **40784/42500**（core-agent-loop 2917/3100，单文件 398<400）；`arch-guard-selftest` **37/37 PASS（434s）**；`check-row-annotations --latest` rc=0；端点门禁 `scanned=1588 / legacy_exempt=1354 / unregistered=0` rc=0（`g0_gate_default_w96.txt`，head/at 机器生成）；DET 两轮真 clean 同 sha `c914fcdd…` / 68,610,218 B。verify-manifests / check-anchors / verify-all 终态见 `evidence/raw/w96/`。
+
+> **真机（Android 13 有线 adb；设备型号属隐私边界不复述）**：装 DET clean 包（`c914fcdd…`，密钥 6 个 + 端点清单保留、零重录）；**单模型逐字回声** `PONGW96`（run `d20c6773…`，tools=0、activeMs=8975、settled），第一 run `c8e47f48…` 回显尾字符未复现（模型侧非逐字，如实登记）；**自动压缩评估** `auto_compact=noop reason=below_trigger`、**手动压缩** `manual_compress=noop reason=manual compress: nothing to drop` 均在迁移后状态层真机行使；journal **260/260 / 0 孤儿**（基线 256 + 两 run 各 started/settled）；内核级 400 自愈真机面 device 侧零账行（未触发 ≠ 通过，R4 条件触发 + 永久不得写成通过）；MCP ⛔vacuous（仅理论推演）；1M R4 永久边界；4B / 第三方端点不测；分享字节闭环与停止三证沿用既有证据不冒充；截图 / 整段 logcat / 凭据 / 端点标识 / 账号字段零回灌（deviceLogTail 过脱敏门 rc=0）。
+
+> **四栏制边界**：ⓐ 永久边界（1M R4 / MCP vacuous / 终局表述 / 真机面 R4 条件触发 + 永久不得写成通过）维持；ⓑ 源码预览与两项字面销案维持；ⓒ `gen-ci-runs` 窗口定级改登「W95 批B+C 已触发」（与 §七实摔一致），其余条件触发钩子维持；ⓓ 九件沿用 W95 裁决不翻案，详见派单卡 §四。
+
+> **六件中间态跨波债逐件闭合**（报告①§2.4，零新增挂账号）：拆双量 / carrier 硬化 / W93 错值登记 / 批E tip run 补表 / G6 入表 / gen-ci-runs 定级改登 —— 六件均在派单卡 §二逐件表给销项或到点值，不再出现「既没销账也没挂账也没排期」。
+
+> **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段 70→**71**，零 W96 复合编号行。本段**不新增挂账号、不点名任何挂账 ID 字面**；拆分三方维持 OPEN（销账权在用户）。
+
+> **W96 后到件登记（脚本产出）**：
+> late_anchor: path=evidence/raw/w96/verify_manifests_w96_final.txt sha256=f261fa0465bb3062ac31191947ec5b04e95b9fd8143d82d64efab7f0b1e69474 bytes=3532 blob=41c89929e8ac76488c2dacea366b47d303f62f4c head=79287ab095ccbf174bc68bca5a2b9ac38f79d0e5 at=2026-12-05T16:11:32Z
+

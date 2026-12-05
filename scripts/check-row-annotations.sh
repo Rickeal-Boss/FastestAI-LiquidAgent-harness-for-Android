@@ -13,6 +13,15 @@
 # 空命中语义：段存在但零 ID ⇒ rc=0 并打印「NO_IDS（本段未宣称行级留痕）」——
 #   这是合法形态（纯裁决段），不判红。段不存在 ⇒ rc=2（改名/没写段，必须显式暴露）。
 #
+# W96 硬化（裁决①P1-2 / ③P2-2）——「段 + 派单卡」载体从「只认形态」收紧为「认内容」：
+#   · 豁免 ID 固定白名单 = W9-08 / W5-02，段内 exempt_ids 必须是子集（可少不可超）；
+#     混入任何白名单外 ID ⇒ rc=2 FAULT（此前往段里塞任意 ID 即假绿，此处断根）。
+#   · carrier 必须同时命中：每个豁免 ID 字面 + 本波波次号 W<n> + 结案语义锚
+#     「永久不得写成通过」；缺任一 ⇒ rc=2 FAULT（空载体/换皮载体不得当通过）。
+#     R4 四要素全文仍是人读要求（台账段 + 派单卡 §三），不逐字机读；机读只取稳定锚。
+#   · 反向断言：被豁免 ID 的台账行内不得出现本波 W<n> 注记（行内零注记，避击穿
+#     双键白名单）；出现 ⇒ rc=1 RED。空命中（无本波注记）= 豁免通过。
+#
 # 注：本脚本是收尾契约工具、不是 arch-guard 的 G 编号守卫（M3 冻结净 0，不新增 G）。
 set -u
 
@@ -61,6 +70,12 @@ fi
 #   · 只对**本段提及**的 ID 生效（不生效于未点名的历史行）；
 #   · carrier 文件必须存在（悬空借口 ⇒ rc=2），且必须是 `docs/w<波次>-dispatch.md`；
 #   · 每个 exempt ID 都计入输出，不做静默吸收（EXEMPT 与 OK 同等可见）。
+#
+# W96 硬化：豁免 ID 固定白名单（裁决①的唯一两个载体 ID）。
+ALLOWED_EXEMPT_IDS="W9-08 W5-02"
+# carrier 结案语义锚：取「永久不得写成通过」——派单卡 §三/§四 多处稳定复现，
+# 不随 R4 句式措辞微调而变（比整句短锚稳定）。
+CARRIER_ANCHOR="永久不得写成通过"
 exempt_ids=""
 exempt_file=""
 exempt_line="$(printf '%s\n' "$seg" | grep -E '^row-annotation-exempt: ' | head -1 || true)"
@@ -79,6 +94,33 @@ if [ -n "$exempt_line" ]; then
     echo "FAULT: carrier 文件不存在：$exempt_file（悬空载体不得当通过）" >&2
     exit 2
   fi
+  # ① 白名单子集：exempt_ids 必须 ⊆ ALLOWED_EXEMPT_IDS（可少不可超）。
+  #    出现任何白名单外 ID ⇒ rc=2（断根「往段里塞任意 ID 即假绿」）。
+  while IFS= read -r eid; do
+    [ -n "$eid" ] || continue
+    if ! printf '%s\n' $ALLOWED_EXEMPT_IDS | grep -qx "$eid"; then
+      echo "FAULT: 豁免 ID $eid 不在白名单（{$ALLOWED_EXEMPT_IDS}）—— 只允许裁决①的两个载体" >&2
+      exit 2
+    fi
+  done <<< "$exempt_ids"
+  # ② carrier 内容三要素：每个豁免 ID 字面 + 本波波次号 W<n> + 结案语义锚。
+  #    缺任一 ⇒ rc=2（空载体/换皮载体不得当通过）。
+  carrier_body="$(cat "$exempt_file")"
+  while IFS= read -r eid; do
+    [ -n "$eid" ] || continue
+    if ! printf '%s\n' "$carrier_body" | grep -qF -- "$eid"; then
+      echo "FAULT: carrier=$exempt_file 缺豁免 ID 字面：$eid" >&2
+      exit 2
+    fi
+  done <<< "$exempt_ids"
+  if ! printf '%s\n' "$carrier_body" | grep -qE "W${WAVE}([^0-9]|$)" ; then
+    echo "FAULT: carrier=$exempt_file 缺本波波次号 W${WAVE}" >&2
+    exit 2
+  fi
+  if ! printf '%s\n' "$carrier_body" | grep -qF -- "$CARRIER_ANCHOR"; then
+    echo "FAULT: carrier=$exempt_file 缺结案语义锚『$CARRIER_ANCHOR』" >&2
+    exit 2
+  fi
 fi
 
 missing=""
@@ -93,12 +135,21 @@ while IFS= read -r id; do
     missing="$missing\n  $id: 段内提及但台账无此行（G20 亦会判缺）"
     continue
   fi
+  # W96 反向断言（裁决①）：豁免 ID 的台账行内不得出现本波 W<n> 注记（行内零注记，
+  # 避击穿双键白名单）。必须放在 covered 判定之前 —— 否则豁免 ID 行内一旦被补回
+  # 本波注记，会先被当「覆盖」吸收，反向断言就永远走不到（假绿）。
+  if [ -n "$exempt_ids" ] && printf '%s\n' "$exempt_ids" | grep -qx "$id"; then
+    case "$row" in
+      *"W${WAVE}"*)
+        missing="$missing\n  $id: 豁免 ID 台账行内出现本波 W${WAVE} 注记（击穿双键白名单：行内须零注记）"
+        continue
+        ;;
+    esac
+    exempted=$((exempted+1)); continue
+  fi
   case "$row" in
     *"W${WAVE}"*) covered=$((covered+1)); continue ;;  # 行内含本波注记 ⇒ 覆盖
   esac
-  if [ -n "$exempt_ids" ] && printf '%s\n' "$exempt_ids" | grep -qx "$id"; then
-    exempted=$((exempted+1)); continue
-  fi
   missing="$missing\n  $id: 行内无 W${WAVE} 注记（段级宣称行级留痕未落地）"
 done <<< "$ids"
 

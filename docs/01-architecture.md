@@ -121,20 +121,22 @@ app          ← 全部
 | `:core-engine` | 三族 adapter、请求构造、流解码、工具增量装配、重试、取消 | 500 | 2600 | core-engine 4662（端侧 4200 丢弃） |
 | `:core-kernel` | 纯逻辑基座：策略（AgentPolicy） | 400 | 450 | 无（W5 从 `:core-agent` 下沉 1557 行；W87 拆出 `:core-log` 后只留 policy/ 242 行） |
 | `:core-log` | 进程内诊断日志环形缓冲（AgentLogStore，W87 从 `:core-kernel` 拆出；TOTAL_LINE_CAP 不动） | 400 | 600 | 无（W87 新增，207 行由 `:core-kernel` 搬入） |
-| `:core-agent` | 内核：工具契约、审批、prompt 组装、记忆/技能工具（W95 拆出 `:core-agent-loop` 后 3588 行） | **400** | 6500 | core-agent 8989（文本协议 286 + 热保护 44 + history 333 + 主循环膨胀） |
-| `:core-agent-loop` | 运行编排层：TurnLoop / GenerationRound / 上下文预算 / 400 自愈 / AgentRunner 门面（W95 从 `:core-agent` 拆出；TOTAL_LINE_CAP 不动） | **400** | 3100 | 无（W95 新增，2907 行由 `:core-agent` 搬入） |
+| `:core-agent` | 内核：工具契约、审批、prompt 组装、记忆/技能工具（W95 拆出 `:core-agent-loop` 后 3592 行，实测口径） | **400** | 6500 | core-agent 8989（文本协议 286 + 热保护 44 + history 333 + 主循环膨胀） |
+| `:core-agent-loop` | 运行编排层：TurnLoop / GenerationRound / 上下文预算 / 400 自愈 / AgentRunner 门面（W95 从 `:core-agent` 拆出，W96 拆双量后 2917 行；TOTAL_LINE_CAP 不动） | **400** | 3100 | 无（W95 新增，2907 行由 `:core-agent` 搬入） |
 | `:core-skills` | SKILL.md 解析、三级披露、来源扫描、导入校验 | 300 | 1000 | 无 |
 | `:core-mcp` | MCP Client：双 era 握手、tools/list、tools/call、命名空间 | 400 | 1400 | 无 |
 | `:core-data` | AppContainer、持久化、Keystore 信封、日志落盘 | **400** | 4500 | core-data 6818（模型下载 463 + 仓储 475 + 沙箱扫描 357 等丢弃） |
 | `:core-design` | LiquidGlass 设计系统（Glass 组件层；W87 拆出 `:core-design-liquid` 后 8279 行） | 600 | 12600 | core-design 11749（基本原样） |
 | `:core-design-liquid` | Liquid Glass 渲染内核：liquid/（Backdrop / Highlight / Shadow / 阻尼拖拽）+ motion/（W87 从 `:core-design` 拆出；TOTAL_LINE_CAP 不动） | 600 | 4400 | 无（W87 新增，4321 行由 `:core-design` 搬入） |
 | `:core-chat` | 会话纯状态层：`AgentEvent` 归约、UI 状态、压缩区描述（W66 从 `:feature-chat` 拆出） | 500 | 680 | 无（W66 新增，596 行由 `:feature-chat` 搬入） |
-| `:core-chat-state` | 运行状态层：ChatViewModel / ConversationOps / 手动压缩 / 历史映射（W95 从 `:feature-chat` 拆出；TOTAL_LINE_CAP 不动） | 500 | 1500 | 无（W95 新增，1375 行由 `:feature-chat` 搬入） |
+| `:core-chat-state` | 运行状态层：ChatViewModel / ConversationOps / 手动压缩 / 历史映射（W95 从 `:feature-chat` 拆出；TOTAL_LINE_CAP 不动） | 500 | 1500 | 无（W95 新增，1379 行由 `:feature-chat` 搬入，实测口径） |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条（W70 从 `:app` 拆出；TOTAL_LINE_CAP 不动） | 400 | 900 | 无（W70 新增，248+275 行由 `:app` 搬入） |
 | `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
-| `:feature-settings` | 端点/Skill/MCP/审批/诊断 管理 UI | 500 | 3000 | feature-settings + feature-models 合并 |
+| `:feature-settings` | 端点/Skill/MCP/审批/诊断 管理 UI | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；实占 3452） | feature-settings + feature-models 合并 |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
 | `:app` | Application、导航、首启引导 | 350 | 1600 | app 3100（LiquidAgentApp 1342 必须拆） |
+
+> **拆分代价：可见性放宽 5 处（W95 拆模块登记，W96 补记）**：Kotlin `internal` 按 Gradle 模块隔离，跨模块拆分必然放宽为 `public`。清单：`ChatSkillInput`(object)、`NO_ENDPOINT`、`RUN_SETUP_FAILED`、`MANUAL_COMPRESS_NOOP`（四个在 `:core-chat-state`，被 `:feature-chat` 消费）、`ClipboardTool` 构造器（`:core-agent`，审批判据测试随 `loop/` 迁入 `:core-agent-loop`）。五处均有 KDoc 写原因、语义未变；`ClipboardTool` 构造器暂不回退（生产封装风险 > 收益）。本波**只登记不加 G 编号守卫**（M3 冻结净 0、零新增 G 编号）。
 
 **合计上限 ≈ 42 500 行**（W5 拆出 `:core-kernel` 时**未调高**：那 1557 行是从 `:core-agent`
 搬过来的，全仓实际总量不变。给新模块加预算同时抬高总量上限，等于把「拆分」当「扩容」用。）（旧仓 main 源集 54 138 行，报告 §基线）。差额主要来自：端侧引擎 4200 + 端侧 model 2600 + 模型管理/下载/预设 UI ~2500 + 文本协议/热保护/history ~660 + 后台保活/OEM ~800。
@@ -439,7 +441,7 @@ class AgentGraph(
 
 ## 四、`AgentRunner` 拆分方案（A3 的落地表）
 
-目录：`core-agent/src/main/java/com/rickeal/liquidharness/core/agent/loop/`
+目录：`core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/`（W95 拆出后落点）
 
 | 文件 | 职责 | 上限 | 旧仓来源 |
 |---|---|---|---|

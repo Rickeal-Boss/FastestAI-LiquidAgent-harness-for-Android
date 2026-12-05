@@ -8,6 +8,8 @@ import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
 import com.rickeal.liquidharness.core.model.AgentEvent
+import com.rickeal.liquidharness.core.model.Attachment
+import com.rickeal.liquidharness.core.model.AttachmentKind
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.EngineCapabilities
 import com.rickeal.liquidharness.core.model.EngineErrorKind
@@ -132,9 +134,9 @@ class GenerationRoundOverflowRecoveryTest {
     private fun round(): GenerationRound =
         GenerationRound(backoff = {}, budget = ContextBudget(summarizerFactory = null))
 
-    /** 请求字符量：与预算/硬闸同一把尺（含工具结果正文，不只 `text`）。 */
+    /** 请求字符量：与生产进度判据同源（promptChars = 文本+工具正文+图片当量，不只 `text`）。 */
     private fun requestChars(request: GenerationRequest): Int =
-        HardBudgetShrinker.calibrationChars(request.messages)
+        HardBudgetShrinker.promptChars(request.messages)
 
     @Test
     fun overflowWithoutOutputCompressesAndResendsOnce() {
@@ -315,6 +317,40 @@ class GenerationRoundOverflowRecoveryTest {
             },
         )
         assertTrue("自愈成功不得对用户可见失败", events.none { it is AgentEvent.Failed })
+
+        // W96（报告①P1-1）：compress 侧 char_budget 必须是整请求口径（0.6×含 system 的 full），
+        // 不能与 shrinker 共用减掉 system 的 forcedCap——system=40k 时后者塌成 1，本断言必红。
+        // 与上面「重发一次」的 shrinker 行为断言互补，各钉一条消费者路径。
+        val compressLine = AgentLogStore.recent().firstOrNull {
+            it.message.contains("context compressed:") && it.message.contains("char_budget=")
+        }
+        assertTrue("compress 侧必须留下 char_budget 账行（vacuous 自检）", compressLine != null)
+        val charBudget = Regex("char_budget=(\\d+)").find(compressLine!!.message)?.groupValues?.get(1)?.toInt()
+        assertTrue("账行必须带 char_budget= 数值", charBudget != null)
+        assertTrue(
+            "char_budget 必须是整请求口径（≈0.6×含 40k system 的 full，>30000），不是 body 口径的 1: $charBudget",
+            charBudget!! > 30_000,
+        )
+
+        // W96（报告③P2-4）：纯图片消息被压缩丢弃后仍须重发。压缩只丢最老那条纯图片 USER 消息
+        // （text 空 ⇒ calibrationChars 不变；图片当量 4096 ⇒ promptChars 变小）。旧判据
+        // calibrationChars 会判「无进展」不重发 ⇒ 本子场景必红；不新增 @Test（保 998）。
+        val image = Attachment(kind = AttachmentKind.IMAGE, mimeType = "image/png", base64 = "aGk")
+        val imageHistory = listOf(
+            ChatMessage(role = Role.USER, text = "", attachments = listOf(image)),
+            ChatMessage(role = Role.MODEL, text = "x".repeat(20_000)),
+        )
+        val imageEvents = mutableListOf<AgentEvent>()
+        val imageEngine = RecordingEngine(listOf(listOf(overflow()), FakeEngine.textOnly("ok")))
+        val imageCtx = context(imageEngine, imageEvents, history = imageHistory, userInput = "")
+        val imageOutcome = runBlocking { round().run(imageCtx, "sys") }
+        assertEquals("纯图片被压缩丢弃后仍须重发", RoundOutcome.TextOnly(FinishReason.STOP), imageOutcome)
+        assertEquals("图片场景必须恰好重发一次", 2, imageEngine.generateCount)
+        assertTrue("图片场景重发前必须 emit Retrying", imageEvents.any { it is AgentEvent.Retrying })
+        assertTrue(
+            "第二次请求必须丢掉图片当量: ${requestChars(imageEngine.requests[0])} -> ${requestChars(imageEngine.requests[1])}",
+            requestChars(imageEngine.requests[1]) < requestChars(imageEngine.requests[0]),
+        )
     }
 
     /**

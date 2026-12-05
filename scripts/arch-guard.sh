@@ -287,7 +287,7 @@ FORBIDDEN_EDGES=(
   "core-net|core-agent,core-agent-loop,core-engine,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
   "core-engine|core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
   # W5 新增 :core-kernel —— 纯逻辑基座只依赖纯契约 :core-model，
-  # 不认识引擎/网络/持久化；驱动引擎的 EngineBackedSummarizer 刻意留在 core-agent/loop/（G18）。
+  # 不认识引擎/网络/持久化；驱动引擎的 EngineBackedSummarizer 刻意留在 core-agent-loop/loop/（G18）。
   # W7：kernel **禁止**反向依赖 :core-context（context → kernel 单向，成环即编译失败）。
   # W87（C2）：kernel 同时禁止 :core-log（log 从 kernel 拆出，单向 core-log → model）。
   # W95：:core-agent-loop / :core-chat-state 都是上层编排，kernel 反向依赖即回环，列禁。
@@ -1331,7 +1331,7 @@ g18() {
   local rc=$?
   # VACUOUS 自检：目标集 = 实际命中的引擎调用点行数。
   # 若全仓一个 .generate( 调用点都没有（例如内核改走别的事件通道），
-  # 「调用点只在 core-agent/loop/」就成了空话 ⇒ 应报 VACUOUS 而不是 OK。
+  # 「调用点只在 core-agent-loop/loop/」就成了空话 ⇒ 应报 VACUOUS 而不是 OK。
   scan_declare "$(grep -c . "$raw" 2>/dev/null | tr -d ' ')"
   case "$rc" in
     0)

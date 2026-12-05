@@ -130,6 +130,12 @@ CASES=(
   "G6|模块边界：core-model 依赖 :core-log（W89 补禁边）|m_g6_model_log|core-model/build.gradle.kts -> :core-log"
   "G6|模块边界：core-kernel 依赖 :core-log（W89 补禁边）|m_g6_kernel_log|core-kernel/build.gradle.kts -> :core-log"
   "G6|模块边界：core-log 依赖 :core-kernel（W89 补禁边）|m_g6_log_kernel|core-log/build.gradle.kts -> :core-kernel"
+  # W96（报告①P2-4 / ③P2-3）：W95 新增的两条回环禁边此前只在一次性 mutation_w95.txt，
+  #   未入回归表 —— 若有人误删 FORBIDDEN_EDGES 里的 core-agent↛core-agent-loop /
+  #   core-data↛core-chat-state 两行，旧 selftest 照样全绿。各造一条变异入表，
+  #   证据串取守卫 details 的「$f -> :$dep」形态（与 mutation_w95.txt 实测一致）。
+  "G6|模块边界：core-agent 依赖 :core-agent-loop（W95 回环禁边）|m_g6_agent_loop|core-agent/build.gradle.kts -> :core-agent-loop"
+  "G6|模块边界：core-data 依赖 :core-chat-state（W95 回环禁边）|m_g6_data_chat_state|core-data/build.gradle.kts -> :core-chat-state"
   "G7|设计系统零业务：core-design 引用 core.model|m_g7|__SelftestG7.kt:3:import com.rickeal.liquidharness.core.model.GenerationRequest"
   # W89（外审 P1-1）：G7 扩面第二态 —— 违规注入 :core-design-liquid 必红。
   "G7|设计系统零业务：core-design-liquid 引用 core.agent|m_g7_liquid|__SelftestG7Liquid.kt:3:import com.rickeal.liquidharness.core.agent.AgentRunner"
@@ -347,6 +353,18 @@ m_g6_kernel_log() {
 
 m_g6_log_kernel() {
   append_line "$1" "core-log/build.gradle.kts" 'implementation(project(":core-kernel"))'
+}
+
+# W96（报告①P2-4 / ③P2-3）：W95 两条回环禁边的变异。注入点均在现役树真实存在
+#   （core-agent/build.gradle.kts、core-data/build.gradle.kts），且与既有四条 G6 变异
+#   的 module|dep 对互异（batch 同树不撞）。形态与 evidence/raw/w95/mutation_w95.txt
+#   的 M-W95-1a/1b 一致：guard 输出 details 命中「$f -> :$dep ⇒ 禁止边」即判红。
+m_g6_agent_loop() {
+  append_line "$1" "core-agent/build.gradle.kts" 'implementation(project(":core-agent-loop"))'
+}
+
+m_g6_data_chat_state() {
+  append_line "$1" "core-data/build.gradle.kts" 'implementation(project(":core-chat-state"))'
 }
 
 m_g7() {

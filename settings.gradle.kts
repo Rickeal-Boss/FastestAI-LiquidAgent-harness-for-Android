@@ -48,12 +48,13 @@ include(":core-log")
 // 是因为 core-agent 同时 api() 依赖两者，拓扑上必须先声明下层。
 include(":core-context")
 include(":core-agent")
-// W95：从 :core-agent 拆出的运行编排层（loop/ 17 文件 + AgentRunner/AgentRunnerCancel/AgentRequest）。
+// W95：从 :core-agent 拆出的运行编排层（loop/ 17 文件 + AgentRunner/AgentRunnerCancel；AgentRequest 留 :core-agent，prompt 组装引用，避免回环）。
 // 依赖方向单向：:core-agent-loop → :core-agent（端口/工具契约）⇒ 反向回环由 G6 禁边钉住。
 include(":core-agent-loop")
 // W66：从 :feature-chat 拆出的纯状态层（ChatUiState / EventReducer / SessionCompression）。
 // 依赖方向单向：:feature-chat → :core-chat → :core-agent-loop → :core-agent / :core-model
-// （core-chat 的 EventReducer 用 loop 的 TRUNCATED_KIND，W95 起改经 :core-agent-loop 传递）。
+// （core-chat 的 EventReducer 用 loop 的 TRUNCATED_KIND，W95 起由 core-chat 显式声明
+//   implementation(project(":core-agent-loop"))，不吃传递 —— W24 编译期依赖显式声明纪律）。
 include(":core-chat")
 include(":core-skills")
 include(":core-mcp")

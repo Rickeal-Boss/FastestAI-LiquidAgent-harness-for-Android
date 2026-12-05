@@ -4,7 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // :core-agent-loop — 运行编排层（TurnLoop / GenerationRound / 上下文预算 / 自愈门面）
 //
 // W95 结构专波从 :core-agent 拆出（G10 行数闸门：core-agent 6495/6500 余 5 ⇒ 拆分而非调大上限）。
-// 拆出内容是 core-agent/loop/（17 文件）+ AgentRunner / AgentRunnerCancel / AgentRequest
+// 拆出内容是 core-agent/loop/（17 文件）+ AgentRunner / AgentRunnerCancel；AgentRequest 留 core-agent（prompt 组装引用，避免回环）
 // —— 后者是 loop 的公开门面，跟 loop 同模块才能保持依赖单向：
 //   :core-agent-loop → :core-agent（端口/工具契约/prompt/approval）
 // 反向边（core-agent → core-agent-loop）是回环，编译期即红，由 G6 禁边钉住。

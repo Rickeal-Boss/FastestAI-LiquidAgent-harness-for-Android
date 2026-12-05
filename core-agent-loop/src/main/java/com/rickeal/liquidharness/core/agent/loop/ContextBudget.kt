@@ -165,13 +165,17 @@ class ContextBudget(
         val charCap = promptCharCap(ctx.request.endpoint, ctx.policy, ctx.state.measuredCharsPerToken)
         // W93：400 已证明估算偏乐观 ⇒ 相对**这份请求的实际大小**砍 0.6（相对预算砍在低估时一条都丢不掉）。
         val forcedBudget = (minOf(messageBudget, estimated) * FORCED_COMPRESS_TARGET_RATIO).toInt().coerceAtLeast(1)
-        // W95（外审 P1-2）：`shrinkToCharCap` 的 `charCap` 语义是「留给工作副本的那一份」，
-        // 而 `full` 含 system ⇒ 直接传 0.6×full 等于把 system 重复计入，收缩力度弱于标称 0.6；
-        // system 很大且窗口很紧时会 no-op，退化成 `not_compressible`。先减掉 system 份额。
+        // W95（外审 P1-2）/ W96（报告①P1-1 订正）：两个消费者的 char 口径相反，必须拆两个量各走各的——
+        // `ContextCompressor.compress(charBudget)` 是**整请求口径**：overChars 对含 system 的 messages
+        // 求 promptChars，targetChars 还有 `systemChars + newestChars` 的 floor ⇒ 标尺就是 0.6×含 system 的 full；
+        // `HardBudgetShrinker.shrinkToCharCap(cap)` 是**body 口径**（keptBody 不含 system）⇒ 从同一份额里
+        // 再减 systemChars 才是留给工作副本的那一份。早先两者共用一个减了 system 的 forcedCap：
+        // 对 shrinker 对，对 compress 则双扣偏紧（char 维退化，但 floor 兜底、token 维照常收敛，并非恒放弃）。
         val systemChars = HardBudgetShrinker.promptChars(listOf(system))
-        val forcedCap = (minOf(charCap, HardBudgetShrinker.promptChars(full)) * FORCED_COMPRESS_TARGET_RATIO - systemChars)
+        val compressCharCap = (minOf(charCap, HardBudgetShrinker.promptChars(full)) * FORCED_COMPRESS_TARGET_RATIO)
             .toInt().coerceAtLeast(1)
-        val compressed = activeCompressor(ctx).compress(listOf(system) + body, if (force) forcedBudget else messageBudget, if (force) forcedCap else charCap)
+        val shrinkCharCap = (compressCharCap - systemChars).coerceAtLeast(1)
+        val compressed = activeCompressor(ctx).compress(listOf(system) + body, if (force) forcedBudget else messageBudget, if (force) compressCharCap else charCap)
         val keptBody = compressed.filter { it.role != Role.SYSTEM }
         if (keptBody.size >= body.size) {
             // 无损放弃：压缩器没能安全丢掉任何一条 ⇒ 不改写历史（见类头最后一段）。
@@ -181,13 +185,13 @@ class ContextBudget(
             // W9-08 缺口 B：force 时换维度再试一次 —— 一条不删，只把最旧的工具结果正文换占位
             // （`HardBudgetShrinker`；「单轮 + 一大批工具」是 400 最常见形态，`shrunk > 0` 才算真动作）。
             if (force) {
-                val shrunk = HardBudgetShrinker.shrinkToCharCap(keptBody, forcedCap)
+                val shrunk = HardBudgetShrinker.shrinkToCharCap(keptBody, shrinkCharCap)
                 if (shrunk.shrunk > 0) {
                     ctx.state.replaceWorking(shrunk.messages)
                     ctx.state.invalidatePromptAnchor()
                     AgentLogStore.warn(
                         "overflow_shrink_inplace messages=" + body.size + " shrunk=" + shrunk.shrunk +
-                            " chars=" + shrunk.chars + " cap=" + forcedCap
+                            " chars=" + shrunk.chars + " cap=" + shrinkCharCap
                     )
                     return sanitizeForProvider(listOf(system) + shrunk.messages)
                 }
