@@ -1,6 +1,6 @@
 .......................................warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
 warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
-<workspace>:113: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\16896\\AppData\\Local\\Temp\\rla-src-w89-7c7ct986\\evidence\\raw\\w99\\a.txt'>
+<workspace>:113: ResourceWarning: unclosed file <_io.BufferedReader name='<workspace>'>
   wt = open(self.f, "rb").read().replace(b"\r\n", b"\n")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ............warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it

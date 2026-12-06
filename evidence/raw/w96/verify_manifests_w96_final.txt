@@ -1,5 +1,4 @@
-verify-manifests: head = 79287ab095ccbf174bc68bca5a2b9ac38f79d0e5  ts = 2026-12-05T16:11:18Z
-verify-manifests: head = 79287ab095ccbf174bc68bca5a2b9ac38f79d0e5  ts = 2026-12-05T16:11:19Z
+verify-manifests: head = e80514f72f2ee8d6da30463da6399bab023d881d  ts = 2026-12-06T11:34:08Z
   evidence/raw/w59/MANIFEST_w59.txt  rows=21  verified=21  selfref=0  backslash=0  OK
   evidence/raw/w60/MANIFEST_w60.txt  rows=25  verified=25  selfref=0  backslash=0  OK
   evidence/raw/w61/MANIFEST_w61.txt  rows=13  verified=13  selfref=0  backslash=0  OK
@@ -38,4 +37,5 @@ verify-manifests: head = 79287ab095ccbf174bc68bca5a2b9ac38f79d0e5  ts = 2026-12-
   evidence/raw/w94/MANIFEST_w94.txt  rows=9  verified=9  selfref=0  backslash=0  OK
   evidence/raw/w95/MANIFEST_w95.txt  rows=11  verified=11  selfref=0  backslash=0  OK
   evidence/raw/w96/MANIFEST_w96.txt  rows=10  verified=10  selfref=0  backslash=0  OK
-summary: manifests=38 rows=545 ok=544 bad=0 selfref=1 faults=0 backslash=31  rc=0
+  evidence/raw/w97/MANIFEST_w97.txt  rows=5  verified=5  selfref=0  backslash=0  OK
+summary: manifests=39 rows=550 ok=549 bad=0 selfref=1 faults=0 backslash=31  rc=0

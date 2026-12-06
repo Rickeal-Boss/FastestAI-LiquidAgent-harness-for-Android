@@ -1574,7 +1574,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段 70→**71**，零 W96 复合编号行。本段**不新增挂账号、不点名任何挂账 ID 字面**；拆分三方维持 OPEN（销账权在用户）。
 
 > **W96 后到件登记（脚本产出）**：
-> late_anchor: path=evidence/raw/w96/verify_manifests_w96_final.txt sha256=f261fa0465bb3062ac31191947ec5b04e95b9fd8143d82d64efab7f0b1e69474 bytes=3532 blob=41c89929e8ac76488c2dacea366b47d303f62f4c head=79287ab095ccbf174bc68bca5a2b9ac38f79d0e5 at=2026-12-05T16:11:32Z
+> late_anchor: path=evidence/raw/w96/verify_manifests_w96_final.txt sha256=b53ccaf2d6bafb7c6fe8cbf40f0c67100147aa9f90827d1f50d51c91696f03ac bytes=3523 blob=ef2a6e4fa6ad5f2624656b0c35487a8fc10e59f8 head=e80514f72f2ee8d6da30463da6399bab023d881d at=2026-12-06T11:34:38Z
 
 ### W97 段（2026-12-06）— 上下文压缩 + 缓存命中改善（默认 fail-closed）
 

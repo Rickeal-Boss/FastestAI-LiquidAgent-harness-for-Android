@@ -90,10 +90,18 @@ PAT=(-e "$S1" -e "$P1" -e "$P2" -e "$U1" -e "$U2" -e "$U3" -e "$U4" -e "$M1" -e 
 #   命中，两条要求互斥，故按需求钳死单分隔符。
 # 首判：W80
 PATH_RE='[A-Za-z]:[\\/](?![ntr](?![A-Za-z0-9_.-]))[A-Za-z0-9_-][A-Za-z0-9_.-]*[\\/][A-Za-z0-9_.-]+'
+# W98（外审 P0 报告①②同型根因收口）：JSON / 日志转义形 `C:<bs><bs>Users<bs><bs>x`
+#   此前不命中 ① —— ①只允许**单个**分隔符；直接放开成 `[\\/]+` 会让 `https://github.com`
+#   （`s:` + `//` + `github.com`）命中，两条要求互斥（W80 原文已登记该互斥）。
+# 处置 = **并列**加一条「双分隔符」形态，① 的单分隔符语义一字不动：
+#   盘符后**恰好两个**分隔符 ⇒ `https://` 的 `s:` 不是「字母+冒号」盘符，故不误命中；
+#   `are:<bs>n<bs>nhello` 的 `n` 后无第二个分隔符 ⇒ 仍不命中（W81 的 JSON 转义守卫不回退）。
+#   与 ① 同走 GEN_RE 并列段、同一豁免判据（tracked 路永不豁免）。
+DBLSEP_RE='[A-Za-z]:[\\/][\\/](?![ntr](?![A-Za-z0-9_.-]))[A-Za-z0-9_-][A-Za-z0-9_.-]*[\\/][\\/][A-Za-z0-9_.-]+'
 UNC_RE='\\\\[A-Za-z0-9_-][A-Za-z0-9_.-]*\\[A-Za-z0-9_-]'
 MNT_RE='/mnt/[A-Za-z0-9_-]+/'
 USR_RE='/(?:home|Users)/[A-Za-z0-9_.-]+/'
-GEN_RE="(?:${PATH_RE})|(?:${UNC_RE})|(?:${MNT_RE})|(?:${USR_RE})"
+GEN_RE="(?:${PATH_RE})|(?:${DBLSEP_RE})|(?:${UNC_RE})|(?:${MNT_RE})|(?:${USR_RE})"
 # 形态段编译自检：PCRE 组编译失败(rc≥2)必须**故障红**，绝不能让三路静默空过。
 # 覆盖面（如实写，不夸大）：本检查只挡「模式编不过」。
 #   - 若某个子模式被改成空值，GEN_RE 会退化成 `(?:)|(?:)|…` ⇒ **全命中** ⇒ 默认全扫立刻大面积
@@ -360,6 +368,31 @@ selftest() {
   gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
   echo "gate(scope=_w81) after removal rc=$gate_rc (expect 0)"
   if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE9g: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
+
+  # W98 第十一态：双分隔符 JSON / 日志转义形（外审 P0 报告①②同型根因）。
+  #   11a 盘符后两个反斜杠 ⇒ 新 DBLSEP 段必 HIT（旧 GEN_RE 空过 = 本轮要断的根）；
+  #   11b 负向 `are:<bs>n<bs>nhello` 仍不得命中（W81 的 JSON 转义守卫不回退）；
+  #   11c 负向 `https://…` 仍不得命中（盘符必须「字母+冒号」紧邻分隔符）。
+  local dp1="_w81/p2_3_dblsep_probe.txt" dp2="_w81/p2_3_json_guard.txt" dp3="_w81/p2_3_https_guard.txt"
+  printf 'x C:%s%sUsers%s%s16896%s%sAppData y\n' "$BS" "$BS" "$BS" "$BS" "$BS" "$BS" > "$dp1"
+  printf 'are:%sn%nhello\n' "$BS" "$BS" > "$dp2"
+  printf 'see https://github.com/a/b\n' > "$dp3"
+  if grep -qIP "$GEN_RE" -- "$dp1"; then echo "RED p2-3 dbl-sep escape probe (grep rc=0): $dp1"; else echo "SELF_FAULT STATE11a: dbl-sep probe not seen"; st_fail=$((st_fail+1)); fi
+  if grep -qIP "$GEN_RE" -- "$dp2" 2>/dev/null; then
+    echo "SELF_FAULT STATE11b: JSON-escape guard regressed (must NOT hit)"; st_fail=$((st_fail+1))
+  fi
+  if grep -qIP "$GEN_RE" -- "$dp3" 2>/dev/null; then
+    echo "SELF_FAULT STATE11c: https guard regressed (must NOT hit)"; st_fail=$((st_fail+1))
+  fi
+  gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
+  local red11; red11=$(printf '%s\n' "$gate_out" | grep -c '^RED' || true)
+  echo "gate(scope=_w81) with p2-3 probe rc=$gate_rc (expect 1); RED lines=$red11 (expect 1)"
+  if [ "$gate_rc" -ne 1 ]; then echo "SELF_FAULT STATE11d: expected rc=1, got $gate_rc"; st_fail=$((st_fail+1)); fi
+  if [ "$red11" -ne 1 ]; then echo "SELF_FAULT STATE11e: expected 1 RED line, got $red11"; st_fail=$((st_fail+1)); fi
+  rm -f "$dp1" "$dp2" "$dp3"
+  gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
+  echo "gate(scope=_w81) after p2-3 removal rc=$gate_rc (expect 0)"
+  if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE11f: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
 
   # W91 第十态：端点标识（型号名 / 厂商名）形态判据自证。
   # 判据单源在 scripts/check_endpoint_names.py（CI 同名 step 同脚本）；此处只验

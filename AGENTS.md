@@ -42,9 +42,16 @@
 ./scripts/localbuild.sh test            # 全量 JVM 单测
 ./scripts/localbuild.sh :app:lintDebug  # lint
 ./scripts/fulltest.sh                   # 单测 + 解析 TEST-*.xml 汇总
+
+# 收尾/提交前另两条（W98 补入本地链；此前只列了上面四条，w55 与 3b-ext 反复漏到 CI）
+bash scripts/w55-probe-form-sync.sh     # 生产写点形态 ↔ PROBE_FORMS 认领自检（认领数波动即红）
+bash scripts/w46-local-secret-gate.sh   # 3b-ext：路径/设备标识/PAT/端点名 三路自扫（含双分隔符转义形）
+python3 scripts/verify-manifests.py     # 证据清单逐件复算（文本 LF 归一 / 二进制原始字节）
 ```
 
 - **裸 `./gradlew` 会失败**（JAVA_HOME 缺失）。必须走 `scripts/localbuild.sh` 或显式注入环境。
+- 🔴 **凡 prose / commit message 出现的闸门数字，必须有对应证据件可寻**（W96/W97 两次外审点名）：写了「verify-manifests 39/550」就要有 `verify_manifests_w*_final.txt` 入仓；写了「arch-guard PASS 27/1/0/0」就要有 `g*_archguard_w*.txt`。数字无件 = 欠账。
+- 🔴 **四闸门证据件必须带身份句**：`head = <sha40>` + `dirty = yes|no`（W78 起）。代码批提交后要在**干净树**重跑另存纸，不得拿提交前的 dirty 工作树纸冒充终态（W92–W97 第六次同型）。
 - 本地环境：JDK 21（`_j2env/jdk/`）、Android SDK（`_j2env/sdk`）、Gradle 缓存（`_j2env/gradle-home`）。
 - **沙箱出网走 MITM 代理**：JVM 需 `-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=<port>`，
   否则 PKIX 证书错误。`localbuild.sh` 已处理。

@@ -90,7 +90,9 @@
 - ㉒ **tip run 自动差集**：契约⑥「由下一波声明」在只查 BASE_SHA 口径下 = 下一波首跑必查，收尾批写成表内行而非散文。
 - 数字三处相等：交接 §四/§五、验收物 §二、台账 W96 段，以当波机器输出为锚（契约⑯）。
 
-**W96 绿纸锚点（当场登记）**：`evidence/raw/w96/verify_manifests_w96_final.txt` 内容 sha256 `f261fa0465bb3062ac31191947ec5b04e95b9fd8143d82d64efab7f0b1e69474`（LF blob 口径）/ **3532 B（LF blob 口径）**；summary `manifests=38 rows=545 ok=544 bad=0 selfref=1 faults=0 backslash=31 rc=0`（三处对账锚 = 38/545/544）；纸内 `head = 79287ab…`（批A 提交前，工作树 dirty = 本波待提交文档/证据件）。入仓 git blob `41c89929e8ac76488c2dacea366b47d303f62f4c`；四元组登记见台账 W96 段末尾。
+**W96 绿纸锚点（W98 批B 重登记，取代 W96 时点旧值）**：`evidence/raw/w96/verify_manifests_w96_final.txt` 内容 sha256 `b53ccaf2d6bafb7c6fe8cbf40f0c67100147aa9f90827d1f50d51c91696f03ac`（LF blob 口径）/ **3523 B（LF blob 口径）**；summary `manifests=38 rows=545 ok=544 bad=0 selfref=1 faults=0 backslash=31 rc=0`（三处对账锚 = 38/545/544）；纸内 `head = e80514f…`。入仓 git blob `ef2a6e4fa6ad5f2624656b0c35487a8fc10e59f8`；四元组登记见台账 W96 段末尾。
+
+> **W98 批B 变更缘由（历史值不追改，仅说明）**：W96 时点旧四元组（sha `f261fa04…` / 3532 B / blob `41c89929…` / `head = 79287ab…`）因 W98 对 `evidence/raw/w96/g6_python_unittest_w96.txt` 做 redact（移除本机用户目录形态）而失效；按「最后一改 → gen-manifest → verify」重生成 `MANIFEST_w96.txt`（10 rows）与绿纸后，以本行新值为唯一现行锚。旧值按冻结纪律不追改历史结论，只在此说明替换关系。
 
 ## 九、交给外部审查团队的制品 + 边界声明
 
