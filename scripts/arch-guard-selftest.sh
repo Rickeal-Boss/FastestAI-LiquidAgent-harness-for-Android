@@ -157,6 +157,13 @@ CASES=(
   #    会被后注入的形态覆盖，两条 case 互相污染 —— 见 m_g10 上方注释）。
   "G10|行数闸门：缺尾换行的末行必须计入（301 行内容；旧 wc -l 数成 300）|m_g10b|__SelftestG10b.kt = 301 行 > 单文件上限 300"
   "G11|方法体积：core-model 放一个 130 行方法（上限 120）|m_g11|__SelftestG11.kt:3  selftestBig() = 130 行"
+  # W99 续波 P0（G11 形态盲区）：旧正则只认裸 fun，带修饰符的方法整类漏扫 ⇒ 三条必红变异。
+  # 第四条是裸 fun 正控：证明形态扩面没有改坏原路径。证据串静态登记（多 G11 case 共用区段，
+  # 不调 ev，理由见 m_g11 上方）。
+  "G11|形态盲区：private fun 180 行必红（旧裸 fun 正则漏扫）|m_g11_private|__SelftestG11Private.kt:3  selftestPrivateBig() = 180 行"
+  "G11|形态盲区：suspend private fun 180 行必红|m_g11_suspend|__SelftestG11Suspend.kt:3  selftestSuspendBig() = 180 行"
+  "G11|形态盲区：override fun 180 行必红|m_g11_override|__SelftestG11Override.kt:3  selftestOverrideBig() = 180 行"
+  "G11|形态盲区正控：裸 fun 180 行仍必红（原路径未回退）|m_g11_bare|__SelftestG11Bare.kt:3  selftestBareBig() = 180 行"
   "G12|AgentRunner 门面：把 AgentRunner.kt 撑到 210 行（上限 200）|m_g12|"
   "G13|测试方法形态：@Test 方法带返回类型 Int|m_g13|JUnit4 必须 void"
   "G14|lint baseline 只缩：baseline 里再加一条 issue|m_g14|"
@@ -476,7 +483,56 @@ m_g11() {
   } > "$abs" || return 1
   # 期望：fun 在第 3 行，收尾 `}` 在第 132 行 ⇒ 132 - 3 + 1 = 130 行
   [ "$(wc -l < "$abs" | tr -d ' ')" = "132" ] || return 1
-  ev G11 "__SelftestG11.kt:3  selftestBig() = 130 行"
+  # 不调 ev：G11 现有 5 条 case 共用守卫区段，动态证据会互相覆盖（G10 双形态先例），
+  # 各 case 的证据串一律在 case 表静态登记。
+}
+
+# W99 续波 P0（G11 形态盲区）：四条必红变异共用生成器，仅 fun 声明形态不同。
+# 每条 180 行块体（L3..L182，上限 120）—— 旧裸 fun 正则漏掉带修饰符的三条。
+m_g11_form() { # $1=树 $2=相对路径 $3=fun 声明行
+  local abs="$1/$2" i
+  mkdir -p "$(dirname "$abs")" || return 1
+  {
+    printf 'package com.rickeal.liquidharness.core.model\n\n'
+    printf '%s\n' "$3"
+    printf '    var acc = 0\n'
+    i=1
+    while [ "$i" -le 176 ]; do printf '    acc += %d\n' "$i"; i=$((i + 1)); done
+    printf '    return acc\n'
+    printf '}\n'
+  } > "$abs" || return 1
+  [ "$(wc -l < "$abs" | tr -d ' ')" = "182" ] || return 1
+}
+m_g11_private() { m_g11_form "$1" "core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG11Private.kt" "private fun selftestPrivateBig(): Int {"; }
+m_g11_suspend() { m_g11_form "$1" "core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG11Suspend.kt" "suspend private fun selftestSuspendBig(): Int {"; }
+m_g11_override() { m_g11_form "$1" "core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG11Override.kt" "override fun selftestOverrideBig(): Int {"; }
+m_g11_bare() { m_g11_form "$1" "core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG11Bare.kt" "fun selftestBareBig(): Int {"; }
+
+# W99 续波 P0（表达式体正控）：同一文件内造一对「等长孪生」——
+#   L3..L152 = 150 行表达式体（无行尾 `{`）⇒ 不得出现在 G11 违规清单；
+#   L154..L333 = 180 行块体孪生 ⇒ 必红，证明守卫在这棵树/这个文件上确实活着。
+# 两者配对是正控的非空转证明：只断言「表达式体不报」无法区分「判据正确」与「守卫空转」。
+m_g11_exprbody() {
+  local abs="$1/core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG11Expr.kt" i
+  mkdir -p "$(dirname "$abs")" || return 1
+  {
+    printf 'package com.rickeal.liquidharness.core.model\n\n'
+    printf 'fun selftestExprBody(): String =\n'
+    i=1
+    while [ "$i" -le 149 ]; do
+      if [ "$i" -lt 149 ]; then printf '    "selftest-expr-%03d" +\n' "$i"
+      else printf '    "selftest-expr-%03d"\n' "$i"; fi
+      i=$((i + 1))
+    done
+    printf '\n'
+    printf 'fun selftestBlockTwin(): Int {\n'
+    printf '    var acc = 0\n'
+    i=1
+    while [ "$i" -le 176 ]; do printf '    acc += %d\n' "$i"; i=$((i + 1)); done
+    printf '    return acc\n'
+    printf '}\n'
+  } > "$abs" || return 1
+  [ "$(wc -l < "$abs" | tr -d ' ')" = "333" ] || return 1
 }
 
 m_g12() {
@@ -864,6 +920,47 @@ run_vacuous_proof() {
 if [ -z "$ONLY" ]; then
   echo "[selftest] VACUOUS 机制自证（独立一棵树：清空一个扫描目标）"
   run_vacuous_proof
+fi
+
+# =============================================================================
+# G11 表达式体正控（W99 续波 P0）：独立一棵树 + 独立一次 guard 跑。
+# 与 CASES 的「必须判红」语义相反，这里要断言「表达式体不出现在违规清单」，
+# 故与 VACUOUS 同型单列，不混进 assert_case（见 run_vacuous_proof 上方同理说明）。
+# 非空转证明靠同文件 180 行块体孪生必红：守卫在这棵树/这个文件上确实活着。
+# =============================================================================
+run_g11_exprbody_control() {
+  local T="$WORK/tree-g11-expr" OUT="$WORK/guard-g11-expr.out"
+  mkdir -p "$T" || { fail_case "G11" "表达式体正控：块体孪生必红" "无法创建临时树"; return; }
+  if ! copy_tree "$T" || ! preflight "$T" || ! normalize_fixture "$T"; then
+    fail_case "G11" "表达式体正控：块体孪生必红" "临时树准备失败（复制/前置/归一化）"
+    return
+  fi
+  if ! m_g11_exprbody "$T"; then
+    fail_case "G11" "表达式体正控：夹具注入失败" "m_g11_exprbody 返回非 0（150/180 行数断言不符）"
+    return
+  fi
+  run_guard "$T" "$OUT" > /dev/null
+  local sec; sec="$(guard_section G11 "$OUT")"
+  # ① 正控（必红）：同文件块体孪生 180 行 —— 证明守卫没空转、正则认得这个文件。
+  if printf '%s\n' "$sec" | grep -qF 'selftestBlockTwin() = 180 行'; then
+    pass_case "G11" "表达式体正控①：同文件块体孪生 180 行必红（守卫未空转）"
+  else
+    fail_case "G11" "表达式体正控①：同文件块体孪生 180 行必红" "G11 区段未见孪生证据（守卫失敏/判据回退）"
+    printf '%s\n' "$sec" | head -n 8 | sed 's/^/              | /'
+  fi
+  # ② 正控（不误报）：150 行表达式体不得出现在 G11 违规清单（守住 pending=0 修正）。
+  if printf '%s\n' "$sec" | grep -qF 'selftestExprBody()'; then
+    fail_case "G11" "表达式体正控②：150 行表达式体不误报" "表达式体被判红（待配对状态错配回退）"
+    printf '%s\n' "$sec" | grep -F 'selftestExprBody' | head -n 4 | sed 's/^/              | /'
+  else
+    pass_case "G11" "表达式体正控②：150 行表达式体不误报"
+  fi
+  [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+}
+
+if [ -z "$ONLY" ] || case_selected "G11"; then
+  echo "[selftest] G11 表达式体正控（独立一棵树：块体孪生必红 + 表达式体不误报）"
+  run_g11_exprbody_control
 fi
 
 # =============================================================================

@@ -380,8 +380,15 @@ declare -A EXCEPTIONS=(
   ["G10"]='^core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs\.kt = [0-9]+ 行 > 单文件上限 600'
   #
   # G11：同一个 LiquidBottomTabs() = 731 行 > 120。
-  #   与 G10 同源同因，同一波修（W2U-2）。**这是本波唯一的方法体积例外**。
-  ["G11"]='^core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs\.kt:[0-9]+  LiquidBottomTabs\(\)'
+  #   与 G10 同源同因，同一波修（W2U-2）。
+  #
+  # W99 续波 P0（形态扩面后的历史例外）：G11 识别式从「裸 fun」扩到全修饰符后，
+  #   一次暴露 6 个 W99 之前就存在的方法体积超标。它们是历史代码、非本波引入，
+  #   且多为复杂 UI/流式组件（与 LiquidBottomTabs 同源：外提曾造成编译破损，
+  #   先登记后拆分）。**这里只豁免这 6 个具名方法**：正则锚定「文件:方法名+行数」，
+  #   任何其他方法（含这 6 个被改大、或新增的 private/suspend fun）仍必红，
+  #   selftest 四条形态变异 + 表达式体正控证明判据对新增真响。
+  ["G11"]='^core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs\.kt:[0-9]+  LiquidBottomTabs\(\)|^core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine\.kt:[0-9]+  FlowCollector\(\)|^core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/GenerationRound\.kt:[0-9]+  attemptOnce\(\)|^core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSegmented\.kt:[0-9]+  SegmentedIndicator\(\)|^core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSlider\.kt:[0-9]+  LiquidSliderTrack\(\)|^feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar\.kt:[0-9]+  ChatInputBar\(\)|^core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/interactive/DampedDragAnimationGesture\.kt:[0-9]+  DampedDragAnimation\.gestureModifier\(\)'
   #
   # G18：两个**架构上合法**的引擎调用点。
   #   - RemoteEngineBridge.kt：core-agent 的 LlmEngine 端口 → core-engine 的委托实现，
@@ -974,9 +981,22 @@ g11() {
     find "$p" -type f -name '*.kt' 2>/dev/null | while IFS= read -r f; do
       [ -z "$f" ] && continue
       awk -v F="$f" -v CAP="$MAX_METHOD_LINES" '
+        BEGIN {
+          # W99 续波 P0（G11 形态盲区）：旧判据只认裸 fun，private/override/suspend/
+          # internal 等修饰符前缀一律漏扫（全仓约 49% 方法不在判据域）。这里把「fun 前
+          # 可有任意顺序的修饰符/简单注解」纳入识别；标识符提取同用 funre 吃掉前缀。
+          mod="(private|protected|public|internal|override|suspend|inline|open|final|abstract|operator|infix|tailrec|external|expect|actual|data|inner|sealed|companion|const|lateinit|value)"
+          tok="(" mod "|@[[:alnum:]_.]+)"
+          funre="^[[:space:]]*(" tok "[[:space:]]+)*fun[[:space:]]+"
+        }
         function braces(s,   n,i,c) {
           n=0
           for (i=1;i<=length(s);i++) { c=substr(s,i,1); if (c=="{") n++; else if (c=="}") n-- }
+          return n
+        }
+        function parens(s,   n,i,c) {
+          n=0
+          for (i=1;i<=length(s);i++) { c=substr(s,i,1); if (c=="(") n++; else if (c==")") n-- }
           return n
         }
         {
@@ -990,19 +1010,32 @@ g11() {
             }
             next
           }
-          if (line ~ /^[[:space:]]*fun[[:space:]]+/) {
+          if (line ~ funre) {
             # W99 判据修正：新 fun 出现 ⇒ 上一个「待配对」的 fun 是表达式体（无块），
             # 必须清 pending。否则随后任意一行的行尾 `{` 会把计数起点错配到那个
             # 表达式体函数上（实测：ChatViewModel.importConversation 被算成 199 行，
             # 而它实际 3 行）。这是**判据误报**，不是放宽上限。
             pending=0
-            t=line; sub(/^[[:space:]]*/,"",t)
-            name=t; sub(/^fun[[:space:]]+/,"",name); sub(/[({<].*/,"",name)
+            name=line; sub(funre,"",name); sub(/[({<].*/,"",name)
             if (line ~ /\{[[:space:]]*$/) {
               start=NR; inbody=1; depth=braces(line); if (depth<=0) inbody=0
-            } else { pending=1; pstart=NR; pname=name }
-          } else if (pending && line ~ /\{[[:space:]]*$/) {
-            pending=0; name=pname; start=pstart; inbody=1; depth=braces(line); if (depth<=0) inbody=0
+            } else {
+              # W99 续波 P0：形态扩面后带修饰符的表达式体也进本分支。只在括号未配平
+              # （= 多行签名，行尾 `{` 在后续行）时挂 pending；单行表达式体（括号已
+              # 配平、行尾无 `{`）绝不挂，避免后续任意 `{` 行被错配成函数体。
+              pd=parens(line)
+              if (pd>0) { pending=1; pstart=NR; pname=name; pacc=pd }
+            }
+          } else if (pending==1) {
+            # 多行签名：只在括号真正闭合的那一行判定；闭合行带 `{` 才算块体，
+            # `): Boolean = expr` 这类表达式体直接丢弃 pending（不产生体积计数）。
+            pacc+=parens(line)
+            if (pacc<=0) {
+              pending=0
+              if (line ~ /\{[[:space:]]*$/) {
+                name=pname; start=pstart; inbody=1; depth=braces(line); if (depth<=0) inbody=0
+              }
+            }
           }
         }' "$f"
     done

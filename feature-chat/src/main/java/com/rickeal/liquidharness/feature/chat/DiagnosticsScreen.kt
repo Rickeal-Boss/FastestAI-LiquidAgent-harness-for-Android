@@ -1,4 +1,4 @@
-package com.rickeal.liquidharness.ui
+package com.rickeal.liquidharness.feature.chat
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +24,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.rickeal.liquidharness.R
+import com.rickeal.liquidharness.feature.chat.R
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.data.DiagnosticsExporter
 import com.rickeal.liquidharness.core.data.DiagnosticsReport
@@ -61,14 +61,13 @@ data class DiagnosticsUiState(
 )
 
 /**
- * W99 诊断导出（B 方案）。**生成器在 `:app`，不在 `:feature-settings`**：
- * `DiagnosticLogSink.isProbeLine` 是 `:app` 内的 `internal`，而设置模块与工具模块
- * 互相列禁且都不依赖 `:app`（G6）—— 把 `PROBE_FORMS` 下沉共享模块的风险远高于
- * 在本壳里多一个页面（W97 批A 漏登记、W98 批E 19→17 都真判过红）。
+ * W99 诊断导出：**页面在 `:feature-chat`，`isProbeLine` 谓词由 `:app` 注入**（app 内 internal，
+ * `PROBE_FORMS` 不下沉共享模块；W97 批A 漏登记、W98 批E 19→17 都真判过红）。
  */
 class DiagnosticsViewModel(
     private val container: AppContainer,
     private val appVersion: String,
+    private val isProbeLine: (String) -> Boolean,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DiagnosticsUiState())
@@ -83,11 +82,11 @@ class DiagnosticsViewModel(
             _state.update { it.copy(loading = true, loadFailed = false) }
             val report = try {
                 withContext(Dispatchers.IO) {
-                    // 白名单谓词由本模块注入：PROBE_FORMS 不下沉共享模块（见 exporter KDoc）。
+                    // 白名单谓词由 :app 注入：PROBE_FORMS 不下沉共享模块（见类头）。
                     DiagnosticsExporter.collect(
                         store = container.logs,
                         appVersion = appVersion,
-                        isProbeLine = { com.rickeal.liquidharness.DiagnosticLogSink.isProbeLine(it) },
+                        isProbeLine = isProbeLine,
                     )
                 }
             } catch (c: CancellationException) {
@@ -119,10 +118,11 @@ class DiagnosticsViewModel(
     class Factory(
         private val container: AppContainer,
         private val appVersion: String,
+        private val isProbeLine: (String) -> Boolean,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            DiagnosticsViewModel(container, appVersion) as T
+            DiagnosticsViewModel(container, appVersion, isProbeLine) as T
     }
 }
 
@@ -149,20 +149,21 @@ object DiagnosticsRoute {
 fun DiagnosticsScreen(
     container: AppContainer,
     appVersion: String,
+    isProbeLine: (String) -> Boolean,
+    onShare: (File) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: DiagnosticsViewModel = viewModel(
-        factory = DiagnosticsViewModel.Factory(container, appVersion),
+        factory = DiagnosticsViewModel.Factory(container, appVersion, isProbeLine),
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = androidx.compose.ui.platform.LocalContext.current
 
-    // 产物写完 → 起分享面板 → 清一次性交接。放在 Composable 里是因为 chooser 需要
-    // Activity Context（application context 起 Activity 会缺 NEW_TASK）。
+    // 产物写完 → 起分享面板 → 清一次性交接。分享交给 :app 注入的 onShare ——
+    // chooser 需要 Activity Context（application context 起 Activity 会缺 NEW_TASK）。
     androidx.compose.runtime.LaunchedEffect(state.exported) {
         val file = state.exported ?: return@LaunchedEffect
-        com.rickeal.liquidharness.shareDiagnostics(context, file)
+        onShare(file)
         viewModel.consumeExported()
     }
 

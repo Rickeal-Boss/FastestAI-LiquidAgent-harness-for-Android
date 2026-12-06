@@ -97,7 +97,12 @@ PATH_RE='[A-Za-z]:[\\/](?![ntr](?![A-Za-z0-9_.-]))[A-Za-z0-9_-][A-Za-z0-9_.-]*[\
 #   盘符后**恰好两个**分隔符 ⇒ `https://` 的 `s:` 不是「字母+冒号」盘符，故不误命中；
 #   `are:<bs>n<bs>nhello` 的 `n` 后无第二个分隔符 ⇒ 仍不命中（W81 的 JSON 转义守卫不回退）。
 #   与 ① 同走 GEN_RE 并列段、同一豁免判据（tracked 路永不豁免）。
-DBLSEP_RE='[A-Za-z]:[\\/][\\/](?![ntr](?![A-Za-z0-9_.-]))[A-Za-z0-9_-][A-Za-z0-9_.-]*[\\/][\\/][A-Za-z0-9_.-]+'
+# W99 续波 P0（裁 7 误报）：上面的推论「`https://` 的 s: 不是盘符」在**双斜杠 URL**
+#   上不成立——`https://host//path` 里 `s:` + `//` + `host` + `//` + `path` 逐段全中，
+#   实测假 HIT（方案席坐实）。根因是 `[A-Za-z]:` 允许盘符字母紧贴在**另一个字母**之后
+#   （https 的末字母 p）。收紧：盘符字母左侧必须是非字母数字边界 ⇒ scheme 形态被排除，
+#   真盘符 `x C:\\Users\\u` / 行首 `C:\\Users\\u` 两个正控仍命中（11a/11b 不动）。
+DBLSEP_RE='(?<![A-Za-z0-9])[A-Za-z]:[\\/][\\/](?![ntr](?![A-Za-z0-9_.-]))[A-Za-z0-9_-][A-Za-z0-9_.-]*[\\/][\\/][A-Za-z0-9_.-]+'
 UNC_RE='\\\\[A-Za-z0-9_-][A-Za-z0-9_.-]*\\[A-Za-z0-9_-]'
 MNT_RE='/mnt/[A-Za-z0-9_-]+/'
 USR_RE='/(?:home|Users)/[A-Za-z0-9_.-]+/'
@@ -372,7 +377,8 @@ selftest() {
   # W98 第十一态：双分隔符 JSON / 日志转义形（外审 P0 报告①②同型根因）。
   #   11a 盘符后两个反斜杠 ⇒ 新 DBLSEP 段必 HIT（旧 GEN_RE 空过 = 本轮要断的根）；
   #   11b 负向 `are:<bs>n<bs>nhello` 仍不得命中（W81 的 JSON 转义守卫不回退）；
-  #   11c 负向 `https://…` 仍不得命中（盘符必须「字母+冒号」紧邻分隔符）。
+  #   11c 负向 `https://host//path` 必 MISS（W99 续波 P0：旧探针 `https://github.com/a/b`
+  #       是单斜杠、覆盖不到双斜杠 URL 这条假 HIT 路径；改双斜杠后 DBLSEP 左边界才真被自证）。
   local dp1="_w81/p2_3_dblsep_probe.txt" dp2="_w81/p2_3_json_guard.txt" dp3="_w81/p2_3_https_guard.txt"
   printf 'x C:%s%sUsers%s%s16896%s%sAppData y\n' "$BS" "$BS" "$BS" "$BS" "$BS" "$BS" > "$dp1"
   # W98 修（外审 P0-1 根因）：旧版 `printf 'are:%sn%nhello\n'` 的 `%n` 是非法说明符 ⇒
@@ -383,7 +389,7 @@ selftest() {
   #   `are:` 不是盘符（无字母+冒号），故该样本本就应 MISS —— 它的价值是**回归哨兵**
   #   （若有人把 DBLSEP 放开成 `[\\/]+`，`s:`/`n:` 之类会被误吃，11b/11c 即响）。
   printf 'are:%s%sn%s%shello\n' "$BS" "$BS" "$BS" "$BS" > "$dp2"
-  printf 'see https://github.com/a/b\n' > "$dp3"
+  printf 'see https://host//path\n' > "$dp3"
   local dp2_bytes; dp2_bytes=$(wc -c < "$dp2" 2>/dev/null || echo 0)
   if [ "${dp2_bytes:-0}" -lt 15 ]; then
     echo "SELF_FAULT STATE11b-probe-short: json-escape probe only ${dp2_bytes:-0} bytes (expect >= 15)"

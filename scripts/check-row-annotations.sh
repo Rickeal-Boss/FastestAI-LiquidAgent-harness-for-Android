@@ -84,12 +84,12 @@ standing_check() {
       s_fail=2
       continue
     fi
-    case "$row" in
-      *"W${WAVE}"*)
-        echo "RED standing: $sid 台账行内出现本波 W${WAVE} 注记（击穿双键白名单：行内须零注记）"
-        s_fail=1
-        ;;
-    esac
+    # W99 续波 P0（裁 7 撞号）：原 case 子串 `*"W${WAVE}"*` 会让 W9 误命中 W95 注记 ⇒
+    # 假 RED。改为精确 token：W${WAVE} 后不接数字（与 :169 carrier 波次号同口径）。
+    if printf '%s\n' "$row" | grep -qE "W${WAVE}([^0-9]|$)"; then
+      echo "RED standing: $sid 台账行内出现本波 W${WAVE} 注记（击穿双键白名单：行内须零注记）"
+      s_fail=1
+    fi
     if ! printf '%s\n' "$body" | grep -qF -- "$sid"; then
       echo "FAULT standing: carrier=$STANDING_CARRIER 缺豁免 ID 字面：$sid"
       s_fail=2
@@ -192,17 +192,18 @@ while IFS= read -r id; do
   # 避击穿双键白名单）。必须放在 covered 判定之前 —— 否则豁免 ID 行内一旦被补回
   # 本波注记，会先被当「覆盖」吸收，反向断言就永远走不到（假绿）。
   if [ -n "$exempt_ids" ] && printf '%s\n' "$exempt_ids" | grep -qx "$id"; then
-    case "$row" in
-      *"W${WAVE}"*)
-        missing="$missing\n  $id: 豁免 ID 台账行内出现本波 W${WAVE} 注记（击穿双键白名单：行内须零注记）"
-        continue
-        ;;
-    esac
+    # W99 续波 P0（裁 7 撞号）：精确 token，理由同 standing_check（W9 不再误命中 W95）。
+    if printf '%s\n' "$row" | grep -qE "W${WAVE}([^0-9]|$)"; then
+      missing="$missing\n  $id: 豁免 ID 台账行内出现本波 W${WAVE} 注记（击穿双键白名单：行内须零注记）"
+      continue
+    fi
     exempted=$((exempted+1)); continue
   fi
-  case "$row" in
-    *"W${WAVE}"*) covered=$((covered+1)); continue ;;  # 行内含本波注记 ⇒ 覆盖
-  esac
+  # W99 续波 P0：覆盖判定同一撞号根因——原 case 子串会把 W95 注记当成本波 W9 覆盖（假绿），
+  # 一并收紧为精确 token；不动 :93 的 grep -qF -- "$sid"（那是 ID 精确匹配，另一回事）。
+  if printf '%s\n' "$row" | grep -qE "W${WAVE}([^0-9]|$)"; then
+    covered=$((covered+1)); continue   # 行内含本波精确注记 ⇒ 覆盖
+  fi
   missing="$missing\n  $id: 行内无 W${WAVE} 注记（段级宣称行级留痕未落地）"
 done <<< "$ids"
 
