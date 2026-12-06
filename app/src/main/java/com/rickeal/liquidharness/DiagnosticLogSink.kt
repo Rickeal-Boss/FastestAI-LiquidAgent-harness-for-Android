@@ -178,6 +178,9 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             REASON_CODE_LINE,
             Regex("""^layered compress: l1 could not cut \(est=\d+ budget=\d+\)$"""),
             Regex("""^layered compress: mode=L2 dropped=\d+ droppedTokens=\d+ summaryTokens=\d+$"""),
+            // W97：L2 摘要请求缓存复用账行（reuse / cold+reason；固定码，token 与等号间留空格规避 gitleaks）。
+            Regex("""^summary cache=reuse mode=L2$"""),
+            Regex("""^summary cache=cold reason=[a-z][a-z0-9_]*$"""),
             // compress_align / compress=disabled_by_policy / context_overflow_prevented / run cancelled。
             Regex("""^compress_align=skipped extra=\d+ cap=\d+ budget=\d+$"""),
             // W93：400 自愈强压账行（ContextBudget 写点；messages/after 与目标预算均为数字）。

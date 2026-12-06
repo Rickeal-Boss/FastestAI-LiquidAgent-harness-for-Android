@@ -528,7 +528,9 @@ for f in all_forms:
 #   本注释只留痕，不修改 PROBE_FORMS / EXPECTED_CLAIMS / 判据逻辑。
 # W9-08：+1 = 400 自愈原地收缩账行 `overflow_shrink_inplace messages=… shrunk=… chars=… cap=…`
 #   （ContextBudget 新写点，已在 PROBE_FORMS 登记；同上，认得清才不落盘）。
-EXPECTED_CLAIMS = 17
+# W97：+2 = L2 摘要缓存复用账行 `summary cache=reuse mode=L2` / `summary cache=cold reason=<code>`
+#   （EngineBackedSummarizer 新写点，已在 PROBE_FORMS 登记；默认 fail-closed 恒走 cold）。
+EXPECTED_CLAIMS = 19
 
 # 一次性豁免清单：这些写点当前不是 PROBE_FORMS 账行（自由文本诊断日志 / 不入落盘
 # 白名单的固定形态），首字面量失配不算认领逃逸。按「写点首个字符串字面量」逐条显式

@@ -65,10 +65,12 @@
 | run id | workflow | status / conclusion / event | head | 归属 | 处置 |
 |---|---|---|---|---|---|
 | `47541943995` | Secret scan | completed / success / push | `5fffeb7` | **W96 批B tip** | **本波补表内行**（契约㉒；W97 首跑 BASE=批B tip，差集必抓） |
-| _（批A 待回填）_ | Build | _推送后实取_ | _批A sha_ | W97 交付锚 | 五 job 全 success 为目标 |
-| _（批A 待回填）_ | Secret scan | _推送后实取_ | _批A sha_ | W97 交付锚 | 同 head 双绿 |
+| `47629173451` | Build | completed / success / push | `acb8663` | W97 批A | 五 job 全 success（Assemble / Unit tests / Arch guard / Secret / Lint） |
+| `47629173359` | Secret scan（独立） | completed / **failure** / push | `acb8663` | W97 批A | **波内一红如实**：新 `AgentLogStore` 行未登记 ⇒ w55 `EXPECTED_CLAIMS` 认领逃逸；批B 修（PROBE_FORMS + 17→19）断根 |
+| _（批B 待回填）_ | Build | _推送后实取_ | _批B sha_ | **W97 交付锚** | 五 job 全 success 为目标 |
+| _（批B 待回填）_ | Secret scan | _推送后实取_ | _批B sha_ | **W97 交付锚** | 同 head 双绿 |
 
-> **交付锚 = 批A（本波唯一代码提交）：Build + Secret 双绿为目标，推送后公开 API 四字段实取回填。** 本波自身 tip run 由下一波补（契约㉒）。
+> **交付锚 = 批B（w55 修复提交）：Build + Secret 双绿为目标，推送后公开 API 四字段实取回填。** 批A `acb8663` 因新日志行未登记致独立 Secret scan 红（Build 五 job 全绿），批B 修 `PROBE_FORMS` + `EXPECTED_CLAIMS 17→19` 断根。本波自身 tip run 由下一波补（契约㉒）。
 > 最后一批纯 `.md` 提交（§七回填）自身 tip run 由下一波声明（契约⑥）。
 
 <!-- W97-CI-ANCHOR -->
