@@ -36,7 +36,7 @@
 | 3.5 | `@Test` 对账 | 1002 = EXPECTED_TESTS | 1002；`build.yml:241` `'1002'` | ✅ |
 | 3.6 | fulltest | 1002/0/0/0 | 1002/0/0/0（19 模块 + 1 豁免） | ✅ |
 | 3.7 | arch-guard | PASS 27/1/0/0 | PASS ok=27 vacuous=1 violation=0 fault=0；40867/42500 | ✅ |
-| 3.8 | arch-guard-selftest | 37/37 | ⚠️ 本机 STATE7 被 Windows fork 资源耗尽打断；第十一态定向验证已单独行使 | ⚠️ |
+| 3.8 | arch-guard-selftest | 37/37 | **37/37 PASS（301s）rc=0**；`w46 --selftest` 全量 GREEN rc=0（含第十一态） | ✅ |
 | 3.9 | 文档路径漂移 | 2 处订正 | `01-architecture.md` 2972 + `core-agent-loop/src/…` | ✅ |
 
 ## 步 4 · 真机（Android 13 有线 adb）
@@ -51,7 +51,7 @@
 | 4.6 | L2 `summary cache=` | 真机触发 | **0 条**（1M 档 + 工具截断，峰值 ~3k token） | ⛔vacuous |
 | 4.7 | 内核级 400 自愈 | device 账行 | 0 条（未触发 ≠ 通过） | ⛔vacuous |
 | 4.8 | MCP | 端到端 | 用户明示本波不测 | ⛔vacuous |
-| 4.9 | DET | 双跑比 sha | 本波无证据件，如实降级 | ⚠️ |
+| 4.9 | DET | 双跑比 sha + 装机拉回 | 三次 sha 逐字节相同 `53613b85…` / 68,610,218 B | ✅ |
 | 4.10 | 脱敏回灌 | 0 泄漏 | 仅固定形态账行；截图/整段 logcat/凭据/端点标识零回灌 | ✅ |
 
 ## 步 5 · 证据链
@@ -77,8 +77,8 @@
 
 ## 结论
 
-**四态汇总**：✅ 24 项 / ⚠️ 2 项（selftest 本机未跑完、DET 无证据件）/ ⛔vacuous 3 项（L2 真机、400 自愈、MCP）/ 零 ⛔ 功能失败。
+**四态汇总**：✅ 26 项 / ⚠️ 0 项 / ⛔vacuous 3 项（L2 真机、400 自愈、MCP）/ 零 ⛔ 功能失败。
 
-**未决项**：① `arch-guard-selftest` 本机需在无并发负载下补跑 37/37；② DET 双跑证据件待补（或永久维持降级措辞）；③ 大改波路线项见派单卡 §四。
+**未决项**：大改波路线项见派单卡 §四（本波零未决）。
 
 **边界**：零销账（销账权在用户）；上限零动；默认 fail-closed 零行为变更；MCP ⛔vacuous；1M R4 永久边界。

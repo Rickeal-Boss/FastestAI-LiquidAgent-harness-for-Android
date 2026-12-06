@@ -31,20 +31,21 @@
 ## 四、未美化判据如实登记
 
 1. **L2 `summary cache=` 真机 0 条**：1M 档 + 工具截断 ⇒ 上下文峰值 ~3k token，未越触发线 ⇒ ⛔vacuous（由 JVM 1002 单测断言，不写成真机通过）。
-2. **DET 本波无证据件**：未做删包重建两次比 sha + 装机包拉回 ⇒ 如实降级写「本波无 DET 证据件」，不写「装本波 clean 包」。
+2. **DET 已补跑 PASS**：删包重建两次 + 装机包拉回，三次 sha 逐字节相同 `53613b85…` / 68,610,218 B（`det_w98.txt`）。
 3. **MCP ⛔vacuous**（用户明示不测）；1M R4 永久边界；内核级 400 自愈 device 侧 0 账行（未触发 ≠ 通过）。
 4. **截图 / 整段 logcat / 凭据 / 端点标识 / 账号字段零回灌**（deviceLogTail 仅固定形态账行，过脱敏门 rc=0）。
-5. **`arch-guard-selftest` 本机未跑完**：STATE7 被 Windows fork 资源耗尽（`Resource temporarily unavailable`）打断，非判据红；第十一态已用定向三探针 + 正控单独验证（见 §五）。
+5. **`arch-guard-selftest` 本机已补跑 37/37 PASS（301s）**；`w46 --selftest` 全量 GREEN rc=0（含第十一态 11a/b/c + loose 正控）。
 
 ## 五、四闸门 + 真机
 
 | 闸 | 结果 |
 |---|---|
 | 1 arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`，全仓 **40867/42500**（`g1_archguard_w98.txt`，`head = 10a5588…`，`dirty = no`） |
-| 1b arch-guard selftest | ⚠️ 本机 STATE7 被 fork 资源耗尽打断；第十一态定向验证 11a HIT / 11b MISS / 11c MISS + loose 正控成立（`mutation_w98.txt` 补 35+2=37 口径说明） |
+| 1b arch-guard selftest | **37/37 PASS（301s）rc=0**（`g1b_selftest_w98.txt`）；第十一态另由 `w46 --selftest` 全量 GREEN rc=0 覆盖（`g3_w46_selftest_w98.txt`） |
 | 2 fulltest | **1002/0/0/0**（19 模块 + 1 登记豁免）（`g2_fulltest_w98.txt`） |
 | 真机 | 多轮 run 全 settled 无崩溃（tools=0 / tools=2 两支）；`changed=none` / `changed=HISTORY→none`；`cached=…(cumulative)` 递增；`auto_compact=below_trigger` 正确（`device_log_tail_w98.txt` / `device_journal_tail_w98.txt`，185 settled） |
-| 终态绿纸 | `verify-manifests` **40/559/558 OK/selfref=1/rc=0**；`check-anchors --verify-all` **45/45**；`register_late_anchor --verify-all` **33/33** |
+| 终态绿纸 | `verify-manifests` **40/561/560 OK/selfref=1/rc=0**；`check-anchors --verify-all` **45/45**；`register_late_anchor --verify-all` **33/33** |
+| DET | **PASS**：删包重建两次 + 装机包拉回，三次 sha 逐字节相同 `53613b85…` / 68,610,218 B（`det_w98.txt`） |
 
 ## 六、四栏制边界
 
@@ -88,8 +89,8 @@
 
 ## 九、交给外部审查团队的制品 + 边界声明
 
-**制品（含）**：① 本交接；② `docs/w98-dispatch.md` 派单卡；③ `docs/06-deferred-ledger.md` W98 段；④ `evidence/raw/w98/` 全部件（g1_archguard / g2_fulltest / det / device_log_tail / device_journal_tail / mutation / MANIFEST / 终态绿纸 / check_anchors）；⑤ `evidence/raw/w97/` 补齐四件（终态绿纸 / check_anchors / ci_runs）；⑥ 代码 diff（EngineBackedSummarizer / ContextBudget / RemoteEndpoint / DiagnosticLogSink + 2 测试文件 + 3 脚本 + 2 workflow + AGENTS.md）。
+**制品（含）**：① 本交接；② `docs/w98-dispatch.md` 派单卡；③ `docs/06-deferred-ledger.md` W98 段；④ `evidence/raw/w98/` 全部件（g1_archguard / g1b_selftest / g2_fulltest / g3_w46_selftest / det / device_log_tail / device_journal_tail / mutation / MANIFEST / 终态绿纸 / check_anchors）；⑤ `evidence/raw/w97/` 补齐四件（终态绿纸 / check_anchors / ci_runs）；⑥ 代码 diff（EngineBackedSummarizer / ContextBudget / RemoteEndpoint / DiagnosticLogSink + 2 测试文件 + 3 脚本 + 2 workflow + AGENTS.md）。
 
 **制品（不含）——硬边界**：会话历史 / 凭据 / 端点标识（型号名 / URL / provider 名）/ 设备型号 / 本机路径 / 私人图片 / 整段 logcat / 截图 /「建议下一链做什么」类前瞻指令。
 
-**边界声明**：CI 结论见 §七；MCP ⛔vacuous；1M R4 永久边界；「未触发」≠「已通过」；行级留痕 ≠ 销账（本波零销账）；内核级 400 自愈真机面永久不得写成通过；上限零动；默认 fail-closed 零行为变更；`arch-guard-selftest` 本机未跑完已如实登记（第十一态用定向三探针 + 正控单独验证）。
+**边界声明**：CI 结论见 §七；MCP ⛔vacuous；1M R4 永久边界；「未触发」≠「已通过」；行级留痕 ≠ 销账（本波零销账）；内核级 400 自愈真机面永久不得写成通过；上限零动；默认 fail-closed 零行为变更；`arch-guard-selftest` 本机已补跑 37/37 PASS；`w46 --selftest` 全量 GREEN。
