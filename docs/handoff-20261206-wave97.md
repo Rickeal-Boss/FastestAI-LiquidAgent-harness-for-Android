@@ -66,11 +66,16 @@
 |---|---|---|---|---|---|
 | `47541943995` | Secret scan | completed / success / push | `5fffeb7` | **W96 批B tip** | **本波补表内行**（契约㉒；W97 首跑 BASE=批B tip，差集必抓） |
 | `47629173451` | Build | completed / success / push | `acb8663` | W97 批A | 五 job 全 success（Assemble / Unit tests / Arch guard / Secret / Lint） |
-| `47629173359` | Secret scan（独立） | completed / **failure** / push | `acb8663` | W97 批A | **波内一红如实**：新 `AgentLogStore` 行未登记 ⇒ w55 `EXPECTED_CLAIMS` 认领逃逸；批B 修（PROBE_FORMS + 17→19）断根 |
-| _（批B 待回填）_ | Build | _推送后实取_ | _批B sha_ | **W97 交付锚** | 五 job 全 success 为目标 |
-| _（批B 待回填）_ | Secret scan | _推送后实取_ | _批B sha_ | **W97 交付锚** | 同 head 双绿 |
+| `47629173359` | Secret scan（独立） | completed / **failure** / push | `acb8663` | W97 批A | **波内一红如实**：新 `AgentLogStore` 行未登记 ⇒ w55 认领逃逸；批B 修 |
+| `47629764347` | Build | completed / success / push | `445d35f` | W97 批B | 五 job 全 success |
+| `47629764373` | Secret scan（独立） | completed / **failure** / push | `445d35f` | W97 批B | **波内一红如实**：裁决文档含设备序列号 ⇒ 3b-ext；批C 修 |
+| `47629968596` | Secret scan（独立） | completed / **failure** / push | `f218169` | W97 批C（纯 .md，Build 0 run） | **波内一红如实**：selftest 证据件本机路径 ⇒ 3b-ext；批D 修 |
+| `47630309888` | Secret scan | completed / success / push | `6c2bc79` | W97 批D | 独立 Secret scan 绿 |
+| `47630309925` | Build | completed / **failure** / push | `6c2bc79` | W97 批D | **波内一红如实**：新 w97 证据件缺 MANIFEST ⇒ verify-manifests；批E 补 MANIFEST_w97 |
+| _（批E 待回填）_ | Build | _推送后实取_ | _批E sha_ | **W97 交付锚** | 五 job 全 success 为目标 |
+| _（批E 待回填）_ | Secret scan | _推送后实取_ | _批E sha_ | **W97 交付锚** | 同 head 双绿 |
 
-> **交付锚 = 批B（w55 修复提交）：Build + Secret 双绿为目标，推送后公开 API 四字段实取回填。** 批A `acb8663` 因新日志行未登记致独立 Secret scan 红（Build 五 job 全绿），批B 修 `PROBE_FORMS` + `EXPECTED_CLAIMS 17→19` 断根。本波自身 tip run 由下一波补（契约㉒）。
+> **交付锚 = 批E（补 MANIFEST_w97 + 中间 tip 登记）：Build + Secret 双绿为目标，推送后公开 API 四字段实取回填。** 批A–D 各有一红（w55 / 序列号 / selftest 路径 / 缺 MANIFEST）均如实登记、逐批修复；批D 独立 Secret scan 已绿。本波自身 tip run 由下一波补（契约㉒）。
 > 最后一批纯 `.md` 提交（§七回填）自身 tip run 由下一波声明（契约⑥）。
 
 <!-- W97-CI-ANCHOR -->
