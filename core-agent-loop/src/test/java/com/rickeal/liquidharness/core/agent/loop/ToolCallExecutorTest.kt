@@ -3,11 +3,13 @@ package com.rickeal.liquidharness.core.agent.loop
 import com.rickeal.liquidharness.core.agent.approval.ToolApprovalDecision
 import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.model.AgentEvent
+import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.model.FinishReason
 import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.TerminationReason
 import com.rickeal.liquidharness.core.model.ToolCall
+import com.rickeal.liquidharness.core.model.ToolEffect
 import com.rickeal.liquidharness.core.model.ToolParamType
 import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolResult
@@ -189,5 +191,52 @@ class ToolCallExecutorTest {
         const val IO_THREAD_NAME = "tool-io-test"
 
         val IO_CALL = ToolCall(id = "io-1", name = "io", argumentsJson = "{}")
+    }
+
+    /**
+     * W99 模式闸门：Ask 模式下列表里的写工具**不执行、不建轨迹**。
+     *
+     * 触发面是真实的：历史里上一轮的 `file_write` 调用会随 history 重放，
+     * 切到 Ask 后若只在「下发工具面」处收窄，那条调用仍会照原样执行。
+     *
+     * 四条断言各自钉一件事：调用计数 0（没执行）、有 `ToolSkipped`（失败可见）、
+     * 无 `ToolCallStarted`（没建轨迹 —— UI 靠这条不伪造空轨迹）、
+     * 无 `ToolResultReceived`（跳过不是拒绝，不该回一条结果）。
+     *
+     * 变异：删掉执行层 `mode.allows` 分支 ⇒ 调用计数变 1、本用例必红。
+     */
+    @Test
+    fun askModeSkipsWriteToolFromHistoryWithoutCreatingTrace() {
+        val events = mutableListOf<AgentEvent>()
+        val tool = FakeTool(fakeSpec(name = "file_write", effect = ToolEffect.WRITE))
+        val ctx = testContext(
+            events = events,
+            registered = listOf(tool),
+            request = testRequest(mode = AgentMode.ASK),
+        )
+        val call = ToolCall(id = "w1", name = "file_write", argumentsJson = "{}")
+
+        val outcome = runBlocking { ToolCallExecutor().execute(ctx, listOf(call)) }
+
+        assertEquals(ToolCallExecutor.Outcome.Continue, outcome)
+        assertEquals(0, tool.invocations)
+        assertEquals(1, events.count { it is AgentEvent.ToolSkipped })
+        assertTrue(events.none { it is AgentEvent.ToolCallStarted })
+        assertTrue(events.none { it is AgentEvent.ToolResultReceived })
+    }
+
+    /** AGENT 模式（默认）对同一调用必须放行 —— 与上一条构成方向对照，防止「一律跳过」式假绿。 */
+    @Test
+    fun agentModeExecutesTheSameWriteTool() {
+        val events = mutableListOf<AgentEvent>()
+        val tool = FakeTool(fakeSpec(name = "file_write", effect = ToolEffect.WRITE))
+        val ctx = testContext(events = events, registered = listOf(tool))
+        val call = ToolCall(id = "w1", name = "file_write", argumentsJson = "{}")
+
+        val outcome = runBlocking { ToolCallExecutor().execute(ctx, listOf(call)) }
+
+        assertEquals(ToolCallExecutor.Outcome.Continue, outcome)
+        assertEquals(1, tool.invocations)
+        assertEquals(1, events.count { it is AgentEvent.ToolCallStarted })
     }
 }

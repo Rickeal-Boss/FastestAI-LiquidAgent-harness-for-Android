@@ -991,6 +991,11 @@ g11() {
             next
           }
           if (line ~ /^[[:space:]]*fun[[:space:]]+/) {
+            # W99 判据修正：新 fun 出现 ⇒ 上一个「待配对」的 fun 是表达式体（无块），
+            # 必须清 pending。否则随后任意一行的行尾 `{` 会把计数起点错配到那个
+            # 表达式体函数上（实测：ChatViewModel.importConversation 被算成 199 行，
+            # 而它实际 3 行）。这是**判据误报**，不是放宽上限。
+            pending=0
             t=line; sub(/^[[:space:]]*/,"",t)
             name=t; sub(/^fun[[:space:]]+/,"",name); sub(/[({<].*/,"",name)
             if (line ~ /\{[[:space:]]*$/) {

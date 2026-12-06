@@ -10,6 +10,7 @@ import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.data.AttachmentImporter
 import com.rickeal.liquidharness.core.data.ContextLimitWriteback
 import com.rickeal.liquidharness.core.data.contextWindowCap
+import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.chat.ChatUiState
@@ -102,6 +103,16 @@ internal class ConversationOps(
 
     fun onInputChange(text: String) {
         state.update { it.copy(input = text) }
+    }
+
+    /**
+     * W99：切换会话模式（Ask / Plan / Agent）。
+     *
+     * 只写 UI 状态，**不写盘**：模式是「这段对话现在怎么跑」，与 `SettingsRepository.agentMode`
+     * （下一段对话的默认值）是两件事。落盘由设置页 / 顶部选择器另写，UI 不在这里做双写。
+     */
+    fun setMode(mode: AgentMode) {
+        state.update { it.copy(mode = mode) }
     }
 
     /**

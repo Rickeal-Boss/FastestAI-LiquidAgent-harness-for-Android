@@ -7,6 +7,7 @@ import com.rickeal.liquidharness.core.agent.engine.LlmEngine
 import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
 import com.rickeal.liquidharness.core.model.AgentEvent
+import com.rickeal.liquidharness.core.model.ToolSpec
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -79,6 +80,18 @@ class TurnContext(
             throw kotlinx.coroutines.CancellationException("run cancelled")
         }
     }
+
+    /**
+     * W99：本轮允许**下发并执行**的工具声明 —— 工具面的唯一权威读口。
+     *
+     * 收窄依据 = [com.rickeal.liquidharness.core.model.AgentMode.allows]（ASK/PLAN 只留
+     * `effect == READ`，PLAN 另加计划工具）。提示词、指纹、预算估算、请求体四处的工具面
+     * 必须同源，否则会出现「提示词里说只能用只读工具，但请求体把写工具发出去了」。
+     *
+     * **不做缓存**：注册表本身是并发 Map、工具数 ≤ 数十，每次过滤的代价远低于
+     * 「缓存键漏了模式」这类不一致。真正需要 run 内快照的是 `ContextBudget.toolSpecsFor`。
+     */
+    fun allowedSpecs(): List<ToolSpec> = tools.specs().filter { request.mode.allows(it) }
 }
 
 /**

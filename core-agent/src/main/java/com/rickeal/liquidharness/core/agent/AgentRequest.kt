@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.agent
 
+import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.model.SamplingParams
@@ -71,4 +72,30 @@ data class AgentRequest(
      * （`01-architecture.md` §6.3）：`depth >= policy.maxSubagentDepth` ⇒ 子代理工具拒绝。
      */
     val depth: Int = 0,
+
+    /**
+     * 会话模式（W99）。默认 [AgentMode.AGENT] = 现役行为。
+     *
+     * 只影响两件事：**下发哪些工具**（`TurnContext.allowedSpecs`）与**执行闸门**
+     * （`ToolCallExecutor` 对不在面上的调用直接跳过）。提示词模式段也读它。
+     * **不改**工具自身的 `dangerous` / `requiresConfirmation` 静态标志。
+     */
+    val mode: AgentMode = AgentMode.AGENT,
+
+    /**
+     * 「工作区完全读写」放行开关（W99，默认 **false**）。
+     *
+     * 开启后，审批入口对**四件工作区工具**短路成 `Allowed`（白名单见
+     * `ToolApprovalFlow.WORKSPACE_FULL_ALLOW`）：`file_read` / `file_write` /
+     * `file_list` / `memory_write`。其余工具（含 `memory_delete` / `clipboard` /
+     * MCP / 参数级闸门工具）**一律不放行**。
+     *
+     * 三条边界：① 只在审批入口短路，不改工具静态标志（设置页与执行闸门的展示不得失真）；
+     * ② 与 [mode] 叠加时**模式压过放行** —— ASK / PLAN 下写类工具根本不在工具面上，
+     * 即使被历史或幻觉调用也执行不到；③ 审批超时仍回落 `Deny`，放行不吞超时语义。
+     *
+     * 进请求而不是进 `AgentPolicy`：它是**每次 run 读一次**的开关，不需要重建 runner
+     * （policy 是 runner 缓存键的一部分，为它改键会让开关切换重建引擎，代价与收益不成比例）。
+     */
+    val workspaceFullAccess: Boolean = false,
 )

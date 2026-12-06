@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.core.chat
 
 import androidx.compose.runtime.Immutable
+import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.model.Attachment
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.TerminationReason
@@ -216,6 +217,14 @@ data class ChatUiState(
     val attachments: List<Attachment> = emptyList(),
     /** 非空 = 输入区上方渲染一行状态提示（重试中 / 等待首字节 / 已停止）。 */
     val status: ChatStatus? = null,
+    /**
+     * 会话模式（W99）。默认 [AgentMode.AGENT] = 现役行为。
+     *
+     * 只在这里存**本段对话当前使用的模式**；下一段对话的默认值在
+     * `SettingsRepository.agentMode`（两个真值源刻意分开：切换模式是会话动作，
+     * 改默认值是设置动作）。`newConversation` 走 `ChatUiState(...)` 重建 ⇒ 回到 AGENT。
+     */
+    val mode: AgentMode = AgentMode.AGENT,
     /**
      * 会话级压缩的产物描述（W10/S3，尾部摘要前置形态）。
      *

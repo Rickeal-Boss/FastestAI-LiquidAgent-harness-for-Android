@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.feature.tools
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -10,6 +11,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
 import java.io.File
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 /**
  * 工具清单子页（只读）。
@@ -53,17 +56,30 @@ fun NavGraphBuilder.toolsGraph(
     navController: NavHostController,
     registryProvider: () -> ToolRegistry,
     sandboxRoot: File,
+    /**
+     * W99：工作区完全读写开关的**读口与写口**。与 `registryProvider` 同一条纪律 ——
+     * 本模块不依赖 `:core-data`，`SettingsRepository` 的读写由外壳翻译成这两个最小输入。
+     * 两者都为 null ⇒ 工具页不渲染该开关（不摆假入口）。
+     */
+    workspaceFullAccess: Flow<Boolean>? = null,
+    onSetWorkspaceFullAccess: (suspend (Boolean) -> Unit)? = null,
 ) {
     composable(route = ToolsRoute.ROUTE) {
         val viewModel: ToolsViewModel = viewModel(factory = ToolsViewModel.Factory(registryProvider))
         val state by viewModel.state.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { viewModel.load() }
+        val scope = rememberCoroutineScope()
+        val fullAccess = workspaceFullAccess?.collectAsStateWithLifecycle(false)?.value ?: false
 
         ToolsScreen(
             tools = state.tools,
             onBack = { navController.popBackStack() },
             loading = state.loading,
             error = state.toolsError,
+            workspaceFullAccess = fullAccess,
+            onSetWorkspaceFullAccess = onSetWorkspaceFullAccess?.let { setter ->
+                { enabled: Boolean -> scope.launch { setter(enabled) } }
+            },
         )
     }
 

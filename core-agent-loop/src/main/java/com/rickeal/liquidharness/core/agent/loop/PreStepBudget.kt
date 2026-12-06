@@ -93,7 +93,7 @@ class PreStepBudget(
 
         val body = ctx.state.working().filterNot { it.isEmpty }
         val systemChars = ctx.state.systemText?.length ?: 0
-        val toolTokens = TokenEstimator.estimateToolSpecs(ctx.tools.specs())
+        val toolTokens = TokenEstimator.estimateToolSpecs(ctx.allowedSpecs())
         val chars = systemChars + HardBudgetShrinker.promptChars(body)
         val estimated = estimate(ctx, body) + toolTokens
         // 每轮一行：真机排障时「这一轮按什么量纲判了多少」是第一手数据。

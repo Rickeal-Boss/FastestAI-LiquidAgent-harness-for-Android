@@ -107,7 +107,7 @@ class TurnLoop(
      */
     private fun systemTextFor(ctx: TurnContext): String {
         ctx.state.systemText?.let { return it }
-        val text = AgentPromptComposer.compose(ctx.request, ctx.tools.specs())
+        val text = AgentPromptComposer.compose(ctx.request, ctx.allowedSpecs())
         ctx.state.systemText = text
         return text
     }

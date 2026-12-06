@@ -125,6 +125,10 @@ internal fun AppNavHost(
             navController = navController,
             registryProvider = container::toolRegistry,
             sandboxRoot = container.jsonFiles.file("workspace"),
+            // W99：工作区完全读写开关（只免四件工作区工具的审批卡）。
+            // 与 registryProvider 同一纪律：feature-tools 不依赖 core-data，外壳翻译成最小输入。
+            workspaceFullAccess = container.settings.workspaceFullAccess,
+            onSetWorkspaceFullAccess = { container.settings.setWorkspaceFullAccess(it) },
         )
         // W99 诊断导出页。产物目录与生成逻辑都不进 feature 模块（见 DiagnosticsViewModel 类头）。
         composable(DiagnosticsRoute.ROUTE) {
@@ -230,6 +234,8 @@ private fun ChatRoute(
         onUndoCompress = viewModel::undoCompress,
         // W16 后用户追加：对话框 `/` 指令与 `@` 引用以手动触发 skill。
         skillNames = skillNames,
+        // W99：会话模式切换（只读 / 计划 / 执行）；切换只改下一次发送的工具面。
+        onModeChange = viewModel::setMode,
     )
 }
 

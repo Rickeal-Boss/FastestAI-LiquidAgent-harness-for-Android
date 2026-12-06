@@ -120,7 +120,7 @@ class ContextBudget(
     /** 快照所属的 run。与当前 `ctx.state.runId` 不等 ⇒ 视为新 run，整份重置。 */
     private var snapshotRunId: String? = null
 
-    /** run 内工具面快照。**首次 [prepare] 取一次，之后不再读 `ctx.tools.specs()`**。 */
+    /** run 内工具面快照。**首次 [prepare] 取一次，之后不再读 `ctx.allowedSpecs()`**（W99：模式已收窄）。 */
     private var toolSpecsSnapshot: List<ToolSpec> = emptyList()
 
     /** 上一次（或本轮压缩后）的前缀指纹。诊断与单测都从这里读。 */
@@ -241,7 +241,7 @@ class ContextBudget(
         val runId = ctx.state.runId
         if (snapshotRunId != runId) {
             snapshotRunId = runId
-            toolSpecsSnapshot = ctx.tools.specs()
+            toolSpecsSnapshot = ctx.allowedSpecs()
             lastFingerprint = null
             // 新 run 换新的摘要器：旧 run 的 `LlmEngine` 引用不该被带过来（同 run 同引擎）。
             layeredForRun = null

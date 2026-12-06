@@ -28,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -65,10 +66,7 @@ class ChatViewModel(
 
     private var activeRunner: AgentRunner? = null
 
-    /**
-     * 待刷新的流式文本。只在主线程访问（`viewModelScope` 默认 Main），
-     * 因此 [StreamFlushBuffer] 自身不加锁。
-     */
+    /** 待刷新的流式文本。只在主线程访问（`viewModelScope` 默认 Main），[StreamFlushBuffer] 自身不加锁。 */
     private val flushBuffer = StreamFlushBuffer()
     private var flushJob: Job? = null
 
@@ -87,13 +85,9 @@ class ChatViewModel(
     }
 
     /**
-     * 在途审批的等待句柄。`null` = 当前没有任何工具卡在审批上。
-     *
-     * 与 [flushBuffer] 同款约定：只在主线程访问（`viewModelScope` 默认 Main，
-     * 审批回调也跑在同一条 run 的协程链上）。
-     *
-     * 它是 [ChatUiState.pendingApproval] 的**配对物**：卡片能画出来 ⇔ 有一个真的
-     * 在 `await()` 的句柄。两者一旦分家就会出现「点了没反应的卡」。
+     * 在途审批的等待句柄。`null` = 当前没有工具卡在审批上。与 [flushBuffer] 同款：
+     * 只在主线程访问。它是 [ChatUiState.pendingApproval] 的**配对物** ——
+     * 卡片能画出来 ⇔ 有一个真的在 `await()` 的句柄；两者分家就会出现「点了没反应的卡」。
      */
     private var pendingApprovalDeferred: CompletableDeferred<ToolApprovalDecision>? = null
 
@@ -159,7 +153,6 @@ class ChatViewModel(
     suspend fun refreshEndpoint() = ops.refreshEndpoint()
 
     fun onInputChange(text: String) = ops.onInputChange(text)
-
     fun attachImage(uri: String, name: String) = ops.attachImage(uri, name)
 
     fun attachText(uri: String, name: String) = ops.attachText(uri, name)
@@ -167,6 +160,9 @@ class ChatViewModel(
     fun removeAttachment(id: String) = ops.removeAttachment(id)
 
     fun dismissError() = ops.dismissError()
+
+    /** W99：会话模式切换（Ask / Plan / Agent）。实现见 [ConversationOps.setMode]。 */
+    fun setMode(mode: com.rickeal.liquidharness.core.model.AgentMode) = ops.setMode(mode)
 
     /**
      * 把用户在审批卡上的选择送回内核。
@@ -235,6 +231,7 @@ class ChatViewModel(
             ChatUiState(
                 endpointLabel = it.endpointLabel,
                 contextLimit = it.contextLimit,
+                mode = it.mode,
             )
         }
     }
@@ -304,8 +301,9 @@ class ChatViewModel(
      * 会话导入（W6）。重置走 [newConversation]（它已处理取消在途 run / 清审批缓存），
      * 物化走 [toChatBubbles]。见 [ConversationOps.importConversation]。
      */
-    fun importConversation(messages: List<ChatMessage>) =
+    fun importConversation(messages: List<ChatMessage>) {
         ops.importConversation(messages) { newConversation() }
+    }
 
     private suspend fun runOnce(
         decoratedText: String,
@@ -341,6 +339,9 @@ class ChatViewModel(
                     endpoint = endpoint,
                     memoryText = promptContext.memoryText.ifBlank { null },
                     skillsSection = promptContext.skillsSection,
+                    mode = _state.value.mode,
+                    // 全局放行开关：每次 run 读一次（不是每轮），它的语义是「这次 run 免卡」。
+                    workspaceFullAccess = container.settings.workspaceFullAccess.first(),
                 ),
                 approval = ToolApprovalHandler { call, _ ->
                     // 代次门 + 归属登记：旧 run 在「新对话 / 停止」之后迟到的回调必须直接取消，

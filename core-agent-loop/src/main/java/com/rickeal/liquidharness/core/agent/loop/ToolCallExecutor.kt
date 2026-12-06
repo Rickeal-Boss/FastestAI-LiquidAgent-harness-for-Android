@@ -97,6 +97,16 @@ class ToolCallExecutor(
                 ctx.emit(AgentEvent.ToolSkipped(call, UNKNOWN_TOOL))
                 continue
             }
+            // W99 模式闸门：工具面上没有的调用一律不执行。
+            // 触发面不止「模型幻觉」——历史里上一轮的写工具调用会随 history 重放，
+            // 切到 Ask 后若不在执行层再闸一次，那条调用会照原样执行。
+            // 先于 `ToolCallStarted`：没有轨迹就不该建轨迹（UI 对无轨迹 skip 原样返回）。
+            // ⚠️ 刻意**不新增** `AgentLogStore` 写点：新增固定形态账行要同步 PROBE_FORMS 与
+            // EXPECTED_CLAIMS（契约⑰），而本判定的用户可见证据已经是 `ToolSkipped` 事件。
+            if (!ctx.request.mode.allows(tool.spec)) {
+                ctx.emit(AgentEvent.ToolSkipped(call, MODE_BLOCKED))
+                continue
+            }
             ctx.emit(AgentEvent.ToolCallStarted(call, tool.spec))
 
             val decision = approvalFlow.decide(ctx, call, tool)
@@ -247,5 +257,7 @@ class ToolCallExecutor(
         /** ASCII 常量（守卫 G16）；用户文案由 UI 按 reason 映射。 */
         const val UNKNOWN_TOOL = "unknown tool"
         const val ABORTED_BY_USER = "run aborted from the approval card"
+        /** W99：会话模式（Ask / Plan）不允许该工具。 */
+        const val MODE_BLOCKED = "blocked by session mode"
     }
 }

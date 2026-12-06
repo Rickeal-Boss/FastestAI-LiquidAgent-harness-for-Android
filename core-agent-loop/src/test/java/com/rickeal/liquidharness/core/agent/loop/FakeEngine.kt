@@ -59,5 +59,13 @@ class FakeEngine(
 }
 
 /** 测试用的最小请求。 */
-fun testRequest(userInput: String = "hello"): AgentRequest =
-    AgentRequest(endpoint = RemoteEndpoint(id = "ep-1", name = "fake"), userInput = userInput)
+fun testRequest(
+    userInput: String = "hello",
+    mode: com.rickeal.liquidharness.core.model.AgentMode = com.rickeal.liquidharness.core.model.AgentMode.AGENT,
+    workspaceFullAccess: Boolean = false,
+): AgentRequest = AgentRequest(
+    endpoint = RemoteEndpoint(id = "ep-1", name = "fake"),
+    userInput = userInput,
+    mode = mode,
+    workspaceFullAccess = workspaceFullAccess,
+)

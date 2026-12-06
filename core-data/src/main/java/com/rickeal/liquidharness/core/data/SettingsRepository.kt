@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.rickeal.liquidharness.core.model.AgentMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -133,6 +134,35 @@ class SettingsRepository(
         dataStore.edit { prefs -> prefs[KEY_DIAGNOSTICS_CAPTURE] = enabled }
     }
 
+    /**
+     * W99：下一段对话的**默认模式**（Ask / Plan / Agent）。默认 [AgentMode.AGENT]。
+     *
+     * 与 `ChatUiState.mode` 的分工：这里是「新对话从哪个模式开始」，那里是「本段对话
+     * 现在是什么模式」。切换本段模式不写盘；用户改默认值只影响之后的新对话。
+     */
+    val agentMode: Flow<AgentMode> = safeData().map { prefs ->
+        AgentMode.fromStorage(prefs[KEY_AGENT_MODE])
+    }
+
+    suspend fun setAgentMode(mode: AgentMode) {
+        dataStore.edit { prefs -> prefs[KEY_AGENT_MODE] = mode.name }
+    }
+
+    /**
+     * W99：「工作区完全读写」放行开关。**默认 `false`**（fail-closed）。
+     *
+     * 语义见 `AgentRequest.workspaceFullAccess`：只免四件工作区工具的审批卡，
+     * 其余工具原样走审批；Ask / Plan 模式压过放行；超时仍回落 `Deny`。
+     * 读口在 run 起点取一次（`ChatViewModel.runOnce`），不进 runner 缓存键。
+     */
+    val workspaceFullAccess: Flow<Boolean> = safeData().map { prefs ->
+        prefs[KEY_WORKSPACE_FULL] ?: DEFAULT_WORKSPACE_FULL
+    }
+
+    suspend fun setWorkspaceFullAccess(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_WORKSPACE_FULL] = enabled }
+    }
+
     suspend fun setSkillEnabled(name: String, enabled: Boolean) {
         if (name.isBlank()) return
         dataStore.edit { prefs ->
@@ -170,6 +200,8 @@ class SettingsRepository(
         private val KEY_COMPRESS_CONTEXT = booleanPreferencesKey("compress_context")
         private val KEY_MARKDOWN_RENDER = booleanPreferencesKey("markdown_render")
         private val KEY_DIAGNOSTICS_CAPTURE = booleanPreferencesKey("diagnostics_capture")
+        private val KEY_AGENT_MODE = stringPreferencesKey("agent_mode")
+        private val KEY_WORKSPACE_FULL = booleanPreferencesKey("workspace_full_access")
 
         /** 与 `AgentPolicy.compressContext` 的默认值同源（true），改一处必须改两处并加断言。 */
         const val DEFAULT_COMPRESS_CONTEXT: Boolean = true
@@ -178,6 +210,9 @@ class SettingsRepository(
 
         /** W99：诊断采集（落盘），默认 **ON** ⇒ 现役行为零回归（见 [diagnosticsCapture]）。 */
         const val DEFAULT_DIAGNOSTICS_CAPTURE: Boolean = true
+
+        /** W99：工作区完全读写放行，默认 **false**（fail-closed，见 [workspaceFullAccess]）。 */
+        const val DEFAULT_WORKSPACE_FULL: Boolean = false
 
         /** 与 `AgentPolicy.maxContextTokens` 的默认值同源（32 000），改一处必须改两处并加断言。 */
         const val DEFAULT_MAX_CONTEXT_TOKENS: Int = 32_000

@@ -3,6 +3,10 @@
     <!-- 顶栏 -->
     <string name="chat_title">LiquidHarness</string>
     <string name="chat_subtitle_empty">未配置端点</string>
+    <!-- W99 会话模式（互斥单值）：只读 / 计划 / 执行。标签尽量短（分段控件三等分）。 -->
+    <string name="chat_mode_ask">只读</string>
+    <string name="chat_mode_plan">计划</string>
+    <string name="chat_mode_agent">执行</string>
     <!-- W91：主页顶栏的文件出口（设置入口只剩空态里的「去设置」，故不再有顶栏设置键文案）。 -->
     <string name="chat_sandbox">沙箱工作空间</string>
     <string name="chat_action_new_conversation">新对话</string>

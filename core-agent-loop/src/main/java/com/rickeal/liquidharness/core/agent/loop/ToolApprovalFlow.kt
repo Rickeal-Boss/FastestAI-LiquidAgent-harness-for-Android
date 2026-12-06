@@ -115,6 +115,12 @@ class ToolApprovalFlow(
         // paired-messages 全部拿到空结果列表），改回去会立刻复现。
         if (!needsApproval(call, tool)) return Decision.Allowed
         val handler = ctx.approval ?: return skip(ctx, call, NO_CHANNEL)
+        // W99 工作区完全读写：只短路**审批入口**。三条边界（见 AgentRequest.workspaceFullAccess）：
+        // ① 集合固定四件，其余（memory_delete / clipboard / MCP / 参数级闸门）一律原样走审批；
+        // ② 前提是 `mode.allows(spec)` —— Ask / Plan 下写类工具执行不到，放行也就不成立；
+        // ③ 放在通道判定**之后**：无通道的 run 仍然 fail-closed，不因开关而开洞。
+        // 不改工具 `dangerous` / `requiresConfirmation` 静态标志（设置页与执行闸门展示不得失真）。
+        if (workspaceFullAllowed(ctx, call, tool)) return Decision.Allowed
         val spec = tool.spec
         if (cache.isAllowed(call)) {
             AgentLogStore.info("approval satisfied by session cache: " + call.name)
@@ -144,6 +150,12 @@ class ToolApprovalFlow(
             ToolApprovalDecision.Aborted -> Decision.Aborted
         }
     }
+
+    /** W99：完全读写模式下允许免卡的四个工作区工具。判定是纯函数（模式 + 名字）。 */
+    private fun workspaceFullAllowed(ctx: TurnContext, call: ToolCall, tool: Tool): Boolean =
+        ctx.request.workspaceFullAccess &&
+            ctx.request.mode.allows(tool.spec) &&
+            call.name in WORKSPACE_FULL_ALLOW
 
     /** 静态判据 + 参数级闸门。见类头第 2、3 条。 */
     private fun needsApproval(call: ToolCall, tool: Tool): Boolean {
@@ -211,6 +223,17 @@ class ToolApprovalFlow(
     private companion object {
         /** 被拒满这么多次后不再弹卡（见类头第 6 条）。 */
         const val MAX_DENIALS_BEFORE_SILENT = 2
+
+        /**
+         * W99：工作区完全读写模式的放行集合。**只有这四件**，与用户裁决逐字一致。
+         * 新增一项等于扩大免审面，必须同提交说明理由（`memory_delete` 刻意不在内）。
+         */
+        val WORKSPACE_FULL_ALLOW: Set<String> = setOf(
+            "file_read",
+            "file_write",
+            "file_list",
+            "memory_write",
+        )
 
         /** ASCII 常量（守卫 G16）：用户文案由 `:app` / `feature-*` 按 reason 映射。 */
         const val NO_CHANNEL = "no approval channel"

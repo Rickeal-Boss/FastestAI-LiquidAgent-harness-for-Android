@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
+import com.rickeal.liquidharness.core.design.CyberJoystickSwitch
 import com.rickeal.liquidharness.core.design.GlassCard
 import com.rickeal.liquidharness.core.design.GlassChip
 import com.rickeal.liquidharness.core.design.GlassIconButton
@@ -98,6 +99,9 @@ fun ToolsScreen(
     modifier: Modifier = Modifier,
     loading: Boolean = false,
     error: String? = null,
+    /** W99：工作区完全读写放行（四件工具免卡）。null = 宿主不提供该开关，不渲染该行。 */
+    onSetWorkspaceFullAccess: ((Boolean) -> Unit)? = null,
+    workspaceFullAccess: Boolean = false,
 ) {
     val tokens = LocalGlassTokens.current
     val colors = LocalGlassColors.current
@@ -142,6 +146,24 @@ fun ToolsScreen(
                         text = stringResource(R.string.tools_error),
                         color = colors.danger,
                     )
+                }
+            }
+            // W99：审批放行开关。放在清单**之上**：它改变的是整张表的免卡范围，
+            // 不是某一条工具的属性（逐条特性在行尾，两个层级不能混）。
+            if (onSetWorkspaceFullAccess != null) {
+                item {
+                    GlassCard(contentPadding = PaddingValues(14.dp)) {
+                        GlassSettingRow(
+                            title = stringResource(R.string.tools_full_access),
+                            subtitle = stringResource(R.string.tools_full_access_hint),
+                            trailing = {
+                                CyberJoystickSwitch(
+                                    checked = workspaceFullAccess,
+                                    onCheckedChange = onSetWorkspaceFullAccess,
+                                )
+                            },
+                        )
+                    }
                 }
             }
             when {

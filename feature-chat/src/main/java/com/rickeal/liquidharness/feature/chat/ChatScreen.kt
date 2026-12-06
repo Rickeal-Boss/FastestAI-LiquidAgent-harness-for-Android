@@ -27,9 +27,11 @@ import com.rickeal.liquidharness.core.agent.skill.SkillMention
 import com.rickeal.liquidharness.core.design.GlassButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassScaffold
+import com.rickeal.liquidharness.core.design.GlassSegmented
 import com.rickeal.liquidharness.core.design.LiquidDialog
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
+import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.chat.ChatStatus
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.waitingSeconds
@@ -81,6 +83,8 @@ fun ChatScreen(
     imageInputLocked: Boolean = false,
     /** W16 后用户追加：可被 `@`/`/` 引用的 skill 名（AppNavHost 从 ChatViewModel.skillNames 读入）。 */
     skillNames: List<String> = emptyList(),
+    /** W99：会话模式切换（Ask / Plan / Agent）。null = 宿主不提供该能力，不渲染选择器。 */
+    onModeChange: ((AgentMode) -> Unit)? = null,
 ) {
     // 确认对话框的开关是纯 UI 状态（不进 ChatUiState）：它不影响任何业务判定，
     // 放进状态机只会让归约器多一个与事件无关的字段。
@@ -142,6 +146,7 @@ fun ChatScreen(
                     renderMarkdown = renderMarkdown,
                     imageInputLocked = imageInputLocked,
                     skillNames = skillNames,
+                    onModeChange = onModeChange,
                 )
             }
         },
@@ -168,15 +173,58 @@ fun ChatScreen(
         )
     }
 
-    if (confirmCompress && onCompressContext != null) {
-        CompressConfirmDialog(
-            onDismiss = { confirmCompress = false },
-            onConfirm = {
-                confirmCompress = false
-                onCompressContext()
-            },
-        )
-    }
+    CompressConfirmDialogHost(
+        visible = confirmCompress,
+        onCompressContext = onCompressContext,
+        onDismiss = { confirmCompress = false },
+    )
+}
+
+/**
+ * 压缩确认框的挂载点。抽方法只为守 G11（`ChatScreen` 加模式选择器后顶到 123 行）：
+ * 「是否渲染」与「确认后清标记」都是纯 UI 逻辑，与请求组装无关。
+ */
+@Composable
+private fun CompressConfirmDialogHost(
+    visible: Boolean,
+    onCompressContext: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    if (!visible || onCompressContext == null) return
+    CompressConfirmDialog(
+        onDismiss = onDismiss,
+        onConfirm = {
+            onDismiss()
+            onCompressContext()
+        },
+    )
+}
+
+/**
+ * 模式选择器（W99）：只读 / 计划 / 执行。
+ *
+ * 三段用 [GlassSegmented] 而不是三个开关：模式是**互斥单值**，开关会允许
+ * 「只读 + 执行同时成立」这种没有语义的状态。文案全部走 strings.xml（G16）。
+ */
+@Composable
+private fun ModeSelector(
+    current: AgentMode,
+    enabled: Boolean,
+    onPick: (AgentMode) -> Unit,
+) {
+    val modes = AgentMode.values().toList()
+    val labels = listOf(
+        stringResource(R.string.chat_mode_ask),
+        stringResource(R.string.chat_mode_plan),
+        stringResource(R.string.chat_mode_agent),
+    )
+    GlassSegmented(
+        items = labels,
+        selectedIndex = modes.indexOf(current).coerceAtLeast(0),
+        onSelected = { index -> modes.getOrNull(index)?.let(onPick) },
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        enabled = enabled,
+    )
 }
 
 /**
@@ -291,6 +339,7 @@ private fun ChatBottomArea(
     renderMarkdown: Boolean,
     imageInputLocked: Boolean,
     skillNames: List<String>,
+    onModeChange: ((AgentMode) -> Unit)?,
 ) {
     val status = state.status
     if (status != null) {
@@ -312,6 +361,15 @@ private fun ChatBottomArea(
         usedTokens = state.contextTokens,
         limitTokens = state.contextLimit,
     )
+    // W99：会话模式选择器。放在输入栏正上方：它改变的是**下一次发送**的工具面，
+    // 与输入框同属「这一条怎么发」；跑 run 期间禁用（在途请求的模式已在建请求时冻结）。
+    if (onModeChange != null) {
+        ModeSelector(
+            current = state.mode,
+            enabled = !state.isStreaming,
+            onPick = onModeChange,
+        )
+    }
     // 选中下拉项：只截**开头**的触发 token（面板只因开头触发符弹出，见 SkillMention.isTrigger），
     // 正文里后续出现的 @ / /（邮箱、路径）不再被误砍（外审 A3/P1-1 静默丢字修复）。
     // 逻辑在 SkillMention.applySkillPick（core-agent，JVM 可测）。

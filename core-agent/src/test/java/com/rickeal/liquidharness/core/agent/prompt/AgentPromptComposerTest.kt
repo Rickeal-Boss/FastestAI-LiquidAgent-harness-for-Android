@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.core.agent.prompt
 
 import com.rickeal.liquidharness.core.agent.AgentRequest
 import com.rickeal.liquidharness.core.agent.context.PrefixSegmentKind
+import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.model.ToolSpec
 import kotlin.test.Test
@@ -23,11 +24,13 @@ class AgentPromptComposerTest {
         systemInstruction: String = "",
         skillsSection: String = "",
         memoryText: String? = null,
+        mode: AgentMode = AgentMode.AGENT,
     ): AgentRequest = AgentRequest(
         endpoint = RemoteEndpoint(),
         systemInstruction = systemInstruction,
         skillsSection = skillsSection,
         memoryText = memoryText,
+        mode = mode,
     )
 
     private fun tool(name: String): ToolSpec = ToolSpec(name = name, description = "d")
@@ -66,12 +69,32 @@ class AgentPromptComposerTest {
             listOf(tool("memory_write")),
         )
 
-        assertEquals("be brief", sections[0])
-        assertEquals(AgentPromptComposer.TOOL_GUARDRAILS, sections[1])
-        assertTrue(sections[2].startsWith(AgentPromptComposer.SKILLS_SECTION_PREFIX))
-        assertTrue(sections[3].startsWith(AgentPromptComposer.MEMORY_SECTION_PREFIX))
-        assertEquals(AgentPromptComposer.MEMORY_MAINTENANCE, sections[4])
-        assertEquals(AgentPromptComposer.STOP_CONDITIONS, sections[5])
+        // W99：模式段恒在首位（默认 AGENT），其后才是人格 / 工具护栏 / 技能 / 记忆 / 停止条件。
+        assertEquals(AgentPromptComposer.MODE_AGENT, sections[0])
+        assertEquals("be brief", sections[1])
+        assertEquals(AgentPromptComposer.TOOL_GUARDRAILS, sections[2])
+        assertTrue(sections[3].startsWith(AgentPromptComposer.SKILLS_SECTION_PREFIX))
+        assertTrue(sections[4].startsWith(AgentPromptComposer.MEMORY_SECTION_PREFIX))
+        assertEquals(AgentPromptComposer.MEMORY_MAINTENANCE, sections[5])
+        assertEquals(AgentPromptComposer.STOP_CONDITIONS, sections[6])
+    }
+
+    /** W99：模式段必须**跟着请求走**，且三态互不相同。变异：哪个分支返回常量 ⇒ 必红。 */
+    @Test
+    fun modeSectionReflectsRequestedMode() {
+        assertEquals(
+            AgentPromptComposer.MODE_ASK,
+            AgentPromptComposer.sections(request(mode = AgentMode.ASK), emptyList()).first(),
+        )
+        assertEquals(
+            AgentPromptComposer.MODE_PLAN,
+            AgentPromptComposer.sections(request(mode = AgentMode.PLAN), emptyList()).first(),
+        )
+        assertEquals(
+            AgentPromptComposer.MODE_AGENT,
+            AgentPromptComposer.sections(request(mode = AgentMode.AGENT), emptyList()).first(),
+        )
+        assertFalse(AgentPromptComposer.MODE_ASK == AgentPromptComposer.MODE_PLAN)
     }
 
     @Test
@@ -96,7 +119,11 @@ class AgentPromptComposerTest {
     fun composeJoinsSectionsWithBlankLine() {
         val text = AgentPromptComposer.compose(request(systemInstruction = "be brief"), emptyList())
 
-        assertEquals("be brief\n\n" + AgentPromptComposer.STOP_CONDITIONS, text)
+        // W99：模式段在前（默认 AGENT），空工具面 ⇒ 无工具护栏段。
+        assertEquals(
+            AgentPromptComposer.MODE_AGENT + "\n\n" + "be brief\n\n" + AgentPromptComposer.STOP_CONDITIONS,
+            text,
+        )
     }
 
     @Test
@@ -149,8 +176,10 @@ class AgentPromptComposerTest {
     fun sectionsTypedOmitsEmptyOptionalSections() {
         val sections = AgentPromptComposer.sectionsTyped(request(), emptyList())
 
-        assertEquals(1, sections.size)
-        assertEquals(AgentPromptComposer.STOP_CONDITIONS, sections.single().text)
+        // W99：默认请求也恒有模式段 ⇒ 空请求 = 模式段 + 停止条件两段（其余可选项仍缺席）。
+        assertEquals(2, sections.size)
+        assertEquals(AgentPromptComposer.MODE_AGENT, sections[0].text)
+        assertEquals(AgentPromptComposer.STOP_CONDITIONS, sections[1].text)
         assertTrue(sections.none { it.kind == PrefixSegmentKind.SKILLS })
     }
 }
