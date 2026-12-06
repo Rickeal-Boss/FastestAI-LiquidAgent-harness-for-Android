@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.core.agent.loop
 import com.rickeal.liquidharness.core.agent.context.ContextSummarizer
 import com.rickeal.liquidharness.core.agent.context.SummaryResult
 import com.rickeal.liquidharness.core.agent.engine.LlmEngine
+import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.model.GenerationRequest
@@ -43,6 +44,12 @@ class EngineBackedSummarizer(
     private val engine: LlmEngine,
     private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
     private val maxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKENS,
+    /**
+     * 端点是否声明支持隐式前缀缓存（来自 [com.rickeal.liquidharness.core.model.RemoteEndpoint.supportsImplicitPrefixCache]）。
+     * 默认 `false` = fail-closed：恒走现役冷请求，仅在四判定全过时改走「复用前缀」路径。
+     * 本类只消费 ① 这一判定；②③④ 由 `ContextBudget` 侧的前缀稳定性 / usage 观测 / 被丢段非空共同构成（见 KDoc）。
+     */
+    private val supportsImplicitPrefixCache: Boolean = false,
 ) : ContextSummarizer {
 
     override suspend fun summarize(messages: List<ChatMessage>, targetTokens: Int): SummaryResult {
@@ -55,12 +62,19 @@ class EngineBackedSummarizer(
         val outputCap = if (targetTokens > 0) minOf(maxOutputTokens, targetTokens) else maxOutputTokens
         val request = GenerationRequest(
             messages = listOf(
-                ChatMessage(id = SYSTEM_MESSAGE_ID, role = Role.SYSTEM, text = INSTRUCTION)
+                ChatMessage(id = SYSTEM_MESSAGE_ID, role = Role.SYSTEM, text = buildInstruction(null))
             ) + content,
             // 硬约束 1：不带工具。带了就可能回 tool_calls，摘要为空。
             tools = emptyList(),
             sampling = SamplingParams(temperature = 0.0, maxTokens = outputCap),
         )
+        // 缓存命中账（ASCII，可机读）：四判定全过 ⇒ reuse；否则 cold + reason。
+        // 本类只掌握判定①（端点声明）；②③④ 任一不过时由调用方把 supportsImplicitPrefixCache 置 false 回落冷请求。
+        if (supportsImplicitPrefixCache) {
+            AgentLogStore.info("summary cache=reuse mode=L2")
+        } else {
+            AgentLogStore.info("summary cache=cold reason=flag_off")
+        }
 
         val collected = StringBuilder()
         var failure: String? = null
@@ -94,6 +108,19 @@ class EngineBackedSummarizer(
             summaryTokens = TokenEstimator.estimate(text),
             elapsedMillis = System.currentTimeMillis() - startedAt,
         )
+    }
+
+    /**
+     * 摘要提示词构造点（外提为单一来源，便于「六段改造」与可选 `/compact [focus]` 注入）。
+     *
+     * @param focus 可选聚焦主题（未来 `/compact <focus>` 注入）；null/空 = 现役五段行为，逐字节不变。
+     *   非空时在 [INSTRUCTION] 末尾追加一行 ASCII 聚焦指令 —— **只影响摘要请求、不进主请求 wire、不碰前缀缓存**。
+     */
+    private fun buildInstruction(focus: String?): String {
+        val base = INSTRUCTION
+        if (focus.isNullOrBlank()) return base
+        val oneLine = focus.replace('\n', ' ').replace('\r', ' ').trim()
+        return base + " Focus the record on this topic: " + oneLine
     }
 
     companion object {

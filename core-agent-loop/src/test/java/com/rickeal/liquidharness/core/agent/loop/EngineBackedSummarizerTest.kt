@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.core.agent.loop
 import com.rickeal.liquidharness.core.agent.context.StructuredSummary
 import com.rickeal.liquidharness.core.agent.context.SummaryResult
 import com.rickeal.liquidharness.core.agent.engine.LlmEngine
+import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.EngineCapabilities
 import com.rickeal.liquidharness.core.model.EngineErrorKind
@@ -108,6 +109,7 @@ class EngineBackedSummarizerTest {
     @Test
     fun collectsTextDeltasIntoSummaryText() {
         val engine = FakeEngine(scripts = listOf(okScript()))
+        AgentLogStore.clear()
 
         val result = runBlocking { EngineBackedSummarizer(engine).summarize(dropped(), 512) }
 
@@ -118,6 +120,21 @@ class EngineBackedSummarizerTest {
         assertTrue(ok.text.contains(StructuredSummary.FACTS))
         assertTrue(ok.summaryTokens > 0)
         assertTrue(ok.elapsedMillis >= 0L)
+        // 默认 fail-closed（端点未声明隐式前缀缓存）⇒ 走冷请求并落 ASCII reason。
+        assertTrue(
+            AgentLogStore.recent().any { it.message.contains("cache=cold reason=flag_off") },
+            "default path must log cache=cold reason=flag_off",
+        )
+        // 端点声明支持（四判定①过）⇒ 复用前缀路径。
+        val reuseEngine = FakeEngine(scripts = listOf(okScript()))
+        AgentLogStore.clear()
+        runBlocking {
+            EngineBackedSummarizer(reuseEngine, supportsImplicitPrefixCache = true).summarize(dropped(), 512)
+        }
+        assertTrue(
+            AgentLogStore.recent().any { it.message.contains("cache=reuse") },
+            "flag-on path must log cache=reuse",
+        )
     }
 
     @Test

@@ -1576,3 +1576,19 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **W96 后到件登记（脚本产出）**：
 > late_anchor: path=evidence/raw/w96/verify_manifests_w96_final.txt sha256=f261fa0465bb3062ac31191947ec5b04e95b9fd8143d82d64efab7f0b1e69474 bytes=3532 blob=41c89929e8ac76488c2dacea366b47d303f62f4c head=79287ab095ccbf174bc68bca5a2b9ac38f79d0e5 at=2026-12-05T16:11:32Z
 
+### W97 段（2026-12-06）— 上下文压缩 + 缓存命中改善（默认 fail-closed）
+
+> **波次定性**：按总裁五条裁决推进「上下文压缩 + 缓存命中改善」。主车 = L2 摘要请求的缓存复用**四判定可选开关**（落点限 `ContextBudget.prepare()` 的 L2 摘要请求；四条全过走复用、任一不过回落现役冷请求并落 ASCII reason；会话级恒冷、不复制 system/tools 快照）。**默认 `supportsImplicitPrefixCache=false`（fail-closed）⇒ 行为与 W96 逐字节一致**，仅多一行 `summary cache=cold reason=flag_off` 账。不开功能车、不调上限、零销账、不触发 `release.yml`。本段**不点名任何挂账 ID 字面**（走 NO_IDS 合法分支，不写 row-annotation-exempt 行，载体见派单卡）。
+
+> **主车（代码，默认-off）**：① `RemoteEndpoint` 新增 `supportsImplicitPrefixCache`（判定①显式配置，默认 false）；② `EngineBackedSummarizer` 新增 `supportsImplicitPrefixCache` 构造参 + `summary cache=reuse/cold reason=<ascii>` 账 + `buildInstruction(focus)` 外提提示词（`/compact [focus]` 钩子，段头 ASCII、必需段检查与 Rejected 回落全保留、只影响摘要请求不进主请求 wire）；③ `ContextBudget.summarizerFactory` 增 `reusePrefix` 参，`activeCompressor` 计算①②④（端点字段 && usageEverObserved）；④ 测试 3 文件改（`EngineBackedSummarizerTest` 扩 reuse/cold 双分支断言、`ContextBudgetTest` 修 lambda 签名、`ContextBudget` 压缩 KDoc/注释回 400 行不抬上限）。
+
+> **判据（机器输出）**：Kotlin `@Test` **998**（零增删）；`fulltest` **998/0/0/0**（19 模块 + 1 登记豁免）；`arch-guard` `PASS ok=27 vacuous=1 violation=0 fault=0`、全仓 **40826/42500**（core-agent-loop 2946/3100，单文件 ContextBudget 400=400）；`arch-guard-selftest` **37/37 PASS（352s）**。证据见 `evidence/raw/w97/`（g1_archguard / g1b_selftest / g2_fulltest / device_log_tail / device_journal_tail）。
+
+> **真机（Android 13 有线 adb；设备型号属隐私边界不复述）**：装本波 clean 包（69,303,728 B，密钥与端点清单保留、零重录）；**7+ 次真实 run 全部 settled 无崩溃**（含 tools=1/2/3 的读文件 run 与 tools=0 的纯回复 run）；前缀缓存 `changed=none` 稳定、`cached=…(cumulative)` 递增；`auto_compact=noop reason=below_trigger` 正确（1M 档 char_budget≈133k，工具读大文件被截断 ⇒ 上下文峰值 ~25k token 未越触发线，属工具截断非缺陷）；L2 `summary cache=cold` 路径由 JVM 998 单测直接断言（真机因 1M 档 + 工具截断未触发 L2，如实登记）；内核级 400 自愈 device 侧零账行（未触发 ≠ 通过，R4 永久边界）；MCP ⛔vacuous；截图 / 整段 logcat / 凭据 / 端点标识 / 账号字段零回灌（deviceLogTail 过脱敏门 rc=0）。
+
+> **四栏制边界**：ⓐ 永久边界（1M R4 / MCP vacuous / 真机面 R4 条件触发 + 永久不得写成通过）维持；ⓑ 已结案维持；ⓒ 条件触发钩子维持（`--latest` 常驻校验、g6 证据件内容自扫、core-context 拆包、端点管理 UI 开关均按裁决转后续波/ⓓ，本波不落）；ⓓ 待字面沿用，详见派单卡。
+
+> **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段 71→**72**，零新增挂账号、零 W97 复合编号行、不点名任何挂账 ID 字面；拆分三方维持 OPEN（销账权在用户）。
+
+> **CI 补登记（契约㉒：补上一波 tip）**：W96 批B tip run `47541943995`（Secret scan / success / push @ `5fffeb7`）本波补入交接 §七表内行；本波自身 tip 由下一波补。
+

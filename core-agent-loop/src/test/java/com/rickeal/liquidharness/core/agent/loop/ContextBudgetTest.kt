@@ -290,7 +290,7 @@ class ContextBudgetTest {
         }
         val systemText = "s".repeat(32_000)
         val ctx = context(messages)
-        val budget = ContextBudget(summarizerFactory = { FixedSummarizer(SAMPLE_SUMMARY) })
+        val budget = ContextBudget(summarizerFactory = { _, _ -> FixedSummarizer(SAMPLE_SUMMARY) })
 
         val prepared = runBlocking { budget.prepare(ctx, systemText) }
 

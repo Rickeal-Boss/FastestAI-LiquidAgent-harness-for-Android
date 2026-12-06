@@ -181,6 +181,19 @@ data class RemoteEndpoint(
     val extraHeaders: Map<String, String> = emptyMap(),
     /** 允许指向 RFC1918 / loopback（本地 Ollama / 局域网 vLLM）。默认 false = fail-closed。 */
     val allowPrivateNetwork: Boolean = false,
+    /**
+     * 端点是否支持**隐式前缀缓存**（provider 自动复用逐字节相同的前缀，无需显式 cache 标记）。
+     *
+     * 默认 `false` = **fail-closed**：L2 摘要请求只有在「四判定」全部通过时才走「复用前缀」路径，
+     * 任一不过一律回落现役冷请求并落 ASCII reason（`summary cache=cold reason=<code>`）。
+     * 四判定 = ① 本字段为真 ② provider 已回报过 usage（缓存计量有意义）
+     * ③ 主请求前缀本轮未变（`changed=none`）④ 被丢段非空。会话级恒冷（D1），不复制 system/tools 快照。
+     *
+     * 🔴 目前许多模型陆续支持隐式前缀缓存、也有部分不支持 ⇒ **只能靠用户在端点管理里显式开启**，
+     * 不做「探测」请求（探测要故意发两次相同请求比对 cached 字段，免费池上会撞 429）。
+     * 字段名不含 `token` / `key` / `secret` / `password`，守卫 G17 不受影响。
+     */
+    val supportsImplicitPrefixCache: Boolean = false,
     val hasSecret: Boolean = false,
     val addedAtMillis: Long = System.currentTimeMillis(),
 ) {

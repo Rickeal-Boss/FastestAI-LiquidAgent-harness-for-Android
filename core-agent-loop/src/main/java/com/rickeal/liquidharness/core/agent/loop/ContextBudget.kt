@@ -68,6 +68,7 @@ class ContextBudget(
     ),
     /**
      * L2 摘要器的工厂。**按 run 懒构建**，`null` = 本波不启用 L2（退化成纯 L1）。
+     * 第二参数 `reusePrefix` = 四判定合并结果（端点声明 + usage 已观测 + 被丢段非空 + 非 force）；true 走复用、否则冷请求。
      *
      * ## 为什么是工厂而不是实例
      *
@@ -82,8 +83,8 @@ class ContextBudget(
      * 摘要失败一律回落 L1（`LayeredContextCompressor` 保证不抛），所以默认启用不会
      * 让任何一次 run 因为摘要而失败。
      */
-    private val summarizerFactory: ((LlmEngine) -> ContextSummarizer)? = { engine ->
-        EngineBackedSummarizer(engine)
+    private val summarizerFactory: ((LlmEngine, Boolean) -> ContextSummarizer)? = { engine, reusePrefix ->
+        EngineBackedSummarizer(engine, supportsImplicitPrefixCache = reusePrefix)
     },
 ) {
 
@@ -103,7 +104,8 @@ class ContextBudget(
         val built: ContextCompressor = if (factory == null) {
             compressor
         } else {
-            LayeredContextCompressor(delegate = compressor, summarizer = factory(ctx.engine))
+            val reusePrefix = ctx.request.endpoint.supportsImplicitPrefixCache && ctx.state.usageEverObserved
+            LayeredContextCompressor(delegate = compressor, summarizer = factory(ctx.engine, reusePrefix))
         }
         layeredForRun = built
         return built
