@@ -58,11 +58,64 @@ if [ -z "$seg" ]; then
   exit 2
 fi
 
+# W98（外审 P1-2 断根）：**常驻校验** —— 与段内 ID 解耦，NO_IDS 不再短路。
+# 病灶：旧版 `ids` 空即 `exit 0`，白名单/结案锚/carrier 三要素/反向断言全在其后
+#   ⇒ W96/W97 连续两波用「不点名」跳过整套载体机制（本环境实跑均 OK NO_IDS）。
+# 设计（棘轮式，只增覆盖、不回改冻结段）：
+#   · 键**不来自段正文**，来自脚本内固定常量（只许减，减须用户字面）；
+#   · 四件事全只读（无 `>` / `sed -i`），故 W95/W96/W97 冻结段不受影响；
+#   · 反向断言**只对当前 $WAVE** ⇒ 历史段行内无当前波号字样，恒不命中；
+#   · 打印 `OK standing:` 与段内 OK 行**分开**，两者都可见。
+STANDING_IDS="W9-08 W5-02"
+STANDING_CARRIER="docs/w95-dispatch.md"
+STANDING_ANCHOR="永久不得写成通过"
+
+standing_check() {
+  local s_fail=0 sid row
+  if [ ! -f "$STANDING_CARRIER" ]; then
+    echo "FAULT standing: carrier 不存在：$STANDING_CARRIER（悬空载体不得当通过）"
+    return 2
+  fi
+  local body; body="$(cat "$STANDING_CARRIER")"
+  for sid in $STANDING_IDS; do
+    row="$(grep -F "| $sid |" "$LEDGER" | head -1 || true)"
+    if [ -z "$row" ]; then
+      echo "FAULT standing: $sid 台账行缺失（常驻载体 ID 必须在册）"
+      s_fail=2
+      continue
+    fi
+    case "$row" in
+      *"W${WAVE}"*)
+        echo "RED standing: $sid 台账行内出现本波 W${WAVE} 注记（击穿双键白名单：行内须零注记）"
+        s_fail=1
+        ;;
+    esac
+    if ! printf '%s\n' "$body" | grep -qF -- "$sid"; then
+      echo "FAULT standing: carrier=$STANDING_CARRIER 缺豁免 ID 字面：$sid"
+      s_fail=2
+    fi
+  done
+  if ! printf '%s\n' "$body" | grep -qF -- "$STANDING_ANCHOR"; then
+    echo "FAULT standing: carrier 缺结案语义锚『$STANDING_ANCHOR』"
+    s_fail=2
+  fi
+  if [ "$s_fail" -eq 0 ]; then
+    echo "OK standing: 常驻载体 $STANDING_IDS（carrier=$STANDING_CARRIER，锚=在）"
+  fi
+  return "$s_fail"
+}
+
 ids="$(printf '%s\n' "$seg" | grep -oE 'W[0-9]+-[0-9]+' | sort -u)"
 if [ -z "$ids" ]; then
-  echo "OK NO_IDS: W${WAVE} 段未提及任何挂账 ID（纯裁决段，合法）"
+  standing_check; st_rc=$?
+  [ "$st_rc" -ne 0 ] && exit "$st_rc"
+  echo "OK NO_IDS: W${WAVE} 段未提及任何挂账 ID（纯裁决段，合法；常驻载体已单独校验）"
   exit 0
 fi
+
+# 段内提及 ID 时，常驻校验同样先跑（覆盖只增不减）。
+standing_check; st_rc=$?
+[ "$st_rc" -ne 0 ] && exit "$st_rc"
 
 # W95（裁决①的判据形态）：「段级 + 派单卡」显式载体声明。
 # 形态（只在段正文内逐行）：`row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md`
