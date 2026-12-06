@@ -67,6 +67,9 @@
 | `47655463992` | Secret scan | completed / success / push | `c9397dd` | W98 批Q tip（纯 `.md` ⇒ Build 0 run，契约㉒ 下一波声明） |
 | `47667579018` | Secret scan | completed / success / push | `d89a61c` | W99 批A |
 | `47667579051` | Build | completed / **failure** / push | `d89a61c` | W99 批A **真红**：证据清单步的差集抓到未登记的上一 tip run ⇒ 本卡 §五 补表（复现见 §五 注） |
+| `47668241308` | Secret scan | completed / success / push | `26efd97` | W99 派单卡（纯 `.md` ⇒ Build 0 run） |
+| `47670819744` | Secret scan | completed / success / push | `173eae5` | W99 批B |
+| `47670819666` | Build | completed / **failure** / push | `173eae5` | W99 批B **真红**：差集 `UNREGISTERED_RUN 47668241308`；Assemble / Lint / Arch guard / Secret 四 job success |
 
 > 波内真红如实登记：批A 的 Build 红不是编译错（Assemble Debug / Lint / Arch guard 均 success，
 > Unit tests 只红在 `Verify evidence manifests` 的差集步），根因 = 上一 tip 的 run 未在本波文档登记；

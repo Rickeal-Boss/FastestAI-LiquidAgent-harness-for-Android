@@ -1,0 +1,25 @@
+ci_runs_w99: head = 173eae52984814b36f8c1726293ef03845dc70d9  at = 2026-12-06T16:05:00Z
+口径 = 公开 API 实取（cache-busting）；差集只查 BASE_SHA（上一 tip）
+
+--- W98 tip（本波补登记，契约㉒）---
+head = c9397dde57825e9fdb94590a18794613eeba624f
+  47655463992 | Secret scan | completed | success | push
+
+--- W99 批A（诊断出口 B）---
+head = d89a61ce6686f27bbd05a6f9bba6a7ee2ccfa8f9
+  47667579018 | Secret scan | completed | success | push
+  47667579051 | Build | completed | failure | push
+  # 真红：Unit tests 只红在 Verify evidence manifests 的差集步（UNREGISTERED_RUN 47655463992）；
+  #   Assemble Debug / Lint / Arch guard / Secret scan 全 success ⇒ 不是编译或代码红。
+
+--- W99 派单卡（纯 .md）---
+head = 26efd97c11cb35d836eeb5d43fa6ff907d107805
+  47668241308 | Secret scan | completed | success | push
+  # 纯 .md ⇒ Build 0 run（paths-ignore 既定口径）。
+
+--- W99 批B（模式轴 + 四工具放行）---
+head = 173eae52984814b36f8c1726293ef03845dc70d9
+  47670819744 | Secret scan | completed | success | push
+  47670819666 | Build | completed | failure | push
+  # 真红：Unit tests 只红在 Verify evidence manifests 的差集步（UNREGISTERED_RUN 47668241308）；
+  #   Assemble Debug / Lint / Arch guard（含 mutation selftest）/ Secret scan 全 success。

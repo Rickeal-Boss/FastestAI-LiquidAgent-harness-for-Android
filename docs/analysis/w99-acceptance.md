@@ -1,0 +1,60 @@
+# W99 验收物（批A/B）
+
+> 代码 tip `173eae5`；基线 `c9397dd`。本件只登记**已行使**的判据，未行使的一律 ⛔ 并写原因。
+> 数字来源：`evidence/raw/w99/` 三件 + CI 四字段公开 API 实取（`ci_runs_w99.txt`）。
+
+## 一、逐项判定
+
+| # | 项 | 判定 | 证据 / 说明 |
+|---|---|---|---|
+| 1 | 诊断采集开关：默认 ON 时照常落盘 | ✅ | `@Test AgentLogFileStoreCaptureTest.captureEnabledByDefaultWritesLines` |
+| 2 | 关后零落盘（两通道一起安静） | ✅ | 同上 `captureDisabledWritesNothing`（文件不存在断言）+ `captureSwitchIsReversible` |
+| 3 | 导出件保留期 2 天、坏戳 / 未来戳 fail-closed | ✅ | `@Test DiagnosticsExporterTest.keepsOnlyFreshProbeLinesAndCountsRejects`（过期行不算拒收、未来行计入拒收） |
+| 4 | 自由文本 / 通道 B 直写行不进产物 | ✅ | 同上 + `rejectsFreeTextLines`（谓词来自生产 `DiagnosticLogSink.isProbeLine`） |
+| 5 | 元信息六字段、不含设备型号 | ✅ | `metaHasExactlyAllowlistedFields` |
+| 6 | 固定名覆盖写（不追加、不多文件） | ✅ | `writeKeepsSingleFixedNameAndOverwrites` |
+| 7 | 授权面 ClipData + GRANT_READ | ✅ | `shareSpecCarriesClipDataAndGrantRead`（纯断言） |
+| 8 | 预览页「提醒先于导出钮」 | ✅ 结构 | 提醒在固定底栏、导出钮在其下方；未做 UI 自动化 |
+| 9 | 第二棵 `<files-path>` + 两段 exclude + 三处措辞同步 | ✅ | `file_paths.xml` / `data_extraction_rules.xml` / manifest / `SandboxShare` 逐处改 |
+| 10 | ASK 只下发 READ、PLAN 加计划工具、AGENT 全放 | ✅ | `AgentModeTest` 三条方向 + `modeSectionReflectsRequestedMode` |
+| 11 | 执行层模式闸门（历史重放也执行不到） | ✅ | `askModeSkipsWriteToolFromHistoryWithoutCreatingTrace` + 方向对照 `agentModeExecutesTheSameWriteTool` |
+| 12 | 放行只免四件工作区工具 | ✅ | `workspaceFullAccessSkipsCardOnlyForTheFourWorkspaceTools`（白名单内免卡 + `memory_delete` 仍审批） |
+| 13 | 模式压过放行 | ✅ | `askModeOverridesWorkspaceFullAccess` |
+| 14 | 无审批通道仍 fail-closed | ✅ | 放行短路置于通道判定之后；既有 `dangerousToolWithoutChannelIsSkipped` 仍绿 |
+| 15 | 超时仍回落 Deny | ✅ | 放行路径不经过 await；既有 `undeliverableApprovalCardIsDeniedInsteadOfHanging` 仍绿 |
+| 16 | 不改工具静态标志 | ✅ | diff 未触碰 `FileWriteTool` / `MemoryTools` 的 `dangerous` / `requiresConfirmation` |
+| 17 | arch-guard 全绿 + 行数闸门 | ✅ | `g1_archguard_w99.txt`：ok=27 / vacuous=1 / violation=0 / fault=0；41922/42500 |
+| 18 | 写点自检（零新增日志点） | ✅ | `g2_w55_w99.txt`：19 认领 / 14 渲染 / 11 哨兵 rc=0 |
+| 19 | 证据清单 | ✅ | `verify_manifests_w99_final.txt`：41/565/564 OK selfref=1 rc=0 |
+| 20 | Kotlin 单测数对账 | ✅ | `@Test` 1021 = `EXPECTED_TESTS '1021'`（CI Reconcile 步属 Unit tests job，本波未跑到该步 ⇒ 本地口径；见 21） |
+| 21 | `fulltest` 1002+Δ / 0 / 0 / 0 | ⛔ **未行使** | 用户明示不本地编译；CI 的 Unit tests job 停在证据清单步，未进入跑测步 |
+| 22 | 真机：预览页渲染 / 分享面板 | ⛔ **未行使** | 本波无真机波；待用户人工 UI 验收 |
+| 23 | 真机：模式切换 / 放行免卡 | ⛔ **未行使** | 同上 |
+| 24 | MCP 端到端 | ⛔vacuous | 用户明示本波不测 |
+| 25 | 批C–G（沙箱 / 提示词 / plan / skill_create） | ⛔ **未开工** | 见交接 §七（非「维持现状」） |
+
+## 二、波内真红
+
+| run | 结论 | 根因 |
+|---|---|---|
+| `47667579051` Build @ d89a61c | failure | 差集步 `UNREGISTERED_RUN 47655463992`；其余四 job success |
+| `47670819666` Build @ 173eae5 | failure | 差集步 `UNREGISTERED_RUN 47668241308`；其余四 job success |
+
+两红均**不是编译或单测失败**；登记件见 `docs/w99-dispatch.md` §五。
+
+## 三、口径订正（对外审 P1 的处置）
+
+| 外审点 | 处置 |
+|---|---|
+| W98 主数字 40867 / 2972 与实际 40871 / 2976 不符 | **本波一律按实算**；W98 历史件不回改，交接与台账已写订正关系 |
+| 验收物引用不存在的类型 | 本件不引用任何未在代码中存在的类型名 |
+| 装包两口径（69,303,728 vs 68,610,218） | 本波无装机 ⇒ 不产生新的包径数字 |
+| 证据件缺 `dirty` | 本波两件均带 `head` + `dirty = no` |
+| W96 端点扫描 1588 vs 1602 | 本波未重签 W96 件；按「时点」口径保留 |
+
+## 四、未行使即未通过（复述）
+
+- `fulltest`：⛔ 未行使。
+- 设备侧任何读数：⛔ 未行使。
+- 批C–G：⛔ 未开工。
+- MCP：⛔vacuous（用户明示）。

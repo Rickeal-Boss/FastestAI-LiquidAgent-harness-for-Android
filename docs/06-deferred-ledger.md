@@ -1621,3 +1621,22 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **W98 后到件登记（脚本产出）**：
 > late_anchor: path=evidence/raw/w98/verify_manifests_w98_final.txt sha256=1fe9d09ee6fc15139156f250d4e37f9e194d22c134df3c919626ea5c66285d46 bytes=3609 blob=05d577c5f529fee3ec7d5eca6427991aeae14e92 head=356c0287c460b6a7226be7bb84cf0a9a24580fe6 at=2026-12-06T13:26:36Z
+
+### W99 段（2026-12-06）— 大改波第一段：诊断出口 B + 模式轴 + 四工具放行（批A/B 已落，批C–G 未开工）
+
+> **波次定性**：用户字面「W99 为复杂大改波，可拆多个小波；MCP 暂不测试；改完暂不本地编译，直接推仓库及 CI 构建直至全绿；本波不做真机，停于外部审查」。本段**不点名任何挂账 ID 字面**（走 NO_IDS 合法分支，常驻载体为派单卡 §一/§四）。状态列零动，段号 73 → 74。
+
+> **批A（诊断日志出口 B，已落）**：① 采集开关 `SettingsRepository.diagnosticsCapture`（DataStore 持久化、默认 ON），守卫落 `AgentLogFileStore.appendBlocking()` 首行 —— 探针镜像（通道 A）与压缩账行直写（通道 B）的唯一汇合点；只管落盘，内存环形缓冲不受影响。② 生成器 `core-data/DiagnosticsExporter`：逐行剥 `<ISO> <LEVEL> `、保留期 **2 天**、缺戳 / 坏戳 / 未来超容差 / 非白名单形态一律 fail-closed 拒并计入 `rejected_lines`；形态谓词由 `:app` 注入（`DiagnosticLogSink.isProbeLine` 是模块内 internal，`PROBE_FORMS` 不下沉共享模块）。③ 产物固定名 `diagnostics.txt` 覆盖写不删、MIME `text/plain`；授权面 `ClipData` + `FLAG_GRANT_READ_URI_PERMISSION` + chooser GRANT 位。④ 元信息 allowlist 六字段（app 版本 / 波次 / 生成时刻 / 总行数 / 被拒行数 / schema），明确不含设备型号与端点标识。⑤ 预览页在 `:app`：元信息 → 逐行预览 → **常驻提醒（固定底栏，先于导出钮）** → [取消][导出]；措辞只提醒不建议，不含「已安全脱敏 / 保证不含 / 可放心分享 / 用后即焚」。⑥ 配置同步：`file_paths.xml` 增第二棵子树 `harness/diagnostics/`（`harness/logs/` 仍不进白名单）、`data_extraction_rules.xml` 两段各加一条 exclude（原四条零动，`harness/workspace/` 维持不排除）、manifest 与 `SandboxShare` 的「一棵子树」措辞同步。
+
+> **批B（模式轴 + 工作区完全读写，已落）**：⑦ `core-model/AgentMode`（ASK / PLAN / AGENT），`allows(spec)` 以 `ToolSpec.effect` 为准（ASK 只留 READ；PLAN 另加 `plan_set` / `plan_update`），默认 AGENT。⑧ `AgentRequest.mode` 与 `workspaceFullAccess`（默认 false）；`TurnContext.allowedSpecs()` 成为工具面唯一读口（提示词 / 指纹与预算快照 / 预步预算四处同源）。⑨ `ToolCallExecutor` 增模式闸门：工具面上没有的调用（历史重放 / 幻觉）直接 `ToolSkipped`，不建轨迹、不执行。⑩ `ToolApprovalFlow` 在审批入口短路四件工作区工具（`file_read` / `file_write` / `file_list` / `memory_write`），前提含 `mode.allows`（Ask / Plan 压过放行），通道判定在其之前（无通道仍 fail-closed），不改工具静态标志，超时仍回落 Deny。⑪ 提示词恒加 `[MODE]` 段（首位、三态互异），并写明本 harness 不能派发子 Agent。⑫ 设置：`agentMode`（持久化默认 AGENT）与 `workspaceFullAccess`；对话页三段选择器（流式中禁用）、工具页放行开关（`:feature-tools` 不依赖 `:core-data`，读/写口由外壳注入）。
+
+> **判据修正（随车，非放宽）**：⑬ `arch-guard.sh` G11 的 `pending` 状态在遇到新 `fun` 行时未清零 ⇒ 表达式体函数会把后续多行函数吞进同一计数（实测 `importConversation` 被算成 199 行，实为 3 行）。改为「新 fun 先清 pending」，上限 120 一字未动；`arch-guard-selftest` 在 CI 的 Arch guard job 仍 success。⑭ `ChatScreen` 压缩确认框外提 `CompressConfirmDialogHost` 一句话挂载点，守 120 行。
+
+> **判据（机器输出）**：`arch-guard` **PASS ok=27 vacuous=1 violation=0 fault=0**、全仓 **41922/42500**（`g1_archguard_w99.txt`，head 173eae5、dirty no）；`w55` **19 认领 / 14 现场渲染 / 11 反向哨兵 rc=0**（`g2_w55_w99.txt`）；`verify-manifests` **41 manifests / 565 rows / 564 OK / selfref=1 / rc=0**（`verify_manifests_w99_final.txt`）；Kotlin `@Test` **1002 → 1021**（批A +9、批B +10），`build.yml EXPECTED_TESTS` 同提交对账；`EXPECTED_CLAIMS 19` 不变（零新增日志写点）。**CI 编译结论**：批A / 批B 两次 Build 的 Assemble Debug、Lint、Arch guard（含 mutation selftest）、Secret scan 四 job 全 success；Unit tests 两次红点**均在** `Verify evidence manifests` 的差集步（上一 tip run 未登记，契约㉒ 断链），**不是编译或单测红**，本段与派单卡 §五 为补登记件。**本波无本地编译、无真机** ⇒ G2 fulltest 与设备侧行为未行使，不得写成通过。
+
+> **未开工（如实，非维持现状）**：批C（会话身份持久化 + 每会话沙箱 + 分支共享 + `memory.md` 落沙箱）、批D（提示词模板/快照 + 二级页 + `/compact [focus]` 接线）、批E（`plan_set`/`plan_update` + progress 五格）、批F（`skill_create` + 自由添加 skill）、批G（证据/交接收口）。**停下理由**：批C 需真机验证跨 sid 分享与切会话写盘，本波无真机；且 `:app` 1599/1600、`:feature-settings` 3497/3500 已无行位，批C–F 的入口必须先腾行。承接顺序与出口判据见派单卡 §一，下一轮从批C 起，不另起波号。
+
+> **四栏制边界**：ⓐ 永久边界（1M R4 / MCP vacuous / 真机面 R4 条件触发 + 永久不得写成通过）维持；ⓑ 已结案维持；ⓒ 条件触发钩子维持（core-context 拆包 / 端点管理 UI / D12 等）；ⓓ 待字面沿用，本波新增「不进 W99」具名截止波表（派单卡 §四）。
+
+> **W99 后到件登记（脚本产出）**：
+> late_anchor: path=evidence/raw/w99/verify_manifests_w99_final.txt sha256=02ea4f47f21aa692c0a11d16805e889c3686c9d473a58699f385dd175579da2b bytes=3787 blob=c92b7b72356b3cf13a7b53a66daa42ddd32b1d60 head=173eae52984814b36f8c1726293ef03845dc70d9 at=2026-12-06T16:15:57Z
