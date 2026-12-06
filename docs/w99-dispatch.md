@@ -72,10 +72,15 @@
 | `47670819666` | Build | completed / **failure** / push | `173eae5` | W99 批B **真红**：差集 `UNREGISTERED_RUN 47668241308`；Assemble / Lint / Arch guard / Secret 四 job success |
 | `47672145912` | Build | completed / **success** / push | `3c22f2d` | **W99 全绿锚（批A+B+证据+文档）**：五 job 全 success（Unit tests 实跑 1021/0/0/0） |
 | `47672145976` | Secret scan | completed / success / push | `3c22f2d` | 同 head 双绿 |
+| `47672802742` | Build | completed / success / push | `0e67b3c` | 补正件（fulltest 证据 + 绿纸重生成）：五 job 全 success |
+| `47672802814` | Secret scan | completed / success / push | `0e67b3c` | 同 head 双绿 |
 
 > 波内真红如实登记：批A 的 Build 红不是编译错（Assemble Debug / Lint / Arch guard 均 success，
 > Unit tests 只红在 `Verify evidence manifests` 的差集步），根因 = 上一 tip 的 run 未在本波文档登记；
 > 本卡即为补登记件。**不写成「流程噪声」**。
+>
+> 契约㉒ 说明：本卡自身 tip（最后一批提交）的 run 由**下一波首推补登记**；下一波首推前，
+> 必须把该 tip 的 Build / Secret run id 补进本表，否则差集步会以 `UNREGISTERED_RUN` 判红（本波两次真红即此形态）。
 >
 > 复现证据（CI job 日志原文，`:app` 未改口径）：`UNREGISTERED_RUN 47655463992` /
 > `summary: run_ids=1 unregistered=1 rc=1` ⇒ `##[error]Process completed with exit code 1`。
