@@ -122,7 +122,7 @@ app          ← 全部
 | `:core-kernel` | 纯逻辑基座：策略（AgentPolicy） | 400 | 450 | 无（W5 从 `:core-agent` 下沉 1557 行；W87 拆出 `:core-log` 后只留 policy/ 242 行） |
 | `:core-log` | 进程内诊断日志环形缓冲（AgentLogStore，W87 从 `:core-kernel` 拆出；TOTAL_LINE_CAP 不动） | 400 | 600 | 无（W87 新增，207 行由 `:core-kernel` 搬入） |
 | `:core-agent` | 内核：工具契约、审批、prompt 组装、记忆/技能工具（W95 拆出 `:core-agent-loop` 后 3592 行，实测口径） | **400** | 6500 | core-agent 8989（文本协议 286 + 热保护 44 + history 333 + 主循环膨胀） |
-| `:core-agent-loop` | 运行编排层：TurnLoop / GenerationRound / 上下文预算 / 400 自愈 / AgentRunner 门面（W95 从 `:core-agent` 拆出，W96 拆双量后 2917 行；TOTAL_LINE_CAP 不动） | **400** | 3100 | 无（W95 新增，2907 行由 `:core-agent` 搬入） |
+| `:core-agent-loop` | 运行编排层：TurnLoop / GenerationRound / 上下文预算 / 400 自愈 / AgentRunner 门面（W95 从 `:core-agent` 拆出；W98 批A 合并 observeCompressedPrefix 后 2972 行；TOTAL_LINE_CAP 不动） | **400** | 3100 | 无（W95 新增，2907 行由 `:core-agent` 搬入） |
 | `:core-skills` | SKILL.md 解析、三级披露、来源扫描、导入校验 | 300 | 1000 | 无 |
 | `:core-mcp` | MCP Client：双 era 握手、tools/list、tools/call、命名空间 | 400 | 1400 | 无 |
 | `:core-data` | AppContainer、持久化、Keystore 信封、日志落盘 | **400** | 4500 | core-data 6818（模型下载 463 + 仓储 475 + 沙箱扫描 357 等丢弃） |
@@ -381,7 +381,7 @@ sealed interface RefreshResult {
 ### 3.4 主循环范式：`TurnContext` + `Step`
 
 ```kotlin
-// core-agent/src/main/java/.../agent/loop/TurnContext.kt
+// core-agent-loop/src/main/java/.../agent/loop/TurnContext.kt
 /**
  * 一次 run 的全部可变状态与不可变输入的**唯一**载体。
  *
