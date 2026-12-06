@@ -72,10 +72,10 @@
 | `47629968596` | Secret scan（独立） | completed / **failure** / push | `f218169` | W97 批C（纯 .md，Build 0 run） | **波内一红如实**：selftest 证据件本机路径 ⇒ 3b-ext；批D 修 |
 | `47630309888` | Secret scan | completed / success / push | `6c2bc79` | W97 批D | 独立 Secret scan 绿 |
 | `47630309925` | Build | completed / **failure** / push | `6c2bc79` | W97 批D | **波内一红如实**：新 w97 证据件缺 MANIFEST ⇒ verify-manifests；批E 补 MANIFEST_w97 |
-| _（批E 待回填）_ | Build | _推送后实取_ | _批E sha_ | **W97 交付锚** | 五 job 全 success 为目标 |
-| _（批E 待回填）_ | Secret scan | _推送后实取_ | _批E sha_ | **W97 交付锚** | 同 head 双绿 |
+| `47630722057` | Build | completed / success / push | `464bb9d` | **W97 交付锚（批E）** | 五 job 全 success（Assemble / Unit tests / Arch guard / Secret / Lint） |
+| `47630722070` | Secret scan | completed / success / push | `464bb9d` | **W97 交付锚（批E）** | 同 head 双绿 |
 
-> **交付锚 = 批E（补 MANIFEST_w97 + 中间 tip 登记）：Build + Secret 双绿为目标，推送后公开 API 四字段实取回填。** 批A–D 各有一红（w55 / 序列号 / selftest 路径 / 缺 MANIFEST）均如实登记、逐批修复；批D 独立 Secret scan 已绿。本波自身 tip run 由下一波补（契约㉒）。
+> **交付锚 = 批E `464bb9d`：Build `47630722057` success + Secret `47630722070` success，五 job 全 success（公开 API 四字段实取）。** 批A–D 各有一红（w55 / 序列号 / selftest 路径 / 缺 MANIFEST）均如实登记、逐批修复；批E 双绿收口。最后一批纯 `.md` 提交（§七回填）自身 tip run 由下一波声明（契约⑥/㉒）。
 > 最后一批纯 `.md` 提交（§七回填）自身 tip run 由下一波声明（契约⑥）。
 
 <!-- W97-CI-ANCHOR -->
