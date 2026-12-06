@@ -44,7 +44,7 @@
 | 1b arch-guard selftest | **37/37 PASS（301s）rc=0**（`g1b_selftest_w98.txt`）；第十一态另由 `w46 --selftest` 全量 GREEN rc=0 覆盖（`g3_w46_selftest_w98.txt`） |
 | 2 fulltest | **1002/0/0/0**（19 模块 + 1 登记豁免）（`g2_fulltest_w98.txt`） |
 | 真机 | 多轮 run 全 settled 无崩溃（tools=0 / tools=2 两支）；`changed=none` / `changed=HISTORY→none`；`cached=…(cumulative)` 递增；`auto_compact=below_trigger` 正确（`device_log_tail_w98.txt` / `device_journal_tail_w98.txt`，185 settled） |
-| 终态绿纸 | `verify-manifests` **40/561/560 OK/selfref=1/rc=0**；`check-anchors --verify-all` **45/45**；`register_late_anchor --verify-all` **33/33** |
+| 终态绿纸 | `verify-manifests` **40/562/561 OK/selfref=1/rc=0**；`check-anchors --verify-all` **45/45**；`register_late_anchor --verify-all` **33/33** |
 | DET | **PASS**：删包重建两次 + 装机包拉回，三次 sha 逐字节相同 `53613b85…` / 68,610,218 B（`det_w98.txt`） |
 
 ## 六、四栏制边界
@@ -73,6 +73,8 @@
 | `47650806561` | Secret scan | completed / success / push | `58d9183` | 批J 纯 .md tip | `paths-ignore` 既定口径（Build 0 run） |
 | `47650885989` | Secret scan | completed / success / push | `6cd7fe1` | 批K 纯 .md tip | 同上 |
 | `47651161813` | Secret scan | completed / success / push | `7ee685f` | 批L 纯 .md tip | 同上（W98 批N 补表；CI 差集实抓） |
+| `47654005378` | Secret scan | completed / success / push | `00f65cb` | 批N tip | 同 head；批N Build `47654005259` **failure**（check-runs 差集未登记批L tip） |
+| `47654672333` | Secret scan | completed / success / push | `356c028` | 批O tip（CI 真修复） | 纯 .md ⇒ Build 0 run（paths-ignore 既定口径） |
 
 > **交付锚 = 批I `49dd550`：Build `47650314944` success + Secret `47650314934` success，五 job 全 success（公开 API 四字段实取）。** 本波九批（A–I）中批A–E 为代码/隐私门/审查席 P0 修复，批F–I 为证据与收尾；无波内 failure（本波未产生红链）。
 > **契约㉒ 修订（W98 起）**：最后一批 tip 的 run **同波声明**——推送后由公开 API 实取并回填本表；不再「留给下一波」。仍按 W29 口径：纯 `.md` 提交 Build 0 run 是 `paths-ignore` 既定口径，只声明不累计、不宣称 tip 双绿。

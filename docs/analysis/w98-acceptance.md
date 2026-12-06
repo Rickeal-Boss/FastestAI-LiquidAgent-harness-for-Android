@@ -58,7 +58,7 @@
 
 | # | 验收项 | 期望 | 实测 | 判定 |
 |---|---|---|---|---|
-| 5.1 | verify-manifests | rc=0 | **40 / 559 / 558 OK / selfref=1 / bad=0 / rc=0** | ✅ |
+| 5.1 | verify-manifests | rc=0 | **40 / 562 / 561 OK / selfref=1 / bad=0 / rc=0** | ✅ |
 | 5.2 | check-anchors --verify-all | 45/45 | scanned=56 checked=45 ok=45 mismatches=0 empty=11 | ✅ |
 | 5.3 | register_late_anchor --verify-all | 33/33 | all rows=33 ok=33 bad=0 rc=0 | ✅ |
 | 5.4 | W97 终态绿纸四件 | 补齐 | `verify_manifests_w97_final` / `check_anchors_w97` / `ci_runs_w97` / MANIFEST 7 rows | ✅ |
