@@ -65,6 +65,11 @@ fun SettingsScreen(
     /** W8：定稿气泡 Markdown 渲染（单一真值源 = DataStore，由 SettingsRoute collect 注入）。 */
     markdownRender: Boolean = false,
     onSetMarkdownRender: ((Boolean) -> Unit)? = null,
+    /** W99：诊断导出页入口（页面在 `:app`，与 onOpenTools 同一套「外壳注入回调」纪律）。 */
+    onOpenDiagnostics: (() -> Unit)? = null,
+    /** W99：诊断采集开关（单一真值源 = DataStore）。默认 ON。 */
+    diagnosticsCapture: Boolean = true,
+    onSetDiagnosticsCapture: ((Boolean) -> Unit)? = null,
 ) {
     val tokens = LocalGlassTokens.current
     val activeName = state.endpoints.firstOrNull { it.id == state.activeId }?.name
@@ -138,19 +143,7 @@ fun SettingsScreen(
             }
 
             GlassCard(contentPadding = PaddingValues(14.dp)) {
-                Column {
-                    GroupTitle(stringResource(R.string.settings_section_about))
-                    GlassSettingRow(
-                        title = stringResource(R.string.settings_about_app),
-                        subtitle = stringResource(R.string.settings_about_hint),
-                        trailing = { ValueText(stringResource(R.string.settings_app_name)) },
-                    )
-                    GlassSettingRow(
-                        title = stringResource(R.string.settings_about_version),
-                        modifier = Modifier.padding(top = 8.dp),
-                        trailing = { ValueText(appVersion) },
-                    )
-                }
+                AboutCard(appVersion)
             }
 
             GlassCard(contentPadding = PaddingValues(14.dp)) {
@@ -160,23 +153,37 @@ fun SettingsScreen(
                     onSetCompressContext = onSetCompressContext,
                     markdownRender = markdownRender,
                     onSetMarkdownRender = onSetMarkdownRender,
+                    onOpenDiagnostics = onOpenDiagnostics,
+                    diagnosticsCapture = diagnosticsCapture,
+                    onSetDiagnosticsCapture = onSetDiagnosticsCapture,
                 )
             }
         }
     }
 }
 
+/** 关于分组。W99 外提只为守 G11（SettingsScreen 加两行后顶到 124 行）；语义零变更。 */
+@Composable
+private fun AboutCard(appVersion: String) {
+    Column {
+        GroupTitle(stringResource(R.string.settings_section_about))
+        GlassSettingRow(
+            title = stringResource(R.string.settings_about_app),
+            subtitle = stringResource(R.string.settings_about_hint),
+            trailing = { ValueText(stringResource(R.string.settings_app_name)) },
+        )
+        GlassSettingRow(
+            title = stringResource(R.string.settings_about_version),
+            modifier = Modifier.padding(top = 8.dp),
+            trailing = { ValueText(appVersion) },
+        )
+    }
+}
+
 /**
- * 诊断分组：日志行（只读）+ 自动压缩开关（调试）+ 会话导入（调试）。
- *
- * 抽成独立 composable 只为守 G11（单方法 ≤120 行）：`SettingsScreen` 加上这些行之后
- * 会超过 120 行，而「超限就拆方法」是本仓的硬纪律（不是调上限、不是加注释）。
- *
- * 两个调试项（开关 / 导入）都由「回调是否为 null」决定可见性：宿主只在 debuggable
- * 安装包上注入回调（理由见 `SessionImportRow` 的类头）。不摆假入口是本文件的一贯纪律。
- *
- * W8：本卡**还含一项用户功能**（气泡 Markdown 渲染）—— 它**始终显示**、不挂 debugTools，
- * 与两个调试项的可见性规则不同（回调非 null 判定只用于调试项）。
+ * 诊断分组：导出入口 + 采集开关（W99）+ 自动压缩（调试）+ Markdown 渲染（用户功能）
+ * + 会话导入（调试）。抽方法只为守 G11；两条调试项的可见性仍按「回调非 null」判定，
+ * 用户功能恒显示、不挂 debugTools。采集开关默认开。
  */
 @Composable
 private fun DiagnosticsCard(
@@ -185,14 +192,30 @@ private fun DiagnosticsCard(
     onSetCompressContext: ((Boolean) -> Unit)?,
     markdownRender: Boolean,
     onSetMarkdownRender: ((Boolean) -> Unit)?,
+    onOpenDiagnostics: (() -> Unit)?,
+    diagnosticsCapture: Boolean,
+    onSetDiagnosticsCapture: ((Boolean) -> Unit)?,
 ) {
     Column {
         GroupTitle(stringResource(R.string.settings_section_diagnostics))
-        // 只读行：本仓还没有诊断页，如实说明日志的去向，不摆假入口。
+        // W99：诊断导出入口（页面在 :app）。回调 null = 本构建没有这一页 ⇒ 行置灰不假装可点。
         GlassSettingRow(
             title = stringResource(R.string.settings_diagnostics_log),
             subtitle = stringResource(R.string.settings_diagnostics_log_hint),
-            enabled = false,
+            enabled = onOpenDiagnostics != null,
+            onClick = onOpenDiagnostics,
+        )
+        // W99：采集开关（只管落盘，默认开）。副标题写明「关闭后已写入的内容不受影响」。
+        GlassSettingRow(
+            title = stringResource(R.string.settings_diagnostics_capture),
+            subtitle = stringResource(R.string.settings_diagnostics_capture_hint),
+            modifier = Modifier.padding(top = 8.dp),
+            trailing = {
+                CyberJoystickSwitch(
+                    checked = diagnosticsCapture,
+                    onCheckedChange = onSetDiagnosticsCapture ?: {},
+                )
+            },
         )
         // 自动压缩开关（W6 调试项）。开关的 checked 语义与标题**同向**：
         // 标题说「自动压缩」，checked = 压缩开着。反过来的写法（标题「关闭自动压缩」+ 开关）

@@ -80,6 +80,15 @@ class AppContainer(context: Context) {
 
     val logs: AgentLogFileStore = AgentLogFileStore(File(dataDir, "logs"))
 
+    /**
+     * W99 诊断产物目录：`filesDir/harness/diagnostics/`。
+     *
+     * 与 `harness/logs/` **分开两棵子树**：前者是脱敏导出件（进 `file_paths.xml` 白名单），
+     * 后者是原始账行（**不进**白名单）。路径只在这里拼一次，`file_paths.xml` 与
+     * `DiagnosticsExporter` 都对齐本方法 —— 两处各写一份字面量会静默漂移。
+     */
+    fun diagnosticsDir(): File = File(dataDir, "diagnostics")
+
     /** run journal（R5/W61）：run 边界事件溯源，单一实例跨 runner 共享；落盘失败被吞。 */
     val runJournalFiles: FileRunJournalStore = FileRunJournalStore(File(dataDir, FileRunJournalStore.FILE_NAME))
     val runJournal: AgentRunJournal = AgentRunJournal(sink = { line -> runJournalFiles.append(line) })

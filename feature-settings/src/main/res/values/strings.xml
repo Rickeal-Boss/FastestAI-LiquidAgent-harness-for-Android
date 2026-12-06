@@ -33,8 +33,12 @@
     <string name="settings_app_name">LiquidHarness</string>
     <string name="settings_about_version">版本</string>
     <string name="settings_about_hint">端侧 Agent harness · 数据留在本机</string>
-    <string name="settings_diagnostics_log">诊断日志</string>
-    <string name="settings_diagnostics_log_hint">仅保存在本机，不随对话上传</string>
+    <string name="settings_diagnostics_log">诊断信息导出</string>
+    <string name="settings_diagnostics_log_hint">诊断信息可导出；分享前请逐行复核</string>
+    <!-- W99：采集开关（只管落盘；进程内诊断页不受影响）。默认开。
+         副标题必须写清「关闭后已写入的内容不受影响」，否则用户会以为关掉即抹除。 -->
+    <string name="settings_diagnostics_capture">运行诊断采集</string>
+    <string name="settings_diagnostics_capture_hint">关闭后不再写入本机日志；已写入的内容不受影响</string>
 
     <!-- 自动压缩开关（W6 调试项；仅 debuggable 安装包可见）。
          开关 checked 语义与标题同向：checked = 自动压缩开着。

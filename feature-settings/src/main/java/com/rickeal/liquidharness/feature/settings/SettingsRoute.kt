@@ -75,7 +75,7 @@ object MemoryRoute {
  * 模块里而不是塞进 `:app`：新增设置子页时只动本文件，外壳的导航文件不需要知道
  * 「设置下面有几页」。
  *
- * ## 三个「借来的」入口：[onOpenTools] / [onOpenSandbox] / [onImportSession]
+ * ## 「借来的」入口：[onOpenTools] / [onOpenSandbox] / [onOpenDiagnostics] / [onImportSession]
  *
  * 工具页与沙箱页在 W4 搬去了 `:feature-tools`（G10 行数闸门：本模块触顶 ⇒ 拆分）。
  * 那两个页面的路由常量归 `:feature-tools` 所有 —— feature ↛ feature 是 G6 的硬边，
@@ -93,6 +93,8 @@ fun NavGraphBuilder.settingsGraph(
     appVersion: String,
     onOpenTools: (() -> Unit)? = null,
     onOpenSandbox: (() -> Unit)? = null,
+    /** W99 诊断导出页（页面与生成器都在 `:app`，reason 见 `DiagnosticsViewModel` 类头）。 */
+    onOpenDiagnostics: (() -> Unit)? = null,
     onImportSession: ((List<ChatMessage>) -> Unit)? = null,
     debugTools: Boolean = false,
 ) {
@@ -124,6 +126,13 @@ fun NavGraphBuilder.settingsGraph(
                 com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_MARKDOWN_RENDER,
             ).value,
             onSetMarkdownRender = viewModel::setMarkdownRender,
+            // W99：诊断导出入口（页面在 :app，回调由外壳注入）+ 采集开关
+            // （单一真值源 = DataStore，与 markdownRender 同款直接 collect）。
+            onOpenDiagnostics = onOpenDiagnostics,
+            diagnosticsCapture = container.settings.diagnosticsCapture.collectAsStateWithLifecycle(
+                com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_DIAGNOSTICS_CAPTURE,
+            ).value,
+            onSetDiagnosticsCapture = viewModel::setDiagnosticsCapture,
         )
         // W7 切换守卫：档位切换的 BLOCKED 原因卡与放行二次确认（setMaxContextTokens 内判定）。
         SwitchDialogs(state = state, viewModel = viewModel)

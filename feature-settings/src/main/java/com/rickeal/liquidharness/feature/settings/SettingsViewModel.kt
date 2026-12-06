@@ -291,6 +291,19 @@ class SettingsViewModel(
     }
 
     /**
+     * W99：诊断采集开关（落盘）。**不回写 state** —— 单一真值源是 DataStore，
+     * 设置页从 `container.settings.diagnosticsCapture` collect 回显（与 markdownRender 同款）。
+     *
+     * 生效点：`AgentLogFileStore.appendBlocking()` 首行守卫，由 `:app` 的
+     * `DiagnosticLogSink.install` 收集同一条 Flow 后下发。
+     */
+    fun setDiagnosticsCapture(enabled: Boolean) {
+        viewModelScope.launch {
+            container.settings.setDiagnosticsCapture(enabled)
+        }
+    }
+
+    /**
      * W7 三处写入点共用的判定 + 分流。`calibratedCharsPerToken = 0f` 是**刻意的**：
      * 设置页没有在途 run，无会话级标定真值 ⇒ floor 1.8 保守档（reason 带
      * `char_floor_unmeasured`），不许伪造真值。BLOCKED ⇒ 原因卡、不写盘；

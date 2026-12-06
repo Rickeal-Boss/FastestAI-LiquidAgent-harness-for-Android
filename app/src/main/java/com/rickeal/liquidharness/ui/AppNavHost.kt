@@ -104,6 +104,9 @@ internal fun AppNavHost(
             // feature ↛ feature 是 G6 硬边 ⇒ 由外壳把「跳到那一页」作为回调注入设置页。
             onOpenTools = { navController.navigate(ToolsRoute.ROUTE) },
             onOpenSandbox = { navController.navigate(SandboxFilesRoute.ROUTE) },
+            // W99 诊断导出：生成器与预览页都在 :app（`isProbeLine` 是模块内 internal），
+            // 设置模块只留一行入口 —— 与上面两个入口同一套回调注入。
+            onOpenDiagnostics = { navController.navigate(DiagnosticsRoute.ROUTE) },
             // 会话导入（W6）：解析在设置页，落点是对话页的 ChatViewModel ⇒ 外壳转交。
             // 仅 debuggable 安装包注入：这是测试通道，不是普通用户功能。
             onImportSession = if (importEnabled) {
@@ -123,6 +126,14 @@ internal fun AppNavHost(
             registryProvider = container::toolRegistry,
             sandboxRoot = container.jsonFiles.file("workspace"),
         )
+        // W99 诊断导出页。产物目录与生成逻辑都不进 feature 模块（见 DiagnosticsViewModel 类头）。
+        composable(DiagnosticsRoute.ROUTE) {
+            DiagnosticsScreen(
+                container = container,
+                appVersion = appVersion,
+                onBack = { navController.popBackStack() },
+            )
+        }
     }
     if (pendingRecovery.value != null) {
         AlertDialog(

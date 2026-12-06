@@ -22,12 +22,33 @@ import java.time.Instant
  * 2. **总量有上限**：[maxFiles] 个文件 × [maxFileBytes]，超出滚掉最旧的。
  *    端侧存储不是无限的，一次 SSE 调试能刷出几十 MB。
  * 3. **绝不因为日志失败影响主流程**：所有异常在内部吞掉（但取消必须放行）。
+ * 4. **采集开关**（W99）：[setCaptureEnabled] 为 false ⇒ [appendBlocking] 首行返回，
+ *    探针白名单镜像与压缩账行直写**一起安静**（守卫在唯一汇合点）。
  */
 class AgentLogFileStore(
     private val dir: File,
     private val maxFileBytes: Long = DEFAULT_MAX_FILE_BYTES,
     private val maxFiles: Int = DEFAULT_MAX_FILES,
 ) {
+
+    /**
+     * W99：采集开关（默认 ON）。**`@Volatile` 而不是 `synchronized`** ——
+     * 写入方是 DataStore 的收集协程，读方是任意工具 / 内核线程，只需要可见性。
+     *
+     * 守卫放在 [appendBlocking] 首行：这是两条写入通道（探针白名单镜像 /
+     * 压缩账行直写）的**唯一汇合点**，只判 `DiagnosticLogSink.install()` 会漏掉后者。
+     * 只管落盘，进程内环形缓冲不受影响。
+     */
+    @Volatile
+    private var captureEnabled: Boolean = true
+
+    /** 采集开关写口。由 `:app` 收集 `SettingsRepository.diagnosticsCapture` 后下发。 */
+    fun setCaptureEnabled(enabled: Boolean) {
+        captureEnabled = enabled
+    }
+
+    /** 产物目录（只读暴露，供诊断导出写固定名文件）。 */
+    fun directory(): File = dir
 
     suspend fun append(level: String, message: String) = withContext(Dispatchers.IO) {
         try {
@@ -59,6 +80,8 @@ class AgentLogFileStore(
     }
 
     private fun appendBlocking(level: String, message: String) {
+        // W99 采集开关：两条写入通道的唯一汇合点（见字段 KDoc）。
+        if (!captureEnabled) return
         if (!dir.exists() && !dir.mkdirs()) return
         val sanitized = AgentLogStore.sanitizeUserFacing(message)
         val line = Instant.now().toString() + " " + level + " " + sanitized + "\n"

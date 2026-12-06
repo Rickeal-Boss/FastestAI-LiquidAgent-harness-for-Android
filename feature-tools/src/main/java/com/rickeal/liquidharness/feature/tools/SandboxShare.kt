@@ -18,10 +18,12 @@ import java.io.File
  *
  * ## 边界（为什么敢把 `content://` 交出去）
  *
- * provider 的 paths 只登记了 `harness/workspace/` 一棵子树（`app/src/main/res/xml/file_paths.xml`）：
- * `secrets/`、`logs/`、datastore 都不在表内 ⇒ [FileProvider.getUriForFile] 对它们直接抛
- * `IllegalArgumentException`，**这一刻越界就失败了**，不会出现「分享键把 API Key 发出去」。
- * URI 是**临时**授权（`FLAG_GRANT_READ_URI_PERMISSION`），接收方只读、且只在这一跳有效。
+ * provider 的 paths 只登记了**两棵子树**：`harness/workspace/`（本页）与
+ * `harness/diagnostics/`（W99 诊断脱敏导出件，由 `:app` 生成）。
+ * `secrets/`、`logs/`（原始账行）、datastore 都不在表内 ⇒ [FileProvider.getUriForFile]
+ * 对它们直接抛 `IllegalArgumentException`，**这一刻越界就失败了**，不会出现
+ * 「分享键把 API Key 发出去」。URI 是**临时**授权（`FLAG_GRANT_READ_URI_PERMISSION`），
+ * 接收方只读、且只在这一跳有效。
  *
  * ## authority 为什么是运行时拼的
  *

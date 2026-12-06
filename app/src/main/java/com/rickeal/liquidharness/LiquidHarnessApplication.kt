@@ -22,6 +22,8 @@ class LiquidHarnessApplication : Application() {
         container = AppContainer(this)
         // W44（W12-02 出口判据）：把环形缓冲镜像到落盘日志 —— `cached=` 四态探针
         // 从此在设备 `files/harness/logs/agent-*.log` 可复核（此前只有 INFO→ring）。
-        DiagnosticLogSink(container.logs).install()
+        // W99：同时接管诊断采集开关（默认 ON；守卫在 `AgentLogFileStore.appendBlocking`，
+        // 通道 A 与通道 B 一起受控）。
+        DiagnosticLogSink(container.logs).install(container.settings.diagnosticsCapture)
     }
 }

@@ -111,6 +111,28 @@ class SettingsRepository(
         dataStore.edit { prefs -> prefs[KEY_MARKDOWN_RENDER] = enabled }
     }
 
+    /**
+     * W99：诊断采集开关（落盘）。**默认 ON**。
+     *
+     * ## 守卫落点必须选对
+     *
+     * 两条写入通道都汇到 `AgentLogFileStore.appendBlocking()`：
+     * A = `DiagnosticLogSink`（探针白名单镜像）、B = `ConversationOps.persist()`
+     * （压缩账行直写，绕过白名单）。只在 `DiagnosticLogSink.install()` 判开关会漏掉 B，
+     * 所以守卫放在那个**唯一汇合点**。
+     *
+     * 只管**落盘**：进程内 200 条环形缓冲（诊断页可见）不受影响。
+     * 默认 ON 是硬约束 —— 改成 false 会让 `DiagnosticLogSinkTest` 的两条端到端落盘用例
+     * 与 W12-02 出口判据一起失效，属行为变更。
+     */
+    val diagnosticsCapture: Flow<Boolean> = safeData().map { prefs ->
+        prefs[KEY_DIAGNOSTICS_CAPTURE] ?: DEFAULT_DIAGNOSTICS_CAPTURE
+    }
+
+    suspend fun setDiagnosticsCapture(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_DIAGNOSTICS_CAPTURE] = enabled }
+    }
+
     suspend fun setSkillEnabled(name: String, enabled: Boolean) {
         if (name.isBlank()) return
         dataStore.edit { prefs ->
@@ -147,11 +169,15 @@ class SettingsRepository(
         private val KEY_MAX_CONTEXT_TOKENS = intPreferencesKey("max_context_tokens")
         private val KEY_COMPRESS_CONTEXT = booleanPreferencesKey("compress_context")
         private val KEY_MARKDOWN_RENDER = booleanPreferencesKey("markdown_render")
+        private val KEY_DIAGNOSTICS_CAPTURE = booleanPreferencesKey("diagnostics_capture")
 
         /** 与 `AgentPolicy.compressContext` 的默认值同源（true），改一处必须改两处并加断言。 */
         const val DEFAULT_COMPRESS_CONTEXT: Boolean = true
         /** W8：定稿气泡 Markdown 渲染，默认 **false**（纯文本）⇒ 现役行为零回归。 */
         const val DEFAULT_MARKDOWN_RENDER: Boolean = false
+
+        /** W99：诊断采集（落盘），默认 **ON** ⇒ 现役行为零回归（见 [diagnosticsCapture]）。 */
+        const val DEFAULT_DIAGNOSTICS_CAPTURE: Boolean = true
 
         /** 与 `AgentPolicy.maxContextTokens` 的默认值同源（32 000），改一处必须改两处并加断言。 */
         const val DEFAULT_MAX_CONTEXT_TOKENS: Int = 32_000

@@ -238,7 +238,10 @@ env:
   # W98：+4 = 缓存意图账 4 条具名用例（默认 cold:flag_off / intent 非 reuse 反向断言 /
   #   usage_unobserved 专用码 / ContextBudget 接线级端点声明+未观测 usage 必恒冷）；998 + 4 = 1002。
   #   W97 的「998 守恒」把 reuse/cold 双分支塞进同一条既有用例 ⇒ triage 失真，本波拆开。
-  EXPECTED_TESTS: '1002'
+  # W99：+9 = 诊断出口 B 的出口判据（core-data 采集开关 3 条：默认开 / 关后零落盘 /
+  #   可逆；app 导出器 6 条：时间戳+级别形态 / 保留期与拒收计数 / 自由文本拒收 /
+  #   元信息 allowlist / 固定名覆盖写 / 授权面 ClipData+GRANT）；1002 + 9 = 1011。
+  EXPECTED_TESTS: '1011'
 
 jobs:
   # ===========================================================================
