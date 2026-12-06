@@ -67,8 +67,10 @@ class ContextBudget(
         cutPolicy = CutPolicy.TURN_ALIGNED,
     ),
     /**
-     * L2 摘要器的工厂。**按 run 懒构建**，`null` = 本波不启用 L2（退化成纯 L1）。
-     * 第二参数 `reusePrefix` = 四判定合并结果（端点声明 + usage 已观测 + 被丢段非空 + 非 force）；true 走复用、否则冷请求。
+     * L2 摘要器的工厂。**按 run 懒构建**，`null` = 本波不启用 L2。
+     * 第二参数 = 缓存意图 ASCII 码（`intent` / `cold:flag_off` / `cold:usage_unobserved`）：
+     * ①② 已接线（端点声明 && 本 run 已观测 usage），③④ **永久 `NOT WIRED`**
+     * （见 `EngineBackedSummarizer` 构造参 KDoc）。**意图位，不是命中路径**。
      *
      * ## 为什么是工厂而不是实例
      *
@@ -83,8 +85,8 @@ class ContextBudget(
      * 摘要失败一律回落 L1（`LayeredContextCompressor` 保证不抛），所以默认启用不会
      * 让任何一次 run 因为摘要而失败。
      */
-    private val summarizerFactory: ((LlmEngine, Boolean) -> ContextSummarizer)? = { engine, reusePrefix ->
-        EngineBackedSummarizer(engine, supportsImplicitPrefixCache = reusePrefix)
+    private val summarizerFactory: ((LlmEngine, String) -> ContextSummarizer)? = { engine, intent ->
+        EngineBackedSummarizer(engine, cacheIntent = intent)
     },
 ) {
 
@@ -104,8 +106,12 @@ class ContextBudget(
         val built: ContextCompressor = if (factory == null) {
             compressor
         } else {
-            val reusePrefix = ctx.request.endpoint.supportsImplicitPrefixCache && ctx.state.usageEverObserved
-            LayeredContextCompressor(delegate = compressor, summarizer = factory(ctx.engine, reusePrefix))
+            // ①② 已接线（单行表达式，守住本文件 400 行上限）；③④ 永久 NOT WIRED。
+            // reason 分码而非布尔：端点没开 ⇒ cold:flag_off；开了但本 run 未观测 usage ⇒
+            // cold:usage_unobserved（旧版恒 flag_off，排障时误导）。
+            val intent = if (!ctx.request.endpoint.supportsImplicitPrefixCache) "cold:flag_off"
+            else if (!ctx.state.usageEverObserved) "cold:usage_unobserved" else "intent"
+            LayeredContextCompressor(delegate = compressor, summarizer = factory(ctx.engine, intent))
         }
         layeredForRun = built
         return built
@@ -216,7 +222,7 @@ class ContextBudget(
         val keptFull = sanitizeForProvider(listOf(system) + keptBody)
         // 压缩本身就是一次前缀失效事件：立刻用**压缩后**的指纹覆盖账本，
         // 否则下一轮会把「压缩造成的变化」记成「这一轮的新变化」（判据 A5）。
-        observeCompressedPrefix(ctx, systemText, keptFull, specs)
+        observePrefix(ctx, systemText, keptFull, specs, estimated = 0, logInfo = false)
         return keptFull
     }
 
@@ -284,6 +290,9 @@ class ContextBudget(
     /**
      * 算本轮指纹、记一行账，并在变化时补一条 WARN。
      *
+     * `logInfo=false`（压缩后刷新）时只记 WARN —— **每请求一行账**的纪律（W98 合并：
+     * 原 `observeCompressedPrefix` 是本方法的真子集，合并腾行守 400 上限）。
+     *
      * @param full 已 sanitize 的整条请求（`full[0]` 是本轮的 system）。
      */
     private fun observePrefix(
@@ -292,30 +301,19 @@ class ContextBudget(
         full: List<ChatMessage>,
         specs: List<ToolSpec>,
         estimated: Int,
+        logInfo: Boolean = true,
     ) {
         val fingerprint = fingerprintFor(ctx, systemText, full, specs)
         val changed = fingerprint.changedLabel(lastFingerprint)
-        if (changed != "none") warnPrefixChanged(ctx, changed, fingerprint, "request")
+        if (changed != "none") warnPrefixChanged(ctx, changed, fingerprint, if (logInfo) "request" else "compress")
         lastFingerprint = fingerprint
+        if (!logInfo) return
         AgentLogStore.info(
             "prefix fp=" + fingerprint.combined.take(FP_LOG_CHARS) +
                 " changed=" + changed +
                 " prompt=" + estimated +
                 " cached=" + cachedLabel(ctx)
         )
-    }
-
-    /** 压缩后刷新账本。只记 WARN（不重复记 INFO：每请求一行账的纪律）。 */
-    private fun observeCompressedPrefix(
-        ctx: TurnContext,
-        systemText: String,
-        keptFull: List<ChatMessage>,
-        specs: List<ToolSpec>,
-    ) {
-        val fingerprint = fingerprintFor(ctx, systemText, keptFull, specs)
-        val changed = fingerprint.changedLabel(lastFingerprint)
-        if (changed != "none") warnPrefixChanged(ctx, changed, fingerprint, "compress")
-        lastFingerprint = fingerprint
     }
 
     /**

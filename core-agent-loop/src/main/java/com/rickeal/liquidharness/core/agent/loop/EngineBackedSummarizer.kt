@@ -45,11 +45,27 @@ class EngineBackedSummarizer(
     private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
     private val maxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKENS,
     /**
-     * 端点是否声明支持隐式前缀缓存（来自 [com.rickeal.liquidharness.core.model.RemoteEndpoint.supportsImplicitPrefixCache]）。
-     * 默认 `false` = fail-closed：恒走现役冷请求，仅在四判定全过时改走「复用前缀」路径。
-     * 本类只消费 ① 这一判定；②③④ 由 `ContextBudget` 侧的前缀稳定性 / usage 观测 / 被丢段非空共同构成（见 KDoc）。
+     * 缓存意图（W98 定性：意图位 / 可观测性账）。
+     *
+     * 取值 = `ContextBudget` 算出的 ASCII 码：
+     *  - `intent` —— ①② 皆过（端点声明 && 本 run 已观测 usage）；
+     *  - `cold:<reason>` —— ①② 任一不过，`<reason>` ∈ { `flag_off`, `usage_unobserved` }。
+     *
+     * ## 🔴 本类**只消费判定①**（③④ `NOT WIRED`，且**故意不设码**）
+     *
+     * 存在理由是把「有没有开」这条意图**如实记进账**，不是一条已实现的命中路径：
+     * 摘要请求的 system 段是它自己的 [INSTRUCTION]（与主请求的 system 段不是同一串字节），
+     * 逐字节前缀在第 0 段就分叉 ⇒ provider 的隐式前缀缓存本来也无从命中。
+     * 裁决 2「不复制 system/tools 快照」(D1) 使「构造同前缀摘要请求」不可能，两者不可兼得。
+     *
+     * ③ 主请求前缀本轮未变：`ContextBudget.observePrefix` 在 `prepare` 早期就把 `lastFingerprint`
+     *    覆盖为本轮值 ⇒ 之后任何 `changedLabel()` 恒 `none`（**时点错位**）。
+     * ④ 被丢段非空：被丢段由 `LayeredContextCompressor` 在 L1 切点之后才产生，而本类工厂在那之前
+     *    就被调用（**层级错位**）。
+     * 两条都**永久 `NOT WIRED`**、不设 reason 码 —— 设了就是两个恒不命中分支 = ⛔vacuous 缩微版，
+     * 与 W97 P1-1 同病。解锁点 = `core-context` 拆包（大改波）。
      */
-    private val supportsImplicitPrefixCache: Boolean = false,
+    private val cacheIntent: String = "cold:flag_off",
 ) : ContextSummarizer {
 
     override suspend fun summarize(messages: List<ChatMessage>, targetTokens: Int): SummaryResult {
@@ -68,13 +84,10 @@ class EngineBackedSummarizer(
             tools = emptyList(),
             sampling = SamplingParams(temperature = 0.0, maxTokens = outputCap),
         )
-        // 缓存命中账（ASCII，可机读）：四判定全过 ⇒ reuse；否则 cold + reason。
-        // 本类只掌握判定①（端点声明）；②③④ 任一不过时由调用方把 supportsImplicitPrefixCache 置 false 回落冷请求。
-        if (supportsImplicitPrefixCache) {
-            AgentLogStore.info("summary cache=reuse mode=L2")
-        } else {
-            AgentLogStore.info("summary cache=cold reason=flag_off")
-        }
+        // 缓存意图账（ASCII，可机读）。W98 定性：这是**意图位 / 可观测性账**，
+        // 不是已实现的命中路径 —— 两条分支的 GenerationRequest 逐字节相同（见类头 KDoc）。
+        // 账行 = `summary cache=intent mode=L2`（①② 皆过）或 `summary cache=cold reason=<code>`。
+        AgentLogStore.info(if (cacheIntent == INTENT_ON) "summary cache=intent mode=L2" else "summary cache=cold reason=" + cacheIntent.removePrefix("cold:"))
 
         val collected = StringBuilder()
         var failure: String? = null
@@ -115,11 +128,20 @@ class EngineBackedSummarizer(
      *
      * @param focus 可选聚焦主题（未来 `/compact <focus>` 注入）；null/空 = 现役五段行为，逐字节不变。
      *   非空时在 [INSTRUCTION] 末尾追加一行 ASCII 聚焦指令 —— **只影响摘要请求、不进主请求 wire、不碰前缀缓存**。
+     *
+     * ## 🔴 射程（W98 补登记）：当前**未接线**
+     *
+     * 全树唯一调用是 `buildInstruction(null)` ⇒ `/compact [focus]` 目前是**预留位、不是已接的钩子**。
+     * 非空分支过去无转义、无长度上限（用户输入直拼 SYSTEM 段 = 注入面），本波补两道：
+     * ① 控制字符与 CR/LF 一律剔除（只留可打印 ASCII，非 ASCII 也剔除 ⇒ 段头 G16 不受影响）；
+     * ② 截断到 [MAX_FOCUS_CHARS]，超长以 `...` 收尾。
      */
     private fun buildInstruction(focus: String?): String {
         val base = INSTRUCTION
         if (focus.isNullOrBlank()) return base
-        val oneLine = focus.replace('\n', ' ').replace('\r', ' ').trim()
+        val oneLine = focus.mapNotNull { if (it.code in 32..126) it else null }
+            .joinToString("").trim().take(MAX_FOCUS_CHARS)
+        if (oneLine.isEmpty()) return base
         return base + " Focus the record on this topic: " + oneLine
     }
 
@@ -132,6 +154,12 @@ class EngineBackedSummarizer(
 
         /** 摘要请求自己的 system 消息 id。稳定派生，避免任何 id 抖动（本请求一次性，但保持一致）。 */
         const val SYSTEM_MESSAGE_ID: String = "summary-request"
+
+        /** 缓存意图「①② 皆过」的哨兵值（其余值一律视为 `cold:<reason>`）。 */
+        const val INTENT_ON: String = "intent"
+
+        /** `/compact [focus]` 注入长度上限（W98 补）：超出截断，防用户输入撑爆 SYSTEM 段。 */
+        const val MAX_FOCUS_CHARS: Int = 200
 
         /**
          * 摘要提示词。**ASCII**（守卫 G16），且显式要求固定段序 ——

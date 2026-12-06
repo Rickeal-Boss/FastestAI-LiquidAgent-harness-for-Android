@@ -120,20 +120,63 @@ class EngineBackedSummarizerTest {
         assertTrue(ok.text.contains(StructuredSummary.FACTS))
         assertTrue(ok.summaryTokens > 0)
         assertTrue(ok.elapsedMillis >= 0L)
-        // 默认 fail-closed（端点未声明隐式前缀缓存）⇒ 走冷请求并落 ASCII reason。
+    }
+
+    /**
+     * W98：默认 fail-closed（端点未声明）⇒ 账行 `cache=cold reason=flag_off`。
+     * 与「意图开」分支拆成两条具名用例（W97 曾把两分支塞进同一个 @Test ⇒ triage 失真）。
+     */
+    @Test
+    fun defaultPathLogsColdFlagOff() {
+        val engine = FakeEngine(scripts = listOf(okScript()))
+        AgentLogStore.clear()
+
+        runBlocking { EngineBackedSummarizer(engine).summarize(dropped(), 512) }
+
         assertTrue(
             AgentLogStore.recent().any { it.message.contains("cache=cold reason=flag_off") },
             "default path must log cache=cold reason=flag_off",
         )
-        // 端点声明支持（四判定①过）⇒ 复用前缀路径。
-        val reuseEngine = FakeEngine(scripts = listOf(okScript()))
+    }
+
+    /**
+     * W98：意图位「开」（①② 皆过）⇒ 账行 `cache=intent mode=L2`。
+     * 反向断言：不得再出现 `cache=reuse` 措辞（那是「假装命中」）。
+     */
+    @Test
+    fun intentEnabledLogsIntentNotReuse() {
+        val engine = FakeEngine(scripts = listOf(okScript()))
         AgentLogStore.clear()
-        runBlocking {
-            EngineBackedSummarizer(reuseEngine, supportsImplicitPrefixCache = true).summarize(dropped(), 512)
-        }
+
+        runBlocking { EngineBackedSummarizer(engine, cacheIntent = "intent").summarize(dropped(), 512) }
+
         assertTrue(
-            AgentLogStore.recent().any { it.message.contains("cache=reuse") },
-            "flag-on path must log cache=reuse",
+            AgentLogStore.recent().any { it.message.contains("cache=intent mode=L2") },
+            "intent-on path must log cache=intent mode=L2",
+        )
+        assertTrue(
+            AgentLogStore.recent().none { it.message.contains("cache=reuse") },
+            "cache=reuse wording must be gone (intent is not a hit)",
+        )
+    }
+
+    /** W98：端点声明但未观测 usage ⇒ `cold:usage_unobserved`（旧版恒 flag_off，排障误导）。 */
+    @Test
+    fun usageUnobservedLogsDedicatedReason() {
+        val engine = FakeEngine(scripts = listOf(okScript()))
+        AgentLogStore.clear()
+
+        runBlocking {
+            EngineBackedSummarizer(engine, cacheIntent = "cold:usage_unobserved").summarize(dropped(), 512)
+        }
+
+        assertTrue(
+            AgentLogStore.recent().any { it.message.contains("cache=cold reason=usage_unobserved") },
+            "usage-unobserved path must log its own reason code",
+        )
+        assertTrue(
+            AgentLogStore.recent().none { it.message.contains("reason=flag_off") },
+            "usage-unobserved must not be reported as flag_off",
         )
     }
 

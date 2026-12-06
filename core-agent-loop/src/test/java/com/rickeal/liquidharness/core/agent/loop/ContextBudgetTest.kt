@@ -606,6 +606,59 @@ class ContextBudgetTest {
         )
     }
 
+    /**
+     * W98 接线级用例（**补 W97 的空白**：旧版只测 `EngineBackedSummarizer` 构造参，
+     * 绕过 `ContextBudget` 里真正的与运算点 ⇒ 把 `&&` 改成 `||` 时 998 条全绿 = 空转）。
+     *
+     * 构造：端点声明 true + 本 run **未**观测 usage ⇒ 必须恒冷且 `reason=usage_unobserved`。
+     * 判别：把 `:112` 的 `&&` 改成 `||`、或删掉 `usageEverObserved` 判断 ⇒ 本用例必红。
+     */
+    @Test
+    fun endpointDeclaredButUsageUnobservedStaysCold() {
+        val endpointOn = RemoteEndpoint(
+            id = "ep-cache",
+            name = "cache",
+            contextLength = 16_000,
+            maxOutputTokens = 2_000,
+            supportsImplicitPrefixCache = true,
+        )
+        val engine = FakeEngine(scripts = listOf(okSummaryScript()))
+        val ctx = testContext(
+            events = mutableListOf(),
+            request = AgentRequest(endpoint = endpointOn),
+            state = RunState(body()),
+        )
+        // 关键：不调用 state.recordUsage(...) ⇒ usageEverObserved 保持 false。
+        // 捕获 ContextBudget 真正传出的 intent 码（不是测试自己写死），
+        // 再交给真摘要器渲染账行 ⇒ 判据钉在 ContextBudget 的与运算点上。
+        var captured: String? = null
+        val budget = ContextBudget(summarizerFactory = { e, intent ->
+            captured = intent
+            EngineBackedSummarizer(e, cacheIntent = intent)
+        })
+        AgentLogStore.clear()
+
+        runBlocking { budget.prepare(ctx, "s".repeat(32_000)) }
+
+        assertEquals(
+            "cold:usage_unobserved",
+            captured,
+            "endpoint declared but usage unobserved must yield cold:usage_unobserved (got $captured)",
+        )
+        assertTrue(
+            AgentLogStore.recent().any { it.message.contains("reason=usage_unobserved") },
+            "usage-unobserved intent must render its own reason code: " +
+                AgentLogStore.recent().joinToString("\n") { it.message },
+        )
+    }
+
+    /** 摘要成功脚本（与 EngineBackedSummarizerTest 同形，本类不共享其私有夹具）。 */
+    private fun okSummaryScript(): List<GenerationEvent> = listOf(
+        GenerationEvent.TextDelta("[CONTEXT SUMMARY]\n"),
+        GenerationEvent.TextDelta("GOAL: keep it\n"),
+        GenerationEvent.Finished(FinishReason.STOP),
+    )
+
     private companion object {
         /**
          * 首行必须是段头 `[CONTEXT SUMMARY]`，否则 `parseStructuredSummary` 直接 `Rejected("no-header")`。

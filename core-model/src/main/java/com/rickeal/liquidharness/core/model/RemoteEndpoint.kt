@@ -184,10 +184,20 @@ data class RemoteEndpoint(
     /**
      * 端点是否支持**隐式前缀缓存**（provider 自动复用逐字节相同的前缀，无需显式 cache 标记）。
      *
-     * 默认 `false` = **fail-closed**：L2 摘要请求只有在「四判定」全部通过时才走「复用前缀」路径，
-     * 任一不过一律回落现役冷请求并落 ASCII reason（`summary cache=cold reason=<code>`）。
-     * 四判定 = ① 本字段为真 ② provider 已回报过 usage（缓存计量有意义）
-     * ③ 主请求前缀本轮未变（`changed=none`）④ 被丢段非空。会话级恒冷（D1），不复制 system/tools 快照。
+     * 默认 `false` = **fail-closed**：L2 摘要请求恒走现役冷请求，仅把「有没有开」这条
+     * **意图**如实记进账（`summary cache=intent mode=L2` / `summary cache=cold reason=<code>`）。
+     *
+     * ## 🔴 这是「缓存意图位 / 可观测性账」，不是已实现的命中路径（W98 定性）
+     *
+     * 摘要请求的 system 段是它自己的 `EngineBackedSummarizer.INSTRUCTION`，与主请求的 system 段
+     * 不是同一串字节 ⇒ 逐字节前缀在第 0 段就分叉，provider 的隐式前缀缓存本来也无从命中；
+     * 裁决「不复制 system/tools 快照」(D1) 又使「构造同前缀摘要请求」不可能。两者不可兼得。
+     *
+     * 判定 = ① 本字段为真 ② 本 run 已回报过 usage（`RunState.usageEverObserved`）——
+     * ①② 已接线；③ 主请求前缀本轮未变 / ④ 被丢段非空 **永久 `NOT WIRED`**
+     * （③ 时点错位：指纹在 `prepare` 早期即被覆盖；④ 层级错位：被丢段在 L1 切点之后才产生；
+     * 两条**故意不设 reason 码** —— 设了就是恒不命中分支 = ⛔vacuous 缩微版）。
+     * 解锁点 = `core-context` 拆包。会话级恒冷（D1）。
      *
      * 🔴 目前许多模型陆续支持隐式前缀缓存、也有部分不支持 ⇒ **只能靠用户在端点管理里显式开启**，
      * 不做「探测」请求（探测要故意发两次相同请求比对 cached 字段，免费池上会撞 429）。
