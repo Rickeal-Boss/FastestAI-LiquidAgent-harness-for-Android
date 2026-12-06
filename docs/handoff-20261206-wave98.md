@@ -67,9 +67,10 @@
 | run id | workflow | status / conclusion / event | head | 归属 | 处置 |
 |---|---|---|---|---|---|
 | `47631170933` | Secret scan | completed / success / push | `e80514f` | **W97 批F tip** | **本波补表内行**（契约㉒；W98 首跑差集必抓） |
-| （待回填） | | | | | |
+| `47650314944` | Build | completed / success / push | `49dd550` | **W98 交付锚（批I）** | 五 job 全 success（Assemble / Unit tests / Arch guard / Secret / Lint） |
+| `47650314934` | Secret scan（独立） | completed / success / push | `49dd550` | **W98 交付锚（批I）** | 同 head 双绿 |
 
-> **交付锚 = 待回填**（本波推送后由公开 API 实取双 run 四字段）。
+> **交付锚 = 批I `49dd550`：Build `47650314944` success + Secret `47650314934` success，五 job 全 success（公开 API 四字段实取）。** 本波九批（A–I）中批A–E 为代码/隐私门/审查席 P0 修复，批F–I 为证据与收尾；无波内 failure（本波未产生红链）。
 > 最后一批纯 `.md` 提交自身 tip run 由下一波声明（契约㉒）。
 
 <!-- W98-CI-ANCHOR -->
