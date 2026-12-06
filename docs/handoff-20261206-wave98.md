@@ -72,9 +72,10 @@
 | `47650314934` | Secret scan（独立） | completed / success / push | `49dd550` | **W98 交付锚（批I）** | 同 head 双绿 |
 | `47650806561` | Secret scan | completed / success / push | `58d9183` | 批J 纯 .md tip | `paths-ignore` 既定口径（Build 0 run） |
 | `47650885989` | Secret scan | completed / success / push | `6cd7fe1` | 批K 纯 .md tip | 同上 |
+| `47651161813` | Secret scan | completed / success / push | `7ee685f` | 批L 纯 .md tip | 同上（W98 批N 补表；CI 差集实抓） |
 
 > **交付锚 = 批I `49dd550`：Build `47650314944` success + Secret `47650314934` success，五 job 全 success（公开 API 四字段实取）。** 本波九批（A–I）中批A–E 为代码/隐私门/审查席 P0 修复，批F–I 为证据与收尾；无波内 failure（本波未产生红链）。
-> 最后一批纯 `.md` 提交自身 tip run 由下一波声明（契约㉒）。
+> **契约㉒ 修订（W98 起）**：最后一批 tip 的 run **同波声明**——推送后由公开 API 实取并回填本表；不再「留给下一波」。仍按 W29 口径：纯 `.md` 提交 Build 0 run 是 `paths-ignore` 既定口径，只声明不累计、不宣称 tip 双绿。
 
 <!-- W98-CI-ANCHOR -->
 
