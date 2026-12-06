@@ -1615,7 +1615,9 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **CI 补登记（契约㉒：补上一波 tip）**：W97 批F tip run `47631170933`（Secret scan / completed / success / push @ `e80514f`）本波补入交接 §七表内行；本波自身 tip 由下一波补。
 
-> **交付锚（公开 API 四字段实取）**：批I `49dd550` —— Build `47650314944` completed / success / push（五 job 全 success：Assemble Debug / Unit tests / Arch guard / Secret scan / Lint）+ Secret scan `47650314934` completed / success / push，同 head 双绿。
+> **交付锚（公开 API 四字段实取）**：批I `49dd550` —— Build `47650314944` completed / success / push（五 job 全 success）+ Secret scan `47650314934` completed / success / push，同 head 双绿。
+>
+> **最终交付锚 = 批P `265a692`** —— Build `47655149927` completed / success / push（五 job 全 success：Assemble Debug / Unit tests / Arch guard / Secret scan / Lint）+ Secret scan `47655149932` completed / success / push，同 head 双绿。波内两红如实：批N `00f65cb` Build `47654005259` failure（差集抓批L tip 未登记）⇒ 批O 补表；批P 复验双绿。
 
 > **W98 后到件登记（脚本产出）**：
 > late_anchor: path=evidence/raw/w98/verify_manifests_w98_final.txt sha256=1fe9d09ee6fc15139156f250d4e37f9e194d22c134df3c919626ea5c66285d46 bytes=3609 blob=05d577c5f529fee3ec7d5eca6427991aeae14e92 head=356c0287c460b6a7226be7bb84cf0a9a24580fe6 at=2026-12-06T13:26:36Z

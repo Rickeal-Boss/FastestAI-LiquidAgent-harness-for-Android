@@ -75,8 +75,11 @@
 | `47651161813` | Secret scan | completed / success / push | `7ee685f` | 批L 纯 .md tip | 同上（W98 批N 补表；CI 差集实抓） |
 | `47654005378` | Secret scan | completed / success / push | `00f65cb` | 批N tip | 同 head；批N Build `47654005259` **failure**（check-runs 差集未登记批L tip） |
 | `47654672333` | Secret scan | completed / success / push | `356c028` | 批O tip（CI 真修复） | 纯 .md ⇒ Build 0 run（paths-ignore 既定口径） |
+| `47655149927` | Build | completed / success / push | `265a692` | **W98 最终交付锚（批P）** | 五 job 全 success（Assemble / Unit tests / Arch guard / Secret / Lint） |
+| `47655149932` | Secret scan（独立） | completed / success / push | `265a692` | **W98 最终交付锚（批P）** | 同 head 双绿 |
 
-> **交付锚 = 批I `49dd550`：Build `47650314944` success + Secret `47650314934` success，五 job 全 success（公开 API 四字段实取）。** 本波九批（A–I）中批A–E 为代码/隐私门/审查席 P0 修复，批F–I 为证据与收尾；无波内 failure（本波未产生红链）。
+> **最终交付锚 = 批P `265a692`：Build `47655149927` success + Secret `47655149932` success，五 job 全 success（公开 API 四字段实取）。**
+> 波内两红如实登记并逐批真修：① 批N `00f65cb` Build `47654005259` **failure**（Unit tests 的 `Verify evidence manifests`：差集抓到批L tip `47651161813` 未登记）⇒ 批O 补表 + 契约㉒ 改同波声明；② 批I `49dd550` 为中途交付锚（Build `47650314944` + Secret `47650314934` 双绿）。批P 复验双绿收口。
 > **契约㉒ 修订（W98 起）**：最后一批 tip 的 run **同波声明**——推送后由公开 API 实取并回填本表；不再「留给下一波」。仍按 W29 口径：纯 `.md` 提交 Build 0 run 是 `paths-ignore` 既定口径，只声明不累计、不宣称 tip 双绿。
 
 <!-- W98-CI-ANCHOR -->
