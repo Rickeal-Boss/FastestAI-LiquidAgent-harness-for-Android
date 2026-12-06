@@ -48,10 +48,10 @@
 |---|---|---|
 | arch-guard | **PASS ok=27 vacuous=1 violation=0 fault=0**；全仓 **41922/42500** | `evidence/raw/w99/g1_archguard_w99.txt`（head 173eae5、dirty no、rc=0） |
 | w55 写点自检 | **19 认领 / 14 现场渲染 / 11 反向哨兵 rc=0** | `evidence/raw/w99/g2_w55_w99.txt` |
-| verify-manifests | **41 manifests / 565 rows / 564 OK / selfref=1 / rc=0** | `evidence/raw/w99/verify_manifests_w99_final.txt`（late_anchor 已登记台账） |
+| verify-manifests | **41 manifests / 566 rows / 565 OK / selfref=1 / rc=0** | `evidence/raw/w99/verify_manifests_w99_final.txt`（late_anchor 已登记台账） |
 | Kotlin `@Test` | **1021**（批A +9、批B +10） | `build.yml EXPECTED_TESTS: '1021'` 同提交对账 |
-| CI 编译 | 批A / 批B 两次 Build 的 **Assemble Debug / Lint / Arch guard（含 mutation selftest）/ Secret scan 全 success** | `evidence/raw/w99/ci_runs_w99.txt` |
-| **G2 fulltest** | **⛔ 未行使**（用户明示不本地编译；CI 的 Unit tests job 未跑到跑测步） | 不得写成通过 |
+| CI（收口提交 `3c22f2d`） | Build `47672145912` **五 job 全 success**：Assemble Debug / Unit tests（`Reconcile` + 实跑 1021/0/0/0）/ Arch guard（含 mutation selftest）/ Secret scan / Lint | `evidence/raw/w99/ci_runs_w99.txt` |
+| **G2 fulltest** | **✅ 1021 / 0 / 0 / 0**（CI 侧行使，19 模块 + 1 登记豁免） | `evidence/raw/w99/g3_fulltest_w99.txt`（CI Build `47672145912` 的 Unit tests job） |
 | 真机 | **⛔ 未行使**（用户明示不做真机波） | 预览页渲染 / 分享面板 / 模式切换 / 放行免卡一律待人工验收 |
 
 ## 五、波内真红（如实）
@@ -90,4 +90,4 @@
 
 ## 九、边界声明
 
-`未触发 ≠ 已通过`；`测试全绿 ≠ 口径被验证`；本波**无本地编译**（编译结论只来自 CI 四 job）、**无真机**（设备侧行为全部未行使）；`EXPECTED_CLAIMS 19` 未动；零新增 G 编号 / CI job / 模块；状态列 216/53/153/10 零动、段 73→74；不触发 `release.yml`。
+`未触发 ≠ 已通过`；`测试全绿 ≠ 口径被验证`；本波**无本地编译**（编译与单测结论只来自 CI 五 job）、**无真机**（设备侧行为全部未行使）；`EXPECTED_CLAIMS 19` 未动；零新增 G 编号 / CI job / 模块；状态列 216/53/153/10 零动、段 73→74；不触发 `release.yml`。

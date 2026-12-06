@@ -5,3 +5,4 @@
 5973361d0e2a6280514e49ee26fcc3ae051e5e400c0ea0a1ca5beccc39a10155  1344  evidence/raw/w99/ci_runs_w99.txt
 de98b582c5773e7c6d47007712fccb020fc8212e2381bcb172a170941d57fb83  4129  evidence/raw/w99/g1_archguard_w99.txt
 f8a3d5fd5f088632c5c1e9897a6b34bd9a560c70ac127c2b114aabd324a701f0  451  evidence/raw/w99/g2_w55_w99.txt
+bc169144da5432b8c0931ea896b6df0cd5ebf9cf85ea357a97a18f7a51ac1bcc  2109  evidence/raw/w99/g3_fulltest_w99.txt

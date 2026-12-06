@@ -25,9 +25,9 @@
 | 16 | 不改工具静态标志 | ✅ | diff 未触碰 `FileWriteTool` / `MemoryTools` 的 `dangerous` / `requiresConfirmation` |
 | 17 | arch-guard 全绿 + 行数闸门 | ✅ | `g1_archguard_w99.txt`：ok=27 / vacuous=1 / violation=0 / fault=0；41922/42500 |
 | 18 | 写点自检（零新增日志点） | ✅ | `g2_w55_w99.txt`：19 认领 / 14 渲染 / 11 哨兵 rc=0 |
-| 19 | 证据清单 | ✅ | `verify_manifests_w99_final.txt`：41/565/564 OK selfref=1 rc=0 |
-| 20 | Kotlin 单测数对账 | ✅ | `@Test` 1021 = `EXPECTED_TESTS '1021'`（CI Reconcile 步属 Unit tests job，本波未跑到该步 ⇒ 本地口径；见 21） |
-| 21 | `fulltest` 1002+Δ / 0 / 0 / 0 | ⛔ **未行使** | 用户明示不本地编译；CI 的 Unit tests job 停在证据清单步，未进入跑测步 |
+| 19 | 证据清单 | ✅ | `verify_manifests_w99_final.txt`：41/566/565 OK selfref=1 rc=0 |
+| 20 | Kotlin 单测数对账 | ✅ | CI `Reconcile EXPECTED_TESTS` 步 success：`@Test 1021 = EXPECTED_TESTS '1021'` |
+| 21 | `fulltest` 1021 / 0 / 0 / 0 | ✅ **CI 侧行使** | `g3_fulltest_w99.txt`（CI Build 47672145912 的 Unit tests job；`scripts/fulltest.sh` 同口径，19 模块 + 1 登记豁免） |
 | 22 | 真机：预览页渲染 / 分享面板 | ⛔ **未行使** | 本波无真机波；待用户人工 UI 验收 |
 | 23 | 真机：模式切换 / 放行免卡 | ⛔ **未行使** | 同上 |
 | 24 | MCP 端到端 | ⛔vacuous | 用户明示本波不测 |
@@ -54,7 +54,7 @@
 
 ## 四、未行使即未通过（复述）
 
-- `fulltest`：⛔ 未行使。
+- `fulltest`：✅ CI 侧已行使（1021/0/0/0）；本地未跑（用户明示不本地编译）。
 - 设备侧任何读数：⛔ 未行使。
 - 批C–G：⛔ 未开工。
 - MCP：⛔vacuous（用户明示）。

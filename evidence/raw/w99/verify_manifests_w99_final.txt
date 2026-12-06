@@ -1,8 +1,8 @@
-verify-manifests W99 final
-head = 173eae52984814b36f8c1726293ef03845dc70d9
+verify-manifests W99 final (v2: +g3_fulltest)
+head = 3c22f2d033fc9a44ea2ac262a85054de9dbfe1a0
 dirty = no
 
-verify-manifests: head = 173eae52984814b36f8c1726293ef03845dc70d9  ts = 2026-12-06T16:15:56Z
+verify-manifests: head = 3c22f2d033fc9a44ea2ac262a85054de9dbfe1a0  ts = 2026-12-06T16:23:32Z
   evidence/raw/w59/MANIFEST_w59.txt  rows=21  verified=21  selfref=0  backslash=0  OK
   evidence/raw/w60/MANIFEST_w60.txt  rows=25  verified=25  selfref=0  backslash=0  OK
   evidence/raw/w61/MANIFEST_w61.txt  rows=13  verified=13  selfref=0  backslash=0  OK
@@ -43,6 +43,6 @@ verify-manifests: head = 173eae52984814b36f8c1726293ef03845dc70d9  ts = 2026-12-
   evidence/raw/w96/MANIFEST_w96.txt  rows=10  verified=10  selfref=0  backslash=0  OK
   evidence/raw/w97/MANIFEST_w97.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w98/MANIFEST_w98.txt  rows=10  verified=10  selfref=0  backslash=0  OK
-  evidence/raw/w99/MANIFEST_w99.txt  rows=3  verified=3  selfref=0  backslash=0  OK
-summary: manifests=41 rows=565 ok=564 bad=0 selfref=1 faults=0 backslash=31  rc=0
+  evidence/raw/w99/MANIFEST_w99.txt  rows=4  verified=4  selfref=0  backslash=0  OK
+summary: manifests=41 rows=566 ok=565 bad=0 selfref=1 faults=0 backslash=31  rc=0
 rc = 0
