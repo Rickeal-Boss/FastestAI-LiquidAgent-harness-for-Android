@@ -87,7 +87,11 @@ class EngineBackedSummarizer(
         // 缓存意图账（ASCII，可机读）。W98 定性：这是**意图位 / 可观测性账**，
         // 不是已实现的命中路径 —— 两条分支的 GenerationRequest 逐字节相同（见类头 KDoc）。
         // 账行 = `summary cache=intent mode=L2`（①② 皆过）或 `summary cache=cold reason=<code>`。
-        AgentLogStore.info(if (cacheIntent == INTENT_ON) "summary cache=intent mode=L2" else "summary cache=cold reason=" + cacheIntent.removePrefix("cold:"))
+        if (cacheIntent == INTENT_ON) {
+            AgentLogStore.info("summary cache=intent mode=L2")
+        } else {
+            AgentLogStore.info("summary cache=cold reason=" + cacheIntent.removePrefix("cold:"))
+        }
 
         val collected = StringBuilder()
         var failure: String? = null

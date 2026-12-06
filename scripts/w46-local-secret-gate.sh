@@ -375,8 +375,26 @@ selftest() {
   #   11c 负向 `https://…` 仍不得命中（盘符必须「字母+冒号」紧邻分隔符）。
   local dp1="_w81/p2_3_dblsep_probe.txt" dp2="_w81/p2_3_json_guard.txt" dp3="_w81/p2_3_https_guard.txt"
   printf 'x C:%s%sUsers%s%s16896%s%sAppData y\n' "$BS" "$BS" "$BS" "$BS" "$BS" "$BS" > "$dp1"
-  printf 'are:%sn%nhello\n' "$BS" "$BS" > "$dp2"
+  # W98 修（外审 P0-1 根因）：旧版 `printf 'are:%sn%nhello\n'` 的 `%n` 是非法说明符 ⇒
+  #   落盘仅 6 字节 `are:` ⇒ 11b 的「必须不命中」恒 PASS = **负向哨兵打空气**。
+  #   现改为真正写出 JSON 转义形 `are:<bs><bs>n<bs><bs>nhello`（两个 `%s` × 2），
+  #   并加字节数前置断言（< 15 ⇒ SELF_FAULT），否则负向哨兵不得视为已行使。
+  #   ⚠️ 语义：11b 防的是「盘符后双分隔符」这一**形态**不被 `PATH_RE` 的单分隔符段误吃；
+  #   `are:` 不是盘符（无字母+冒号），故该样本本就应 MISS —— 它的价值是**回归哨兵**
+  #   （若有人把 DBLSEP 放开成 `[\\/]+`，`s:`/`n:` 之类会被误吃，11b/11c 即响）。
+  printf 'are:%s%sn%s%shello\n' "$BS" "$BS" "$BS" "$BS" > "$dp2"
   printf 'see https://github.com/a/b\n' > "$dp3"
+  local dp2_bytes; dp2_bytes=$(wc -c < "$dp2" 2>/dev/null || echo 0)
+  if [ "${dp2_bytes:-0}" -lt 15 ]; then
+    echo "SELF_FAULT STATE11b-probe-short: json-escape probe only ${dp2_bytes:-0} bytes (expect >= 15)"
+    st_fail=$((st_fail+1))
+  fi
+  # 正控：同一 `dp2` 在 DBLSEP 放开成 `[\\/]+` 时必须 HIT（证明哨兵真能响，不是恒绿）。
+  local loose_re; loose_re='[A-Za-z]:[\\/]+[A-Za-z0-9_-][A-Za-z0-9_.-]*[\\/]+[A-Za-z0-9_.-]+'
+  if grep -qIP "$loose_re" -- "$dp2" 2>/dev/null; then :; else
+    echo "SELF_FAULT STATE11b-loose-control: loose-form control probe not seen (sentinel is vacuous)"
+    st_fail=$((st_fail+1))
+  fi
   if grep -qIP "$GEN_RE" -- "$dp1"; then echo "RED p2-3 dbl-sep escape probe (grep rc=0): $dp1"; else echo "SELF_FAULT STATE11a: dbl-sep probe not seen"; st_fail=$((st_fail+1)); fi
   if grep -qIP "$GEN_RE" -- "$dp2" 2>/dev/null; then
     echo "SELF_FAULT STATE11b: JSON-escape guard regressed (must NOT hit)"; st_fail=$((st_fail+1))

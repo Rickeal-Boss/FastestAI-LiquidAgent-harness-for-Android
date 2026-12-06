@@ -530,6 +530,10 @@ for f in all_forms:
 #   （ContextBudget 新写点，已在 PROBE_FORMS 登记；同上，认得清才不落盘）。
 # W97：+2 = L2 摘要缓存复用账行 `summary cache=reuse mode=L2` / `summary cache=cold reason=<code>`
 #   （EngineBackedSummarizer 新写点，已在 PROBE_FORMS 登记；默认 fail-closed 恒走 cold）。
+# W98：0 = 定性为意图位、删 `cache=reuse` 措辞 ⇒ `cache=intent` / `cache=cold reason=<code>`
+#   两条形态仍各由**一处独立** `AgentLogStore.info`（首字面量完整、可被 PROBE_FORMS 认领），
+#   故认领写点数 19 不变。⚠️ 曾试过合并为单行 `info(if …)` ⇒ 拼接式写点首字面量失配、
+#   认领 19→17（外审 P0「账实不符」），已回退为两条独立写点。
 EXPECTED_CLAIMS = 19
 
 # 一次性豁免清单：这些写点当前不是 PROBE_FORMS 账行（自由文本诊断日志 / 不入落盘
