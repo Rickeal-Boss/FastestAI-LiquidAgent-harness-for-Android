@@ -3,9 +3,13 @@ package com.rickeal.liquidharness.core.data
 import com.rickeal.liquidharness.core.agent.memory.MemoryEntry
 import com.rickeal.liquidharness.core.agent.memory.MemoryStore
 import com.rickeal.liquidharness.core.model.newId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
+import java.io.File
 
 /**
  * 文件版长期记忆（`memory.json`，一份 JSON 数组）。
@@ -25,10 +29,18 @@ import kotlinx.serialization.builtins.ListSerializer
  *
  * 文件损坏 ⇒ 返回空列表（不是抛异常）：记忆是「锦上添花」，让 App 起不来是本末倒置。
  * 但**不覆盖**损坏文件 —— 下一次写入才覆盖，给用户留一次手工抢救的机会。
+ *
+ * ## memory.md 工作副本（W99 批 C1）
+ *
+ * [markdownFile] 非空时，每次 [upsert] / [delete] 落盘后同步刷新一份 Markdown 视图
+ * （沙箱内的「可读工作记忆」）。**机器真值源仍是 [files] 里的 `memory.json`（全局、
+ * 跨会话长期记忆语义不变）** —— memory.md 只是当前沙箱可见的工作副本，两个不同
+ * sandboxId 的 memory.md 互不干扰。默认 null ⇒ 不写 md（完全向后兼容）。
  */
 class FileMemoryStore(
     private val files: JsonFileStore,
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
+    private val markdownFile: File? = null,
 ) : MemoryStore {
 
     private val mutex = Mutex()
@@ -81,9 +93,42 @@ class FileMemoryStore(
         if (!files.write(FILE_NAME, ListSerializer(MemoryEntry.serializer()), entries)) {
             throw java.io.IOException("memory store write failed: " + FILE_NAME)
         }
+        refreshMarkdown(entries)
+    }
+
+    /**
+     * 刷新沙箱内的 `memory.md` 工作副本（[markdownFile] 非空时）。
+     *
+     * 阻塞 `writeText` 包进 [Dispatchers.IO]（本方法已在 [mutex] 内串行，无并发写）。
+     * 写 md 失败**不影响** memory.json 真值源（记忆已落盘），故吞掉非取消异常。
+     */
+    private suspend fun refreshMarkdown(entries: List<MemoryEntry>) {
+        val target = markdownFile ?: return
+        val text = renderMarkdown(entries)
+        withContext(Dispatchers.IO) {
+            try {
+                target.parentFile?.mkdirs()
+                target.writeText(text)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                // md 是工作副本，写失败不回滚 memory.json（真值源已落盘）。
+            }
+        }
+    }
+
+    /** 把记忆渲染成 Markdown 视图（标题 + 正文），按更新时间降序。 */
+    private fun renderMarkdown(entries: List<MemoryEntry>): String {
+        if (entries.isEmpty()) return MARKDOWN_HEADER
+        val sorted = entries.sortedByDescending { it.updatedAtMillis }
+        val body = sorted.joinToString("\n\n") { entry ->
+            "## " + entry.title + "\n\n" + entry.content
+        }
+        return MARKDOWN_HEADER + "\n" + body + "\n"
     }
 
     private companion object {
         const val FILE_NAME = "memory.json"
+        const val MARKDOWN_HEADER = "# Memory"
     }
 }

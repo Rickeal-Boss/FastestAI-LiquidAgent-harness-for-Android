@@ -59,6 +59,9 @@ class AppContainer(context: Context) {
 
     val jsonFiles: JsonFileStore = JsonFileStore(dataDir)
 
+    /** per-session 沙箱文件根（`sandboxes/<sid>`）；sid 白名单校验见 [sandboxFilesFor]。 */
+    fun sandboxFiles(sandboxId: String): JsonFileStore = sandboxFilesFor(dataDir, sandboxId)
+
     val endpoints: EndpointStore = EndpointStore(jsonFiles)
 
     val secrets: EndpointSecretStore = EndpointSecretStore(
@@ -195,14 +198,10 @@ class AppContainer(context: Context) {
                 .forEach { registry.register(it) }
             com.rickeal.liquidharness.core.agent.tool.tools.skillTools(skills)
                 .forEach { registry.register(it) }
-            // ⚠️ `speak` **默认不注册**（W3 真机实测后关闭）。
-            //
-            // OPPO PDRM00 的默认 TTS 引擎是 `com.iflytek.speechsuite`：调用 `speak()`
-            // 会把工具协程挂住 40s 以上，且**点停止也无法中断**（阻塞调用不在挂起点上）。
-            // 一个会挂死 run 的工具比没有这个工具更糟 —— 模型会卡在那里，用户只能杀进程。
-            //
-            // 保留实现（`speakTools`）与单测：换一台 TTS 正常的设备 / 用户装了 Google TTS
-            // 之后，把这一行取消注释即可启用。这是**能力缺口**，不是「已支持」。
+            // ⚠️ `speak` **默认不注册**（W3 真机实测后关闭）：OPPO PDRM00 默认 TTS
+            // `com.iflytek.speechsuite` 会把工具协程挂住 40s+ 且点停止无法中断（阻塞调用
+            // 不在挂起点上）—— 会挂死 run 的工具比没有更糟。保留实现（`speakTools`）与单测，
+            // 换 TTS 正常的设备 / 装了 Google TTS 后取消下面注释即可启用（**能力缺口**，非「已支持」）。
             // com.rickeal.liquidharness.core.agent.tool.tools.speakTools(toolContext)
             //     .forEach { registry.register(it) }
         }

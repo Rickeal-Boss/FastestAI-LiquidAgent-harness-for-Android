@@ -64,9 +64,23 @@ class SkillImportValidator(
         return EXECUTABLE_SUFFIXES.any { lower.endsWith(it) }
     }
 
-    /** 路径逃逸：`..` 任意位置出现，或以 `/` 开头（绝对路径）。 */
-    private fun escapes(name: String): Boolean =
-        name.contains("..") || name.startsWith("/")
+    /**
+     * 路径逃逸（canonical #8 补面）。逐个形态覆盖，任一命中即拒：
+     * 1. **NUL**（`\u0000`）：C 字符串截断，解码前先查，避免后续检查被截断绕过；
+     * 2. **URL 编码点** `%2e`（小写化后）：`%2e%2e` 解码即 `..`；
+     * 3. **`..`** 任意位置：父目录回溯；
+     * 4. **`\`**（Windows 分隔符）：旧实现只查 `/`，漏了反斜杠形态；
+     * 5. 以 `/` 或 `\` 开头：绝对路径 / UNC；
+     * 6. **盘符** `^[A-Za-z]:`：`C:\...` / `C:/...` 形态的 Windows 绝对路径。
+     */
+    private fun escapes(name: String): Boolean {
+        if (name.indexOf('\u0000') >= 0) return true
+        val lower = name.lowercase()
+        if (lower.contains("%2e") || lower.contains("..") || lower.contains("\\")) return true
+        if (lower.startsWith("/") || lower.startsWith("\\")) return true
+        // 盘符前缀 `^[A-Za-z]:`（如 `c:/...`）—— 用小写化后逐字符判，避免 Regex.matches 的全串匹配语义。
+        return lower.length >= 2 && lower[1] == ':' && lower[0] in 'a'..'z'
+    }
 
     /** 允许 `SKILL.md` 在包根或任意一层目录下（`pdf-toolkit/SKILL.md` 是常见布局）。 */
     private fun isSkillMd(name: String): Boolean =

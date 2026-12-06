@@ -62,10 +62,15 @@ class FileWriteTool internal constructor(private val sandboxDir: File) : Tool {
                         "): split the write or compress the content",
                 )
             }
-            val file = Sandbox.resolve(sandboxDir, path)
+            val base = sandboxDir.canonicalFile
+            val file = Sandbox.resolve(base, path)
             if (file.isDirectory) return failure("target is a directory: " + path)
             file.parentFile?.mkdirs()
-            val tmp = File(file.parentFile, file.name + ".tmp_" + System.nanoTime())
+            // tmp 二次拼加固（canonical #1）：从**已校验**的 target 派生相对路径再拼 `.tmp_`，
+            // 并重新过一遍 Sandbox.resolve（canonical + 前缀比对）——即便 file.name 含特殊形态，
+            // 逃逸也会在这一步被拦下，保证 tmp 仍在沙箱根内。rel 指向 file 同目录，move 同盘原子。
+            val rel = base.toPath().relativize(file.toPath()).toString()
+            val tmp = Sandbox.resolve(base, rel + ".tmp_" + System.nanoTime())
             try {
                 tmp.writeText(content)
                 moveReplacing(tmp, file)

@@ -86,4 +86,61 @@ class FileMemoryStoreTest {
         // 损坏文件不被读路径覆盖（留一次手工抢救的机会）。
         assertEquals("{not json", dir.resolve("memory.json").readText())
     }
+
+    // ── memory.md 工作副本（W99 批 C1）──────────────────────────────────────
+
+    @Test
+    fun upsertWritesMarkdownWorkingCopyIntoSandbox() = runBlocking {
+        val dir = Files.createTempDirectory("mem-test").toFile()
+        val md = java.io.File(dir, "sandboxes/sid1/memory.md")
+        val s = FileMemoryStore(JsonFileStore(dir), markdownFile = md)
+
+        s.upsert("Deploy Steps", "use blue-green")
+
+        assertTrue(md.isFile, "memory_write 后沙箱内 memory.md 必须存在")
+        val text = md.readText()
+        assertTrue(text.contains("Deploy Steps"), "memory.md 必须含写入标题")
+        assertTrue(text.contains("use blue-green"), "memory.md 必须含写入正文")
+    }
+
+    @Test
+    fun twoSandboxesHaveIndependentMarkdownCopies() = runBlocking {
+        // 两个沙箱各用独立的 base（各自 memory.json + memory.md），验证 md 互不干扰：
+        // 写 sid1 不会创建/改动 sid2 的 memory.md，反之亦然。
+        val dir1 = Files.createTempDirectory("mem-test-1").toFile()
+        val dir2 = Files.createTempDirectory("mem-test-2").toFile()
+        val md1 = java.io.File(dir1, "sandboxes/sid1/memory.md")
+        val md2 = java.io.File(dir2, "sandboxes/sid2/memory.md")
+        val s1 = FileMemoryStore(JsonFileStore(dir1), markdownFile = md1)
+        val s2 = FileMemoryStore(JsonFileStore(dir2), markdownFile = md2)
+
+        s1.upsert("Topic One", "alpha")
+        assertFalse(md2.exists(), "写 sid1 不得创建 sid2 的 memory.md")
+        s2.upsert("Topic Two", "beta")
+
+        val t1 = md1.readText()
+        val t2 = md2.readText()
+        assertTrue(t1.contains("Topic One") && !t1.contains("Topic Two"), "sid1 的 md 只含自己的条目")
+        assertTrue(t2.contains("Topic Two") && !t2.contains("Topic One"), "sid2 的 md 只含自己的条目")
+    }
+
+    @Test
+    fun deleteRefreshesMarkdownWorkingCopy() = runBlocking {
+        val dir = Files.createTempDirectory("mem-test").toFile()
+        val md = java.io.File(dir, "sandboxes/sid1/memory.md")
+        val s = FileMemoryStore(JsonFileStore(dir), markdownFile = md)
+
+        s.upsert("Temp", "gone soon")
+        assertTrue(s.delete("Temp"))
+        assertFalse(md.readText().contains("gone soon"), "delete 后 memory.md 必须同步刷新")
+    }
+
+    @Test
+    fun markdownFileDefaultsToNullNoWrite() = runBlocking {
+        val dir = Files.createTempDirectory("mem-test").toFile()
+        val s = FileMemoryStore(JsonFileStore(dir))
+        s.upsert("a", "1")
+        // 默认不写 md（向后兼容）：目录里不该凭空出现 memory.md。
+        assertFalse(java.io.File(dir, "memory.md").exists())
+    }
 }

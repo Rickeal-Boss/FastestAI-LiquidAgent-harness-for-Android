@@ -71,6 +71,28 @@ class FileToolsTest {
         assertTrue(File(root, "docs/notes/a.md").isFile)
     }
 
+    // ── tmp 二次拼加固（canonical #1）──────────────────────────────────────
+
+    @Test
+    fun writeLeavesNoTmpFileBehind() {
+        assertTrue(writeFile("docs/nested/a.txt", "hello").ok)
+        // move 成功后 tmp 必须消失，且沙箱内任何层级都不残留 `.tmp_` 文件。
+        val leftovers = root.walkTopDown().filter { it.name.contains(".tmp_") }.toList()
+        assertTrue(leftovers.isEmpty(), "写完后不得残留 tmp 文件: $leftovers")
+        assertEquals("hello", File(root, "docs/nested/a.txt").readText())
+    }
+
+    @Test
+    fun writeWithInnerDotDotKeepsTmpInsideSandbox() {
+        // 路径含 `..` 但规范化后仍在沙箱内：tmp 也必须落在沙箱内、move 后消失。
+        val outside = File(root.parentFile, "leaf.txt")
+        assertTrue(writeFile("docs/../leaf.txt", "safe").ok)
+        assertTrue(File(root, "leaf.txt").isFile)
+        assertFalse(outside.exists(), "规范化后仍在沙箱内，不得在沙箱外创建文件")
+        val leftovers = root.walkTopDown().filter { it.name.contains(".tmp_") }.toList()
+        assertTrue(leftovers.isEmpty(), "不得残留 tmp 文件: $leftovers")
+    }
+
     @Test
     fun readMissingFileFails() {
         val result = readFile("{\"path\":\"missing.txt\"}")

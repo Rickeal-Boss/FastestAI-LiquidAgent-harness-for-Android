@@ -56,6 +56,48 @@ class SkillImportValidatorTest {
         assertEquals(SkillImportValidator.REASON_PATH_ESCAPE, reason(verdict))
     }
 
+    // ── canonical #8 补面：每种逃逸形态各一条必拒 ──────────────────────────
+
+    @Test
+    fun rejectsBackslashSeparator() {
+        // Windows 分隔符 `\`：旧实现只查 `/`，漏了这一形态。
+        val verdict = validator.validate(listOf("SKILL.md" to 10L, "..\\..\\evil.txt" to 10L))
+
+        assertEquals(SkillImportValidator.REASON_PATH_ESCAPE, reason(verdict))
+    }
+
+    @Test
+    fun rejectsUrlEncodedDot() {
+        // `%2e%2e` 解码即 `..`。
+        val verdict = validator.validate(listOf("SKILL.md" to 10L, "%2e%2e/evil.txt" to 10L))
+
+        assertEquals(SkillImportValidator.REASON_PATH_ESCAPE, reason(verdict))
+    }
+
+    @Test
+    fun rejectsNulByte() {
+        // NUL 截断：解码前先查，防后续检查被截断绕过。
+        val verdict = validator.validate(listOf("SKILL.md" to 10L, "good\u0000/evil.txt" to 10L))
+
+        assertEquals(SkillImportValidator.REASON_PATH_ESCAPE, reason(verdict))
+    }
+
+    @Test
+    fun rejectsWindowsDrivePrefix() {
+        // `C:` 盘符形态的绝对路径。
+        val verdict = validator.validate(listOf("SKILL.md" to 10L, "C:/Windows/evil.txt" to 10L))
+
+        assertEquals(SkillImportValidator.REASON_PATH_ESCAPE, reason(verdict))
+    }
+
+    @Test
+    fun rejectsLeadingBackslash() {
+        // 以 `\` 开头：UNC / Windows 绝对路径。
+        val verdict = validator.validate(listOf("SKILL.md" to 10L, "\\server\\share\\x" to 10L))
+
+        assertEquals(SkillImportValidator.REASON_PATH_ESCAPE, reason(verdict))
+    }
+
     @Test
     fun rejectsArchiveWithoutSkillMd() {
         val verdict = validator.validate(listOf("readme.md" to 10L, "notes/todo.txt" to 10L))
