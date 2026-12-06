@@ -8,7 +8,7 @@
 
 ## 一、真机现状（W97 开工前基线，取自设备侧落盘日志）
 
-设备 `13309cc8`（PDRM00 / Android 13），现役包 `com.rickeal.liquidharness.debug`。用户已手动塞满上下文（`files/harness/workspace/big60k.txt` 60KB + ch40–42 `.md`）并写入文件。
+设备（Android 13；设备型号与序列号属隐私边界不复述），现役包 `com.rickeal.liquidharness.debug`。用户已手动塞满上下文（`files/harness/workspace/big60k.txt` 60KB + ch40–42 `.md`）并写入文件。
 
 | 观测 | 实算 | 判据 |
 |---|---|---|
