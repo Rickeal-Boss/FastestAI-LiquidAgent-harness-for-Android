@@ -1592,3 +1592,28 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **CI 补登记（契约㉒：补上一波 tip）**：W96 批B tip run `47541943995`（Secret scan / success / push @ `5fffeb7`）本波补入交接 §七表内行；本波自身 tip 由下一波补。
 
+
+### W98 段（2026-12-06）— 过渡修复波（大改之前）：判据纠偏 + 证据身份 + 隐私门断根
+
+> **波次定性**：用户字面「W98 为大改之前的过渡修复波；MCP 暂不测试」。本波不开功能车、不调上限、零销账、不触发 `release.yml`、不新增 G 编号、不新增 CI job。本段**不点名任何挂账 ID 字面**（走 NO_IDS 合法分支，不写 row-annotation-exempt 行，常驻载体见派单卡 §四）。
+
+> **主车（代码，默认 fail-closed 零行为变更）**：① `EngineBackedSummarizer` 删 `cache=reuse` 措辞（那是「假装命中」）⇒ `cache=intent mode=L2`（意图位）；cold reason 由单一 `flag_off` 拆 `flag_off` / `usage_unobserved` 两码；`buildInstruction(focus)` 补 C0 控制字符剔除 + 200 字符上限（原为注入面）；KDoc 明写射程未接线。② `ContextBudget` `:107` 布尔 ⇒ 单行 if/else if/else 传 ASCII 意图码（净 0 行）；`observeCompressedPrefix` 合并进 `observePrefix(logInfo 参)` 腾 8 行 ⇒ **400 → 398** 守顶格。③ `RemoteEndpoint` KDoc 四判定统一为一份，③④ 标 **永久 `NOT WIRED`**（③ 时点错位 / ④ 层级错位，**故意不设码** ⇒ 否则两个恒不命中分支 = ⛔vacuous 缩微版，与 W97 P1-1 同病）。④ `DiagnosticLogSink.PROBE_FORMS` `cache=reuse` ⇒ `cache=intent`（写点仍 1 处）。⑤ 测试 **+4（998 → 1002）**：默认 `cold:flag_off` / `intent` 非 `reuse` 反向断言 / `usage_unobserved` 专用码 / `ContextBudget` **接线级**（端点声明 + 未观测 usage 必恒冷）。
+
+> **隐私门（P0）**：⑥ `evidence/raw/w96/g6_python_unittest_w96.txt` redact 本机用户目录形态（W91 先例）⇒ 重生成 `MANIFEST_w96`（10 rows）与绿纸（3523 B / blob `ef2a6e4f…`）；⑦ `scripts/w46-local-secret-gate.sh` `GEN_RE` 并列加 `DBLSEP_RE`（盘符后恰好两个分隔符）⇒ 命中 JSON/日志转义形，`--selftest` 第十一态三探针 + 正控；⑧ `.github/workflows/secret-scan.yml` 3b-ext 同步同一 `DBLSEP_RE` ⇒ 本地↔CI **五条正则逐字 SAME**（W98 批B 只修本地、CI 侧空过，本批断根）；⑨ `AGENTS.md` §三 本地闸门链补 `w55` / `w46` / `verify-manifests` 三条 + 两条硬纪律（闸门数字必须有证据件 / 四闸门纸必带 `head`+`dirty`）。
+
+> **判据纠偏（P1-2）**：⑩ `scripts/check-row-annotations.sh` 新增 `standing_check()` —— 键来自脚本内固定常量、与段正文解耦 ⇒ **NO_IDS 空分支不再短路**（W96/W97 连续两波用「不点名」跳过整套载体机制）；四件事全只读、反向断言只对当前波号 ⇒ 冻结段零影响。
+
+> **审查席 P0 三项（本波自查出并真修）**：⑪ 第十一态 11b 负向哨兵**打空气**（`%n` 非法说明符 ⇒ 落盘 6 字节 ⇒ 恒 PASS）⇒ 改两个 `%s` 真正写出 15 字节 + 字节数前置断言 + loose 正控；⑫ CI 3b-ext 与本地正则分叉 ⇒ 同步（同 ⑧）；⑬ `w55` 认领 19→17 失配（批A 曾合并两条 `info` 为单行拼接式）⇒ **回退为两条独立写点**，`EXPECTED_CLAIMS` 维持 19。
+
+> **判据（机器输出）**：Kotlin `@Test` **1002**（+4，同提交对账 `EXPECTED_TESTS 998→1002`）；`fulltest` **1002/0/0/0**（19 模块 + 1 登记豁免）；`arch-guard` `PASS ok=27 vacuous=1 violation=0 fault=0`、全仓 **40867/42500**（core-agent-loop 2972/3100，单文件 ContextBudget **398**/400）；`verify-manifests` **40/559/558 OK/selfref=1/rc=0**；`check-anchors --verify-all` **45/45 rc=0**；`register_late_anchor --verify-all` **32/32 rc=0**；`w55` **19 认领/14 现场渲染/11 反向哨兵 rc=0**；`check_endpoint_names` 现役 **0 命中 rc=0**；必红两支精确命中（`:113` 取反 ⇒ `endpointDeclaredButUsageUnobservedStaysCold` FAILED；carrier 缺失 ⇒ rc=2；行内击穿 ⇒ rc=1），还原后逐字节一致。
+
+> **真机（Android 13 有线 adb；设备型号属隐私边界不复述）**：装本波包（69,303,728 B，密钥与端点清单保留、零重录）；**多轮真实 run 全部 settled 无崩溃**（tools=0 与 tools=2 两支）；前缀账 `changed=none` / `changed=HISTORY→none` 稳定、`cached=…(cumulative)` 递增；`auto_compact=noop reason=below_trigger` 正确（1M 档，上下文峰值 ~3k token 未越触发线，属正确行为）；**L2 `summary cache=` 账行真机 0 条**（未触发 ⇒ ⛔vacuous，由 JVM 1002 单测断言）；内核级 400 自愈 device 侧 0 账行（未触发 ≠ 通过，R4 永久边界）；MCP ⛔vacuous（用户本波明示不测）；DET 本波**无**双跑证据件（如实降级，不写「装本波 clean 包」）；截图 / 整段 logcat / 凭据 / 端点标识 / 账号字段零回灌。
+
+> **四栏制边界**：ⓐ 永久边界（1M R4 / MCP vacuous / 真机面 R4 条件触发 + 永久不得写成通过）维持；ⓑ 已结案维持；ⓒ 条件触发钩子维持（core-context 拆包 / 端点管理 UI / D12 / host progress / SYSTEM→USER / undo 重定义 / 台账注记折叠 均转大改波或 W99，本波不落）；ⓓ 待字面沿用，详见派单卡 §四（本波新增「路线项 → 具名截止波 → 到点值」表）。
+
+> **台账状态列**：216 行 / **53 CLOSED / 153 OPEN / 10 CARRIED** 不变（awk 实跑），段 72→**73**，零新增挂账号、零 W98 复合编号行、不点名任何挂账 ID 字面；拆分三方维持 OPEN（销账权在用户）。
+
+> **CI 补登记（契约㉒：补上一波 tip）**：W97 批F tip run `47631170933`（Secret scan / completed / success / push @ `e80514f`）本波补入交接 §七表内行；本波自身 tip 由下一波补。
+
+> **W98 后到件登记（脚本产出）**：
+> late_anchor: path=evidence/raw/w98/verify_manifests_w98_final.txt sha256=8c72833d1648fe48f009a7800e98a8333b6d20cd65b707869b671bfe7df4565a bytes=3607 blob=2d1f7dc436b0de17aa982cc45151da2e5bc13d00 head=10a55888d0aceb59bb158035d6acac4933ec0656 at=2026-12-06T12:30:17Z
