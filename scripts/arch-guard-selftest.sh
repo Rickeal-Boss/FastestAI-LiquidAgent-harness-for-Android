@@ -164,6 +164,9 @@ CASES=(
   "G11|形态盲区：suspend private fun 180 行必红|m_g11_suspend|__SelftestG11Suspend.kt:3  selftestSuspendBig() = 180 行"
   "G11|形态盲区：override fun 180 行必红|m_g11_override|__SelftestG11Override.kt:3  selftestOverrideBig() = 180 行"
   "G11|形态盲区正控：裸 fun 180 行仍必红（原路径未回退）|m_g11_bare|__SelftestG11Bare.kt:3  selftestBareBig() = 180 行"
+  # W101：G11 例外键唯一性 —— 给已豁免方法追加同名重载，cap 表不得再放行
+  # （审查线实测的洞：`ChatInputBar(extra: Int)` 130 行曾骗过「文件+方法名」键）。
+  "G11|例外键唯一：已豁免方法追加同名重载必红|m_g11_overload|ChatInputBar.kt  ChatInputBar() = 例外键不唯一（同名声明 2 处"
   "G12|AgentRunner 门面：把 AgentRunner.kt 撑到 210 行（上限 200）|m_g12|"
   "G13|测试方法形态：@Test 方法带返回类型 Int|m_g13|JUnit4 必须 void"
   "G14|lint baseline 只缩：baseline 里再加一条 issue|m_g14|"
@@ -503,6 +506,15 @@ m_g11_form() { # $1=树 $2=相对路径 $3=fun 声明行
   } > "$abs" || return 1
   [ "$(wc -l < "$abs" | tr -d ' ')" = "182" ] || return 1
 }
+# W101：同名重载 —— 追加第二个 ChatInputBar 声明（不参与编译，只给守卫看形态）。
+m_g11_overload() {
+  local f="feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar.kt"
+  local abs="$1/$f"
+  [ -f "$abs" ] || return 1
+  printf '\nprivate fun ChatInputBar(extra: Int) {\n    if (extra > 0) return\n}\n' >> "$abs" || return 1
+  return 0
+}
+
 m_g11_private() { m_g11_form "$1" "core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG11Private.kt" "private fun selftestPrivateBig(): Int {"; }
 m_g11_suspend() { m_g11_form "$1" "core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG11Suspend.kt" "suspend private fun selftestSuspendBig(): Int {"; }
 m_g11_override() { m_g11_form "$1" "core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG11Override.kt" "override fun selftestOverrideBig(): Int {"; }

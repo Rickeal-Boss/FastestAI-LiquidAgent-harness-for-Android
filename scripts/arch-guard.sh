@@ -416,7 +416,7 @@ declare -A EXCEPTIONS=(
   #   先登记后拆分）。**这里只豁免这 6 个具名方法**：正则锚定「文件:方法名+行数」，
   #   任何其他方法（含这 6 个被改大、或新增的 private/suspend fun）仍必红，
   #   selftest 四条形态变异 + 表达式体正控证明判据对新增真响。
-  ["G11"]='^core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs\.kt:[0-9]+  LiquidBottomTabs\(\)|^core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine\.kt:[0-9]+  FlowCollector\(\)|^core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/GenerationRound\.kt:[0-9]+  attemptOnce\(\)|^core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSegmented\.kt:[0-9]+  SegmentedIndicator\(\)|^core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSlider\.kt:[0-9]+  LiquidSliderTrack\(\)|^feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar\.kt:[0-9]+  ChatInputBar\(\)|^core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/interactive/DampedDragAnimationGesture\.kt:[0-9]+  DampedDragAnimation\.gestureModifier\(\)'
+  ["G11"]='^core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs\.kt:[0-9]+  LiquidBottomTabs\(\)|^core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine\.kt:[0-9]+  runAttempt\(\)|^core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/GenerationRound\.kt:[0-9]+  attemptOnce\(\)|^core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSegmented\.kt:[0-9]+  SegmentedIndicator\(\)|^core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSlider\.kt:[0-9]+  LiquidSliderTrack\(\)|^feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar\.kt:[0-9]+  ChatInputBar\(\)|^core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/interactive/DampedDragAnimationGesture\.kt:[0-9]+  gestureModifier\(\)'
   #
   # G18：两个**架构上合法**的引擎调用点。
   #   - RemoteEngineBridge.kt：core-agent 的 LlmEngine 端口 → core-engine 的委托实现，
@@ -433,12 +433,12 @@ declare -A EXCEPTIONS=(
 # 缩短不受影响（≤ 上限即允许）。键 = <文件相对路径>|<方法名>，值为登记时行数。
 declare -A G11_EXCEPTION_CAPS=(
   ["core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs.kt|LiquidBottomTabs"]=725
-  ["core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt|FlowCollector"]=196
+  ["core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt|runAttempt"]=196
   ["core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/GenerationRound.kt|attemptOnce"]=142
   ["core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSegmented.kt|SegmentedIndicator"]=381
   ["core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSlider.kt|LiquidSliderTrack"]=344
   ["feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar.kt|ChatInputBar"]=132
-  ["core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/interactive/DampedDragAnimationGesture.kt|DampedDragAnimation.gestureModifier"]=258
+  ["core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/interactive/DampedDragAnimationGesture.kt|gestureModifier"]=258
 )
 
 # G11 违规行还要求「实测行数 ≤ 登记上限」。解析失败一律返回 1（= 不放行）。
@@ -1080,7 +1080,12 @@ g11() {
             # 表达式体函数上（实测：ChatViewModel.importConversation 被算成 199 行，
             # 而它实际 3 行）。这是**判据误报**，不是放宽上限。
             pending=0
-            name=line; sub(funre,"",name); sub(/[({<].*/,"",name)
+            # W101：名字取签名的**最后一个标识符**（`FlowCollector<T>.runAttempt(` ⇒ runAttempt）。
+            # 旧写法 `sub(/[({<].*/,"")` 会在泛型 `<` 处截断，把接收者类型当成方法名 —— 例外表
+            # 因此键到一个不存在的方法上，等于豁免了一个错名。
+            name=line; sub(funre,"",name)
+            _p=index(name,"("); if (_p>0) name=substr(name,1,_p-1)
+            _n=split(name,_parts,"."); name=_parts[_n]
             if (line ~ /\{[[:space:]]*$/) {
               start=NR; inbody=1; depth=braces(line); if (depth<=0) inbody=0
             } else {
@@ -1104,6 +1109,20 @@ g11() {
         }' "$f"
     done
   done > "$raw" 2>&1
+  # W101/G11：例外键必须唯一 —— 同名重载会让「一个名字」的豁免覆盖两个方法（审查线实测：
+  # 追加 130 行的 `ChatInputBar(extra: Int)` 仍被旧 cap 表放行）。这里统计声明次数，
+  # 非 1 即写入违规行（不带 `:行号` ⇒ 不会被 EXCEPTIONS 正则放行，必红）。
+  local _key _path _name _simple _cnt
+  for _key in "${!G11_EXCEPTION_CAPS[@]}"; do
+    _path="${_key%%|*}"; _name="${_key#*|}"
+    _simple="${_name##*.}"
+    [ -f "$_path" ] || continue
+    _cnt="$(grep -cE "^[[:space:]]*((private|protected|public|internal|override|suspend|inline|open|final|abstract|operator|infix|tailrec|external|expect|actual)[[:space:]]+)*fun[[:space:]]+([A-Za-z0-9_]+(<[^>]*>)?\.)?${_simple}[[:space:]]*\(" "$_path" 2>/dev/null || true)"
+    if [ "${_cnt:-0}" -ne 1 ]; then
+      printf '%s  %s() = 例外键不唯一（同名声明 %s 处；豁免必须一名一方法）\n' "$_path" "$_simple" "$_cnt" >> "$raw"
+    fi
+  done
+
   # VACUOUS 自检：目标集 = 被逐文件扫过方法体积的 .kt 文件数
   scan_declare "$(scan_file_count 0 "${MAIN_PATHS[@]}")"
   if [ -s "$raw" ]; then
