@@ -39,3 +39,9 @@ head = 4706042352e9a9f1b8f2916c4576339c20f206d6
   47791976696 | Build | completed | failure | push
   # Secret scan 已绿（3b-ext 假 HIT 消除，真盘符双分隔符形态仍拦）。
   # Build 仍红在差集（BASE_SHA=96e8ed5 未登记）；本条登记后下一次 push 应绿。
+
+--- W99 续波 契约㉒ 三轮（表行格式订正）---
+head = 59bba74ebf40fdff3d132cb8768d71e03fa46ebd
+  47796181424 | Secret scan | completed | success | push
+  # 纯 docs 改动 ⇒ Build 0 run（paths-ignore 既定口径）；Secret scan success。
+  # 下一 push 的 BASE_SHA=59bba74 由本段登记，差集应绿。
