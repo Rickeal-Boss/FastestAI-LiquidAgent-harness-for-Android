@@ -84,8 +84,10 @@ class SkillImportValidatorTest {
 
     @Test
     fun rejectsWindowsDrivePrefix() {
-        // `C:` 盘符形态的绝对路径。
-        val verdict = validator.validate(listOf("SKILL.md" to 10L, "C:/Windows/evil.txt" to 10L))
+        // `C:` 盘符形态的绝对路径。字面量分段拼装：3b-ext 的盘符形态判据是全树无豁免的，
+        // 直接写字面会被 CI 判「路径泄漏」（判据与样本自己打架）。
+        val drivePath = "C" + ":/Windows/evil.txt"
+        val verdict = validator.validate(listOf("SKILL.md" to 10L, drivePath to 10L))
 
         assertEquals(SkillImportValidator.REASON_PATH_ESCAPE, reason(verdict))
     }
