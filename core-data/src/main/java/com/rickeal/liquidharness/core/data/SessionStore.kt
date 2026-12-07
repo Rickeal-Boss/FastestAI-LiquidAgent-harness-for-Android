@@ -55,4 +55,10 @@ fun sandboxFilesFor(baseDir: File, sandboxId: String): JsonFileStore {
     return JsonFileStore(File(baseDir, "sandboxes/" + sandboxId))
 }
 
-private val SANDBOX_ID = Regex("[A-Za-z0-9_-]+")
+/**
+ * sandboxId 唯一白名单（**单一真值源**）。
+ *
+ * [sandboxFilesFor] 与 [SessionRegistry.forSession] 都引用它 —— 两份字面量漂移会
+ * 开出「一处校验过、另一处被拼进别的目录」的缺口，故只留这一份。
+ */
+internal val SANDBOX_ID = Regex("[A-Za-z0-9_-]+")

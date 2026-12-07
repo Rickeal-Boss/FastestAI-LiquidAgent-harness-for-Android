@@ -47,9 +47,4 @@ class SessionRegistry(
 
     /** 已缓存的会话数（诊断与单测用）。 */
     val size: Int get() = synchronized(cache) { cache.size }
-
-    private companion object {
-        /** 与 [sandboxFilesFor] 同一白名单；两处字面量漂移会开出「校验过却被拼进别的目录」。 */
-        val SANDBOX_ID = Regex("[A-Za-z0-9_-]+")
-    }
 }

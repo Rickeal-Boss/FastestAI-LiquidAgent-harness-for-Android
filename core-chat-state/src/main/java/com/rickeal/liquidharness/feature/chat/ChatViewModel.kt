@@ -118,15 +118,15 @@ class ChatViewModel(
     init {
         observeSessionFootprint(state, container, viewModelScope)
         viewModelScope.launch { refreshEndpoint() }
-        // 恢复持久化会话身份 + 下一段对话默认模式（load 在用户输入前早已完成）。
+        // 顺序有意义：先恢复会话身份（首次启动即落盘），再同步 MCP —— 否则重启后
+        // syncMcpTools 会用构造期的新 sid 建 registry，MCP 工具注册进「错的沙箱」，
+        // 而对话侧用持久化 sid 的 registry ⇒ 工具凭空消失。
         viewModelScope.launch {
-            identity = container.sessionStore.load() ?: identity
+            identity = container.sessionStore.load() ?: identity.also { container.sessionStore.save(it) }
             defaultMode = container.settings.agentMode.first()
+            // MCP 工具清单同步：一次会话一次（远端 tools/list 是网络往返，每 send 等一次太慢）。
+            syncMcpTools()
         }
-        // MCP 工具清单同步：一次会话一次（失败不影响对话）。
-        // 放在 init 而不是每次 send：远端 `tools/list` 是网络往返，每发一条消息等它一次
-        // 会把「首字延迟」拖到秒级；清单在一次会话内几乎不变。
-        viewModelScope.launch { syncMcpTools() }
     }
 
     /**

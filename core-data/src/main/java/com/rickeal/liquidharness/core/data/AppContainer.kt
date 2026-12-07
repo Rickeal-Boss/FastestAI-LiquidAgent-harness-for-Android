@@ -115,9 +115,14 @@ class AppContainer(context: Context) {
      *
      * 记忆正文在**每个 run 开始时快照一次**进 system（见 `ChatViewModel.runOnce`），
      * run 内不变 —— 这是 prompt cache 前缀稳定的前提。
+     *
+     * [memoryMutex] 同时传给全局实例与 per-session 的 md 视图实例：同一 `memory.json`
+     * 被设置页（upsert/delete）与模型 memory_write 两条路径写，锁不共享会丢更新。
      */
+    private val memoryMutex = kotlinx.coroutines.sync.Mutex()
+
     val memory: com.rickeal.liquidharness.core.agent.memory.MemoryStore =
-        FileMemoryStore(jsonFiles)
+        FileMemoryStore(jsonFiles, mutex = memoryMutex)
 
     /**
      * 技能目录。来源顺序 = 优先级：**用户目录在前**，内置 assets 在后。
@@ -193,6 +198,7 @@ class AppContainer(context: Context) {
             val sessionMemory = FileMemoryStore(
                 jsonFiles,
                 markdownFile = sandboxFiles(sandboxId).file("memory.md"),
+                mutex = memoryMutex,
             )
             com.rickeal.liquidharness.core.agent.tool.tools.memoryTools(sessionMemory)
                 .forEach { registry.register(it) }

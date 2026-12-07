@@ -41,9 +41,13 @@ class FileMemoryStore(
     private val files: JsonFileStore,
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
     private val markdownFile: File? = null,
+    /**
+     * 读写锁。**同一 `memory.json` 的多个实例必须传入同一把**：全局实例（设置页
+     * upsert/delete + prompt 读取）与 per-session 的 md 视图实例（模型 memory_write）
+     * 各自 `Mutex()` 时互斥失效 —— read-modify-write 会丢掉其中一次写入。
+     */
+    private val mutex: Mutex = Mutex(),
 ) : MemoryStore {
-
-    private val mutex = Mutex()
 
     override suspend fun all(): List<MemoryEntry> = mutex.withLock { load() }
 
