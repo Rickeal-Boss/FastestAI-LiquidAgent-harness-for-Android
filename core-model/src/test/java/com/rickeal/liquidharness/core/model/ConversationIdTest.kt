@@ -61,4 +61,33 @@ class ConversationIdTest {
         val b = newConversation { 1L }
         assertNotEquals(a.sandboxId, b.sandboxId, "普通新对话也换新沙箱")
     }
+
+    @Test
+    fun newConversationCarriesPromptTemplateSnapshot() {
+        // W100/批D：模板是**建会话那一刻**的快照，不是实时读设置。
+        val id = newConversation(promptTemplate = "be terse", nowMillis = { 1L })
+
+        assertEquals("be terse", id.promptTemplate)
+        assertEquals("", newConversation { 1L }.promptTemplate, "默认 = 空串（不出现该段）")
+    }
+
+    @Test
+    fun branchKeepsParentPromptTemplate() {
+        // 模板属「会话参数」而非「对话历史」：分支换历史、不换模板。
+        val parent = newConversation(promptTemplate = "be terse", nowMillis = { 1L })
+        val child = branch(parent) { 2L }
+
+        assertEquals(parent.promptTemplate, child.promptTemplate)
+        assertEquals(parent.sandboxId, child.sandboxId)
+    }
+
+    @Test
+    fun switchIdentityKeepsCandidateOnlyWhenPersisted() {
+        // W100：落盘失败必须保留旧身份（否则重启后「磁盘旧 sid / 内存新 sid」⇒ 沙箱失联）。
+        val current = newConversation { 1L }
+        val candidate = newConversation { 2L }
+
+        assertEquals(candidate, switchConversationIdentity(saved = true, candidate, current))
+        assertEquals(current, switchConversationIdentity(saved = false, candidate, current))
+    }
 }

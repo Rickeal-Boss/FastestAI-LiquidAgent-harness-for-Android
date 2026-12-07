@@ -38,7 +38,13 @@ enum class AgentMode {
 
     companion object {
 
-        /** 计划模式独占的写入面：只改「计划」这一份状态，不碰文件 / 记忆 / 剪贴板。 */
+        /**
+         * 计划模式独占的写入面：只改「计划」这一份状态，不碰文件 / 记忆 / 剪贴板。
+         *
+         * ⚠️ W100 现状：`plan_set` / `plan_update` 的生产者（批 E）**未落地** ⇒ 这两条白名单
+         * 当前等价于空集（工具面里没有它们），PLAN 的提示词已改为「输出文本计划」。
+         * 保留白名单是为批 E 落地时零改动接入；不得据此宣称「计划工具已可用」。
+         */
         val PLAN_TOOLS: Set<String> = setOf("plan_set", "plan_update")
 
         /**

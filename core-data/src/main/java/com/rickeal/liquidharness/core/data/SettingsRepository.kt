@@ -149,6 +149,30 @@ class SettingsRepository(
     }
 
     /**
+     * W100/批D：**提示词模板**（用户自定义系统指令）。默认 [DEFAULT_PROMPT_TEMPLATE]（空串）。
+     *
+     * ## 语义是「快照」，不是「实时生效」
+     *
+     * 这里是**下一段对话**取用的值；当前会话用的是 `ConversationIdentity.promptTemplate`
+     * 里的快照（建会话那一刻写入）。改这里只会影响之后的新对话 —— 这是硬约束：
+     * system 段在 run 内必须字节稳定，中途换模板等于整段前缀按全价重算
+     * （`AgentPromptComposer` 的类头 A8 条）。
+     *
+     * 「恢复默认」= 写回 [DEFAULT_PROMPT_TEMPLATE]，不是另存一份「默认模板」拷贝 ——
+     * 常量是唯一真值源，改默认值不会留下两份历史口径。
+     */
+    val promptTemplate: Flow<String> = safeData().map { prefs ->
+        prefs[KEY_PROMPT_TEMPLATE] ?: DEFAULT_PROMPT_TEMPLATE
+    }
+
+    /** 空串 = 恢复默认（**删键**，不是存空串：DataStore 里少一个键就少一处口径分叉）。 */
+    suspend fun setPromptTemplate(template: String) {
+        dataStore.edit { prefs ->
+            if (template.isBlank()) prefs.remove(KEY_PROMPT_TEMPLATE) else prefs[KEY_PROMPT_TEMPLATE] = template
+        }
+    }
+
+    /**
      * W99：「工作区完全读写」放行开关。**默认 `false`**（fail-closed）。
      *
      * 语义见 `AgentRequest.workspaceFullAccess`：只免四件工作区工具的审批卡，
@@ -201,6 +225,7 @@ class SettingsRepository(
         private val KEY_MARKDOWN_RENDER = booleanPreferencesKey("markdown_render")
         private val KEY_DIAGNOSTICS_CAPTURE = booleanPreferencesKey("diagnostics_capture")
         private val KEY_AGENT_MODE = stringPreferencesKey("agent_mode")
+        private val KEY_PROMPT_TEMPLATE = stringPreferencesKey("prompt_template")
         private val KEY_WORKSPACE_FULL = booleanPreferencesKey("workspace_full_access")
 
         /** 与 `AgentPolicy.compressContext` 的默认值同源（true），改一处必须改两处并加断言。 */
@@ -213,6 +238,12 @@ class SettingsRepository(
 
         /** W99：工作区完全读写放行，默认 **false**（fail-closed，见 [workspaceFullAccess]）。 */
         const val DEFAULT_WORKSPACE_FULL: Boolean = false
+
+        /**
+         * W100/批D：提示词模板的默认值 = **空串**（不出现该段，与 W1 基线逐字节一致）。
+         * 「恢复默认 == 本常量」是判据：UI 的恢复按钮写回它，不另存任何默认文案副本。
+         */
+        const val DEFAULT_PROMPT_TEMPLATE: String = ""
 
         /** 与 `AgentPolicy.maxContextTokens` 的默认值同源（32 000），改一处必须改两处并加断言。 */
         const val DEFAULT_MAX_CONTEXT_TOKENS: Int = 32_000

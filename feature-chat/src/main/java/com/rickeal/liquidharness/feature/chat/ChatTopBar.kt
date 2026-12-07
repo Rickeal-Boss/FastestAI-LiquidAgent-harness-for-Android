@@ -54,6 +54,8 @@ internal fun ChatTopBar(
     onOpenSandbox: (() -> Unit)? = null,
     onCompressContext: (() -> Unit)? = null,
     compressEnabled: Boolean = true,
+    /** W100/批D：对话参数二级页入口（模式轴 + 提示词模板）。null = 宿主不提供该能力。 */
+    onOpenParams: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalGlassColors.current
@@ -80,10 +82,11 @@ internal fun ChatTopBar(
                     label = stringResource(R.string.chat_round_indicator, round, maxRounds),
                 )
             }
-            if (onCompressContext != null) {
+            if (onCompressContext != null || onOpenParams != null) {
                 ChatOverflowMenu(
                     onCompressContext = onCompressContext,
                     compressEnabled = compressEnabled,
+                    onOpenParams = onOpenParams,
                 )
             }
             if (onOpenSandbox != null) {
@@ -121,8 +124,9 @@ internal fun ChatTopBar(
  */
 @Composable
 private fun ChatOverflowMenu(
-    onCompressContext: () -> Unit,
+    onCompressContext: (() -> Unit)?,
     compressEnabled: Boolean,
+    onOpenParams: (() -> Unit)?,
 ) {
     val colors = LocalGlassColors.current
     var expanded by remember { mutableStateOf(false) }
@@ -135,20 +139,36 @@ private fun ChatOverflowMenu(
             pressOnly = true,
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                enabled = compressEnabled,
-                text = {
-                    Text(
-                        text = stringResource(R.string.chat_action_compress),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                },
-                onClick = {
-                    // 先收菜单再回调：确认对话框是模态窗口，菜单若还开着会叠在它下面。
-                    expanded = false
-                    onCompressContext()
-                },
-            )
+            if (onCompressContext != null) {
+                DropdownMenuItem(
+                    enabled = compressEnabled,
+                    text = {
+                        Text(
+                            text = stringResource(R.string.chat_action_compress),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    onClick = {
+                        // 先收菜单再回调：确认对话框是模态窗口，菜单若还开着会叠在它下面。
+                        expanded = false
+                        onCompressContext()
+                    },
+                )
+            }
+            if (onOpenParams != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.chat_params_open),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onOpenParams()
+                    },
+                )
+            }
         }
     }
 }

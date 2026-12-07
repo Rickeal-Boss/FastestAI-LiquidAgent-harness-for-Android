@@ -21,6 +21,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -212,6 +213,16 @@ private fun ChatRoute(
     // 漏掉能力位 ⇒ 编辑当前端点只勾图片（activeId 不变、不导航）时入口仍禁用。
     // 改成直接 collect 活跃端点流（EndpointStore 落盘即更新 ⇒ 能力变化立即重读；
     // AppContainer.activeEndpointFlow 由 activeEndpointId + 端点清单组合而成）。
+    // W100/批D：提示词模板（下一段对话的默认值）。与 markdownRender 同款 —— 单一真值源是
+    // DataStore，直接 collect 下传，不进 ChatUiState（本段对话用的是 identity 里的快照）。
+    val promptTemplate = container.settings.promptTemplate.collectAsStateWithLifecycle(
+        com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_PROMPT_TEMPLATE,
+    )
+    // W100/Q1-2：默认模式的**唯一写入口**（`setAgentMode` 此前全仓 0 调用者）。
+    val defaultMode = container.settings.agentMode.collectAsStateWithLifecycle(
+        com.rickeal.liquidharness.core.model.AgentMode.AGENT,
+    )
+    val paramScope = androidx.compose.runtime.rememberCoroutineScope()
     val endpointGate by container.activeEndpointFlow.collectAsStateWithLifecycle(null)
     val visionEnabled = endpointGate?.supportsVision == true
 
@@ -238,7 +249,12 @@ private fun ChatRoute(
         // W16 后用户追加：对话框 `/` 指令与 `@` 引用以手动触发 skill。
         skillNames = skillNames,
         // W99：会话模式切换（只读 / 计划 / 执行）；切换只改下一次发送的工具面。
+        // W100/批D：模式选择器与模板一起搬进「对话参数」二级页（入口在顶栏溢出菜单）。
         onModeChange = viewModel::setMode,
+        onSaveTemplate = viewModel::saveTemplate,
+        templateDraft = promptTemplate.value,
+        defaultMode = defaultMode.value,
+        onSetDefaultMode = { mode -> paramScope.launch { container.settings.setAgentMode(mode) } },
     )
 }
 

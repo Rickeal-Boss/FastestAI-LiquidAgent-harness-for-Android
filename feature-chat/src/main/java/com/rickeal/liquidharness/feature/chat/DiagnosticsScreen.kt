@@ -58,7 +58,24 @@ data class DiagnosticsUiState(
     val loadFailed: Boolean = false,
     val exporting: Boolean = false,
     val exported: File? = null,
-)
+    /**
+     * W100：写盘失败的**可观测态**。
+     *
+     * 此前 `DiagnosticsExporter.write()` 返回 null（目录建不出 / 磁盘满 / 权限）时只把
+     * `exporting` 置回 false —— 不弹分享、也没有任何提示，用户点完「导出」像什么都没发生。
+     * 写失败必须上屏（[DiagnosticsViewModel.consumeExportFailed] 消费，Toast 一次性）。
+     */
+    val exportFailed: Boolean = false,
+) {
+    /**
+     * W100：写盘结果的**唯一映射点**。`file == null` = 目录建不出 / 磁盘满 / 权限 ⇒ 失败态。
+     *
+     * 抽成函数只为一件事：`DiagnosticsViewModel` 依赖 `viewModelScope`，JVM 测不了；
+     * 把映射抽出来才有真判据（否则「失败上屏」永远只是读代码得出的结论）。
+     */
+    internal fun afterExport(file: File?): DiagnosticsUiState =
+        copy(exporting = false, exported = file, exportFailed = file == null)
+}
 
 /**
  * W99 诊断导出：**页面在 `:feature-chat`，`isProbeLine` 谓词由 `:app` 注入**（app 内 internal，
@@ -107,12 +124,17 @@ class DiagnosticsViewModel(
             val file = withContext(Dispatchers.IO) {
                 DiagnosticsExporter.write(container.diagnosticsDir(), report)
             }
-            _state.update { it.copy(exporting = false, exported = file) }
+            _state.update { it.afterExport(file) }
         }
     }
 
     fun consumeExported() {
         _state.update { it.copy(exported = null) }
+    }
+
+    /** 消费一次性失败标记（Toast 只该响一次）。 */
+    fun consumeExportFailed() {
+        _state.update { it.copy(exportFailed = false) }
     }
 
     class Factory(
@@ -165,6 +187,15 @@ fun DiagnosticsScreen(
         val file = state.exported ?: return@LaunchedEffect
         onShare(file)
         viewModel.consumeExported()
+    }
+
+    // W100：写盘失败必须上屏。Toast 与分享面板同属「一次性交接」，由 state 标记驱动。
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val exportFailedText = stringResource(R.string.diagnostics_export_failed)
+    androidx.compose.runtime.LaunchedEffect(state.exportFailed) {
+        if (!state.exportFailed) return@LaunchedEffect
+        android.widget.Toast.makeText(context, exportFailedText, android.widget.Toast.LENGTH_LONG).show()
+        viewModel.consumeExportFailed()
     }
 
     GlassScaffold(

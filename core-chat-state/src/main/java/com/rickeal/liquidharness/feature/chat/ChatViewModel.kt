@@ -10,6 +10,7 @@ import com.rickeal.liquidharness.core.agent.approval.ToolApprovalCache
 import com.rickeal.liquidharness.core.agent.approval.ToolApprovalDecision
 import com.rickeal.liquidharness.core.agent.approval.ToolApprovalHandler
 import com.rickeal.liquidharness.core.agent.context.shouldEvaluate
+import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.data.degradeTo
 import com.rickeal.liquidharness.core.data.runIgnoringCancellation
@@ -19,6 +20,7 @@ import com.rickeal.liquidharness.core.model.ConversationIdentity
 import com.rickeal.liquidharness.core.model.Role
 // 别名：本类成员 newConversation()（返回 Unit）会遮蔽顶层同名函数。
 import com.rickeal.liquidharness.core.model.newConversation as newConversationIdentity
+import com.rickeal.liquidharness.core.model.switchConversationIdentity
 import com.rickeal.liquidharness.core.chat.ChatBubble
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.EventReducer
@@ -36,15 +38,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** 端点未配置时的错误码。上屏文案由 `strings.xml` 按这个 key 映射（守卫 G16）。 */
 /**
- * W95：本常量随运行状态层迁入 :core-chat-state；[com.rickeal.liquidharness.feature.chat.ChatErrorPanel]
- * （:feature-chat）仍按码值分支 ⇒ 由 internal 提升为模块公开（跨 Gradle 模块 internal 不可见）。
+ * 端点未配置时的错误码（上屏文案由 `strings.xml` 按 key 映射，G16）。
+ * W95：随状态层迁入本模块 ⇒ 由 internal 提升为模块公开（跨模块 internal 不可见）。
  */
 const val NO_ENDPOINT = "no endpoint configured"
 
 /** 前置装配失败（F-06）。固定 ASCII 码，避免把异常正文（可能含本机路径）上屏。 */
 const val RUN_SETUP_FAILED = "run setup failed"
+
+/** W100：会话身份落盘失败的固定账码（进 PROBE_FORMS 落盘；不静默丢会话）。 */
+const val IDENTITY_SAVE_FAILED = "conversation_identity_save_failed"
 
 /**
  * 对话页 ViewModel。
@@ -53,12 +57,9 @@ const val RUN_SETUP_FAILED = "run setup failed"
  * 归约本身在 [EventReducer]（纯函数），所以本类可以很短 —— 旧仓同名类 901 行，
  * 一半是归约、一半是副作用，改一处要读全文。
  *
- * ## 流式节流为什么在这里而不是归约器里
- *
- * 节流是**调度问题**（多久刷一次 UI），不是**语义问题**（事件意味着什么）。
- * 放进归约器会让「窗口多大」变成不可单独调整的硬编码，也会让归约器的单测必须
- * 携带时间维度。这里用 120ms 合并窗口：一帧 16.7ms 的 7 倍，肉眼无感，
- * 但把 100 tok/s 的重组次数从 100 次/秒降到 8 次/秒。
+ * ## 流式节流为什么在这里
+ * 节流是调度问题（多久刷一次 UI），不是语义问题：放进归约器会让窗口大小变成硬编码、
+ * 且归约器单测被迫携带时间维度。120ms 窗口（一帧 7 倍）把重组从 100 次/秒降到 8 次/秒。
  */
 class ChatViewModel(
     private val container: AppContainer,
@@ -73,6 +74,9 @@ class ChatViewModel(
     private var identity: ConversationIdentity = newConversationIdentity()
     private var defaultMode: com.rickeal.liquidharness.core.model.AgentMode =
         com.rickeal.liquidharness.core.model.AgentMode.AGENT
+
+    /** 下一段对话的提示词模板（W100/批D）。当前会话用 `identity.promptTemplate` 的快照。 */
+    private var defaultTemplate: String = ""
 
     /** 待刷新的流式文本。只在主线程访问（`viewModelScope` 默认 Main），[StreamFlushBuffer] 自身不加锁。 */
     private val flushBuffer = StreamFlushBuffer()
@@ -99,10 +103,7 @@ class ChatViewModel(
      */
     private var pendingApprovalDeferred: CompletableDeferred<ToolApprovalDecision>? = null
 
-    /**
-     * 会话级审批授权：内核 `ToolApprovalFlow` 一次 run 一实例，缓存随实例生灭 ⇒ 不挂这里就会
-     * 「文案说本会话、行为是本 run」。仅 [newConversation] 换新实例（旧 run 持旧引用）；不在 [stop] 清。
-     */
+    /** 会话级审批授权（`ToolApprovalFlow` 每 run 一实例 ⇒ 缓存必须挂这里）；仅 [newConversation] 换新。 */
     private var approvalCache = ToolApprovalCache()
 
     /**
@@ -122,8 +123,15 @@ class ChatViewModel(
         // syncMcpTools 会用构造期的新 sid 建 registry，MCP 工具注册进「错的沙箱」，
         // 而对话侧用持久化 sid 的 registry ⇒ 工具凭空消失。
         viewModelScope.launch {
-            identity = container.sessionStore.load() ?: identity.also { container.sessionStore.save(it) }
+            // 顺序：先读设置，再恢复/新建身份 —— 首会话的快照必须取到当前模板，
+            // 反过来（先建身份再读设置）会让首会话的 systemInstruction 恒为空串。
             defaultMode = container.settings.agentMode.first()
+            defaultTemplate = container.settings.promptTemplate.first()
+            val loaded = container.sessionStore.load()
+            identity = loaded ?: newConversationIdentity(promptTemplate = defaultTemplate).also {
+                // 首启没有旧值可回退：写失败只能留痕（不静默），内存态照常可用。
+                if (!container.sessionStore.save(it)) AgentLogStore.warn(IDENTITY_SAVE_FAILED)
+            }
             // MCP 工具清单同步：一次会话一次（远端 tools/list 是网络往返，每 send 等一次太慢）。
             syncMcpTools()
         }
@@ -163,13 +171,10 @@ class ChatViewModel(
     /**
      * 把用户在审批卡上的选择送回内核。
      *
-     * 三件事的顺序是**先清句柄 → 再清 state → 最后 complete**：
-     * - 先清句柄 ⇒ 同一帧内的第二次点击（快速双击 / 无障碍重复触发）走 [return]，
-     *   既不会二次 complete，也不会把**下一次**审批的句柄当成自己的（幂等）。
-     * - **清 state 必须在 complete 之前**：`viewModelScope` 是 `Main.immediate`，
-     *   `complete()` 可能**同步**恢复内核协程 —— 内核接着发下一个 `ApprovalRequested`
-     *   （连续工具调用），新卡已经写进 state；此时再清就会把新卡一起抹掉，
-     *   用户看到「点了一次允许，第二张卡闪一下就没了」。
+     * 顺序 = 先清句柄 → 再清 state → 最后 complete：
+     * - 先清句柄 ⇒ 同帧第二次点击走 [return]（幂等，且不消费下一张卡的句柄）。
+     * - 清 state 必须在 complete 前：`viewModelScope` 是 `Main.immediate`，`complete()`
+     *   可能同步恢复内核并发出下一张 `ApprovalRequested` ⇒ 后清会把新卡一起抹掉。
      */
     fun resolveApproval(generation: Int, callId: String, decision: ToolApprovalDecision) {
         // 点击必须同时匹配代次与 callId：旧卡的迟到点击不得消费新卡的句柄。
@@ -184,24 +189,14 @@ class ChatViewModel(
      * 开一段新对话。在途 run 先取消，迟到事件与迟到审批回调由 [runGate] 挡掉。
      *
      * ## 为什么必须连节流缓冲一起清
-     *
-     * 只递增代次只挡得住 `collect { event -> ... }` 这条路径 —— 节流循环
-     * （[ensureFlushLoop]）跑在 `viewModelScope` 上，**不经过代次门**。复现时序：
-     * 最后一个 `TextDelta` 进缓冲 → 120ms 窗口内点「新对话」→ state 已重置为空白会话
-     * → `flushJob` 醒来把旧 run 的残段 append 进新会话。`appendText` 还会把
-     * `isStreaming` 置 true，而当前代次已没有任何 run 会送终态事件 ⇒ `canSend` 恒 false，
-     * 输入框卡死。这违反 [EventReducer] 的不变量 #1（在途文本只有一个真源）。
-     *
-     * 只 cancel 不 clear 也不够：`cancel()` 是**异步**的，`flushJob` 可能已经越过
-     * `delay` 停在 `_state.update` 前，取消对它不再生效。所以这里 cancel、置空、
-     * 清缓冲三件一起做；再加 [flushNow] 的代次守卫兜底（见其 KDoc）。
-     *
+     * 代次门只挡 `collect` 路径；节流循环（[ensureFlushLoop]）不经代次门。复现：最后一段
+     * `TextDelta` 进缓冲 → 120ms 内点「新对话」→ 状态已重置 → `flushJob` 醒来把旧残段
+     * 追加进新会话，`isStreaming` 被置 true 而没有 run 会送终态 ⇒ `canSend` 恒 false。
+     * 且 `cancel()` 是异步的，可能越过 `delay` 停在 `_state.update` 前 ⇒ cancel/置空/清缓冲
+     * 三件一起做，再加 [flushNow] 的代次守卫兜底。
      * ## 测试覆盖
-     *
-     * 本方法涉及的跨代次行为**未做自动化测试**：本模块测试源集没有
-     * `kotlinx-coroutines-test` / Robolectric，`ChatViewModel` 依赖 `viewModelScope`
-     * 无法在 JVM 上实例化。缓冲本身的分段语义由 `StreamFlushBufferTest` 覆盖，
-     * 代次守卫在结构上封堵了串台路径；真机验收项见 `docs/02-roadmap.md`。
+     * 本模块无 `kotlinx-coroutines-test` / Robolectric，`viewModelScope` 无法在 JVM 实例化
+     * ⇒ 跨代次行为**无自动化测试**；缓冲语义由 `StreamFlushBufferTest` 覆盖（真机项见 roadmap）。
      */
     fun newConversation() {
         // 顺序有意：先让代次与审批归属失效，再拆掉刷新循环与缓冲，最后才重置 state。
@@ -232,18 +227,24 @@ class ChatViewModel(
         }
         // 新对话 = 全新会话身份（conversationId + sandboxId 都要换）并落盘；
         // 分支共享沙箱走 ConversationIdentity.branch()，不在此路径。
-        identity = newConversationIdentity()
-        viewModelScope.launch { container.sessionStore.save(identity) }
+        // 写失败 ⇒ 回退旧身份并留痕：留「内存新 sid / 磁盘旧 sid」比不换更糟 ——
+        // 重启后会用磁盘旧 sid，首段沙箱文件直接失联（C2c 修复 1 的命门）。
+        val previousIdentity = identity
+        identity = newConversationIdentity(promptTemplate = defaultTemplate)
+        viewModelScope.launch {
+            // 落盘成功才换身份（失败保留旧 sid）；决策点是可 JVM 判据的纯函数。
+            val saved = container.sessionStore.save(identity)
+            identity = switchConversationIdentity(saved, identity, previousIdentity)
+            if (saved) syncMcpTools() else AgentLogStore.warn(IDENTITY_SAVE_FAILED)
+        }
     }
 
     /**
      * 发送。
      *
-     * 「检查 canSend + 置位 isStreaming」必须是**一次原子状态迁移**：分成两步
-     * （读 → 判 → 写）时，连点两次发送会两条都通过检查，跑起两条 run —— 第二条被
-     * `AgentRunner` 的互斥锁拒成 `GateRejected`，用户看到的是「第一条回答被一句
-     * 莫名其妙的失败打断」。用 [MutableStateFlow.compareAndSet] 把判定与写入合成
-     * 一次 CAS：抢输的那一次直接 return，连错误都不产生。
+     * 「检查 canSend + 置位 isStreaming」必须是一次原子迁移：分两步时连点两次会跑起两条
+     * run，第二条被 runner 互斥锁拒成 `GateRejected`。用 [MutableStateFlow.compareAndSet]
+     * 合成一次 CAS：抢输的那次直接 return，连错误都不产生。
      */
     fun send() {
         val snapshot = _state.value
@@ -275,9 +276,8 @@ class ChatViewModel(
     /**
      * 停止。先断连接（`engine.stop()`），再让协程自然收敛 —— 顺序见 `AGENTS.md` §五.5。
      *
-     * 审批句柄要**先**取消：内核此刻可能正挂在 `await()` 上。`AgentRunner.cancel()` 取消
-     * 子 job 也会打断 `await`，但那是另一条协程里的异步动作；先取消句柄让审批回调的
-     * `finally` 立刻抹掉卡片 —— 用户点「停止」后不该还看到一张能点的卡。
+     * 审批句柄要先取消：内核可能正挂在 `await()` 上；`AgentRunner.cancel()` 是另一条协程里
+     * 的异步动作，先取消句柄才能让回调 `finally` 立刻抹掉卡片（停止后不该还有能点的卡）。
      */
     fun stop() {
         pendingApprovalDeferred?.cancel()
@@ -292,7 +292,15 @@ class ChatViewModel(
      * 手动压缩（W6）。实现与全部理由见 [ConversationOps.compressContext] ——
      * 搬出去是 G10（单文件 500 行）的处置，不是分层：它与本类的时序逻辑零耦合。
      */
-    fun compressContext() = ops.compressContext()
+    fun compressContext(focus: String = "") = ops.compressContext(focus)
+
+    /** W100/批D：保存下一段对话的提示词模板（空串 = 恢复默认）。只写设置，不动本段快照。 */
+    fun saveTemplate(template: String) {
+        viewModelScope.launch {
+            container.settings.setPromptTemplate(template)
+            defaultTemplate = container.settings.promptTemplate.first()
+        }
+    }
 
     /** 撤销手动压缩（只清指针）。见 [ConversationOps.undoCompress]。 */
     fun undoCompress() = ops.undoCompress()
@@ -340,6 +348,9 @@ class ChatViewModel(
                     memoryText = promptContext.memoryText.ifBlank { null },
                     skillsSection = promptContext.skillsSection,
                     mode = _state.value.mode,
+                    // W100/批D：模板用**建会话时的快照**，不是实时读设置 —— system 段在 run
+                    // 内必须字节稳定（改会话中途的模板会让整段前缀按全价重算）。
+                    systemInstruction = identity.promptTemplate,
                     // 全局放行开关：每次 run 读一次（不是每轮），它的语义是「这次 run 免卡」。
                     workspaceFullAccess = container.settings.workspaceFullAccess.first(),
                 ),
@@ -366,13 +377,9 @@ class ChatViewModel(
                     try {
                         deferred.await()
                     } finally {
-                        // 内核超时 / 取消时 `await` 会抛 CancellationException，这条 finally
-                        // 是「UI 上不留一张永远点不掉的卡」的唯一保证。
-                        // ⚠️ **不要**用 runCatching 包住 await：取消必须透传，
-                        // 否则用户点停止后内核收不到取消，run 会挂到超时才结束。
-                        //
-                        // 归属清理由 gate 判定：旧 finally 迟到时它的票已不属于当前代次，
-                        // 既不会抹掉新卡，也不会清掉新 run 的句柄。
+                        // 取消 / 超时时 `await` 抛 CancellationException，这条 finally 是「UI 上不留
+                        // 永远点不掉的卡」的唯一保证。⚠️ 不要用 runCatching 包它：取消必须透传，否则内核
+                        // 收不到停止；归属清理由 gate 判（旧票不属当前代次）。
                         if (runGate.finishApproval(generation, call.id)) {
                             if (pendingApprovalDeferred === deferred) pendingApprovalDeferred = null
                             _state.update {
@@ -396,11 +403,8 @@ class ChatViewModel(
                     if (event is AgentEvent.Failed) {
                         ops.offerContextLimit(endpoint.id, event.contextLimitHint)
                     }
-                    // W9-01 命题②（W40 落地）：autoCompact 必须在 onEvent **之后**——
-                    // 旧序先取 state 快照再让 reducer 落终态气泡，评估看到的会话
-                    // 少最终回答那一轮（`ChatUiState` 少最新气泡 ⇒ committedChars 偏小，
-                    // 越线判断在临界档位上会漏触发）。onEvent 落完气泡再评估，
-                    // 快照才是「本轮定稿后的完整会话」。G23 守卫（collect 内
+                    // W9-01 命题②（W40）：autoCompact 必须在 onEvent **之后** —— 旧序先取快照
+                    // 会让评估少最终回答那一轮（committedChars 偏小，临界档位漏触发）；G23 只钉唯一调用点。
                     // `.autoCompactOnSettled(` 唯一调用点）对本序仍成立。
                     onEvent(event, generation)
                     if (shouldEvaluate(event)) ops.autoCompactOnSettled()
@@ -464,17 +468,10 @@ class ChatViewModel(
      * @return 本次是否真的刷出了内容（false 表示缓冲已空或代次已失效，循环可以退出）。
      *
      * ## 为什么要代次守卫
-     *
-     * 只靠 [newConversation] 里的 `cancel()` + `clear()` 仍然留了一条缝：`cancel()`
-     * 是异步的，被取消的协程可能已经越过 `delay`、正停在 `_state.update` 之前；
-     * 主线程上没有抢占，但「取消信号送达」与「循环体继续执行」的先后顺序不由我们决定。
-     * 一旦那个 update 落到**已经重置过**的 state 上，就出现幽灵气泡 + `isStreaming`
-     * 永久为 true。
-     *
-     * 代次不一致时**直接丢弃缓冲**：能留下内容的一定是已死代次的残段（新代次在
-     * `newConversation` 里已同步清空过缓冲）。极端时序下最多丢掉新代次刚攒下的
-     * 一小段增量，而终态 `Finished(text)` 会带上全文，用户不会看到残缺回答 ——
-     * 这比把旧残段串进新会话（且输入框卡死）代价小得多。
+     * `cancel()` 是异步的：被取消的协程可能已越过 `delay`、停在 `_state.update` 之前，
+     * 落到已重置的 state 上就是幽灵气泡 + `isStreaming` 永久 true。代次不一致直接丢弃缓冲
+     * （新代次已同步清空过）；终态 `Finished(text)` 带全文 ⇒ 用户不会看到残缺回答，
+     * 优于「旧残段串进新会话且输入框卡死」。
      */
     private fun flushNow(generation: Int): Boolean {
         if (!runGate.isCurrent(generation)) {

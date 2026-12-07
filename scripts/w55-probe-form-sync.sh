@@ -534,7 +534,10 @@ for f in all_forms:
 #   两条形态仍各由**一处独立** `AgentLogStore.info`（首字面量完整、可被 PROBE_FORMS 认领），
 #   故认领写点数 19 不变。⚠️ 曾试过合并为单行 `info(if …)` ⇒ 拼接式写点首字面量失配、
 #   认领 19→17（外审 P0「账实不符」），已回退为两条独立写点。
-EXPECTED_CLAIMS = 19
+# W100：+1 = 免审放行审计行 `approval bypassed by workspace_full_access: <tool>`（ToolApprovalFlow
+#   的 `workspaceFullAllowed` 短路分支新写点；已在 PROBE_FORMS 登记为整行固定形态，工具名是
+#   `[a-z0-9_]+`，可被候选填充认领）。为什么必须落盘：审批三种放行里只有它此前零痕迹。
+EXPECTED_CLAIMS = 20
 
 # 一次性豁免清单：这些写点当前不是 PROBE_FORMS 账行（自由文本诊断日志 / 不入落盘
 # 白名单的固定形态），首字面量失配不算认领逃逸。按「写点首个字符串字面量」逐条显式

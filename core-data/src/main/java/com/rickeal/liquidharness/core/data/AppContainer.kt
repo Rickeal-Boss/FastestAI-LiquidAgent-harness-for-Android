@@ -167,7 +167,7 @@ class AppContainer(context: Context) {
     private var activeSandboxId: String = "default"
 
     /** per-session 工具根缓存：同 sid 复用、异 sid 隔离、sid 白名单 fail-closed。 */
-    private val sessionRegistry = SessionRegistry { sandboxId -> buildTools(sandboxId) }
+    private val sessionRegistry = SessionRegistry(builder = { sandboxId -> buildTools(sandboxId) })
 
     /**
      * 按 sandboxId 装配工具面（内置 6 个 + 记忆 / 技能）。

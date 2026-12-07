@@ -87,6 +87,7 @@
     <!-- ⚠️ 这句是压缩的**代价**，不许删、不许改写成「不影响」：
          压缩会让提示前缀从第一个字节起变化 ⇒ 下一次请求缓存命中为 0、费用更高。 -->
     <string name="chat_compress_warning">压缩后本会话的提示缓存会从头重建，下一次请求缓存命中为 0、费用更高。</string>
+    <string name="chat_compress_focus_placeholder">压缩重点（可选）：接下来要记住什么</string>
     <string name="chat_compress_body">较早的消息不再发给模型（模型会忘掉它们），但仍留在本页可展开回看。撤销能把历史还原，已经发生的请求费用不会退。</string>
     <string name="chat_compress_confirm">压缩</string>
     <string name="chat_compress_cancel">取消</string>
@@ -118,4 +119,15 @@
     <string name="diagnostics_action_export">导出并分享</string>
     <string name="diagnostics_share_title">分享诊断信息</string>
     <string name="diagnostics_share_failed">导出失败：没找到可接收的应用，或产物不在可分享目录内</string>
+    <string name="diagnostics_export_failed">导出失败：写盘被拒（磁盘已满或目录不可写），产物未生成</string>
+    <string name="chat_params_open">对话参数</string>
+    <string name="chat_params_title">对话参数</string>
+    <string name="chat_params_subtitle">模式对本次对话立即生效；提示词模板只对下一个新对话生效。</string>
+    <string name="chat_params_mode">模式</string>
+    <string name="chat_params_default_mode">新对话默认模式</string>
+    <string name="chat_params_template_label">提示词模板（下一段对话）</string>
+    <string name="chat_params_template_placeholder">留空 = 使用默认系统提示词</string>
+    <string name="chat_params_template_hint">当前对话在创建时已固化模板快照：在这里改动不会改变本段对话的系统提示词（改一个字就要整段重算前缀缓存），只影响之后新建的对话。</string>
+    <string name="chat_params_save">保存</string>
+    <string name="chat_params_reset">恢复默认</string>
 </resources>

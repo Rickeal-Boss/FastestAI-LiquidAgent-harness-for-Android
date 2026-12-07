@@ -46,9 +46,10 @@ class SessionStore(private val files: JsonFileStore) {
  *
  * ## 路径穿越防护
  *
- * sandboxId 会拼进目录名，必须过白名单 [SANDBOX_ID]：`[A-Za-z0-9_-]+`。
+ * sandboxId 会拼进目录名，必须过白名单 [SANDBOX_ID]：`[A-Za-z0-9_-]{1,64}`。
  * [newId][com.rickeal.liquidharness.core.model.newId] 产出 32 位 hex，必然合规；
- * 任何含 `/`、`\`、`..`、`%`、NUL 的 id 一律抛 [IllegalArgumentException]（fail-closed）。
+ * 任何含 `/`、`\`、`..`、`%`、NUL **或长度越界（>64，NTFS 单段 255 字节之前先挡住）**
+ * 的 id 一律抛 [IllegalArgumentException]（fail-closed）。
  */
 fun sandboxFilesFor(baseDir: File, sandboxId: String): JsonFileStore {
     require(SANDBOX_ID.matches(sandboxId)) { "invalid sandbox id" }
@@ -60,5 +61,8 @@ fun sandboxFilesFor(baseDir: File, sandboxId: String): JsonFileStore {
  *
  * [sandboxFilesFor] 与 [SessionRegistry.forSession] 都引用它 —— 两份字面量漂移会
  * 开出「一处校验过、另一处被拼进别的目录」的缺口，故只留这一份。
+ *
+ * 字符集 + **长度上限 64**：无上限时一个 1 MiB 的 sid 既能撑爆目录名（ENAMETOOLONG），
+ * 又能让 [SessionRegistry] 的缓存键把内存顶穿 —— 白名单只挡穿越、不挡体积。
  */
-internal val SANDBOX_ID = Regex("[A-Za-z0-9_-]+")
+internal val SANDBOX_ID = Regex("^[A-Za-z0-9_-]{1,64}$")

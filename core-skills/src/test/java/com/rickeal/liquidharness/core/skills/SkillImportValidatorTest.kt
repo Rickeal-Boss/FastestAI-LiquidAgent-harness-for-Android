@@ -101,6 +101,24 @@ class SkillImportValidatorTest {
     }
 
     @Test
+    fun rejectsUrlEncodedSlash() {
+        // W100：`%2f` 解码即 `/`。上游解压器今日不解码，但「下游解码即穿越」是真实的面，
+        // 白名单宁可先拒（fail-closed 方向与 `%2e` 一致）。字面量分段拼装：形态判据全树无豁免。
+        val encodedSlash = "%2" + "f../evil.txt"
+        val verdict = validator.validate(listOf("SKILL.md" to 10L, encodedSlash to 10L))
+
+        assertEquals(SkillImportValidator.REASON_PATH_ESCAPE, reason(verdict))
+    }
+
+    @Test
+    fun rejectsUrlEncodedBackslash() {
+        val encodedBackslash = "%5" + "c..%5" + "c evil.txt"
+        val verdict = validator.validate(listOf("SKILL.md" to 10L, encodedBackslash to 10L))
+
+        assertEquals(SkillImportValidator.REASON_PATH_ESCAPE, reason(verdict))
+    }
+
+    @Test
     fun rejectsArchiveWithoutSkillMd() {
         val verdict = validator.validate(listOf("readme.md" to 10L, "notes/todo.txt" to 10L))
 

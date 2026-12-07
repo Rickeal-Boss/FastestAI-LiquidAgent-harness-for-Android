@@ -121,7 +121,13 @@ class ToolApprovalFlow(
         // ② 前提是 `mode.allows(spec)` —— Ask / Plan 下写类工具执行不到，放行也就不成立；
         // ③ 放在通道判定**之后**：无通道的 run 仍然 fail-closed，不因开关而开洞。
         // 不改工具 `dangerous` / `requiresConfirmation` 静态标志（设置页与执行闸门展示不得失真）。
-        if (workspaceFullAllowed(ctx, call, tool)) return Decision.Allowed
+        // 免审放行**必须留痕**（W100）：此前这一支一行账都不落，事后无法区分
+        // 「用户批过的写」与「开关免审的写」—— 三种放行结果里唯一没有审计痕迹的
+        // 恰好是免审面最大的那条。形态固定（工具名是 `[a-z0-9_]+`），进 PROBE_FORMS 落盘。
+        if (workspaceFullAllowed(ctx, call, tool)) {
+            AgentLogStore.info("approval bypassed by workspace_full_access: " + call.name)
+            return Decision.Allowed
+        }
         val spec = tool.spec
         if (cache.isAllowed(call)) {
             AgentLogStore.info("approval satisfied by session cache: " + call.name)

@@ -83,4 +83,28 @@ class SessionStoreTest {
         val id = newConversation { 0L }.sandboxId
         assertFalse(sandboxFilesFor(base, id).file("x").parentFile == null)
     }
+
+    // ── 长度上限（W100）：字符集白名单只挡穿越，不挡体积 ────────────────────
+
+    @Test
+    fun sandboxFilesForAcceptsIdOf64Chars() {
+        val base = Files.createTempDirectory("sandbox-base").toFile()
+        val id = "a".repeat(64)
+        assertEquals(
+            java.io.File(base, "sandboxes/$id"),
+            sandboxFilesFor(base, id).file("x").parentFile,
+        )
+    }
+
+    @Test
+    fun sandboxFilesForRejectsIdOf65Chars() {
+        val base = Files.createTempDirectory("sandbox-base").toFile()
+        val thrown = try {
+            sandboxFilesFor(base, "a".repeat(65))
+            null
+        } catch (e: IllegalArgumentException) {
+            e
+        }
+        assertTrue(thrown != null, "65 字符 sandboxId 必须抛 IllegalArgumentException")
+    }
 }

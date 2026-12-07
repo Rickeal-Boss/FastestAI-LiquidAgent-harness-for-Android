@@ -483,7 +483,11 @@ esac
 # 正常态：三路汇总
 # W83：tracked 明细必须保留（旧版只留行数 ⇒ 报红不说文件）。
 r1_out=$(scan_tracked)
-r1=$(printf '%s\n' "$r1_out" | grep -c . || true)
+# W100（外审 P2）：故障行与命中行**分开计数**。此前 r1 把 `RED gen-form scan fault`
+# 也算作命中，而回放时又把它滤掉 ⇒ 结果是「报红却不说任何原因、rc=1 而不是故障码 2」。
+# 扫描故障 ≠ 隐私命中：前者是判据自身坏了（按 rc=2 故障处理），后者才是内容命中。
+r1_fault=$(printf '%s\n' "$r1_out" | grep -c '^RED gen-form scan fault' || true)
+r1=$(printf '%s\n' "$r1_out" | grep -v '^RED gen-form scan fault' | grep -c . || true)
 r2_out=$(scan_untracked); r3_out=$(scan_ignored "$ci_arg")
 # W78（外审 P2-4）：证据头锚。判定行（route1…/OK…）之外必须留下「取自哪个提交、什么时点」，
 # 否则 evidence/raw/w77/g0_secret_gate_w77.txt 无法定位取证时点。格式与
@@ -523,6 +527,11 @@ r3_n=$(printf '%s\n' "$r3_out" | sed -n 's/^ROUTE3_HITS=//p' | tail -1)
 case "$r2_n" in ''|*[!0-9]*) r2_n=0 ;; esac
 case "$r3_n" in ''|*[!0-9]*) r3_n=0 ;; esac
 echo "w46-local-secret-gate: route1(tracked)=$r1 route2(untracked)=$r2_n route3(ignored)=$r3_n"
+if [ "$r1_fault" -gt 0 ]; then
+  printf '%s\n' "$r1_out" | grep '^RED gen-form scan fault'
+  echo "w46-local-secret-gate: SELF_FAULT route1 扫描故障 $r1_fault 处（判据自身故障，按红 rc=2；不是隐私命中）"
+  exit 2
+fi
 if [ "$r1" -gt 0 ]; then
   printf '%s\n' "$r1_out" | grep -v '^$' | grep -v '^RED gen-form scan fault'
   echo "$r2_out" | grep '^RED'

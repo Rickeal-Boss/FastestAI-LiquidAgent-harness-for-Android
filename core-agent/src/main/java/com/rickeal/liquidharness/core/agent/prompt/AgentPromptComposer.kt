@@ -126,9 +126,16 @@ object AgentPromptComposer {
         [MODE] Read-only (Ask). You may inspect the workspace, long-term memory and skills, but you must not create, modify or delete any file or memory entry. Write tools are not offered in this mode. If a change is required, describe the exact change instead of performing it. This harness cannot dispatch sub-agents: never claim to have delegated work to another agent.
     """.trimIndent()
 
-    /** 计划模式：只读 + 计划工具；产出计划后停，等用户切到 Agent。 */
+    /**
+     * 计划模式：只读 + 产出**文本**计划后停，等用户切到 Agent。
+     *
+     * W100：文案此前要求模型调用 `plan_set` / `plan_update`，而这两个工具在批 E 落地前
+     * **不存在** —— 模型照做只会拿到 `unknown tool` 并被跳过（用户可下达的假能力）。
+     * 在批 E 补齐生产者之前，这里只要求输出编号步骤；`AgentMode.PLAN_TOOLS` 的白名单
+     * 保留不动（工具一旦注册即可用，无需再改本段）。
+     */
     val MODE_PLAN: String = """
-        [MODE] Plan. Read-only. Inspect what you need, then record a concrete step plan with plan_set / plan_update and stop. Do not create, modify or delete files or memory. Wait for the user to switch to Agent mode before executing anything. This harness cannot dispatch sub-agents: never claim to have delegated work to another agent.
+        [MODE] Plan. Read-only. Inspect what you need, then write a concrete numbered step plan as plain text and stop. Do not create, modify or delete files or memory, and do not call any tool that is not offered in this request. Wait for the user to switch to Agent mode before executing anything. This harness cannot dispatch sub-agents: never claim to have delegated work to another agent.
     """.trimIndent()
 
     /** 执行模式（现役行为）：可用工具面由请求决定，审批规则不变。 */

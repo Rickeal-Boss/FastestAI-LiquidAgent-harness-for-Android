@@ -246,7 +246,10 @@ env:
   # W99 续波 批C1+C2a+C2c：+26 = 会话身份/沙箱判据
   #   （ConversationId 5 / SessionStore+sandboxFilesFor 10 / FileMemoryStore md 4 /
   #    SkillImportValidator escapes 5 / FileWriteTool tmp 2）+ SessionRegistry 4 = 1047。
-  EXPECTED_TESTS: '1047'
+  # W100：+11 = 批 C 遗留 + 批 D 判据（SessionStore 长度上限 2 / SessionRegistry LRU+容量 2 /
+  #   SkillImportValidator 编码斜杠 2 / ConversationIdentity 模板快照 2 + 身份切换决策 1 /
+  #   DiagnosticsUiState 导出结果映射 2）= 1058。
+  EXPECTED_TESTS: '1058'
 
 jobs:
   # ===========================================================================

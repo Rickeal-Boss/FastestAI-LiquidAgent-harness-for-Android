@@ -109,6 +109,9 @@ const val MANUAL_COMPRESS_NOOP = "manual compress: nothing to drop"
  *   （`ContextBudget` 每轮临时拼在最前），把它喂进压缩器等于改写前缀 —— 那是比
  *   「丢几条历史」贵得多的代价。传 `null` 表示调用方拿不到（本仓 `ChatViewModel` 就是
  *   这种情况：system 由内核 `TurnLoop` 每 run 组合，UI 侧复制一份就是第二个真值源）。
+ * @param focus W100/批D：`/compact [focus]` 的可选重点。**只作为摘要尾部一行注记**，
+ *   不改变压缩算法与切点（摘要仍是零 LLM 机械模板）：它给模型一个「这段历史为什么被压、
+ *   接下来该关注什么」的提示，而不是让模型重新总结。空串 = 不加这行。
  * @param compressor 压缩器端口。默认值 = 现役配置，测试可注入。
  */
 internal suspend fun compressBubbles(
@@ -116,6 +119,7 @@ internal suspend fun compressBubbles(
     budgetTokens: Int,
     systemText: String? = null,
     charBudget: Int = Int.MAX_VALUE,
+    focus: String = "",
     compressor: ContextCompressor = manualCompressor(),
 ): ManualCompressOutcome {
     val perBubble = bubbles.map { bubble -> bubble to bubble.toHistoryMessages() }
@@ -154,7 +158,7 @@ internal suspend fun compressBubbles(
     val droppedMessages = droppedBubbles.flatMap { it.second }
     val headMessages = head.flatMap { it.second }
     val keptCandidates = candidates.drop(cutBubbles).flatMap { it.second }
-    val summary = ChatMessage(role = Role.SYSTEM, text = summaryOf(droppedBubbles))
+    val summary = ChatMessage(role = Role.SYSTEM, text = summaryOf(droppedBubbles, focus))
     val keptMessages = headMessages + keptCandidates + listOf(summary)
     val saving = TokenEstimator.estimateMessages(all) - TokenEstimator.estimateMessages(keptMessages)
     val compression = SessionCompression(
@@ -202,13 +206,17 @@ private fun bubbleCut(perBubble: List<Pair<ChatBubble, List<ChatMessage>>>, cutM
  * 注入指令，`SecretRedactor` 只管出口脱敏、不走摘要模板；摘要的职责是「知道有被压历史」，
  * 不是「记得第一条」）。摘要只追加在 history 尾部，供模型理解「中间有一段被压缩过」。
  */
-private fun summaryOf(dropped: List<Pair<ChatBubble, List<ChatMessage>>>): String {
+private fun summaryOf(dropped: List<Pair<ChatBubble, List<ChatMessage>>>, focus: String = ""): String {
     val bubbleCount = dropped.size
     val userCount = dropped.count { it.first.role == Role.USER }
     val modelCount = dropped.count { it.first.role == Role.MODEL }
-    return "[context summary] $bubbleCount earlier bubbles compressed " +
+    val base = "[context summary] $bubbleCount earlier bubbles compressed " +
         "($userCount user / $modelCount assistant)." +
         " Conversation continues below."
+    // focus 是**用户自己**在压缩确认框里写的重点（不是被压段的原文），单行截断避免伪多行注入；
+    // 它只追加在尾部摘要里，不改头锚、不改压缩算法。
+    val trimmed = focus.trim().replace('\n', ' ')
+    return if (trimmed.isEmpty()) base else base + " Focus: " + trimmed
 }
 
 /** system 段占的估算 token。拿不到（null）就算 0 —— 见 [compressBubbles] 的 `systemText`。 */

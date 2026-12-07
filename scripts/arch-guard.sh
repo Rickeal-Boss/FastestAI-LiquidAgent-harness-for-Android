@@ -397,6 +397,35 @@ declare -A EXCEPTIONS=(
   ["G18"]='^core-data/src/main/java/com/rickeal/liquidharness/core/data/(RemoteEngineBridge|EndpointProbe)\.kt:'
 )
 
+# ---- G11 例外行数上限（W100）------------------------------------------------
+# 为什么需要这一张表：EXCEPTIONS["G11"] 的正则只锚「文件:行号 方法名()」，**不含行数** ⇒
+# 给一个已豁免方法继续追加代码，命中行仍匹配正则、仍被当作例外跳过 ⇒ 豁免成了「永久免检」。
+# 审查席在 W99 续波实测过：给 `ChatInputBar()` 追加 120 行，G11 仍 OK。
+# 这里给每个具名豁免登记「当时的实测行数」：超过上限即判红（= 豁免面收窄到「不许再长」），
+# 缩短不受影响（≤ 上限即允许）。键 = <文件相对路径>|<方法名>，值为登记时行数。
+declare -A G11_EXCEPTION_CAPS=(
+  ["core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs.kt|LiquidBottomTabs"]=725
+  ["core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt|FlowCollector"]=196
+  ["core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/GenerationRound.kt|attemptOnce"]=142
+  ["core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSegmented.kt|SegmentedIndicator"]=381
+  ["core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSlider.kt|LiquidSliderTrack"]=344
+  ["feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar.kt|ChatInputBar"]=132
+  ["core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/interactive/DampedDragAnimationGesture.kt|DampedDragAnimation.gestureModifier"]=258
+)
+
+# G11 违规行还要求「实测行数 ≤ 登记上限」。解析失败一律返回 1（= 不放行）。
+g11_cap_ok() {
+  local ln="$1" n path name key cap
+  n=$(printf '%s' "$ln" | sed -n 's/.* = \([0-9][0-9]*\) 行.*/\1/p')
+  path=$(printf '%s' "$ln" | sed -n 's/^\(.*\.kt\):[0-9][0-9]*  .*/\1/p')
+  name=$(printf '%s' "$ln" | sed -n 's/^.*\.kt:[0-9][0-9]*  \([A-Za-z0-9_.]*\)() = .*/\1/p')
+  [ -n "$n" ] && [ -n "$path" ] && [ -n "$name" ] || return 1
+  key="$path|$name"
+  cap="${G11_EXCEPTION_CAPS[$key]:-}"
+  [ -n "$cap" ] || return 1
+  [ "$n" -le "$cap" ]
+}
+
 # =============================================================================
 # 基础设施
 # =============================================================================
@@ -557,7 +586,12 @@ guard_violation() {
       '⇒ '*) hints+=("$ln"); continue ;;
     esac
     if [ -n "$pat" ] && printf '%s\n' "$ln" | grep -qE -- "$pat"; then
-      skipped=$((skipped + 1))
+      # G11 追加行数上限（W100）：命中例外正则还不够，还必须不超过登记行数。
+      if [ "$id" = "G11" ] && ! g11_cap_ok "$ln"; then
+        kept+=("$ln")
+      else
+        skipped=$((skipped + 1))
+      fi
     else
       kept+=("$ln")
     fi

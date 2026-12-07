@@ -254,7 +254,7 @@ internal class ConversationOps(
      * 无损放弃时记 WARN 并给 [MANUAL_COMPRESS_NOOP] 错误码：用户点了按钮什么都没发生，
      * 必须有一句话解释（否则「压缩按钮坏了」会成为下一个 bug 报告）。
      */
-    fun compressContext() {
+    fun compressContext(focus: String = "") {
         val snapshot = state.value
         if (snapshot.isStreaming || snapshot.compression != null || snapshot.bubbles.isEmpty()) {
             return
@@ -271,7 +271,8 @@ internal class ConversationOps(
             val windowCap = contextWindowCap(container)
             // W54 · P0-2：与 PreStepBudget 同一字符 cap，压完不再「立刻熔断」。
             val (budget, charCap) = compressTargets(endpoint, AgentPolicy(maxContextTokens = windowCap))
-            val outcome = compressBubbles(snapshot.bubbles, budget, charBudget = charCap)
+            // W100/批D：`/compact [focus]` 的重点只进摘要尾部注记，不改压缩算法与切点。
+            val outcome = compressBubbles(snapshot.bubbles, budget, charBudget = charCap, focus = focus)
             if (!outcome.applied) {
                 AgentLogStore.warn("manual_compress=noop reason=" + outcome.reason)
                 state.update { it.copy(errorMessage = MANUAL_COMPRESS_NOOP) }

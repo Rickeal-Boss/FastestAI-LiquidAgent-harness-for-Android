@@ -21,7 +21,7 @@ interface Backdrop {
      * 背景是否依赖布局坐标。
      * - `true`（如 [backdrops.LayerBackdrop]）：需要 [LayoutCoordinates] 做位置换算，
      *   DrawBackdropNode 会在 `onGloballyPositioned` 里记录坐标。
-     * - `false`（如 [backdrops.CanvasBackdrop]）：坐标无关，绘制时不需要坐标。
+     * - `false`（如 `CombinedBackdrop` 这类坐标无关的组合实现）：绘制时不需要坐标。
      */
     val isCoordinatesDependent: Boolean
 

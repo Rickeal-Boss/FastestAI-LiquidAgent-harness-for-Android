@@ -1622,7 +1622,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **W98 后到件登记（脚本产出）**：
 > late_anchor: path=evidence/raw/w98/verify_manifests_w98_final.txt sha256=1fe9d09ee6fc15139156f250d4e37f9e194d22c134df3c919626ea5c66285d46 bytes=3609 blob=05d577c5f529fee3ec7d5eca6427991aeae14e92 head=356c0287c460b6a7226be7bb84cf0a9a24580fe6 at=2026-12-06T13:26:36Z
 
-### W99 段（2026-12-06）— 大改波第一段：诊断出口 B + 模式轴 + 四工具放行（批A/B 已落，批C–G 未开工）
+### W99 段（2026-12-06）— 大改波第一段：诊断出口 B + 模式轴 + 四工具放行（批A/B 已落；批C 由续波完成，批D–F 未开工）
 
 > **波次定性**：用户字面「W99 为复杂大改波，可拆多个小波；MCP 暂不测试；改完暂不本地编译，直接推仓库及 CI 构建直至全绿；本波不做真机，停于外部审查」。本段**不点名任何挂账 ID 字面**（走 NO_IDS 合法分支，常驻载体为派单卡 §一/§四）。状态列零动，段号 73 → 74。
 
@@ -1647,3 +1647,21 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 >
 > **隐私全树清理（追加批）**：56 文件 78 处设备型号/设备标识串清零（bytes 层替换，行数不变）；连带 5 处历史文档行内端点标识泛化（w46 门禁 unregistered=0）；MANIFEST 五波次重生成 verify rc=0；arch-guard PASS / 全仓 42171/42500 不变 / 编译绿；本地悬空提交对象物理清除。远端历史提交消息与历史 blob 仍含该串，全历史改写待用户裁决（会作废全部交付锚）。段内不点名挂账 ID（NO_IDS 分支）；状态列零动。
 
+
+### W100 段（2026-12-07）— 批 C 遗留缺陷修复 + 批 D 落地（批 E/F 未开工）
+
+> **波次定性**：用户字面「读记忆与上波交接 → 深度分析并裁决六份外审报告的分歧 → 修 W99 批 C 遗留 → 做批 D–F；本地编译 + 真机 adb；MCP 暂不测；停于外部审查」。本段**不点名任何挂账 ID 字面**（走 NO_IDS 合法分支，常驻载体为 `docs/w100-dispatch.md`）。状态列零动，段号 74 → 75。
+
+> **裁决（摘要）**：① G11 例外「改大仍必红」之争以**变异实测定案**（深度审查对）——已豁免方法 +8 行仍命中例外，判据确有洞，本波补行数表；② `memory_write` 移出免审集合属**用户 W99 字面裁决**，团队不缩免审面，只补审计痕迹（回呈用户）；③ 免审放行零留痕采纳；④ PLAN 半开采纳但其工具（批 E）未落 ⇒ 提示词降级为「输出编号步骤文本」，不承诺不存在的工具；⑤ W99 绿纸/验收物按「不回改冻结件」处置，另立本波新件；⑥ 行数包络用户裁定「先瘦身、不抬上限」，实测瘦身只腾 91 行 ⇒ 范围按实测裁到 C 遗留 + D。
+
+> **批 C 遗留八修**：① 新对话 save 成功才换身份并**重下发 MCP**（原 `newConversation()` 不重跑 `syncMcpTools()` ⇒ 新 sid 的 registry 惰性建、只含内置工具，工具面为空直到重启）；失败回退旧身份并落 `conversation_identity_save_failed` 固定账行（原两处忽略 `save()` 返回值）。② 诊断导出写失败上屏（`exportFailed` + `afterExport(file)` 唯一映射点 + Toast；原 null 只清 `exporting`）。③ `ChatUiState.mode` KDoc 与实现对齐（原文写「保留当前模式」，实为 `mode = defaultMode`）。④ `SessionRegistry` 改 LRU(32) 且 builder 移出 `synchronized`（原无界缓存 + 锁内 `mkdirs()`）。⑤ `SANDBOX_ID` 加 `{1,64}` 长度上限。⑥ `SkillImportValidator.escapes` 补 `%2f`/`%5c`。⑦ `arch-guard` G11 例外登记实测行数（超登记即红，缩短不受影响）。⑧ `w46-local-secret-gate` route1 把「扫描故障行」与「命中行」分开计数（原故障被计入命中又被回放过滤 ⇒ 报红不说原因且 rc=1）。
+
+> **批 D**：`ConversationIdentity.promptTemplate`（会话创建时快照，旧 `conversation.json` 反序列化默认空串）；`SettingsRepository.promptTemplate` / `setPromptTemplate`（空串删键 = 恢复默认，默认常量唯一真值源）；`ChatViewModel` init **先读设置再恢复/新建身份**（原顺序会让首会话快照恒空）；run 只读 `identity.promptTemplate` ⇒ 会话内改模板 system 逐字节不变；`newConversation` 用保存时快照。UI：`ChatParamsSheet`（模式三段 / 新对话默认模式三段 / 模板编辑 / 恢复默认 / 从面板右上角圆波形展开）；模式选择器自输入区上方迁入二级页；顶栏溢出菜单加「对话参数」；压缩确认框加「压缩重点」——`focus` 只追加在机械摘要尾部（`Focus: …`），**不改压缩算法与切点**。`setAgentMode` 获得唯一写入口（原全仓 0 调用者）。
+
+> **瘦身与包络**：零引用死代码 −91 行（`Theme.kt` 24 / `backdrops/CanvasBackdrop.kt` 47 / `GlassConfig` 悬空常量与 KDoc 20）；全仓 main 42171 → **42500/42500**（`TOTAL_LINE_CAP` 一字未动，现**零余量**）。
+
+> **判据（机器输出）**：`arch-guard` **PASS ok=27 vacuous=1 violation=0 fault=0**、全仓 **42500/42500**；G11 例外变异（豁免方法 +8 行）**VIOLATION**、还原 sha256 一致；`w55` **20 认领 / 14 渲染 / 11 哨兵 rc=0**（`EXPECTED_CLAIMS 19→20`，免审审计行为固定形态）；`fulltest` **1058 / 0 / 0 / 0**（19 模块 + 1 豁免）；`:app:assembleDebug` **BUILD SUCCESSFUL**；`@Test` 1047 → **1058**（同提交对账）。真机（Android 13）：参数页渲染、模板保存落盘、**当前会话 `conversation.json` 逐字节不变**、点「新对话」后双 id 换新且新文件带模板快照、旧版无模板字段的文件可正常读入。
+
+> **未开工 / 未行使（如实）**：批 E（`plan_set`/`plan_update` + 五格）与批 F（`skill_create` + 自由添加）**未开工**（余量 21 行，最小形态 ≥250 / ≥150）；`branch()` UI 与 `toolsGraph` 严格 per-session **未做**；MCP 端到端 ⛔（用户明示不测）；`/compact [focus]` 压缩产物、诊断导出写失败、免审审计行真机 ⛔ 未行使。
+
+> **四栏制边界**：ⓐ 永久边界（1M R4 / MCP vacuous / 真机面 R4 条件触发 + 永久不得写成通过）维持；ⓑ 已结案维持；ⓒ 条件触发钩子维持；ⓓ 待字面沿用，本波新增「`memory_write` 是否留在免审集合」「隐私品牌名口径」两项回呈。

@@ -71,12 +71,15 @@ class SkillImportValidator(
      * 3. **`..`** 任意位置：父目录回溯；
      * 4. **`\`**（Windows 分隔符）：旧实现只查 `/`，漏了反斜杠形态；
      * 5. 以 `/` 或 `\` 开头：绝对路径 / UNC；
-     * 6. **盘符** `^[A-Za-z]:`：`C:\...` / `C:/...` 形态的 Windows 绝对路径。
+     * 6. **盘符** `^[A-Za-z]:`：`C:\...` / `C:/...` 形态的 Windows 绝对路径；
+     * 7. **编码分隔符** `%2f`（`/`）与 `%5c`（`\`，W100 补）：当前上游解压器不解码条目名，
+     *    所以它今天不构成绕过；但「下游解码即穿越」是一条真实存在的面，白名单宁可先拒。
      */
     private fun escapes(name: String): Boolean {
         if (name.indexOf('\u0000') >= 0) return true
         val lower = name.lowercase()
         if (lower.contains("%2e") || lower.contains("..") || lower.contains("\\")) return true
+        if (lower.contains("%2f") || lower.contains("%5c")) return true
         if (lower.startsWith("/") || lower.startsWith("\\")) return true
         // 盘符前缀 `^[A-Za-z]:`（如 `c:/...`）—— 用小写化后逐字符判，避免 Regex.matches 的全串匹配语义。
         return lower.length >= 2 && lower[1] == ':' && lower[0] in 'a'..'z'

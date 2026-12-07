@@ -1,24 +1,19 @@
 package com.rickeal.liquidharness.feature.chat
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -26,10 +21,9 @@ import com.rickeal.liquidharness.core.agent.approval.ToolApprovalDecision
 import com.rickeal.liquidharness.core.agent.skill.SkillMention
 import com.rickeal.liquidharness.core.design.GlassButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
+import com.rickeal.liquidharness.core.design.GlassTextField
 import com.rickeal.liquidharness.core.design.GlassScaffold
-import com.rickeal.liquidharness.core.design.GlassSegmented
 import com.rickeal.liquidharness.core.design.LiquidDialog
-import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.chat.ChatStatus
@@ -75,7 +69,7 @@ fun ChatScreen(
     onPickImage: (() -> Unit)? = null,
     onPickText: (() -> Unit)? = null,
     onRemoveAttachment: ((String) -> Unit)? = null,
-    onCompressContext: (() -> Unit)? = null,
+    onCompressContext: ((String) -> Unit)? = null,
     onUndoCompress: (() -> Unit)? = null,
     /** W8：定稿气泡 Markdown 渲染开关（由 AppNavHost 从 DataStore 读入，不进 ChatUiState）。 */
     renderMarkdown: Boolean = false,
@@ -83,13 +77,27 @@ fun ChatScreen(
     imageInputLocked: Boolean = false,
     /** W16 后用户追加：可被 `@`/`/` 引用的 skill 名（AppNavHost 从 ChatViewModel.skillNames 读入）。 */
     skillNames: List<String> = emptyList(),
-    /** W99：会话模式切换（Ask / Plan / Agent）。null = 宿主不提供该能力，不渲染选择器。 */
+    /** W99：会话模式切换（Ask / Plan / Agent）。null = 宿主不提供该能力，不渲染参数入口。 */
     onModeChange: ((AgentMode) -> Unit)? = null,
+    /**
+     * W100/批D：提示词模板保存（空串 = 恢复默认）。
+     *
+     * null = 宿主不提供该能力 ⇒ 顶栏不出「对话参数」入口（不摆一个点了没反应的菜单项）。
+     */
+    onSaveTemplate: ((String) -> Unit)? = null,
+    /** W100/批D：设置里的默认模板（参数页的编辑对象，由 AppNavHost 从 DataStore 读入）。 */
+    templateDraft: String = "",
+    /** W100/Q1-2：新对话默认模式（`SettingsRepository.agentMode`）与其唯一写入口。 */
+    defaultMode: AgentMode = AgentMode.AGENT,
+    onSetDefaultMode: ((AgentMode) -> Unit)? = null,
 ) {
-    // 确认对话框的开关是纯 UI 状态（不进 ChatUiState）：它不影响任何业务判定，
-    // 放进状态机只会让归约器多一个与事件无关的字段。
+    // 两个弹层开关都是纯 UI 状态（不进 ChatUiState）：不影响任何业务判定。
     var confirmCompress by remember { mutableStateOf(false) }
+    var showParams by remember { mutableStateOf(false) }
 
+    // W100/批D：模式与模板一起搬进二级页 ⇒ 顶栏这个入口是它们唯一的开关。
+    val openParams: (() -> Unit)? =
+        if (onModeChange != null && onSaveTemplate != null) { { showParams = true } } else null
     GlassScaffold(
         modifier = modifier,
         topBar = {
@@ -102,53 +110,25 @@ fun ChatScreen(
                 onNewConversation = onNewConversation,
                 onOpenDrawer = onOpenDrawer,
                 onOpenSandbox = onOpenSandbox,
-                // 入口非空才渲染菜单项；点击只负责「开确认框」，真正的压缩在确认之后。
+                // 入口非空才渲染菜单项；点击只开确认框，压缩在确认之后。
                 onCompressContext = onCompressContext?.let { { confirmCompress = true } },
                 compressEnabled = !state.isStreaming,
+                onOpenParams = openParams,
             )
         },
         bottomBar = {
-            // 悬浮页签占位（2026-10-30 真机实测回归修复）：
-            // app 层的 GlassNavBar 是 NavHost 的**兄弟悬浮层**（叠在内容之上，见
-            // AppScaffold.ShellContent），而 GlassScaffold 的 bottomBar 槽位不做任何
-            // 让位 —— 不给这里加 padding，输入栏会整个压在玻璃页签底下。
-            // 真机现场：竖屏下对话页 uiautomator 里 EditText 节点数为 0，横屏（Top 形态、
-            // overlay=0dp）同一屏正常 —— 即「被页签遮住」而不是「没渲染」。
-            // 旧仓同一处有这段 padding（`ChatScreen.kt:262` 的「输入框会整个压进页签区」），
-            // W2U 原样搬入时漏了。
-            //
-            // 键盘弹出时页签已被 IME 完全盖住 ⇒ 不再垫 overlay，否则输入栏被
-            // navigationBarsPadding/imePadding 顶上去之后又多出一份 84dp 的空隙。
-            // `WindowInsets.ime` 是 @Composable @ReadOnlyComposable 取值，必须先取出
-            // 实例再在 derivedStateOf 的普通 lambda 里读 getBottom（旧仓 Wave 51 F1）。
-            val density = LocalDensity.current
-            val imeInsets = WindowInsets.ime
-            val imeVisible by remember(imeInsets, density) {
-                derivedStateOf { imeInsets.getBottom(density) > 0 }
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // 顺序不可换：先让出悬浮页签，再让出系统导航区 / 键盘。
-                    // 反过来会让 overlay 的 84dp 叠在 nav 区之上，输入栏离底边多出一截。
-                    .padding(bottom = if (imeVisible) 0.dp else LocalBottomBarOverlay.current)
-                    .navigationBarsPadding()
-                    .imePadding(),
-            ) {
-                ChatBottomArea(
-                    state = state,
-                    onInputChange = onInputChange,
-                    onSend = onSend,
-                    onStop = onStop,
-                    onPickImage = onPickImage,
-                    onPickText = onPickText,
-                    onRemoveAttachment = onRemoveAttachment,
-                    renderMarkdown = renderMarkdown,
-                    imageInputLocked = imageInputLocked,
-                    skillNames = skillNames,
-                    onModeChange = onModeChange,
-                )
-            }
+            ChatInputSlot(
+                state = state,
+                onInputChange = onInputChange,
+                onSend = onSend,
+                onStop = onStop,
+                onPickImage = onPickImage,
+                onPickText = onPickText,
+                onRemoveAttachment = onRemoveAttachment,
+                renderMarkdown = renderMarkdown,
+                imageInputLocked = imageInputLocked,
+                skillNames = skillNames,
+            )
         },
         snackbarHost = {
             ChatStatusColumn(
@@ -178,6 +158,21 @@ fun ChatScreen(
         onCompressContext = onCompressContext,
         onDismiss = { confirmCompress = false },
     )
+
+    // W100/批D：模式轴 + 提示词模板的二级页。宿主两端都给了能力才挂载。
+    if (onModeChange != null && onSaveTemplate != null) {
+        ChatParamsSheet(
+            visible = showParams,
+            mode = state.mode,
+            modeEnabled = !state.isStreaming,
+            onPickMode = onModeChange,
+            templateDraft = templateDraft,
+            onSaveTemplate = onSaveTemplate,
+            defaultMode = defaultMode,
+            onSetDefaultMode = onSetDefaultMode,
+            onDismiss = { showParams = false },
+        )
+    }
 }
 
 /**
@@ -187,43 +182,16 @@ fun ChatScreen(
 @Composable
 private fun CompressConfirmDialogHost(
     visible: Boolean,
-    onCompressContext: (() -> Unit)?,
+    onCompressContext: ((String) -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     if (!visible || onCompressContext == null) return
     CompressConfirmDialog(
         onDismiss = onDismiss,
-        onConfirm = {
+        onConfirm = { focus ->
             onDismiss()
-            onCompressContext()
+            onCompressContext(focus)
         },
-    )
-}
-
-/**
- * 模式选择器（W99）：只读 / 计划 / 执行。
- *
- * 三段用 [GlassSegmented] 而不是三个开关：模式是**互斥单值**，开关会允许
- * 「只读 + 执行同时成立」这种没有语义的状态。文案全部走 strings.xml（G16）。
- */
-@Composable
-private fun ModeSelector(
-    current: AgentMode,
-    enabled: Boolean,
-    onPick: (AgentMode) -> Unit,
-) {
-    val modes = AgentMode.values().toList()
-    val labels = listOf(
-        stringResource(R.string.chat_mode_ask),
-        stringResource(R.string.chat_mode_plan),
-        stringResource(R.string.chat_mode_agent),
-    )
-    GlassSegmented(
-        items = labels,
-        selectedIndex = modes.indexOf(current).coerceAtLeast(0),
-        onSelected = { index -> modes.getOrNull(index)?.let(onPick) },
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-        enabled = enabled,
     )
 }
 
@@ -243,8 +211,10 @@ private fun ModeSelector(
 @Composable
 private fun CompressConfirmDialog(
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
+    onConfirm: (String) -> Unit,
 ) {
+    // W100/批D：`/compact [focus]` —— 可选的压缩重点，只进尾部摘要注记，不改算法与切点。
+    var focus by remember { mutableStateOf("") }
     LiquidDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.chat_compress_title),
@@ -259,16 +229,24 @@ private fun CompressConfirmDialog(
                 text = stringResource(R.string.chat_compress_confirm),
                 onClick = {
                     dismiss()
-                    onConfirm()
+                    onConfirm(focus)
                 },
             )
         },
         content = {
-            Text(
-                text = stringResource(R.string.chat_compress_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalGlassColors.current.onGlassSubtle,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.chat_compress_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalGlassColors.current.onGlassSubtle,
+                )
+                GlassTextField(
+                    value = focus,
+                    onValueChange = { focus = it },
+                    placeholder = stringResource(R.string.chat_compress_focus_placeholder),
+                    maxLines = 2,
+                )
+            }
         },
     )
 }
@@ -328,7 +306,7 @@ private const val WAITING_TICK_MILLIS = 1_000L
  * 顺序有语义：状态在最上（最需要被看见），用量次之，上下文表贴着输入栏。
  */
 @Composable
-private fun ChatBottomArea(
+internal fun ChatBottomArea(
     state: ChatUiState,
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
@@ -339,7 +317,6 @@ private fun ChatBottomArea(
     renderMarkdown: Boolean,
     imageInputLocked: Boolean,
     skillNames: List<String>,
-    onModeChange: ((AgentMode) -> Unit)?,
 ) {
     val status = state.status
     if (status != null) {
@@ -361,15 +338,8 @@ private fun ChatBottomArea(
         usedTokens = state.contextTokens,
         limitTokens = state.contextLimit,
     )
-    // W99：会话模式选择器。放在输入栏正上方：它改变的是**下一次发送**的工具面，
-    // 与输入框同属「这一条怎么发」；跑 run 期间禁用（在途请求的模式已在建请求时冻结）。
-    if (onModeChange != null) {
-        ModeSelector(
-            current = state.mode,
-            enabled = !state.isStreaming,
-            onPick = onModeChange,
-        )
-    }
+    // W100/批D：模式选择器已搬进「对话参数」二级页（不再压在输入栏上方）。
+    // 这里不保留只读徽标：当前模式在参数页里一眼可见，输入区再放一份等于第二个真值源。
     // 选中下拉项：只截**开头**的触发 token（面板只因开头触发符弹出，见 SkillMention.isTrigger），
     // 正文里后续出现的 @ / /（邮箱、路径）不再被误砍（外审 A3/P1-1 静默丢字修复）。
     // 逻辑在 SkillMention.applySkillPick（core-agent，JVM 可测）。

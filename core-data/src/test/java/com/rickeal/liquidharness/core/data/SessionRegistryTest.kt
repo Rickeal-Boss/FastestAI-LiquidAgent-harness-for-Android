@@ -22,10 +22,10 @@ class SessionRegistryTest {
     /** 记录每个 sid 被构造的次数，同时验证「缓存命中不重复构造」。 */
     private class CountingBuilder {
         val calls = mutableListOf<String>()
-        val registry = SessionRegistry { sid ->
+        val registry = SessionRegistry(builder = { sid ->
             calls += sid
             ToolRegistry()
-        }
+        })
     }
 
     @Test
@@ -80,5 +80,41 @@ class SessionRegistryTest {
         // 关键：被拒的 id 一个都没进 builder（不落目录、不建工具面）。
         assertTrue(b.calls.isEmpty(), "非法 sid 必须在 builder 之前抛，实际 calls=${b.calls}")
         assertEquals(0, b.registry.size)
+    }
+
+    /**
+     * W100：LRU 上限。容量 2 时建 A→B，再摸一次 A（把 A 移到队尾），然后建 C ⇒ 被逐出的是 B。
+     *
+     * 判据形态：**再取 B 必须重新构造**（builder 调用 +1）且拿到的是新实例；A 仍命中旧实例。
+     * 这条正控同时证明「逐出后 MCP 需重下发」这条 KDoc 不是空话。
+     */
+    @Test
+    fun evictsLeastRecentlyUsedSessionBeyondCapacity() {
+        val calls = mutableListOf<String>()
+        val registry = SessionRegistry(
+            builder = { sid -> calls += sid; ToolRegistry() },
+            maxSessions = 2,
+        )
+        val firstA = registry.forSession("aaa")
+        registry.forSession("bbb")
+        // 摸 A ⇒ A 变最近使用，B 成为最久未用。
+        assertSame(firstA, registry.forSession("aaa"))
+        registry.forSession("ccc")
+        assertEquals(2, registry.size, "上限 2：逐出后仍是 2")
+        assertEquals(listOf("aaa", "bbb", "ccc"), calls, "逐出本身不重建")
+        val rebuiltB = registry.forSession("bbb")
+        assertEquals(listOf("aaa", "bbb", "ccc", "bbb"), calls, "被逐出的 B 必须重建")
+        assertNotSame(rebuiltB, firstA)
+        // 此时被逐出的是 aaa（第 6 步插入 bbb 时它是最久未用）⇒ ccc 仍命中缓存，不重建。
+        registry.forSession("ccc")
+        assertEquals(4, calls.size, "ccc 仍在缓存里：命中不得重建")
+    }
+
+    /** 容量必须为正：0 会让「每次 forSession 都逐出」变成静默空转。 */
+    @Test
+    fun rejectsNonPositiveCapacity() {
+        assertFailsWith<IllegalArgumentException> {
+            SessionRegistry(builder = { ToolRegistry() }, maxSessions = 0)
+        }
     }
 }

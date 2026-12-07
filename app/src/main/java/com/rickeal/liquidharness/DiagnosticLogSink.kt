@@ -222,6 +222,13 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             // prefix 账行（fp hex、changed 段名或 none、cached 标签值域；prompt 段可缺省）。
             Regex("""^prefix fp=[0-9a-f]+ changed=[A-Za-z_,]+ prompt=\d+ cached=$CACHED_LABEL$"""),
             Regex("""^prefix fp=[0-9a-f]+ changed=[A-Za-z_,]+ cached=$CACHED_LABEL$"""),
+            // W100：免审放行审计行（`ToolApprovalFlow.decide`）。为什么必须是可落盘的固定形态：
+            // 审批的三种放行（用户批 / 会话缓存 / 开关免审）里，只有它此前没有痕迹；
+            // 工具名是固定的 ASCII 标识符，可整行形态匹配。
+            Regex("""^approval bypassed by workspace_full_access: [a-z0-9_]+$"""),
+            // W100：会话身份落盘失败（`ChatViewModel` 两处 save 失败）。固定码可落盘 ⇒
+            // 「重启后沙箱失联」这类故障在诊断导出里可追，而不是只剩一句内存日志。
+            Regex("""^conversation_identity_save_failed$"""),
         )
 
         /**
