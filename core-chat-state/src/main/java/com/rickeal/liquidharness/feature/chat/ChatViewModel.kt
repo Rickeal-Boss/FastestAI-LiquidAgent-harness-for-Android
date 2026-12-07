@@ -116,8 +116,7 @@ class ChatViewModel(
         // syncMcpTools 会用构造期的新 sid 建 registry，MCP 工具注册进「错的沙箱」，
         // 而对话侧用持久化 sid 的 registry ⇒ 工具凭空消失。
         viewModelScope.launch {
-            // 账码用字面量：w55 按「首个字符串字面量」发现写点，`warn(常量)` 会被跳过
-            // （W101/D3：先前的纯变量位让这两处写点从未进认领集）。
+            // 账码用字面量（w55 按首个字符串字面量发现写点；`warn(常量)` 会被跳过 —— W101/D3）。
             session.bootstrap { AgentLogStore.warn("conversation_identity_save_failed") }
             // W101：首会话的 mode 必须取持久化默认值。此前只读进缓存、不回写 state，
             // 用户改「默认模式」后新装首会话仍显示 AGENT（P1-2 的另一半）。
@@ -251,7 +250,8 @@ class ChatViewModel(
         if (!claimed) return
 
         val generation = runGate.startRun()
-        viewModelScope.launch { runOnce(decorated, attachments, history, generation) }
+        // W102：等首启引导（否则首帧用构造期随机 sid）；等待中被 stop / 换新对话 ⇒ 代次失效，不再起 run。
+        viewModelScope.launch { session.awaitReady(); if (runGate.isActive(generation)) runOnce(decorated, attachments, history, generation) }
     }
 
     /**

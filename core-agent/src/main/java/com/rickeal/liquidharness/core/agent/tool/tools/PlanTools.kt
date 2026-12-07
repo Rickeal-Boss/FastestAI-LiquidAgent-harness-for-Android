@@ -115,7 +115,6 @@ class PlanSetTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTool 
     private companion object {
         /** 12 步足够描述一次任务；上限存在是为了让「计划块」不占满对话。 */
         const val MAX_STEPS = 12
-        const val MAX_TITLE_CHARS = 120
         val LEADING_NUMBER = Regex("^[0-9]{1,2}[.)]\\s+")
     }
 }
@@ -155,7 +154,7 @@ class PlanUpdateTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTo
                 ok = false,
                 errorMessage = "unknown status '" + statusRaw + "': use one of " + STATUS_WIRE.joinToString(","),
             )
-        val title = stringArg(argumentsJson, "title").trim().ifEmpty { null }
+        val title = stringArg(argumentsJson, "title").trim().take(MAX_TITLE_CHARS).ifEmpty { null }
         if (!holder.update(index, status, title)) {
             return ToolResult(
                 name = spec.name,
@@ -192,3 +191,12 @@ fun planTools(holder: PlanStateHolder): List<Tool> = listOf(
     PlanSetTool(holder),
     PlanUpdateTool(holder),
 )
+
+/**
+ * 单步标题的字符上限（W102 从 [PlanSetTool] 的 companion 提到文件级）。
+ *
+ * `plan_set` 一直截断到 120；`plan_update` 的 `title` 此前**没有上限**——同一条计划块里的
+ * 两行可能一行 120、另一行上万字符（工具结果与回灌文本同比例膨胀）。两处共用同一常量，
+ * 语义与 `plan_set` 对齐：超长截断而不是拒绝（模型给长标题不是错误，是啰嗦）。
+ */
+private const val MAX_TITLE_CHARS = 120

@@ -283,8 +283,8 @@ LINE_CAPS=(
 #   修订 +200 ⇒ 43500。**不是"再要一点"**：多出的部分全部有实测文件对应。
 #   W102 起冻结在 43500，不再上调；本波波末实测剩余不结转。
 # 三条护栏（与裁决件 docs/notes/w101-line-budget-ruling.md 同步）：
-#   1) **一次性**：W101 专用；W102 起冻结在 43300，不再上调；再触顶先拆，不得引用本裁决续加；
-#   2) **不结转**：波末 arch-guard 实测若 < 43300，剩余额度作废，不滚存到下一波；
+#   1) **一次性**：W101 专用；W102 起冻结在 43500，不再上调；再触顶先拆，不得引用本裁决续加；
+#   2) **不结转**：波末 arch-guard 实测若 < 43500，剩余额度作废，不滚存到下一波；
 #   3) **超支砍范围**：E/F 合计超 620，先砍 F 的编辑器（只留 name+body 最小表单），
 #      不二次加上限。
 TOTAL_LINE_CAP=43500
@@ -1026,6 +1026,31 @@ g10() {
   # 零违规结论常年走「已登记例外」路径（LiquidBottomTabs.kt 超限被 EXCEPTIONS 过滤），
   # 那条路径会用自带 extra 覆盖 guard_ok 入参 —— 合计必须自己独立打印才恒可见。
   printf '      [G10] 全仓合计 %s/%s（各模块行数见上）\n' "$total_all" "$TOTAL_LINE_CAP"
+  # ---- W102：冻结值「护栏条文 / 文档主表 / 主值」同值机械对账 ----
+  # 病根（W101 外审三份报告同向 P1）：`TOTAL_LINE_CAP` 改成 43500，而说主值的护栏条文
+  # 仍写 43300 —— 下一波照文档执行会「一开工就判红」。人眼对账已经漏过一次，改机器判。
+  # 射程（如实）：只认**三种终态句式** ——「冻结在 <N>」「实测若 < <N>」「合计上限 ≈ <N>」。
+  # W101 真实缺陷同时落在护栏 1（冻结在）与护栏 2（实测若 <）里，故两条都必须覆盖；
+  # 历史叙述句式（「42500→43300→43500」「同波修订（43300 → 43500）」）不匹配 ⇒ 不会误报。
+  # 未覆盖形态（`上限定为 43300` / `43,300` 等）由本段 KDoc 明示为射程外，不做白名单式放宽。
+  local cap_lines raw cn
+  cap_lines="$(grep -hoE '冻结在 ?[0-9]{5}|实测若 ?< ?[0-9]{5}|合计上限 ≈ ?[0-9]{2} ?[0-9]{3}' \
+      scripts/arch-guard.sh docs/notes/w101-line-budget-ruling.md docs/01-architecture.md 2>/dev/null \
+    | sort -u)"
+  if [ -z "$cap_lines" ]; then
+    bad=$((bad + 1))
+    detail+=("冻结值对账：三个载体里一个终态句式都没找到（判据空转 ⇒ 按故障处理）")
+  fi
+  # 逐条比对，并把**命中的原文**写进 detail —— 三种句式必须能分别归因，
+  # 否则两条护栏各改一处时无法分辨是哪一句判红（selftest 用例也依赖这一点）。
+  while IFS= read -r raw; do
+    [ -n "$raw" ] || continue
+    cn="$(printf '%s' "$raw" | grep -oE '[0-9]{2} ?[0-9]{3}' | tr -d ' ')"
+    if [ "$cn" != "$TOTAL_LINE_CAP" ]; then
+      bad=$((bad + 1))
+      detail+=("冻结值对账：「$raw」≠ 主值 TOTAL_LINE_CAP=$TOTAL_LINE_CAP")
+    fi
+  done <<< "$cap_lines"
   if [ "$bad" -eq 0 ]; then
     guard_ok "G10" "行数闸门" "$(printf '%s' "${#LINE_CAPS[@]}") 个模块 / 全仓合计 $total_all/$TOTAL_LINE_CAP（各模块行数见上）"
   else

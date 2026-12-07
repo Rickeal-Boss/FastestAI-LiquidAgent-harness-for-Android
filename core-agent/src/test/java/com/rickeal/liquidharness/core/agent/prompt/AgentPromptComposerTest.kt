@@ -97,6 +97,20 @@ class AgentPromptComposerTest {
         assertFalse(AgentPromptComposer.MODE_ASK == AgentPromptComposer.MODE_PLAN)
     }
 
+    /**
+     * W102：AGENT 段必须点名计划工具。
+     *
+     * 计划工具在 AGENT 面**也在**工具表里（`AGENT -> true`），但 W101 的执行段只说
+     * 「可用请求里给的工具」——模型从 PLAN 切到 AGENT 后不主动 `plan_update`，
+     * 计划块停在「全 PENDING」。这条断言把「引导句在」变成判据：删掉那句就红。
+     */
+    @Test
+    fun agentModeSectionTellsModelToKeepPlanCurrent() {
+        assertTrue(AgentPromptComposer.MODE_AGENT.contains("plan_update"))
+        // 只该在 AGENT 段出现：ASK 是只读（计划工具不下发），PLAN 段用自己的措辞。
+        assertFalse(AgentPromptComposer.MODE_ASK.contains("plan_update"))
+    }
+
     @Test
     fun toolGuardrailsOnlyAppearWhenToolsExist() {
         val withoutTools = AgentPromptComposer.sections(request(), emptyList())

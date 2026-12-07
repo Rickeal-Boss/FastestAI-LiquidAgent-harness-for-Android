@@ -21,6 +21,7 @@ import com.rickeal.liquidharness.core.model.switchConversationIdentity
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.EventReducer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -387,18 +388,34 @@ internal class SessionIdentityState(private val container: AppContainer) {
         private set
 
     /**
+     * 首启引导门闩（W102）：`bootstrap` 的 `first()`/`load()` 是挂起点，窗口期内 [identity]
+     * 还是构造期随机 sid；此时发消息，首条 run 会用它建工具根与沙箱目录，bootstrap 随后把
+     * 内存态换成持久化 sid ⇒ 落盘文件留在一个重启后不再被引用的目录（W100 提、W101 未做）。
+     * 发送侧运行体先 await 本门闩；**必须 finally 开门**（抛异常不开门 = 发送永久挂起，
+     * 比错一个 sid 更坏）；门开而身份仍是构造期值，与未加门闩等价。
+     */
+    private val ready = CompletableDeferred<Unit>()
+
+    /** 等首启引导完成（立即返回 = 已完成）。 */
+    suspend fun awaitReady() = ready.await()
+
+    /**
      * 启动引导。顺序不可交换：先读设置，再恢复/新建身份 —— 首会话的
      * `promptTemplate` 快照必须取到设置里的当前值。
      *
      * @param onSaveFailed 首启写盘失败时的留痕回调（调用方给固定账码）。
      */
     suspend fun bootstrap(onSaveFailed: () -> Unit) {
-        defaultMode = container.settings.agentMode.first()
-        defaultTemplate = container.settings.promptTemplate.first()
-        val loaded = container.sessionStore.load()
-        identity = loaded ?: newConversationIdentity(promptTemplate = defaultTemplate).also {
-            // 首启没有旧值可回退：写失败只能留痕（不静默），内存态照常可用。
-            if (!container.sessionStore.save(it)) onSaveFailed()
+        try {
+            defaultMode = container.settings.agentMode.first()
+            defaultTemplate = container.settings.promptTemplate.first()
+            val loaded = container.sessionStore.load()
+            identity = loaded ?: newConversationIdentity(promptTemplate = defaultTemplate).also {
+                // 首启没有旧值可回退：写失败只能留痕（不静默），内存态照常可用。
+                if (!container.sessionStore.save(it)) onSaveFailed()
+            }
+        } finally {
+            ready.complete(Unit)
         }
     }
 

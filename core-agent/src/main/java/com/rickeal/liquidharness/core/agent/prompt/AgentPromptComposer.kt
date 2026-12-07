@@ -137,9 +137,16 @@ object AgentPromptComposer {
         [MODE] Plan. Read-only. Inspect what you need, then publish a concrete step plan with plan_set (one step per line, at most 12 steps) and use plan_update to mark each step as you analyse it. Do not create, modify or delete files or memory. Stop after the plan is published and wait for the user to switch to Agent mode before executing anything. This harness cannot dispatch sub-agents: never claim to have delegated work to another agent.
     """.trimIndent()
 
-    /** 执行模式（现役行为）：可用工具面由请求决定，审批规则不变。 */
+    /**
+     * 执行模式（现役行为）：可用工具面由请求决定，审批规则不变。
+     *
+     * W102：补一句计划延续引导。批 E 的计划工具在 AGENT 面**也在**工具表里（`AGENT -> true`），
+     * 但本段此前只写「可用请求里给的工具」—— 模型从 PLAN 切到 AGENT 执行时不会主动
+     * `plan_update`，计划块停在「全 PENDING」，用户看到的是「计划了但没动」。这是引导缺口，
+     * 不是工具缺口（工具、审批、事件链都已在 W101 落地）。
+     */
     val MODE_AGENT: String = """
-        [MODE] Execute (Agent). You may call the tools offered in this request, subject to the approval rules. This harness cannot dispatch sub-agents: never claim to have delegated work to another agent.
+        [MODE] Execute (Agent). You may call the tools offered in this request, subject to the approval rules. If this conversation already has a plan, keep each step current with plan_update (in_progress before starting a step, done or blocked when it ends) instead of leaving the plan stale. This harness cannot dispatch sub-agents: never claim to have delegated work to another agent.
     """.trimIndent()
 
     /** 模式 → 段文本。三态穷尽（新增模式会在这里编译报错，不会静默落空）。 */

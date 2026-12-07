@@ -60,6 +60,26 @@ class PlanToolsTest {
         assertEquals(120, holder.snapshot().single().title.length)
     }
 
+    /**
+     * W102：`plan_update` 改标题也必须走同一条 120 字上限。
+     *
+     * 此前只有 `plan_set` 截断 —— 模型可以在 `plan_update` 里塞一个上万字符的标题，
+     * 工具结果与回灌文本同比例膨胀（同一份计划里一行 120、一行 10000）。
+     */
+    @Test
+    fun planUpdateTruncatesOverlongTitleToSameCap() {
+        val holder = PlanStateHolder()
+        set(holder, "a")
+        val longTitle = "y".repeat(500)
+        val result = runBlocking {
+            PlanUpdateTool(holder).invoke("{\"index\":1,\"status\":\"done\",\"title\":" + quote(longTitle) + "}")
+        }
+        assertTrue(result.ok)
+        assertEquals(120, holder.snapshot().single().title.length)
+        // 状态改动不能因为标题截断而丢失。
+        assertEquals(PlanStepStatus.DONE, holder.snapshot().single().status)
+    }
+
     @Test
     fun planUpdateMarksOneStepAndKeepsOthers() {
         val holder = PlanStateHolder()

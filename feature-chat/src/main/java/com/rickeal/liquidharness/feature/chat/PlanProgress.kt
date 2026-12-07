@@ -33,7 +33,9 @@ import com.rickeal.liquidharness.core.model.PlanStepStatus
 @Composable
 internal fun PlanProgress(plan: List<PlanStep>, modifier: Modifier = Modifier) {
     if (plan.isEmpty()) return
-    val done = plan.count { it.status == PlanStepStatus.DONE || it.status == PlanStepStatus.SKIPPED }
+    // W102：只数 DONE（见 [planDoneCount]）。SKIPPED 是「有意不做」，并进「已完成 N/M」
+    // 会让「做了 2 件、跳过 1 件」被读成 3 件做完；跳过的那步在行内用「-」符号自证。
+    val done = planDoneCount(plan)
     val colors = LocalGlassColors.current
     GlassCard(
         modifier = modifier
@@ -111,3 +113,15 @@ private fun statusStyle(status: PlanStepStatus): PlanStatusStyle = when (status)
 
 /** 展示上限（见类头「为什么最多显示 6 条」）。 */
 private const val MAX_VISIBLE = 6
+
+/**
+ * 「已完成 N / M」里的 N（W102）。
+ *
+ * 只数 [PlanStepStatus.DONE]。`SKIPPED` 是「有意不做」，不是完成（W101 曾把它并进 N：
+ * 2 完成 + 1 跳过会显示 3/3，用户读成三件事都做完了）。
+ *
+ * 抽成顶层纯函数是为了**可判**：真机造不出 skipped（W101 已记 ⛔vacuous），
+ * 内联 `count{}` 在 Compose 里无法 JVM 测试；`PlanProgressTest` 直接调本函数。
+ */
+internal fun planDoneCount(plan: List<PlanStep>): Int =
+    plan.count { it.status == PlanStepStatus.DONE }
