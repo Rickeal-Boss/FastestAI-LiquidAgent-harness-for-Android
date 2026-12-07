@@ -537,7 +537,11 @@ for f in all_forms:
 # W100：+1 = 免审放行审计行 `approval bypassed by workspace_full_access: <tool>`（ToolApprovalFlow
 #   的 `workspaceFullAllowed` 短路分支新写点；已在 PROBE_FORMS 登记为整行固定形态，工具名是
 #   `[a-z0-9_]+`，可被候选填充认领）。为什么必须落盘：审批三种放行里只有它此前零痕迹。
-EXPECTED_CLAIMS = 20
+# W101：+2 = 会话身份落盘失败账行 `conversation_identity_save_failed`（ChatViewModel 两处
+#   调用点）。此前写的是 `warn(常量)` —— 纯变量位被本脚本的发现逻辑 `continue` 跳过 ⇒
+#   两条固定形态账行从未进认领集（D3：只改常量值仍全绿）。现为字面量、可被 PROBE_FORMS
+#   整行形态认领，故基线 20→22。
+EXPECTED_CLAIMS = 22
 
 # 一次性豁免清单：这些写点当前不是 PROBE_FORMS 账行（自由文本诊断日志 / 不入落盘
 # 白名单的固定形态），首字面量失配不算认领逃逸。按「写点首个字符串字面量」逐条显式

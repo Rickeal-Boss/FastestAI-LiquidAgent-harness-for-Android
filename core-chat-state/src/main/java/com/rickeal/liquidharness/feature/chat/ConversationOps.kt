@@ -10,9 +10,14 @@ import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.data.AttachmentImporter
 import com.rickeal.liquidharness.core.data.ContextLimitWriteback
 import com.rickeal.liquidharness.core.data.contextWindowCap
+import com.rickeal.liquidharness.core.data.degradeTo
+import com.rickeal.liquidharness.core.data.runIgnoringCancellation
 import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.model.ChatMessage
+import com.rickeal.liquidharness.core.model.ConversationIdentity
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
+import com.rickeal.liquidharness.core.model.newConversation as newConversationIdentity
+import com.rickeal.liquidharness.core.model.switchConversationIdentity
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.EventReducer
 import kotlinx.coroutines.CancellationException
@@ -79,6 +84,25 @@ internal class ConversationOps(
     /** 事件里带 `contextLimitHint` 时写回。**异步、静默**，不阻塞事件处理。 */
     fun offerContextLimit(endpointId: String?, verified: Int?) {
         scope.launch { limitWriteback.offer(endpointId, verified) }
+    }
+
+    /**
+     * 把启用的 MCP server 的工具注册进 [sandboxId] 的注册表（W101 从 ViewModel 搬入）。
+     *
+     * 逐个 server 做，单个失败只影响它自己（`McpToolSources.refresh` 返回 0 并记 message）。
+     * **不抛异常、不上屏错误**：MCP 是可选增强，连不上时对话仍应可用；失败原因在设置页
+     * 的 MCP 列表里显示（那是用户主动去看的地方）。
+     *
+     * 末尾 `markMcpSynced` 是 D7 的判据：会话工具表被 LRU 逐出后重建时只剩内置工具，
+     * 下一个 run 靠"未打标"识别出这张空表并重放一次。
+     */
+    suspend fun syncMcpTools(sandboxId: String) {
+        val registry = container.toolRegistry(sandboxId)
+        val servers = degradeTo(emptyList()) { container.mcpServers.list() }
+        for (server in servers.filter { it.enabled }) {
+            runIgnoringCancellation { container.mcpTools.refresh(server, registry) }
+        }
+        container.markMcpSynced(sandboxId)
     }
 
     /**
@@ -344,5 +368,63 @@ internal class ConversationOps(
         reset()
         state.update { it.copy(bubbles = messages.toChatBubbles()) }
         AgentLogStore.info("session import: " + messages.size + " messages")
+    }
+}
+
+
+internal class SessionIdentityState(private val container: AppContainer) {
+
+    /** 当前会话身份（sandboxId 定工具根，promptTemplate 是本段快照）。 */
+    var identity: ConversationIdentity = newConversationIdentity()
+        private set
+
+    /** 下一段对话的默认模式（设置页可改；本段对话用 `ChatUiState.mode`）。 */
+    var defaultMode: AgentMode = AgentMode.AGENT
+        private set
+
+    /** 下一段对话的提示词模板（空串 = 默认）。 */
+    var defaultTemplate: String = ""
+        private set
+
+    /**
+     * 启动引导。顺序不可交换：先读设置，再恢复/新建身份 —— 首会话的
+     * `promptTemplate` 快照必须取到设置里的当前值。
+     *
+     * @param onSaveFailed 首启写盘失败时的留痕回调（调用方给固定账码）。
+     */
+    suspend fun bootstrap(onSaveFailed: () -> Unit) {
+        defaultMode = container.settings.agentMode.first()
+        defaultTemplate = container.settings.promptTemplate.first()
+        val loaded = container.sessionStore.load()
+        identity = loaded ?: newConversationIdentity(promptTemplate = defaultTemplate).also {
+            // 首启没有旧值可回退：写失败只能留痕（不静默），内存态照常可用。
+            if (!container.sessionStore.save(it)) onSaveFailed()
+        }
+    }
+
+    /**
+     * 换一段新会话身份。
+     *
+     * @return true = 落盘成功且内存态已切换；false = 保留旧身份（与磁盘一致）。
+     */
+    suspend fun rotate(onSaveFailed: () -> Unit): Boolean {
+        val previous = identity
+        val candidate = newConversationIdentity(promptTemplate = defaultTemplate)
+        val saved = container.sessionStore.save(candidate)
+        identity = switchConversationIdentity(saved, candidate, previous)
+        if (!saved) onSaveFailed()
+        return saved
+    }
+
+    /** 默认模式：只更新缓存（下一段对话生效），写盘由宿主负责。 */
+    fun setDefaultMode(mode: AgentMode) {
+        defaultMode = mode
+    }
+
+    /** 保存下一段对话的提示词模板（空串 = 恢复默认）。只写设置，不动本段快照。 */
+    suspend fun saveTemplate(template: String) {
+        container.settings.setPromptTemplate(template)
+        // 重新读一次：设置层可能对空串做「删键恢复默认」的归一（W100/批D）。
+        defaultTemplate = container.settings.promptTemplate.first()
     }
 }

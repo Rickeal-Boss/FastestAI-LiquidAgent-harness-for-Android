@@ -45,7 +45,10 @@ object SandboxFilesRoute {
  *  - [registryProvider]：延迟求值，因为 `AppContainer.toolRegistry()` 首次调用会
  *    `mkdirs()` + `getSystemService()`（阻塞），必须在 ViewModel 的 IO 段内触发，
  *    不能在组装导航时触发；
- *  - [sandboxRoot]：沙箱根目录（`filesDir/harness/workspace`），本模块只当普通 `File` 用。
+ *  - [sandboxRoot]：**按当前会话**取沙箱根（`filesDir/harness/sandboxes/<sid>/workspace`）。
+ *    必须是 provider 而不是 `File`：W99 把工具根换成 per-session 之后，文件页仍拿旧全局根，
+ *    新沙箱写的文件在页面上看不到（W101 修 P1-1）。provider 在**目的地的组合期**求值，
+ *    进页面时才读「当前 sid」，不会把导航组装那一刻的根固化下来。
  *
  * ## ViewModel 的生命周期
  *
@@ -55,7 +58,7 @@ object SandboxFilesRoute {
 fun NavGraphBuilder.toolsGraph(
     navController: NavHostController,
     registryProvider: () -> ToolRegistry,
-    sandboxRoot: File,
+    sandboxRoot: () -> File,
     /**
      * W99：工作区完全读写开关的**读口与写口**。与 `registryProvider` 同一条纪律 ——
      * 本模块不依赖 `:core-data`，`SettingsRepository` 的读写由外壳翻译成这两个最小输入。
@@ -84,8 +87,9 @@ fun NavGraphBuilder.toolsGraph(
     }
 
     composable(route = SandboxFilesRoute.ROUTE) {
+        // 在目的地组合期求值：每次进页面都按当前会话 sid 取根（provider 见 KDoc）。
         val viewModel: SandboxFilesViewModel = viewModel(
-            factory = SandboxFilesViewModel.Factory(sandboxRoot),
+            factory = SandboxFilesViewModel.Factory(sandboxRoot()),
         )
         val state by viewModel.state.collectAsStateWithLifecycle()
         // 分享要 Context（FileProvider + startActivity），但 VM 里刻意只认 File：

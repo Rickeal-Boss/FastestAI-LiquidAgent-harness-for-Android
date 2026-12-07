@@ -21,7 +21,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -126,7 +125,10 @@ internal fun AppNavHost(
         toolsGraph(
             navController = navController,
             registryProvider = container::toolRegistry,
-            sandboxRoot = container.jsonFiles.file("workspace"),
+            // W101/P1-1：按当前会话取沙箱根（provider 在目的地组合期求值）。
+            // 旧实现传 `jsonFiles.file("workspace")` 旧全局根，与工具写入的
+            // `sandboxes/<sid>/workspace` 脱节 ⇒ 页面看不到新文件、分享取 URI 抛异常。
+            sandboxRoot = { container.activeSandboxRoot() },
             // W99：工作区完全读写开关（只免四件工作区工具的审批卡）。
             // 与 registryProvider 同一纪律：feature-tools 不依赖 core-data，外壳翻译成最小输入。
             workspaceFullAccess = container.settings.workspaceFullAccess,
@@ -222,10 +224,8 @@ private fun ChatRoute(
     val defaultMode = container.settings.agentMode.collectAsStateWithLifecycle(
         com.rickeal.liquidharness.core.model.AgentMode.AGENT,
     )
-    val paramScope = androidx.compose.runtime.rememberCoroutineScope()
     val endpointGate by container.activeEndpointFlow.collectAsStateWithLifecycle(null)
     val visionEnabled = endpointGate?.supportsVision == true
-
     ChatScreen(
         state = state,
         onInputChange = viewModel::onInputChange,
@@ -254,7 +254,9 @@ private fun ChatRoute(
         onSaveTemplate = viewModel::saveTemplate,
         templateDraft = promptTemplate.value,
         defaultMode = defaultMode.value,
-        onSetDefaultMode = { mode -> paramScope.launch { container.settings.setAgentMode(mode) } },
+        // W101/P1-2：走 ViewModel 的写口 —— 它同时刷新 `defaultMode` 缓存并写盘。
+        // 此前这里直接写 DataStore，`newConversation()` 读到的仍是 init 时的旧值。
+        onSetDefaultMode = viewModel::setDefaultMode,
     )
 }
 

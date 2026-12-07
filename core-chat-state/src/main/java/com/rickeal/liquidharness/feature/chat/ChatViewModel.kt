@@ -18,9 +18,6 @@ import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.ConversationIdentity
 import com.rickeal.liquidharness.core.model.Role
-// 别名：本类成员 newConversation()（返回 Unit）会遮蔽顶层同名函数。
-import com.rickeal.liquidharness.core.model.newConversation as newConversationIdentity
-import com.rickeal.liquidharness.core.model.switchConversationIdentity
 import com.rickeal.liquidharness.core.chat.ChatBubble
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.EventReducer
@@ -47,9 +44,6 @@ const val NO_ENDPOINT = "no endpoint configured"
 /** 前置装配失败（F-06）。固定 ASCII 码，避免把异常正文（可能含本机路径）上屏。 */
 const val RUN_SETUP_FAILED = "run setup failed"
 
-/** W100：会话身份落盘失败的固定账码（进 PROBE_FORMS 落盘；不静默丢会话）。 */
-const val IDENTITY_SAVE_FAILED = "conversation_identity_save_failed"
-
 /**
  * 对话页 ViewModel。
  *
@@ -70,13 +64,12 @@ class ChatViewModel(
 
     private var activeRunner: AgentRunner? = null
 
-    /** 会话身份（C2a，sandboxId 定工具根）与下一段对话默认模式（C2b 接线）。 */
-    private var identity: ConversationIdentity = newConversationIdentity()
-    private var defaultMode: com.rickeal.liquidharness.core.model.AgentMode =
-        com.rickeal.liquidharness.core.model.AgentMode.AGENT
-
-    /** 下一段对话的提示词模板（W100/批D）。当前会话用 `identity.promptTemplate` 的快照。 */
-    private var defaultTemplate: String = ""
+    /**
+     * 身份 / 默认模式 / 模板的状态机（W101 外提，G10 处置）；[identity] 是只读投影，
+     * 既有调用点（`identity.sandboxId` / `identity.promptTemplate`）零改动。
+     */
+    private val session = SessionIdentityState(container)
+    private val identity: ConversationIdentity get() = session.identity
 
     /** 待刷新的流式文本。只在主线程访问（`viewModelScope` 默认 Main），[StreamFlushBuffer] 自身不加锁。 */
     private val flushBuffer = StreamFlushBuffer()
@@ -119,36 +112,26 @@ class ChatViewModel(
     init {
         observeSessionFootprint(state, container, viewModelScope)
         viewModelScope.launch { refreshEndpoint() }
-        // 顺序有意义：先恢复会话身份（首次启动即落盘），再同步 MCP —— 否则重启后
+        // 顺序有意义：先读设置 + 恢复会话身份（首次启动即落盘），再同步 MCP —— 否则重启后
         // syncMcpTools 会用构造期的新 sid 建 registry，MCP 工具注册进「错的沙箱」，
         // 而对话侧用持久化 sid 的 registry ⇒ 工具凭空消失。
         viewModelScope.launch {
-            // 顺序：先读设置，再恢复/新建身份 —— 首会话的快照必须取到当前模板，
-            // 反过来（先建身份再读设置）会让首会话的 systemInstruction 恒为空串。
-            defaultMode = container.settings.agentMode.first()
-            defaultTemplate = container.settings.promptTemplate.first()
-            val loaded = container.sessionStore.load()
-            identity = loaded ?: newConversationIdentity(promptTemplate = defaultTemplate).also {
-                // 首启没有旧值可回退：写失败只能留痕（不静默），内存态照常可用。
-                if (!container.sessionStore.save(it)) AgentLogStore.warn(IDENTITY_SAVE_FAILED)
-            }
+            // 账码用字面量：w55 按「首个字符串字面量」发现写点，`warn(常量)` 会被跳过
+            // （W101/D3：先前的纯变量位让这两处写点从未进认领集）。
+            session.bootstrap { AgentLogStore.warn("conversation_identity_save_failed") }
+            // W101：首会话的 mode 必须取持久化默认值。此前只读进缓存、不回写 state，
+            // 用户改「默认模式」后新装首会话仍显示 AGENT（P1-2 的另一半）。
+            _state.update { it.copy(mode = session.defaultMode) }
             // MCP 工具清单同步：一次会话一次（远端 tools/list 是网络往返，每 send 等一次太慢）。
-            syncMcpTools()
+            syncMcpTools(identity.sandboxId)
         }
     }
 
     /**
-     * 把启用的 MCP server 的工具注册进注册表。
-     *
-     * 逐个 server 做，单个失败只影响它自己（`McpToolSources.refresh` 返回 0 并记 message）。
-     * 这里**不抛异常、不上屏错误**：MCP 是可选增强，连不上时对话仍应可用；
-     * 具体失败原因在设置页的 MCP 列表里显示（那是用户主动去看的地方）。
+     * MCP 工具面同步（实现见 [ConversationOps.syncMcpTools]）。W101：显式传 sid —— 身份切换
+     * 的落盘窗口里两处读到不同 sid 会把工具注册进错沙箱；末尾打标供 D7 判「逐出后重建」。
      */
-    private suspend fun syncMcpTools() {
-        val registry = container.toolRegistry(identity.sandboxId)
-        val servers = degradeTo(emptyList()) { container.mcpServers.list() }
-        for (server in servers.filter { it.enabled }) runIgnoringCancellation { container.mcpTools.refresh(server, registry) }
-    }
+    private suspend fun syncMcpTools(sandboxId: String) = ops.syncMcpTools(sandboxId)
 
     /**
      * 端点 / 输入 / 附件 / 错误条的写入点（W39 外提到 [ConversationOps]）：
@@ -222,20 +205,18 @@ class ChatViewModel(
             ChatUiState(
                 endpointLabel = it.endpointLabel,
                 contextLimit = it.contextLimit,
-                mode = defaultMode,
+                mode = session.defaultMode,
             )
         }
         // 新对话 = 全新会话身份（conversationId + sandboxId 都要换）并落盘；
         // 分支共享沙箱走 ConversationIdentity.branch()，不在此路径。
-        // 写失败 ⇒ 回退旧身份并留痕：留「内存新 sid / 磁盘旧 sid」比不换更糟 ——
-        // 重启后会用磁盘旧 sid，首段沙箱文件直接失联（C2c 修复 1 的命门）。
-        val previousIdentity = identity
-        identity = newConversationIdentity(promptTemplate = defaultTemplate)
+        // W101/TOCTOU：**落盘成功才切换内存态**（`SessionIdentityState.rotate`）。旧实现先换
+        // 内存再落盘，`runOnce` 会在挂起窗口里读到未落盘的 sid / 模板；写失败时还会留下
+        // 「内存新 sid / 磁盘旧 sid」，重启后首段沙箱文件失联。失败 ⇒ 内存态不动并留痕。
         viewModelScope.launch {
-            // 落盘成功才换身份（失败保留旧 sid）；决策点是可 JVM 判据的纯函数。
-            val saved = container.sessionStore.save(identity)
-            identity = switchConversationIdentity(saved, identity, previousIdentity)
-            if (saved) syncMcpTools() else AgentLogStore.warn(IDENTITY_SAVE_FAILED)
+            if (session.rotate { AgentLogStore.warn("conversation_identity_save_failed") }) {
+                syncMcpTools(session.identity.sandboxId)
+            }
         }
     }
 
@@ -296,10 +277,16 @@ class ChatViewModel(
 
     /** W100/批D：保存下一段对话的提示词模板（空串 = 恢复默认）。只写设置，不动本段快照。 */
     fun saveTemplate(template: String) {
-        viewModelScope.launch {
-            container.settings.setPromptTemplate(template)
-            defaultTemplate = container.settings.promptTemplate.first()
-        }
+        viewModelScope.launch { session.saveTemplate(template) }
+    }
+
+    /**
+     * W101/P1-2：设置页改「默认模式」的写口。必须同时刷新缓存与写盘 —— 只写 DataStore 时
+     * `newConversation()` 读的仍是 init 时的旧值。本段会话 `state.mode` 不动（默认值管下一段）。
+     */
+    fun setDefaultMode(mode: com.rickeal.liquidharness.core.model.AgentMode) {
+        session.setDefaultMode(mode)
+        viewModelScope.launch { container.settings.setAgentMode(mode) }
     }
 
     /** 撤销手动压缩（只清指针）。见 [ConversationOps.undoCompress]。 */
@@ -324,6 +311,9 @@ class ChatViewModel(
             if (!runGate.isActive(generation)) return
             // 首次挂起前捕获缓存实例：newConversation 会换新实例，本 run 只能写自己那张表。
             val runCache = approvalCache
+            // W101：身份也在首个挂起点前**快照一次** —— 本 run 的工具根与模板必须来自同一次
+            // identity 读取，中途切换会话不该让「runner 用新 sid、system 用旧模板」。
+            val runIdentity = identity
             val endpoint = container.activeEndpoint()
             // activeEndpoint 是挂起点：恢复后可能已换代次 / 已停止。
             if (!runGate.isActive(generation)) return
@@ -331,7 +321,13 @@ class ChatViewModel(
                 _state.update { it.copy(isStreaming = false, errorMessage = NO_ENDPOINT) }
                 return
             }
-            val runner = container.agentRunnerFor(endpoint, identity.sandboxId)
+            // W101/D7：工具表被 LRU 逐出后重建时只剩内置工具，MCP 需重放一次。只在
+            // 「建表后尚未同步」时发生（正常路径由 init / newConversation 打好标记）。
+            if (container.needsMcpSync(runIdentity.sandboxId)) {
+                syncMcpTools(runIdentity.sandboxId)
+                if (!runGate.isActive(generation)) return
+            }
+            val runner = container.agentRunnerFor(endpoint, runIdentity.sandboxId)
             activeRunner = runner
             if (!runGate.isActive(generation)) return
             // 记忆与技能段在 run 开始时**快照一次**：run 内 system 字节必须稳定
@@ -350,48 +346,11 @@ class ChatViewModel(
                     mode = _state.value.mode,
                     // W100/批D：模板用**建会话时的快照**，不是实时读设置 —— system 段在 run
                     // 内必须字节稳定（改会话中途的模板会让整段前缀按全价重算）。
-                    systemInstruction = identity.promptTemplate,
+                    systemInstruction = runIdentity.promptTemplate,
                     // 全局放行开关：每次 run 读一次（不是每轮），它的语义是「这次 run 免卡」。
                     workspaceFullAccess = container.settings.workspaceFullAccess.first(),
                 ),
-                approval = ToolApprovalHandler { call, _ ->
-                    // 代次门 + 归属登记：旧 run 在「新对话 / 停止」之后迟到的回调必须直接取消，
-                    // 不得写新会话 state，也不得让内核把 AllowForSession 写进已清空的缓存。
-                    if (!runGate.beginApproval(generation, call.id)) {
-                        throw CancellationException("stale approval callback")
-                    }
-                    // 一次审批 = 一个句柄。`spec` 这里用不上：卡片只展示工具名与参数，
-                    // 档位 / 风险说明由内核的 ToolApprovalFlow 判定，UI 不复述（第二个真值源）。
-                    val deferred = CompletableDeferred<ToolApprovalDecision>()
-                    pendingApprovalDeferred = deferred
-                    _state.update {
-                        it.copy(
-                            pendingApproval = PendingApproval(
-                                callId = call.id,
-                                toolName = call.name,
-                                arguments = call.argumentsJson,
-                                generation = generation,
-                            ),
-                        )
-                    }
-                    try {
-                        deferred.await()
-                    } finally {
-                        // 取消 / 超时时 `await` 抛 CancellationException，这条 finally 是「UI 上不留
-                        // 永远点不掉的卡」的唯一保证。⚠️ 不要用 runCatching 包它：取消必须透传，否则内核
-                        // 收不到停止；归属清理由 gate 判（旧票不属当前代次）。
-                        if (runGate.finishApproval(generation, call.id)) {
-                            if (pendingApprovalDeferred === deferred) pendingApprovalDeferred = null
-                            _state.update {
-                                if (it.pendingApproval?.callId == call.id) {
-                                    it.copy(pendingApproval = null)
-                                } else {
-                                    it
-                                }
-                            }
-                        }
-                    }
-                },
+                approval = approvalHandler(generation),
                 // 会话级授权：跨 run 生效，[newConversation] 时换新实例（见字段 KDoc）。
                 // 传本 run 启动时捕获的实例：即便中途换会话，旧 run 也只能写旧表。
                 approvalCache = runCache,
@@ -428,6 +387,50 @@ class ChatViewModel(
             }
         }
     }
+
+    /**
+     * 审批回调（W101 从 [runOnce] 外提 —— 方法体积 G11 的处置，逻辑逐字未改）。
+     *
+     * 代次门 + 归属登记：旧 run 在「新对话 / 停止」之后迟到的回调必须直接取消，
+     * 不得写新会话 state，也不得让内核把 `AllowForSession` 写进已清空的缓存。
+     * 一次审批 = 一个句柄；`spec` 这里用不上（卡片只展示工具名与参数，档位 / 风险说明
+     * 由内核的 `ToolApprovalFlow` 判定，UI 不复述 —— 第二个真值源）。
+     */
+    private fun approvalHandler(generation: Int): ToolApprovalHandler =
+        ToolApprovalHandler { call, _ ->
+            if (!runGate.beginApproval(generation, call.id)) {
+                throw CancellationException("stale approval callback")
+            }
+            val deferred = CompletableDeferred<ToolApprovalDecision>()
+            pendingApprovalDeferred = deferred
+            _state.update {
+                it.copy(
+                    pendingApproval = PendingApproval(
+                        callId = call.id,
+                        toolName = call.name,
+                        arguments = call.argumentsJson,
+                        generation = generation,
+                    ),
+                )
+            }
+            try {
+                deferred.await()
+            } finally {
+                // 取消 / 超时时 `await` 抛 CancellationException，这条 finally 是「UI 上不留
+                // 永远点不掉的卡」的唯一保证。⚠️ 不要用 runCatching 包它：取消必须透传，否则内核
+                // 收不到停止；归属清理由 gate 判（旧票不属当前代次）。
+                if (runGate.finishApproval(generation, call.id)) {
+                    if (pendingApprovalDeferred === deferred) pendingApprovalDeferred = null
+                    _state.update {
+                        if (it.pendingApproval?.callId == call.id) {
+                            it.copy(pendingApproval = null)
+                        } else {
+                            it
+                        }
+                    }
+                }
+            }
+        }
 
     private fun onEvent(event: AgentEvent, generation: Int) {
         when (event) {

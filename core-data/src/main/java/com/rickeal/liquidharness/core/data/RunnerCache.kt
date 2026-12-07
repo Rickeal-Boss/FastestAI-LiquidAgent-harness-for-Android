@@ -59,11 +59,28 @@ internal data class RunnerKey(
  * 因此并发首建可能构造两次、只有一个赢家 —— 输的那份直接丢弃。这与 `ConcurrentMap.getOrPut`
  * 的语义一致，代价是多造一个对象，收益是不让 IO 进锁。
  */
-internal class RunnerCache<T> {
+internal class RunnerCache<T>(
+    /**
+     * 实例是否正在跑一条 run。**逐出判据必须用它**：摘掉一个在途实例等于把
+     * `runMutex` 一起摘掉，下一次取用会造出第二把空闲锁（并发写同一份历史）。
+     * 默认 false 只服务于单测的纯字符串实例。
+     */
+    private val isBusy: (T) -> Boolean = { false },
+) {
 
     private class Entry<T>(val key: RunnerKey, val value: T)
 
+    /**
+     * 槽位 = **端点 × 沙箱**（W101/A4）。
+     *
+     * 只按 endpointId 分槽时，「新对话换 sid + 旧 run 还没跑完」的组合会命中旧实例，
+     * 而 `keepWhile = { it.isBusy }` 又把它保留 ⇒ 新会话首条消息被 runner 的 `tryLock`
+     * 拒成 `GateRejected(BUSY)`（用户在刚开的新对话里发不出第一条）。
+     * 分槽后新沙箱有自己的实例与锁，互不抢；同一沙箱内的配置变更仍走「忙则晚一轮」。
+     */
     private val entries = ConcurrentHashMap<String, Entry<T>>()
+
+    private fun slotOf(key: RunnerKey): String = key.endpoint.id + "|" + key.sandboxId
 
     /**
      * 键相同则复用；键不同则重建并替换 —— **除非 [keepWhile] 说旧实例正忙**。
@@ -73,19 +90,41 @@ internal class RunnerCache<T> {
      * 宁可让新配置晚一轮生效。返回的实例一定是与 [key] 匹配、或正忙被保留下来的那个。
      */
     fun getOrBuild(key: RunnerKey, keepWhile: (T) -> Boolean = { false }, build: () -> T): T {
-        val id = key.endpoint.id
-        val hit = entries[id]
+        val slot = slotOf(key)
+        val hit = entries[slot]
         if (hit != null && (hit.key == key || keepWhile(hit.value))) return hit.value
         val fresh = Entry(key, build())
-        val winner = entries.compute(id) { _, old ->
+        val winner = entries.compute(slot) { _, old ->
             if (old != null && (old.key == key || keepWhile(old.value))) old else fresh
         }
+        evictIdle(protect = slot)
         return winner!!.value
+    }
+
+    /**
+     * 空闲槽位逐出：只摘「不忙」的，保留最近使用的 [MAX_SLOTS] 个以外的旧槽。
+     *
+     * 为什么要有界：每个「新对话」都是新 sid，无界缓存会让每条会话留一个 runner（含引擎、
+     * 工具表、日志句柄）到进程结束。逐出只发生在**不忙**的实例上，在途 run 的 `runMutex`
+     * 永远不被换掉 —— 这是本类唯一不许破的约束。
+     *
+     * [protect] = 刚取用的那个槽，绝不逐出：否则调用方手里刚拿到的实例立刻被摘掉，
+     * 下一次取用会再造一个 ⇒ 同端点同沙箱出现两个 runner（两条 run 各拿一把锁）。
+     */
+    private fun evictIdle(protect: String) {
+        if (entries.size <= MAX_SLOTS) return
+        // ConcurrentHashMap 的弱一致迭代：够用，逐出是兜底而不是精确 LRU。
+        for ((slot, entry) in entries) {
+            if (entries.size <= MAX_SLOTS) break
+            if (slot == protect) continue
+            if (isBusy(entry.value)) continue
+            entries.remove(slot, entry)
+        }
     }
 
     /** 显式失效（保存 / 删除端点时调，让「配置已落盘」与「缓存已清」同一时刻发生）。 */
     fun remove(endpointId: String) {
-        entries.remove(endpointId)
+        entries.entries.removeIf { it.value.key.endpoint.id == endpointId }
     }
 
     /**
@@ -106,21 +145,29 @@ internal class RunnerCache<T> {
      * 顺便把**已经没用的实例**从缓存里摘掉。忙的时候推迟到这一轮跑完 —— 与
      * `getOrBuild` 的 `keepWhile` 同一条纪律：**新配置晚一轮生效，好过并发写同一份状态**。
      *
-     * @return true = 已失效；false = 旧实例正忙，保留（调用方不必处理，只是可断言）。
+     * @return true = 至少摘掉了一个空闲槽；false = 该端点的槽都正忙（或本就不存在）。
      */
     fun removeIfIdle(endpointId: String, keepWhile: (T) -> Boolean): Boolean {
         var removed = false
-        entries.compute(endpointId) { _, old ->
-            if (old != null && keepWhile(old.value)) {
-                old
-            } else {
-                removed = old != null
-                null
-            }
+        val it = entries.entries.iterator()
+        while (it.hasNext()) {
+            val entry = it.next()
+            if (entry.value.key.endpoint.id != endpointId) continue
+            if (keepWhile(entry.value.value)) continue
+            it.remove()
+            removed = true
         }
         return removed
     }
 
     /** 当前缓存条目数（诊断与单测用）。 */
     val size: Int get() = entries.size
+
+    private companion object {
+        /**
+         * 槽位上限。4 = 「当前端点 × 最近几个会话」的量级：切会话不 BUSY、长进程不无界。
+         * 触到上限时按弱一致顺序逐出空闲槽（在途的永不逐出）。
+         */
+        const val MAX_SLOTS = 4
+    }
 }

@@ -15,8 +15,6 @@ import com.rickeal.liquidharness.core.engine.provider.OpenAiCompatibleAdapter
 import com.rickeal.liquidharness.core.model.ProviderKind
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.net.HttpTransport
-import com.rickeal.liquidharness.core.net.UnsafeUrlException
-import com.rickeal.liquidharness.core.net.UrlGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
@@ -166,6 +164,36 @@ class AppContainer(context: Context) {
     @Volatile
     private var activeSandboxId: String = "default"
 
+    /**
+     * 已为哪个沙箱下发过 MCP 工具（W101/D7）。
+     *
+     * 判据是「工具表实例 + 打标」成对成立：`SessionRegistry` 的 LRU 逐出后，
+     * 下一次 `forSession(sid)` 会得到一张**只有内置工具**的新表；[buildTools] 建表时
+     * 把 sid 从本集合移除 ⇒ 下一个 run 前 `needsMcpSync` 为真，宿主重放一次
+     * `syncMcpTools`。没有这道判据时，逐出是**静默**发生的：模型只是「突然不会用那个
+     * MCP 工具了」，日志里什么都没有。
+     */
+    private val mcpSyncedSandboxes: MutableSet<String> =
+        java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** 会话工具表已可用的 MCP 面标记（见 [mcpSyncedSandboxes]）。 */
+    fun markMcpSynced(sandboxId: String) {
+        mcpSyncedSandboxes.add(sandboxId)
+    }
+
+    /** true = 该沙箱的工具表是新建的（或从未同步），MCP 工具需要重放。 */
+    fun needsMcpSync(sandboxId: String): Boolean = sandboxId !in mcpSyncedSandboxes
+
+    /**
+     * 当前会话的沙箱文件根（`sandboxes/<sid>/workspace`）—— 文件页与分享的**唯一**根。
+     *
+     * W101/P1-1：W99 把工具根换成了 per-session 沙箱，但文件页仍指旧根
+     * （`harness/workspace`）⇒ 新沙箱写的文件在「沙箱文件」页看不到、分享取 URI 直接抛异常。
+     * 这里与 [buildTools] 用同一个 `sandboxFiles(sid)` 装配点，避免两处各拼一份路径。
+     * 取值随 [toolRegistry] 会话选中更新（会话首帧 / 切会话时刷新）。
+     */
+    fun activeSandboxRoot(): File = sandboxFiles(activeSandboxId).file("workspace")
+
     /** per-session 工具根缓存：同 sid 复用、异 sid 隔离、sid 白名单 fail-closed。 */
     private val sessionRegistry = SessionRegistry(builder = { sandboxId -> buildTools(sandboxId) })
 
@@ -183,6 +211,8 @@ class AppContainer(context: Context) {
      * 工具自己会给明确错误，比在 DI 装配期崩掉可诊断得多。
      */
     private fun buildTools(sandboxId: String): ToolRegistry {
+        // 新表 = MCP 面还没下发（D7 判据，见 mcpSyncedSandboxes）。
+        mcpSyncedSandboxes.remove(sandboxId)
         val workspace = sandboxFiles(sandboxId).file("workspace")
         workspace.mkdirs()
         val toolContext = ToolContext(
@@ -249,7 +279,7 @@ class AppContainer(context: Context) {
      * `withContext(IO)`，`getOrBuild` 构造 lambda 里的 [AgentRunner] 也一起在 IO 段。
      * 构造期仍不碰系统服务（W78 纪律不变），变的只是首帧落在哪个线程。
      */
-    private val runners = RunnerCache<AgentRunner>()
+    private val runners = RunnerCache<AgentRunner>(isBusy = { it.isBusy })
 
     /**
      * 取本端点可用的 runner。
@@ -291,110 +321,22 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * 保存端点 + 密钥，并保证「首次保存的端点自动成为活跃端点」。
-     *
-     * 顺序是有讲究的：**先判 URL → 再落密钥 → 最后写清单**。
-     * - 先判 URL：不安全的目标不许进清单（否则它会成为「已保存但一发请求就被拦」的僵尸端点）；
-     * - 密钥写失败必须抛错：Keystore 异常时静默返回会让用户以为 key 存上了，
-     *   之后每次请求都 401，排查方向完全错（`04-risk-register.md` R11）；
-     * - 写成功但**解不开**（`hasUsable=false`）同样抛错，且**不回滚密文**：
-     *   删掉会丢失「为什么解不开」的现场（Keystore 被清 / 密文被截断 / 换机恢复），
-     *   而下次保存会原地覆盖。保留一份不可用密文的风险，低于失去唯一的诊断线索。
-     * - 清单最后写：`hasSecret` 要按**写完之后**的真实状态回写，否则列表页的
-     *   「已保存密钥」标记永远是 false（旧实现的缺陷）。
-     *
-     * ## `hasSecret` 用 `hasUsable` 而不是 `hasFile`（W2 外审 §四.1）
-     *
-     * `hasFile` 只判文件存在：写盘成功但**用当前 Keystore 解不开**时它会返回 true，
-     * 于是清单写 `hasSecret=true`、UI 显示「已配置」，而每次请求必然 401。
-     * 这里改成写完立刻真解密一次：
-     * - 解不开 ⇒ 抛 [EndpointSaveError.SECRET_WRITE_FAILED]（「写了但用不了」必须说出来，
-     *   比静默 hasSecret=true 诚实）；
-     * - 解得开 ⇒ `hasSecret=true`，与「发请求时真的能取到密钥」同源。
+     * 端点写操作（保存 / 窗口写回 / 删除）—— W101 外提到 [EndpointOps]（G10 处置）。
+     * 三个门面方法保持签名与失败语义不变，调用点零改动。
      */
-    suspend fun saveEndpoint(endpoint: RemoteEndpoint, apiKey: String?): List<RemoteEndpoint> {
-        val safeUrl = try {
-            UrlGuard.requireAllowed(endpoint.baseUrl, endpoint.allowPrivateNetwork)
-        } catch (e: UnsafeUrlException) {
-            // 只把原因码带出去，不把 core-net 的类型泄漏到 UI 层。
-            throw EndpointSaveException(EndpointSaveError.UNSAFE_URL, e.message ?: e.reason.name)
-        }
-        val normalized = endpoint.copy(baseUrl = safeUrl)
-
-        val hasSecret = withContext(Dispatchers.IO) {
-            if (apiKey != null && !secrets.write(normalized.id, apiKey)) {
-                throw EndpointSaveException(
-                    EndpointSaveError.SECRET_WRITE_FAILED,
-                    "failed to persist api key",
-                )
-            }
-            val usable = secrets.hasUsable(normalized.id)
-            // 写成功却解不开 = Keystore 刚换过密钥 / 密文被截断。此时回写 hasSecret=true
-            // 会制造「显示已配置但请求 401」的假象（R11 的触发信号）。
-            if (apiKey != null && !usable) {
-                throw EndpointSaveException(
-                    EndpointSaveError.SECRET_WRITE_FAILED,
-                    "api key written but cannot be decrypted",
-                )
-            }
-            usable
-        }
-
-        val saved = endpoints.upsert(normalized.copy(hasSecret = hasSecret))
-        // 配置变了 ⇒ 旧 runner 的引擎还指着旧 baseUrl / modelId，必须失效重建。
-        // 放在 upsert 之后：保存失败时不该丢掉仍与磁盘一致的那个实例。
-        //
-        // ⚠️ 必须走 removeIfIdle 而不是 remove（W6 / P2）：无条件 remove 之后下一次
-        // getOrBuild 必然重建实例，而重建会换掉 `runMutex` —— 旧实例正跑着一条 run 时，
-        // 新实例的锁是空闲的 ⇒ 再发一次就是两条并发 run 写同一份历史。
-        // 忙的时候推迟失效：新配置晚一轮生效，好过并发写同一份状态。
-        runners.removeIfIdle(normalized.id) { it.isBusy }
-        if (settings.activeEndpointId.first() == null) {
-            settings.setActiveEndpointId(normalized.id)
-        }
-        return saved
-    }
+    private val endpointOps: EndpointOps by lazy { EndpointOps(endpoints, secrets, settings, runners) }
 
     /**
-     * 把真实运行学到的窗口写回端点（W5-02 的学习式写回终点）。
-     *
-     * ## 传递链（不新增任何模块边）
-     *
-     * `OpenAiCompatibleAdapter` 解析 400 的 `maximum context length is N`
-     * → `GenerationEvent.Failed.contextLimitHint` → `RunState`
-     * → `AgentEvent.Failed.contextLimitHint` → 宿主（`ChatViewModel` 的 run 收尾）
-     * → **本方法** → `EndpointStore` → `endpoints.json`。
-     *
-     * ## 为什么不做「探窗口」请求
-     *
-     * 要探就必须故意发一个超窗请求（1M ≈ 115 s + 一次计费，免费池上还会撞 429）。
-     * 「从真实 400 学习」是唯一可接受的通道，所以本方法只在**真的失败过**之后被调用。
-     *
-     * ## 为什么要顺手失效 runner 缓存
-     *
-     * `verifiedContextLength` 参与预算算式，而 runner 的缓存键含整个 endpoint
-     * ⇒ 下一次 `agentRunnerFor` 本来就会重建。这里显式失效只是让「值已落盘」与
-     * 「缓存已清」同一时刻发生；忙的时候照样推迟（`removeIfIdle`）。
-     *
-     * @param verified 服务端回报的真实窗口。`<= 0` 一律忽略（网关噪声不许写进预算）。
+     * 保存端点 + 密钥，并保证「首次保存的端点自动成为活跃端点」。
+     * 顺序（先判 URL → 再落密钥 → 最后写清单）与失败语义见 [EndpointOps.save]。
      */
-    suspend fun recordContextLimit(endpointId: String, verified: Int) {
-        val updated = endpoints.recordVerifiedContextLength(endpointId, verified) ?: return
-        val applied = updated.firstOrNull { it.id == endpointId }?.verifiedContextLength
-        com.rickeal.liquidharness.core.agent.log.AgentLogStore.info(
-            "context_limit_learned endpoint=" + endpointId + " verified=" + applied
-        )
-        runners.removeIfIdle(endpointId) { it.isBusy }
-    }
+    suspend fun saveEndpoint(endpoint: RemoteEndpoint, apiKey: String?): List<RemoteEndpoint> =
+        endpointOps.save(endpoint, apiKey)
+
+    /** 把真实运行学到的窗口写回端点。语义见 [EndpointOps.recordContextLimit]。 */
+    suspend fun recordContextLimit(endpointId: String, verified: Int) =
+        endpointOps.recordContextLimit(endpointId, verified)
 
     /** 删端点必须**同时删密钥**：否则 Keystore 里留下一份无主密钥（`01-architecture` §十一）。 */
-    suspend fun deleteEndpoint(id: String): List<RemoteEndpoint> {
-        val remaining = endpoints.remove(id)
-        withContext(Dispatchers.IO) { secrets.remove(id) }
-        runners.remove(id)
-        if (settings.activeEndpointId.first() == id) {
-            settings.setActiveEndpointId(remaining.firstOrNull()?.id)
-        }
-        return remaining
-    }
+    suspend fun deleteEndpoint(id: String): List<RemoteEndpoint> = endpointOps.delete(id)
 }

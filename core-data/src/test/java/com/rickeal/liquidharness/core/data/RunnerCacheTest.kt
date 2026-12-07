@@ -139,4 +139,48 @@ class RunnerCacheTest {
         assertEquals(true, cache.removeIfIdle(endpoint.id) { false })
         assertEquals("rebuilt", cache.getOrBuild(key(32_000)) { "rebuilt" })
     }
+
+    /**
+     * W101/A4：**换沙箱必须换槽位**。
+     *
+     * 事故形态：槽位只按 endpointId 分，「新对话换 sid + 旧 run 还在跑」时命中旧实例，
+     * `keepWhile = { isBusy }` 又把它保留 ⇒ 新会话首条消息被 runner 的 `tryLock` 拒成
+     * `GateRejected(BUSY)`（用户看到「刚开的新对话发不出去」）。分槽后新沙箱有自己的锁。
+     */
+    @Test
+    fun differentSandboxGetsItsOwnInstanceEvenWhenTheOldOneIsBusy() {
+        val cache = RunnerCache<String>()
+        val old = cache.getOrBuild(RunnerKey(endpoint, 32_000, sandboxId = "s1")) { "runner-s1" }
+
+        val fresh = cache.getOrBuild(
+            RunnerKey(endpoint, 32_000, sandboxId = "s2"),
+            keepWhile = { it == "runner-s1" },
+        ) { "runner-s2" }
+
+        assertTrue(old !== fresh)
+        assertEquals("runner-s2", fresh)
+        assertEquals(2, cache.size)
+    }
+
+    /**
+     * 槽位有界：超过上限只逐出**空闲**槽；在途实例既不被逐出，也不会被重建
+     * （重建 = 换锁 = 并发窗口）。
+     */
+    @Test
+    fun idleSlotsAreEvictedBeyondTheLimitButBusyOnesAreKept() {
+        val cache = RunnerCache<String>(isBusy = { it == "busy-runner" })
+        val busy = cache.getOrBuild(RunnerKey(endpoint, 32_000, sandboxId = "s-busy")) { "busy-runner" }
+        for (i in 1..4) {
+            cache.getOrBuild(RunnerKey(endpoint, 32_000, sandboxId = "s$i")) { "r$i" }
+        }
+
+        assertTrue(cache.size <= 4, "slot count must stay bounded")
+
+        // 在途实例仍在缓存里：同一 (endpoint, sandbox) 再取必须拿到**同一个**引用。
+        val again = cache.getOrBuild(
+            RunnerKey(endpoint, 32_000, sandboxId = "s-busy"),
+            keepWhile = { it == "busy-runner" },
+        ) { "rebuilt-busy" }
+        assertTrue(busy === again, "in-flight runner must not be evicted")
+    }
 }

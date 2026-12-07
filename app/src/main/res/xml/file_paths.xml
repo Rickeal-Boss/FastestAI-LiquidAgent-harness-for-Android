@@ -2,9 +2,12 @@
 <!--
   W91 · 沙箱文件导出的 FileProvider 路径表。
 
-  **两棵子树**（W99 起）：
-    1. `filesDir/harness/workspace/`（= `AppContainer.jsonFiles.file("workspace")`，沙箱根）；
-    2. `filesDir/harness/diagnostics/`（= `AppContainer.diagnosticsDir()`，脱敏导出产物）。
+  **三棵子树**（W101 起）：
+    1. `filesDir/harness/sandboxes/`（= `AppContainer.sandboxFiles(sid)`，per-session 沙箱根；
+       工具写、沙箱文件页浏览、分享取 URI 三处同源 —— W101 修 P1-1「根换了、消费面没跟着换」）；
+    2. `filesDir/harness/workspace/`（旧全局根，W99 前的历史文件仍可能在这里；只读兼容，
+       不再有写入方）；
+    3. `filesDir/harness/diagnostics/`（= `AppContainer.diagnosticsDir()`，脱敏导出产物）。
 
   这是 `getUriForFile` 的白名单 —— 不在这张表里的路径会直接抛
   IllegalArgumentException，所以 `harness/secrets/`（端点密钥密文）、`harness/logs/`
@@ -16,6 +19,7 @@
   在配置里直接看得见，而不是依赖「实现会帮我补」。
 -->
 <paths>
+    <files-path name="sandboxes" path="harness/sandboxes/" />
     <files-path name="workspace" path="harness/workspace/" />
     <!-- W99：诊断导出件单独一棵子树。只放脱敏产物（固定名 diagnostics.txt 覆盖写），
          原始日志 harness/logs/ 不在这里 —— 「日志目录不进分享白名单」这条裁决不变。 -->

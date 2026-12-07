@@ -249,7 +249,8 @@ env:
   # W100：+11 = 批 C 遗留 + 批 D 判据（SessionStore 长度上限 2 / SessionRegistry LRU+容量 2 /
   #   SkillImportValidator 编码斜杠 2 / ConversationIdentity 模板快照 2 + 身份切换决策 1 /
   #   DiagnosticsUiState 导出结果映射 2）= 1058。
-  EXPECTED_TESTS: '1058'
+  # W101：+2 = A4 runner 槽位判据（跨沙箱不共用实例 / 槽位有界且不逐出在途实例）= 1060。
+  EXPECTED_TESTS: '1060'
 
 jobs:
   # ===========================================================================
