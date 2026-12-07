@@ -1,9 +1,9 @@
 head = 7942395438956adbc749f3f1cb232867eb578c00  dirty = no（源码/文档无未提交改动；`evidence/raw/w100/` 为当批取证产物、提交前未跟踪）
 cmd = bash scripts/localbuild.sh :app:assembleDebug
-[localbuild] repo            = /d/WBfil/2026-09-18-18-27-37/harness-v2
-[localbuild] JAVA_HOME       = /d/WBfil/2026-09-18-18-27-37/_j2env/jdk/jdk-21.0.12.1+1
-[localbuild] ANDROID_HOME    = /d/WBfil/2026-09-18-18-27-37/_j2env/sdk
-[localbuild] GRADLE_USER_HOME= /d/WBfil/2026-09-18-18-27-37/_j2env/gradle-home
+[localbuild] repo            = <workspace>/harness-v2
+[localbuild] JAVA_HOME       = <workspace>/_j2env/jdk/<jdk>
+[localbuild] ANDROID_HOME    = <workspace>/_j2env/sdk
+[localbuild] GRADLE_USER_HOME= <workspace>/_j2env/gradle-home
 [localbuild] proxy           = 127.0.0.1:2362 (from https_proxy)
 [localbuild] java -version   = openjdk version "21.0.12.1" 2026-08-18 LTS
 [localbuild] launcher        = ./gradlew  task=:app:assembleDebug

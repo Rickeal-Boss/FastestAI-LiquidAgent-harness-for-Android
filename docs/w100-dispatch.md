@@ -88,6 +88,8 @@
 | `47816298453` | Secret scan | completed / success / push | `c56bba4` | 同上 |
 | `47845929628` | Build | completed / success / push | `7942395` | **本波代码批：五 job 全 success** |
 | `47845929749` | Secret scan | completed / success / push | `7942395` | 同 head 双绿 |
+| `47846831863` | Build | completed / success / push | `549d185` | 证据批 Build（五 job success） |
+| `47846831675` | Secret scan | completed / **failure** / push | `549d185` | **真红**：3b-ext 命中证据纸里的本机路径（`localbuild` 环境回显四行）；已脱敏为 `<workspace>` 并重生成清单 |
 
 > 契约㉒：W99 tip `c56bba4` 的 Build `47816298527` / Secret `47816298453` 由**本波首推**补登记（见台账段）。
 
