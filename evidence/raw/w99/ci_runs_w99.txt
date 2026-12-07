@@ -23,3 +23,19 @@ head = 173eae52984814b36f8c1726293ef03845dc70d9
   47670819666 | Build | completed | failure | push
   # 真红：Unit tests 只红在 Verify evidence manifests 的差集步（UNREGISTERED_RUN 47668241308）；
   #   Assemble Debug / Lint / Arch guard（含 mutation selftest）/ Secret scan 全 success。
+
+--- W99 续波 批C（P0/C1/C2a/C2b/C2c + 证据，force-push 后新历史）---
+head = 96e8ed5aa7a15120afafd4e1b2e06f64b106b413
+  47791008115 | Secret scan | completed | failure | push
+  47791008151 | Build | completed | failure | push
+  # 真红如实：Secret scan 红在 3b-ext（CI 版 DBLSEP_RE 缺盘符左边界，与本地 w46 定义漂移，
+  #   命中 https://host//path 共 4 处）；Build 红在 Verify evidence manifests 差集步
+  #   （BASE_SHA=9f90923 无 run，force-push 只为 head 触发 run）。Assemble / Lint /
+  #   Arch guard 均 success ⇒ 非编译或代码红。
+
+--- W99 续波 修 3b-ext（DBLSEP 与 w46 同口径）---
+head = 4706042352e9a9f1b8f2916c4576339c20f206d6
+  47791976805 | Secret scan | completed | success | push
+  47791976696 | Build | completed | failure | push
+  # Secret scan 已绿（3b-ext 假 HIT 消除，真盘符 C://Users//u 仍拦）。
+  # Build 仍红在差集（BASE_SHA=96e8ed5 未登记）；本条登记后下一次 push 应绿。
