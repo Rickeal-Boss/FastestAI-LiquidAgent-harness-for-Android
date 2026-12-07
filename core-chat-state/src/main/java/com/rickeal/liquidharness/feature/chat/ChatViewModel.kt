@@ -15,7 +15,11 @@ import com.rickeal.liquidharness.core.data.degradeTo
 import com.rickeal.liquidharness.core.data.runIgnoringCancellation
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.ChatMessage
+import com.rickeal.liquidharness.core.model.ConversationIdentity
 import com.rickeal.liquidharness.core.model.Role
+// 别名：本类自己有一个 `newConversation()` 方法（重置对话，返回 Unit），
+// 直接 import 顶层同名函数会被成员方法遮蔽 ⇒ 初始化式被推成 Unit。
+import com.rickeal.liquidharness.core.model.newConversation as newConversationIdentity
 import com.rickeal.liquidharness.core.chat.ChatBubble
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.EventReducer
@@ -66,6 +70,9 @@ class ChatViewModel(
 
     private var activeRunner: AgentRunner? = null
 
+    /** 当前会话身份：conversationId 分历史、sandboxId 定工具根（C2a；分支沿用同一 sid）。 */
+    private var identity: ConversationIdentity = newConversationIdentity()
+
     /** 待刷新的流式文本。只在主线程访问（`viewModelScope` 默认 Main），[StreamFlushBuffer] 自身不加锁。 */
     private val flushBuffer = StreamFlushBuffer()
     private var flushJob: Job? = null
@@ -92,25 +99,11 @@ class ChatViewModel(
     private var pendingApprovalDeferred: CompletableDeferred<ToolApprovalDecision>? = null
 
     /**
-     * 会话级审批授权（「本会话允许相同调用」）。
-     *
-     * ## 为什么必须由 ViewModel 持有，而不是让内核每次 run 自建
-     *
-     * 内核的 `ToolApprovalFlow` 是**一次 run 一个实例**，它的 `ToolApprovalCache` 也随
-     * 实例生灭 ⇒ 用户点了「本会话允许相同调用」，下一个 run 里同一个调用还会再弹一次卡。
-     * 卡上的文案说「本会话」，行为却是「本 run」—— 这是**界面在说谎**，比没有这个按钮更糟：
-     * 用户会学会「反正每次都要点」，审批闸门就退化成形式。
-     *
-     * 现在缓存挂在 ViewModel 上（生命周期 = 一段对话），经
-     * `runner.run(..., approvalCache = approvalCache)` 注入内核。作用域边界只有一个：
-     * [newConversation] 时**换一个新实例**（不是 `clear()` 同一个实例）—— 旧 run 已捕获
-     * 旧实例的引用，只 clear 挡不住它在迟到回调里把 `AllowForSession` 写回同一张表。
-     *
-     * ⚠️ 刻意**不**在 [stop] 里清：停止一次 run 不是撤销授权，用户下一条消息里
-     * 同一个 `file_write` 仍应免打扰。要收回授权就开新对话。
-     *
-     * 线程模型见 [ToolApprovalCache] 类头（读无锁、写 synchronized）；本字段只在
-     * 主线程被读写，不需要额外同步。
+     * 会话级审批授权（「本会话允许相同调用」）：内核 `ToolApprovalFlow` 一次 run 一个实例，
+     * 缓存随实例生灭 ⇒ 不挂这里就会「文案说本会话、行为是本 run」（界面说谎）。
+     * 生命周期 = 一段对话，经 `runner.run(..., approvalCache=)` 注入。
+     * 作用域边界：仅 [newConversation] 换**新实例**（旧 run 已捕获旧引用，clear 挡不住迟到写回）。
+     * ⚠️ 刻意不在 [stop] 清：停止 run 不是撤销授权。线程模型见 [ToolApprovalCache] 类头。
      */
     private var approvalCache = ToolApprovalCache()
 
@@ -127,6 +120,9 @@ class ChatViewModel(
     init {
         observeSessionFootprint(state, container, viewModelScope)
         viewModelScope.launch { refreshEndpoint() }
+        // 恢复持久化会话身份（首次启动无文件 ⇒ 保留构造期 newConversation 的默认）。
+        // load 在用户输入前早已完成，故 runOnce 读 identity 无可见竞态。
+        viewModelScope.launch { identity = container.sessionStore.load() ?: identity }
         // MCP 工具清单同步：一次会话一次（失败不影响对话）。
         // 放在 init 而不是每次 send：远端 `tools/list` 是网络往返，每发一条消息等它一次
         // 会把「首字延迟」拖到秒级；清单在一次会话内几乎不变。
@@ -141,7 +137,7 @@ class ChatViewModel(
      * 具体失败原因在设置页的 MCP 列表里显示（那是用户主动去看的地方）。
      */
     private suspend fun syncMcpTools() {
-        val registry = container.toolRegistry()
+        val registry = container.toolRegistry(identity.sandboxId)
         val servers = degradeTo(emptyList()) { container.mcpServers.list() }
         for (server in servers.filter { it.enabled }) runIgnoringCancellation { container.mcpTools.refresh(server, registry) }
     }
@@ -234,6 +230,10 @@ class ChatViewModel(
                 mode = it.mode,
             )
         }
+        // 新对话 = 全新会话身份（conversationId + sandboxId 都要换）并落盘；
+        // 分支共享沙箱走 ConversationIdentity.branch()，不在此路径。
+        identity = newConversationIdentity()
+        viewModelScope.launch { container.sessionStore.save(identity) }
     }
 
     /**
@@ -323,7 +323,7 @@ class ChatViewModel(
                 _state.update { it.copy(isStreaming = false, errorMessage = NO_ENDPOINT) }
                 return
             }
-            val runner = container.agentRunnerFor(endpoint)
+            val runner = container.agentRunnerFor(endpoint, identity.sandboxId)
             activeRunner = runner
             if (!runGate.isActive(generation)) return
             // 记忆与技能段在 run 开始时**快照一次**：run 内 system 字节必须稳定

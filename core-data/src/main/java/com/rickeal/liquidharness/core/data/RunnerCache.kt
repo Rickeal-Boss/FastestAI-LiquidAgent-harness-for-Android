@@ -29,6 +29,13 @@ internal data class RunnerKey(
      * `compressContext = true`，开关看起来点了没反应（正是 W4-07 的缺陷形态）。
      */
     val compressContext: Boolean = true,
+    /**
+     * 会话沙箱（W99 批 C2a）。**必须进键**：runner 手里握着建它时那个 [ToolRegistry]，
+     * 切会话后若命中同一 endpoint 的旧实例，工具就会继续写上一个会话的沙箱根 ——
+     * 这正是 canonical #4 要堵的「换了会话，文件却写到老地方」。
+     * 默认值只服务于既有单测的构造（生产路径一律显式传）。
+     */
+    val sandboxId: String = "default",
 )
 
 /**

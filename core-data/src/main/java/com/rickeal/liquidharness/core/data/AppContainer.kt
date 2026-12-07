@@ -33,22 +33,13 @@ import java.io.File
  * 本类只做三件事：**持有**（repository / store 单例）、**装配**（引擎与内核）、
  * **生命周期**（`applicationContext` 一个引用）。任何业务判断都不许进来。
  *
- * ## 为什么引擎按端点造、而 runner 必须按 endpointId 缓存
+ * ## 为什么引擎按端点造、而 runner 按 endpointId 缓存
  *
- * 端点可编辑（换模型、换 baseUrl）。把 `RemoteLlmEngine` 做成单例就得在
- * `generate()` 里反复读配置，而 `stop()` 需要定位「当前在途流」——
- * 换端点后旧实例的 `activeStream` 仍然有效，会造成「点了停止却停不掉」。
- * 所以引擎保持「按端点造」。
- *
- * **但 runner 不能每次 new**：`AgentRunner.runMutex` 是**实例字段**，每次调用都造
- * 一个新实例等于每次发一把新锁 —— 连发两次就是两条并发 run，互斥形同不存在。
- * 旧实现正是每次 new（而单测复用同一个实例，所以一直绿：典型的「判据空转」）。
- * 现在按 endpointId 缓存，**缓存键带配置指纹**（[RunnerKey]）：端点配置或窗口档位一变，
- * 下一次取用就重建 —— 否则旧 runner 的引擎仍指向旧 baseUrl / modelId，
- * 而用户在设置页改的窗口档位永远不生效（W4-07）。[saveEndpoint] / [recordContextLimit]
- * 里的显式失效保留：那是「配置已落盘」与「缓存已清」同一时刻发生的保证，比等下一次
- * 取用时才比对更早一步。**但失效一律走 `removeIfIdle`**：无条件 remove 会在旧实例
- * 正忙时换掉 `runMutex`，等于打开一个双 runner 并发窗口（W6 / P2）。
+ * 端点可编辑（换模型 / baseUrl）：引擎单例会让 `stop()` 定位到旧流 ⇒ 点了停止停不掉，
+ * 故「按端点造」。runner 则**不能每次 new**：`runMutex` 是实例字段，每次 new 等于每次换锁
+ * （旧实现正是如此，单测复用同实例所以一直绿 —— 典型判据空转）。缓存键带配置指纹
+ * （[RunnerKey]）：端点或窗口档位变即重建，否则 W4-07 复现。失效走 `removeIfIdle`：
+ * 无条件 remove 会在旧实例正忙时换掉 `runMutex` ⇒ 双 runner 并发窗口（W6 / P2）。
  */
 class AppContainer(context: Context) {
 
@@ -80,6 +71,9 @@ class AppContainer(context: Context) {
      * 详见 [SessionFootprintStore] 的语义边界。
      */
     val sessionFootprint: SessionFootprintStore = SessionFootprintStore()
+
+    /** 当前会话身份（`conversation.json`）：conversationId 分历史，sandboxId 定工具根。 */
+    val sessionStore: SessionStore = SessionStore(jsonFiles)
 
     val logs: AgentLogFileStore = AgentLogFileStore(File(dataDir, "logs"))
 
@@ -163,45 +157,51 @@ class AppContainer(context: Context) {
         )
     }
 
+    /** 当前会话选中的沙箱（工具页 / 设置页 MCP 同步的无参入口读它）。 */
+    @Volatile
+    private var activeSandboxId: String = "default"
+
+    /** per-session 工具根缓存：同 sid 复用、异 sid 隔离、sid 白名单 fail-closed。 */
+    private val sessionRegistry = SessionRegistry { sandboxId -> buildTools(sandboxId) }
+
     /**
-     * 内置工具面（6 个）。**惰性**装配，理由见下方 `getSystemService` 那段。
+     * 按 sandboxId 装配工具面（内置 6 个 + 记忆 / 技能）。
      *
-     * 沙箱根 = `filesDir/harness/workspace`（与 [dataDir] 同源，便于整目录导出 / 清理）。
+     * 沙箱根 = `sandboxes/<sid>/workspace`，记忆的 md 工作副本同在本沙箱内；**真值源仍是
+     * 全局 `memory.json`**（跨会话长期记忆语义不变，见 [FileMemoryStore]），md 只是工作副本。
      *
      * ## 🔴 `getSystemService()` 绝不能出现在字段初始化期
      *
-     * 旧仓真实事故（W78 P0）：Service 字段在初始化期调 `getSystemService()` 抛 NPE，
-     * 直接把进程打死 —— 因为本类在 `Application.onCreate` 里构造，构造期任何异常都是
-     * 启动即崩，而三层闸门全绿（编译过、单测过、lint 过，没有一条判据在 Application
-     * 构造期跑过）。所以这里用 `by lazy`：`getSystemService` 只在「第一次真的要跑
-     * run」时求值，构造期不碰任何系统服务。
-     *
-     * 同理沙箱目录的 `mkdirs()` 也放在 lazy 里；它失败不抛（返回值忽略）——
-     * 工具自己会在读写时给出明确错误，比在 DI 装配期崩掉可诊断得多。
+     * W78 P0：Service 字段初始化期调 `getSystemService()` 抛 NPE，而本类在
+     * `Application.onCreate` 构造 ⇒ 启动即崩，三层闸门全绿也发现不了（没有判据在构造期跑）。
+     * 故装配推迟到「第一次真要用某会话的工具」；`mkdirs()` 失败不抛（返回值忽略）——
+     * 工具自己会给明确错误，比在 DI 装配期崩掉可诊断得多。
      */
-    private val tools: ToolRegistry by lazy {
-        val workspace = File(dataDir, "workspace")
+    private fun buildTools(sandboxId: String): ToolRegistry {
+        val workspace = sandboxFiles(sandboxId).file("workspace")
         workspace.mkdirs()
         val toolContext = ToolContext(
             sandboxDir = workspace,
             appContext = appContext,
             clipboard = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager,
         )
-        // 注册结果在此处无处分支：内置工具装进空注册表，`register` 唯一可失败的路径是
-        // 「跨来源同名覆盖」，而那条只存在于 `registerContributed`（内置路径恒为 Ok）。
-        // 显式丢弃而不是包一层假处理 —— 让返回值在这里被真正读过一遍再放掉。
-        ToolRegistry().also { registry ->
+        // 注册结果在此处无处分支：内置路径恒 Ok，唯一可失败路径「跨来源同名覆盖」只存在于
+        // `registerContributed`。显式丢弃而不是包一层假处理 —— 让返回值在这里被真正读过再放掉。
+        return ToolRegistry().also { registry ->
             registerBuiltins(registry, toolContext)
-            // W3 新增能力面：记忆三件套 / 技能两件套 / 语音一个。
-            // 全部走 `register`（内置来源），因为它们随 APK 编译进来、不经远端。
-            com.rickeal.liquidharness.core.agent.tool.tools.memoryTools(memory)
+            // W3 能力面：记忆三件套 / 技能两件套。随 APK 编译进来，故走 `register`。
+            val sessionMemory = FileMemoryStore(
+                jsonFiles,
+                markdownFile = sandboxFiles(sandboxId).file("memory.md"),
+            )
+            com.rickeal.liquidharness.core.agent.tool.tools.memoryTools(sessionMemory)
                 .forEach { registry.register(it) }
             com.rickeal.liquidharness.core.agent.tool.tools.skillTools(skills)
                 .forEach { registry.register(it) }
             // ⚠️ `speak` **默认不注册**（W3 真机实测后关闭）：OPPO PDRM00 默认 TTS
             // `com.iflytek.speechsuite` 会把工具协程挂住 40s+ 且点停止无法中断（阻塞调用
-            // 不在挂起点上）—— 会挂死 run 的工具比没有更糟。保留实现（`speakTools`）与单测，
-            // 换 TTS 正常的设备 / 装了 Google TTS 后取消下面注释即可启用（**能力缺口**，非「已支持」）。
+            // 不在挂起点上）—— 会挂死 run 的工具比没有更糟。实现与单测保留，换 TTS 正常的
+            // 设备后取消下面注释即可启用（**能力缺口**，非「已支持」）。
             // com.rickeal.liquidharness.core.agent.tool.tools.speakTools(toolContext)
             //     .forEach { registry.register(it) }
         }
@@ -216,38 +216,32 @@ class AppContainer(context: Context) {
     suspend fun promptContext(): PromptContext = assemblePromptContext()
 
     /**
-     * 工具注册表的**只读暴露**，供 MCP 同步与设置页诊断使用。
+     * 取 [sandboxId] 的工具注册表（**切会话即换根**，canonical #4）。
      *
-     * 故意不叫 `tools`：内部那个 lazy 字段是装配细节，外部拿到的是同一个实例。
-     * 首次求值会做 `mkdirs()` + `getSystemService()`（阻塞），所以调用方必须在 IO 线程
-     * （`ChatViewModel.init` 的 `viewModelScope` 是 Main —— 那里已经包了 `runCatching`
-     * 但**没有**切线程；W3 的 MCP 同步发生在 `viewModelScope.launch` 里，
-     * 首次触碰会落在主线程。这是已知的冷启动抖动点，登记在 `docs/notes/w3-provider-matrix.md`）。
+     * 无参重载留给工具页与设置页的 MCP 同步（那两处的入参类型是 `() -> ToolRegistry`）：
+     * 返回「最近一次会话层选中的根」，会话层首次调用前是 `sandboxes/default`。
+     *
+     * 首次求值某 sid 会做 `mkdirs()` + `getSystemService()`（阻塞），调用方应在 IO 线程 ——
+     * 会话层的 MCP 同步发生在 `viewModelScope` 首帧，这是已知的冷启动抖动点
+     * （登记在 `docs/notes/w3-provider-matrix.md`）。
      */
-    fun toolRegistry(): ToolRegistry = tools
+    fun toolRegistry(sandboxId: String): ToolRegistry =
+        sessionRegistry.forSession(sandboxId).also { activeSandboxId = sandboxId }
+
+    /** 见上一条：无参 = 「当前会话」的那个根（工具页 / 设置页用）。 */
+    fun toolRegistry(): ToolRegistry = toolRegistry(activeSandboxId)
 
     /**
-     * 内核门面：**按 endpointId 缓存**，配置指纹变了就重建（[RunnerCache]）。
+     * 内核门面：按 endpointId + sandboxId 缓存，配置指纹变了就重建（[RunnerCache]）。
+     * 缓存是互斥语义的前提（`runMutex` 在实例里，每次 new 等于每次换锁）。
      *
-     * 缓存是互斥语义的前提，不是性能优化：`runMutex` 在实例里，
-     * 每次 new 就等于每次换一把锁（见类头的事故说明）。
+     * `supportsTools=false` 的端点给**空注册表**而非 null：否则模型调一个协议层发不出去
+     * 的工具，用户看到「反复说要用工具但什么都没发生」。空注册表 = 工具面不存在。
      *
-     * ## 端点不支持工具时给**空注册表**，不是 null
-     *
-     * 模型看到的工具清单直接来自注册表：`supportsTools=false` 的端点若仍拿到那 6 个工具，
-     * 模型会去调一个协议层根本发不出去的调用（adapter 会整段丢掉 tool 字段），
-     * 用户看到的是「模型反复说要用工具但什么都没发生」。空注册表 = 工具面不存在。
-     *
-     * ## 为什么是 `suspend`（W2 外审 §四.1）
-     *
-     * 首次求值 [tools] 会做 `workspace.mkdirs()` + `appContext.getSystemService()`，
-     * 两者都是**阻塞**调用（磁盘 IO / 系统服务握手）。旧签名是普通函数，而调用点是
-     * `viewModelScope`（`Main.immediate`）⇒ 首帧主线程上做磁盘 IO，冷启动有掉帧风险。
-     * 现在整段包进 `withContext(Dispatchers.IO)`：`getOrBuild` 的构造 lambda 里建
-     * [AgentRunner] 也会读 `tools`，所以它必须一起在 IO 段内。
-     *
-     * 构造期仍然**不碰**任何系统服务（`tools` 是 `by lazy`，W78 纪律不变）——
-     * 变的只是「第一次真的要跑 run 时落在哪个线程」。
+     * `suspend`（W2 外审 §四.1）：首次装配 [buildTools] 会 `mkdirs()` + `getSystemService()`
+     * （阻塞），旧普通函数在 `viewModelScope` 首帧主线程做磁盘 IO ⇒ 掉帧。整段包进
+     * `withContext(IO)`，`getOrBuild` 构造 lambda 里的 [AgentRunner] 也一起在 IO 段。
+     * 构造期仍不碰系统服务（W78 纪律不变），变的只是首帧落在哪个线程。
      */
     private val runners = RunnerCache<AgentRunner>()
 
@@ -261,7 +255,7 @@ class AppContainer(context: Context) {
      * 不会被改写 —— 一次 run 中途改预算会让「这一轮压不压缩」在轮与轮之间跳变，
      * 那是最难排查的一类不一致。这里保证的只是「下一次 run 用新值」。
      */
-    suspend fun agentRunnerFor(endpoint: RemoteEndpoint): AgentRunner = withContext(Dispatchers.IO) {
+    suspend fun agentRunnerFor(endpoint: RemoteEndpoint, sandboxId: String): AgentRunner = withContext(Dispatchers.IO) {
         val windowCap = settings.maxContextTokens.first()
         // 自动压缩开关（W6 调试项）：它此前是 `AgentPolicy.compressContext` 的**零写入点**
         // 声明 —— 一旦有人接进设置页并默认关，全部压缩会静默消失且无任何日志。现在它
@@ -271,12 +265,13 @@ class AppContainer(context: Context) {
         // 新实例的锁是空闲的，此时再发一次就是两条并发 run 写同一份历史。
         // 新配置不会丢，只是推迟到这一轮跑完后的下一次取用才生效。
         runners.getOrBuild(
-            RunnerKey(endpoint, windowCap, compress),
+            // sandboxId 进键（C2a）：切会话必须换 runner，否则工具面还指着旧沙箱根。
+            RunnerKey(endpoint, windowCap, compress, sandboxId),
             keepWhile = { it.isBusy },
         ) {
             AgentRunner(
                 engine = RemoteEngineBridge(engineFor(endpoint)),
-                tools = if (endpoint.supportsTools) tools else ToolRegistry(),
+                tools = if (endpoint.supportsTools) toolRegistry(sandboxId) else ToolRegistry(),
                 policy = AgentPolicy(maxContextTokens = windowCap, compressContext = compress),
                 journal = runJournal,
                 newFreezeClock = { FreezeClock(frozenNanos = frozenNanos) },
