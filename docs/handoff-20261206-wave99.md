@@ -178,6 +178,7 @@
 - **MANIFEST 重生成**：w61/62/63/67/68 + w99，verify-manifests rc=0（41 manifests / 573 rows / ok=572）。
 - **门禁**：arch-guard PASS ok=27/vac1/viol0/fault0（全仓 42171/42500 不变）；`:app:assembleDebug` BUILD SUCCESSFUL；check-row-annotations --latest rc=0。
 - **本地悬空对象**：重写前提交（消息含型号串）经 ORIG_HEAD 删除 + reflog expire + `gc --prune=now` 物理清除，`cat-file` 验证已不存在。
+- **CI 双绿（交付锚）**：Build `47815133456` @ `0b85d17` 五 job 全 success + Secret scan `47815133386` success。
 - **边界如实**：远端 main 历史中 W7–W11 时期数条提交消息仍含该型号串、历史 blob 仍在——树内已清零；历史清零需 `git filter-repo` 全量改写 + force-push（会作废全部交付锚 sha），未执行，待用户裁决。
 
 ### 10.10 交外审制品（续波增量）

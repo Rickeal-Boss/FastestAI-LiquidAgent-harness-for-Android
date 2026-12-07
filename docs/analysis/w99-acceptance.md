@@ -49,6 +49,8 @@
 | `47794852900` | Build @ cd72877 failure | 差集步：表内行格式未满足 `| <rid> |`（rid 后须紧跟竖线），本轮已订正 |
 | `47796181424` | Secret @ 59bba74 success | 纯 docs 提交（Build 按 paths-ignore 0 run，既定口径） |
 | `47809133978` | Secret @ 991d9c1 success | 纯 docs 收尾提交（Build 按 paths-ignore 0 run，既定口径） |
+| `47815133386` | Secret @ 0b85d17 success | 隐私全树清理提交 |
+| `47815133456` | **Build @ 0b85d17 success（五 job 全绿）** | 隐私全树清理交付锚：Assemble / Unit tests 1047 / Arch guard / Secret scan / Lint |
 | `47805274087` | **Build @ 31c4788 success（五 job 全绿）** | 交付锚：Assemble / Unit tests（1047）/ Arch guard（28 guards + mutation）/ Secret scan / Lint |
 | `47805273870` | **Secret scan @ 31c4788 success** | 交付锚双 run |
 
