@@ -59,23 +59,23 @@
 
 | 项 | 值 |
 |---|---|
-| 全仓 main | **42171 → 42466 / 42500（余 34）** |
+| 全仓 main | **42171 → 42500 / 42500（余 0）** |
 | 瘦身（零引用死代码） | −91：`Theme.kt`(24)、`backdrops/CanvasBackdrop.kt`(47)、`OVERLAY_TEXT_MIN_SCRIM` 悬空常量与 KDoc(20) |
 | 顶格文件 | `AppContainer.kt 400/400`、`ChatViewModel.kt 499/500`、`RunState.kt 400/400` |
-| `@Test` | **1055**（`build.yml EXPECTED_TESTS` 同提交对账；+8） |
+| `@Test` | **1058**（`build.yml EXPECTED_TESTS` 同提交对账；+11） |
 | `EXPECTED_CLAIMS` | **20**（+1：免审审计行） |
 
-**为什么 E/F 未开工**：D 落完余 34 行；E 的最小形态（两工具 + 归约 + 五格）实测估算 ≥250 行，F 工具层 ≥150 行。
+**为什么 E/F 未开工**：D 落完余 0 行；E 的最小形态（两工具 + 归约 + 五格）实测估算 ≥250 行，F 工具层 ≥150 行。
 按用户「不抬上限、只瘦身」的裁定，二者无法在本波落地。**不用「半 E」凑数**（无五格 = 出口判据不满足）。
 
 ## 四、判据与证据
 
 | 闸 | 结果 | 件 |
 |---|---|---|
-| arch-guard | **PASS ok=27 vacuous=1 violation=0 fault=0**；42466/42500 | `evidence/raw/w100/g1_archguard_w100.txt` |
+| arch-guard | **PASS ok=27 vacuous=1 violation=0 fault=0**；42500/42500 | `evidence/raw/w100/g1_archguard_w100.txt` |
 | G11 例外变异 | **+8 行 ⇒ VIOLATION**（132→140，例外数 7→6），还原 sha256 一致 | `evidence/raw/w100/g1b_g11_mutation_w100.txt` |
 | w55 写点自检 | **20 认领 / 14 渲染 / 11 哨兵 rc=0** | `evidence/raw/w100/g2_w55_w100.txt` |
-| fulltest | **1055 / 0 / 0 / 0**（19 模块 + 1 豁免） | `evidence/raw/w100/g3_fulltest_w100.txt` |
+| fulltest | **1058 / 0 / 0 / 0**（19 模块 + 1 豁免） | `evidence/raw/w100/g3_fulltest_w100.txt` |
 | 本地编译 | `:app:assembleDebug` **BUILD SUCCESSFUL** | `evidence/raw/w100/g4_build_w100.txt` |
 | 真机（Android 13） | 二级页渲染 / 模板保存落盘 / 当前会话快照不改写 / 新对话取新版 + 双 id 换新 | `evidence/raw/w100/g5_device_probe_w100.txt` |
 | verify-manifests | 见收口纸 | `evidence/raw/w100/verify_manifests_w100_final.txt` |
@@ -86,7 +86,8 @@
 |---|---|---|---|---|
 | `47816298527` | Build | completed / success / push | `c56bba4` | W99 收尾 tip（本波首推补登记，契约㉒） |
 | `47816298453` | Secret scan | completed / success / push | `c56bba4` | 同上 |
-| `4ad056a` 的 Build / Secret | — | 本波代码批；其 run id 由**本波证据批**补登记（见下行） | `4ad056a` | 代码批 |
+| `47845929628` | Build | completed / success / push | `7942395` | **本波代码批：五 job 全 success** |
+| `47845929749` | Secret scan | completed / success / push | `7942395` | 同 head 双绿 |
 
 > 契约㉒：W99 tip `c56bba4` 的 Build `47816298527` / Secret `47816298453` 由**本波首推**补登记（见台账段）。
 

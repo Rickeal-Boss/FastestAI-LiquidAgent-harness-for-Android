@@ -23,13 +23,13 @@
 | 13 | `w46` route1 故障与命中分流 | ✅ 结构 | 故障行单独计数并 `exit 2`，明细打印；真机/CI 未构造故障样本 ⚠️ |
 | 14 | 免审放行留痕 | ✅ 结构 | 固定形态审计行 + `PROBE_FORMS` 认领（w55 20 认领）；真机未开该开关 ⚠️ |
 | 15 | PLAN 不再承诺不存在的工具 | ✅ | `MODE_PLAN` 改为「输出编号步骤文本」；`PLAN_TOOLS` 白名单保留并注明「生产者未落地」 |
-| 16 | `arch-guard` 全绿 | ✅ | `PASS ok=27 vacuous=1 violation=0 fault=0`；**42479/42500（余 21）** |
-| 17 | Kotlin `@Test` 对账 | ✅ | **1055** = `build.yml EXPECTED_TESTS` |
-| 18 | `fulltest` | ✅ | **1055 / 0 / 0 / 0**（19 模块 + 1 登记豁免） |
+| 16 | `arch-guard` 全绿 | ✅ | `PASS ok=27 vacuous=1 violation=0 fault=0`；**42500/42500（余 0）** |
+| 17 | Kotlin `@Test` 对账 | ✅ | **1058** = `build.yml EXPECTED_TESTS` |
+| 18 | `fulltest` | ✅ | **1058 / 0 / 0 / 0**（19 模块 + 1 登记豁免） |
 | 19 | 本地编译 | ✅ | `:app:assembleDebug` BUILD SUCCESSFUL |
 | 20 | 真机 | ✅ 部分 | 二级页渲染 / 模板保存落盘 / 当前会话快照不变 / 新对话取新版 + 双 id 换新；MCP ⛔ 未测（用户明示） |
 | 21 | 证据清单 | ✅ | `verify-manifests` 见收口纸 |
-| 22 | 批 E / F | ⛔ **未开工** | 余量 21 行；最小形态 E ≥250、F 工具层 ≥150。**不写「维持现状」** |
+| 22 | 批 E / F | ⛔ **未开工** | 余量 0 行；最小形态 E ≥250、F 工具层 ≥150。**不写「维持现状」** |
 | 23 | `branch()` UI / `toolsGraph` per-session | ⛔ **未做** | 同上（余量不足），交接如实登记 |
 
 ## 二、真机证据（脱敏记形态，不记标识）
@@ -53,4 +53,4 @@
 
 - 零新增 Gradle 模块 / G 编号 / CI job / 挂账号；`TOTAL_LINE_CAP 42500` 一字未动。
 - 台账状态列零动（216 / 53 / 153 / 10）；段 74 → 75。
-- `EXPECTED_TESTS` 1047 → **1055**（+8，逐项见 `build.yml` 变更史）；`EXPECTED_CLAIMS` 19 → **20**。
+- `EXPECTED_TESTS` 1047 → **1058**（+11，逐项见 `build.yml` 变更史）；`EXPECTED_CLAIMS` 19 → **20**。
