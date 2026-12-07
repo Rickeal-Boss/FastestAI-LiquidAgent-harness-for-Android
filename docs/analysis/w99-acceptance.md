@@ -48,6 +48,8 @@
 | `47794852873` | Secret @ cd72877 success | 3b-ext 二轮修复生效 |
 | `47794852900` | Build @ cd72877 failure | 差集步：表内行格式未满足 `| <rid> |`（rid 后须紧跟竖线），本轮已订正 |
 | `47796181424` | Secret @ 59bba74 success | 纯 docs 提交（Build 按 paths-ignore 0 run，既定口径） |
+| `47805274087` | **Build @ 31c4788 success（五 job 全绿）** | 交付锚：Assemble / Unit tests（1047）/ Arch guard（28 guards + mutation）/ Secret scan / Lint |
+| `47805273870` | **Secret scan @ 31c4788 success** | 交付锚双 run |
 
 两红均**不是编译或单测失败**；登记件见 `docs/w99-dispatch.md` §五。续波两红同型（3b-ext 判据漂移 + 契约㉒ 差集），均已按根因真修复。
 

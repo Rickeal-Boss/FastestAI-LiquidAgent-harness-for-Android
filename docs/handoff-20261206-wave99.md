@@ -142,6 +142,7 @@
 | 全仓行数 | **42171/42500**（余 329）；AppContainer 400/400、ChatViewModel 500/500 顶格合规 |
 | 本地编译 | `:app:assembleDebug` **BUILD SUCCESSFUL** |
 | 真机（Android 13） | `conversation.json` 落盘；**重启后 sandboxId 不变**（验 §10.6-1）；`sandboxes/<sid>/workspace` 建立；点「新对话」后 conversationId 与 sandboxId **同时换新**；UI 正常（标题/模式三档/页签）。新会话目录延迟到首次工具装配（惰性设计，符合预期）。 |
+| **CI 双绿（交付锚）** | Build `47805274087` @ `31c4788` **五 job 全 success**（Assemble / Unit tests 1047 / Arch guard 28 guards + mutation selftest / Secret scan / Lint）+ Secret scan `47805273870` success。红链如实见 §10.11。 |
 
 ### 10.8 判据清单（批 C）
 
@@ -154,6 +155,19 @@
 - `toolsGraph` 文件页的 `registryProvider` 仍是无参 `container::toolRegistry`（展示「最近一次选中的根」），未严格跟随当前会话 sandboxId。
 - D / E / F 三批**完全未开工**。
 - 推送与 CI 四字段：**本地无 PAT**，尚未 push（待用户提供凭据后行使）。
+
+### 10.11 CI 红链（如实，非一次双绿）
+
+| run | sha | 根因 | 处置 |
+|---|---|---|---|
+| `47791008115` Secret failure | 96e8ed5 | 3b-ext 真红：CI 版 DBLSEP_RE 缺盘符左边界（与本地 w46 定义漂移），外链假形态 4 处命中 | 同步加左边界（与 w46 完全一致） |
+| `47791008151` Build failure | 96e8ed5 | 差集 `UNREGISTERED_RUN`（force-push 后 BASE_SHA 无 run） | 契约㉒ 补登记 |
+| `47793207447` Secret failure | 7720068 | 登记注释里写了真盘符形态字面（判据与登记文本自命中） | 改描述文字 |
+| `47793207547` Build failure | 7720068 | 差集：run id 写在 evidence 散文行而非 docs 表内行 | 落 `docs/analysis/w99-acceptance.md` §二 |
+| `47794852900` Build failure | cd72877 | 差集：表内行未满足 `\| <rid> \|` 形态（rid 后须紧跟竖线） | 改为 rid 独占首列，8/8 本地正则校验 |
+| `47805274087` Build **success** | 31c4788 | —— | **交付锚（五 job 全绿）** |
+
+> 教训固化：① 判据的两份定义（CI yml / 本地 w46）必须同步改，否则本地绿 CI 红；② 差集只认 `docs/` 下的 `\| <rid> \|` 表行，evidence 散文行不算登记；③ 判据文本自身也会被自己的形态判据命中（登记注释里的真盘符字面）。
 
 ### 10.10 交外审制品（续波增量）
 
