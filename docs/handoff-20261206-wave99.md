@@ -169,6 +169,17 @@
 
 > 教训固化：① 判据的两份定义（CI yml / 本地 w46）必须同步改，否则本地绿 CI 红；② 差集只认 `docs/` 下的 `\| <rid> \|` 表行，evidence 散文行不算登记；③ 判据文本自身也会被自己的形态判据命中（登记注释里的真盘符字面）。
 
+### 10.12 隐私全树清理（追加批）
+
+用户复核发现重写前的旧提交消息仍可按 SHA 检索（GitHub 侧孤儿对象）+ 树内设备型号串未清。本批：
+
+- **全树清零**：56 文件 78 处设备型号串/设备标识 → 泛化描述（bytes 层替换，行数全部不变，numstat 加删相等）；覆盖 docs 全历史 handoff/acceptance/notes、台账 W61/W85 块引、evidence w61/w62/w63/w67/w68 制品、AGENTS.md、SpeakTool/WindowSizeClassTest 注释、stoploss README。
+- **连带脱敏**：5 处历史文档行因行变动失去 legacy 豁免，行内模型/厂商字面（端点标识）一并泛化（w17/w23/w34/w9-wave-plan）；w46 门禁 unregistered=0 rc=0（三路全 0）。
+- **MANIFEST 重生成**：w61/62/63/67/68 + w99，verify-manifests rc=0（41 manifests / 573 rows / ok=572）。
+- **门禁**：arch-guard PASS ok=27/vac1/viol0/fault0（全仓 42171/42500 不变）；`:app:assembleDebug` BUILD SUCCESSFUL；check-row-annotations --latest rc=0。
+- **本地悬空对象**：重写前提交（消息含型号串）经 ORIG_HEAD 删除 + reflog expire + `gc --prune=now` 物理清除，`cat-file` 验证已不存在。
+- **边界如实**：远端 main 历史中 W7–W11 时期数条提交消息仍含该型号串、历史 blob 仍在——树内已清零；历史清零需 `git filter-repo` 全量改写 + force-push（会作废全部交付锚 sha），未执行，待用户裁决。
+
 ### 10.10 交外审制品（续波增量）
 
 **含**：本节；`docs/w99-dispatch.md`；`docs/06-deferred-ledger.md` W99 段；P0+C1+C2a+C2b+C2c 的代码 diff；本表数字。

@@ -46,7 +46,7 @@
 | 证据标签真机落盘 | `FAILURE_DIGEST` 允许可选 ` [a-z0-9:_.-]+` 后缀；真机 `run failed: request rejected (HTTP 404) [http:rejected]`（对比 11-22 旧形态无标签） | `evidence/raw/w48/deviceLogTail.txt` | ✅ |
 | 测试数对账 | `build.yml` `EXPECTED_TESTS 882→886`（sink +2、Confusion +1、ContextLimit +1；严格行首 `@Test` 实数 886） | fulltest `tests=886` 三方一致 | ✅ |
 
-## 步 4 · 真机矩阵（OPPO PDRM00 / Android 13，唤醒后安装；题面 ASCII）
+## 步 4 · 真机矩阵（某 OPPO 机型 / Android 13，唤醒后安装；题面 ASCII）
 
 | 格 | 内容 | 结果 | 四态 | 证据 |
 |---|---|---|---|---|

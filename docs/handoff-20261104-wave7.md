@@ -68,7 +68,7 @@
 
 ---
 
-## 四、真机验收（A1–A7 四态表，OPPO PDRM00 / nv1(NV-VL) / 32K 档）
+## 四、真机验收（A1–A7 四态表，某 OPPO 机型 / nv1(NV-VL) / 32K 档）
 
 > 证据：`_w7/accept-*.png` + `files/harness/logs/agent-0.log` 摘录（正文内）+ `_w7/accept_a*.py` 驱动脚本。
 > 驱动坑新增两条：对话框标题与按钮同名时 `find` 会点到标题（W7-07 之外的新坑，驱动脚本一律用「最后一个匹配节点」）；`input text` 单次注入 ~3800 字符即截断（长文本需追加写，且 uiautomator dump 的 text 属性 ~4000 字符封顶）。

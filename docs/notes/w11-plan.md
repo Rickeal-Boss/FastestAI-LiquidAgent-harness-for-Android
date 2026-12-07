@@ -59,7 +59,7 @@ W11 = **W10 收尾** + **跨免费模型综合功能矩阵验证**。
 
 ---
 
-## 四、设备硬件可行性（OPPO A13 PDRM00 / ColorOS / SDK33）
+## 四、设备硬件可行性（OPPO A13 机型（隐私不复述） / ColorOS / SDK33）
 
 - `adb -P 15037`（默认 5037 无设备）；`MSYS_NO_PATHCONV=1`；daemon 每命令后退出 ⇒ **命令串行、同 Bash 调用连发**；`exec-out` 读二进制。
 - `adb push` + `pm install -r`（直接 install 报 -99）。**W11 真机实测结论**：`cmd package resolve-activity --brief com.rickeal.liquidharness.debug` ⇒ `com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity`，且 `am start -W -n` 冷启 `LaunchState=COLD / TotalTime=1360ms` 成功 ⇒ **W10 handoff §六正确，本计划原写 `.debug.MainActivity` 错误**，冲突已由实测裁决。

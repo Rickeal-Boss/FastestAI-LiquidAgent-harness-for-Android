@@ -1,4 +1,4 @@
-W68 真机行使记录（OPPO PDRM00 / Android 13，有线 adb，serial 见门禁报告占位符）
+W68 真机行使记录（某 OPPO 机型 / Android 13，有线 adb，serial 见门禁报告占位符）
 
 时间：2026-11-29 18:24–18:38（本地）。三步唤醒：KEYCODE_WAKEUP + KEYCODE_MENU + swipe，dumpsys power mWakefulness=Awake 后安装。
 安装：先唤醒再 pm install-create/write/commit 三步（session 成功，streamed 69211488 bytes），避免灭屏 pm install-commit 永久挂起。

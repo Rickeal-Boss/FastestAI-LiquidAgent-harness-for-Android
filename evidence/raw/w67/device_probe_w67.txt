@@ -1,6 +1,6 @@
 # W67 真机行使记录（脱敏）
 
-设备：`<device-serial>` / OPPO PDRM00 / Android 13 / SDK 33，唤醒三步法后 `device` 态。
+设备：`<device-serial>` / 某 OPPO 机型 / Android 13 / SDK 33，唤醒三步法后 `device` 态。
 被测包：W67 代码树 `assembleDebug` 产物（删 APK 两轮独立重编，sha256 同为 `3421d8ea…`）。
 
 | # | 判据 | 操作 | 结果 | 四态 |

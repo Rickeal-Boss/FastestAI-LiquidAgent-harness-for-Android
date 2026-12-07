@@ -126,7 +126,7 @@
 
 **编译失败四分类**：`rc` 全 0 ⇒ 未触发；期间两处环境级异常如实登记——① fulltest 前两轮因 Windows 页面文件 2.4 GB 承不住 Gradle 4 GB 堆的 commit（`DOS error 1455`，非代码）⇒ 临时降 `gradle.properties` 为 `-Xmx2g` + `parallel=false` 跑通后**立即还原**（不提交）；② Compose 编译器一次瞬态 `Back-end internal error`（重跑即过，未改码硬凑）。
 
-## §3 真机功能面（OPPO PDRM00 / Android 13，端点 `8e6f…a52b`〔NV mistral-large-4-1t-a52b〕，32K 档）
+## §3 真机功能面（某 OPPO 机型 / Android 13，端点 A（标识按隐私边界不复述），32K 档）
 
 | # | 功能面 | 实测证据 | 四态 |
 |---|---|---|---|

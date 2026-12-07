@@ -126,7 +126,7 @@
 
 #### 1.4.1 目标设备与已知怪癖
 
-- **目标机**：OPPO PDRM00，Android 13（SDK 33，本波真机回读核验，不写成已验证）；纯 API Harness（模型云端、无端侧模型）。
+- **目标机**：某 OPPO 机型，Android 13（SDK 33，本波真机回读核验，不写成已验证）；纯 API Harness（模型云端、无端侧模型）。
 - **灭屏挂起**：`SCREEN_STATE_OFF` / Dozing 下 `pm install-commit` 永久挂起；前置先 `KEYCODE_WAKEUP` + `screencap` 非全黑才算存活。本波起步实测见 §4 iter0。
 - **adb 通道**：一律有线、工作空间绝对路径、`-P 15037`；含路径命令加 `MSYS_NO_PATHCONV=1`；daemon 每条命令后重启 ⇒ 关键读回放同一条调用。
 - **Compose bounds**：`uiautomator dump` 对 Compose bounds 不作唯一判据，点按以 journal / agent log / 回读为准。

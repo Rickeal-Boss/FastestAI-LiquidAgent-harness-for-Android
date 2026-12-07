@@ -1,6 +1,6 @@
 # W67 · N-1 真机保存链实测（脱敏）
 
-设备：<device-serial> / OPPO PDRM00 / Android 13 / SDK 33（唤醒三步法后 `device` 态）。
+设备：<device-serial> / 某 OPPO 机型 / Android 13 / SDK 33（唤醒三步法后 `device` 态）。
 
 ## 1 操作序列（命令逐字，路径脱敏）
 

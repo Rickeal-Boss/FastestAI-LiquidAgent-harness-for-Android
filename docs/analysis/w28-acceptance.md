@@ -106,7 +106,7 @@
 
 #### 1.4.1 目标设备与已知怪癖
 
-- **目标机**：OPPO PDRM00，Android 13（SDK 33，ColorOS）；纯 API Harness（模型云端、无端侧模型）。
+- **目标机**：某 OPPO 机型，Android 13（SDK 33，ColorOS）；纯 API Harness（模型云端、无端侧模型）。
 - **唤醒三步法（本波主理人实测通过）**：`KEYCODE(224)` → `KEYCODE_WAKEUP` → `dumpsys window policy` 读 `SCREEN_STATE_ON` + `INTERACTIVE_STATE_AWAKE` → `exec-out screencap -p` 保存（`_w28/screen0.png`，429625 B，人工判读状态栏 / 端点 badge / 思考框 / 输入栏可见，非纯黑）⇒ 存活判据 ✅。`pm install-commit` 在灭屏会永久挂起，故必须先唤醒。
 - **adb 通道**：一律有线、`-P 15037`、工作空间绝对路径；含路径命令 `MSYS_NO_PATHCONV=1`；daemon 每条命令后重启 ⇒ 关键读回放同一条调用；读设备二进制用 `adb exec-out`。
 - **Compose bounds**：`uiautomator dump` 对 Compose bounds 不作唯一判据，点按以 UI 回读 / 截图 / agent log 为准；发送键用 live bounds。

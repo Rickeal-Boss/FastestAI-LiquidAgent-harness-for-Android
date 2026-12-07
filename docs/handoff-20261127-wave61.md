@@ -49,7 +49,7 @@ W60 验收物步 4 判据只含「写入→保存→重开保留 + 恢复原状�
 
 - 闸 1 `assembleDebug` RC=0；闸 2 arch-guard **PASS 27 OK / 1 VACUOUS(G19) / 0 violation / 0 self-fault**；闸 3 selftest **30/30 PASS（313s）**；闸 4 fulltest **tests=904 failures=0 errors=0 skipped=0**。
 - 探针形态自检 rc=0（14 锚点 / 15 认领 / 11 反哨兵）；台账符号自检 rc=0（327 kt 文件，21 类 / 65 方法引用可解析）；隐私门禁三路 0 + 补扫三类 0。
-- 真机（OPPO PDRM00 / Android 13，唤醒三步法）：
+- 真机（某 OPPO 机型 / Android 13，唤醒三步法）：
   - 恢复卡：冷启动无 journal 无卡 ✅ → 发消息 run_started 落盘 ✅ → force-stop 后仅 started ✅ → 重启弹卡（**读盘配对**）✅ → 继续补 settled + 卡消失 ✅ → 注入未结算行再弹卡 ✅ → 丢弃清盘 + 卡消失 ✅。
   - FreezeClock：113s 长请求正常完成（`activeMs=113638`，UI 1.9k in / 3.4k out）✅ 不误熔；`frozenMs=0` ⚠️ 冻结扣时链未触发（前台活跃请求持有唤醒锁，设备未真正冻结），按 R4 不写成通过。
   - 端点 A × 1M 档长文回声 ✅（非满窗真压）；密钥留设备，未回灌。

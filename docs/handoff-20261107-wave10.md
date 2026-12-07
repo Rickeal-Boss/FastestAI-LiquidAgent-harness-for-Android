@@ -113,7 +113,7 @@
 
 - **子 Agent 429**：开发席/方案席 spawn 后 10–18s 即 429 配额耗尽；审查席正常跑完（13m27s）。按知识库 §6：429 ⇒ 主理人接手补完，**不重试 spawn**。
 - **沙箱 adb**：daemon 每命令后退出 ⇒ adb 命令串行、同 Bash 调用连发；`MSYS_NO_PATHCONV=1`；`adb -P 15037`（默认 5037 无设备）；`exec-out` 读二进制。
-- **真机 OPPO A13/PDRM00**：`adb push` + `pm install -r`（直接 install -99）；launcher = `com.rickeal.liquidharness.MainActivity`（非 `.debug.MainActivity`）；`input text` 空格用 `%s`；题面 ASCII。冷启动 pid 存活 + logcat 无 FATAL 为判据。
+- **真机 某 OPPO 机型（A13）**：`adb push` + `pm install -r`（直接 install -99）；launcher = `com.rickeal.liquidharness.MainActivity`（非 `.debug.MainActivity`）；`input text` 空格用 `%s`；题面 ASCII。冷启动 pid 存活 + logcat 无 FATAL 为判据。
 - **真机 UI 读屏**：主模型收不了截图 ⇒ 用 **NV-VL 免费节点**做视觉描述（复用矩阵通道，返回元素+坐标）。
 - **arch-guard 沙箱**：前台跑偶发 120s SIGTERM 空输出 ⇒ 后台跑重定向文件再读。
 - **CRLF**：Write/Edit 在 Windows 可能引入 CRLF；提交前对改动 `.kt` 批量 LF 归一（本波已做 4 文件）。

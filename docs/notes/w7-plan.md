@@ -1,7 +1,7 @@
 # W7 作战方案 — 上下文分块缓存命中 & 手动/自动上下文压缩
 
 > 编制：方案席 沈思远 ｜ 基线 commit `c67f37d`（W6 收口）｜ 现役树：`harness-v2`（纯 API Android Agent Harness）
-> 真机：OPPO PDRM00 / Android 13 / SDK 33 ｜ 包名 `com.rickeal.liquidharness.debug`
+> 真机：某 OPPO 机型 / Android 13 / SDK 33 ｜ 包名 `com.rickeal.liquidharness.debug`
 > **本文件是 Phase 1 唯一交付物：只写这一个文件，不改任何源码、不动其他文档。**
 >
 > 证据链纪律（沿用 `AGENTS.md` §二 / 知识库 §5/§6）：
@@ -323,7 +323,7 @@ fun evaluateSwitch(
 
 ---
 
-## 6. 设备硬件可行性维度（OPPO PDRM00 / Android 13 / SDK 33）
+## 6. 设备硬件可行性维度（某 OPPO 机型 / Android 13 / SDK 33）
 
 ### 6.1 设备实测订正：W7-01 / W5-04 的前置【开发席 exec-out 读回，主理人转达；载体 `_w7/device-baseline.json` 在**工作区根**，本席已核存在（附录 A 证据等级订正）】
 
@@ -348,7 +348,7 @@ fun evaluateSwitch(
 
 | 证据 | 结论 |
 |---|---|
-| `AppContainer.kt:162-170`【实测】：OPPO PDRM00 默认 TTS = `com.iflytek.speechsuite`，`speak()` 挂住 40s+ 且点停止不可中断；`speakTools` 刻意**不注册**（注释保留启用方法） | W3-01「`speak` 裁决关闭」仍成立 |
+| `AppContainer.kt:162-170`【实测】：某 OPPO 机型 默认 TTS = `com.iflytek.speechsuite`，`speak()` 挂住 40s+ 且点停止不可中断；`speakTools` 刻意**不注册**（注释保留启用方法） | W3-01「`speak` 裁决关闭」仍成立 |
 | 【中转】设备 `tts_default_synth=com.iflytek.speechsuite` 且仅此一个 TTS 引擎 | 无备选引擎可换 |
 | 【中转】NV `GET /v1/models` 200、85 个模型里 **0 个** audio/TTS/ASR；`POST /v1/audio/speech` **404**；`wan2.2-animate`、`nvidia/vsr` 不在 chat 列表 | 云端 TTS 路径也不存在 |
 

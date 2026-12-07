@@ -138,7 +138,7 @@ internal class AndroidSpeechEngine(private val appContext: Context) : SpeechEngi
      *
      * ## 为什么必须有自己的 Looper（真机实测）
      *
-     * OPPO PDRM00 的默认 TTS 引擎是 `com.iflytek.speechsuite`。在**没有 Looper** 的
+     * 某 OPPO 机型 的默认 TTS 引擎是 `com.iflytek.speechsuite`。在**没有 Looper** 的
      * IO 线程上构造 `TextToSpeech` 时，`bindService` 的内部回调无处投递，
      * 真机上表现为 `speak()` 调用把 run 挂住 **>50s**（应用本身仍可响应，
      * 是工具协程卡死）。给引擎一个自带 Looper 的线程后，绑定与回调都在该线程上完成。

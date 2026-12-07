@@ -58,7 +58,7 @@ RemoteLlmEngine 434/500、ContextBudget 383/400；`LINE_CAPS` / `TOTAL_LINE_CAP=
 
 ### 步 4 · 真机矩阵（多模型 × 功能面）⚠️（部分 PASS，端点侧 404 如实标注）
 
-设备 OPPO PDRM00 / Android 13，有线 adb `-P 15037`；三步法装机（先 `KEYCODE_WAKEUP` +
+设备 某 OPPO 机型 / Android 13，有线 adb `-P 15037`；三步法装机（先 `KEYCODE_WAKEUP` +
 确认 `screenState=SCREEN_STATE_ON`、截图亮度 141.7 非全黑）；冷启 `Status: ok / TotalTime 1356ms`。
 端点预检 6 个全在（NV Lightning / Nano Omni / Bolt / OR Dots3 512K / OR North / NV SuperVL 1M），
 key 走 Keystore 加密（`endpoints.json` 无明文，隐私纪律成立）。

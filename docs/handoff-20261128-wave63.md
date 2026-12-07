@@ -131,7 +131,7 @@ feature-chat **3999/4000（零净增）**、core-design 12565/12600（余 35，�
   隐私门禁三路 0 + 补扫六类 0（CI 语义；本机默认全扫红仅由 gitignored 构建日志造成）。
 - 末次冻结快照 R1 原文：`core-context 1571/1650`、`core-agent 6241/6500`、`core-data 2814/4500`、
   `feature-chat 3999/4000`、`feature-settings 3424/3500`、`core-design 12565/12600`、`app 1597/1600`、`core-kernel 449/450`。
-- 真机（OPPO PDRM00 / Android 13 / 1080×2400，唤醒三步法）：
+- 真机（某 OPPO 机型 / Android 13 / 1080×2400，唤醒三步法）：
 
 | 格 | 判据 | 实测 | 四态 |
 | --- | --- | --- | --- |

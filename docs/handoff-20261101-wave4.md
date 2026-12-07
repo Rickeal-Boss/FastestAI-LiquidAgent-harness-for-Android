@@ -111,7 +111,7 @@ src/androidTest 的 @Test : 0（新增测试全部在 src/test）
 
 ## 四、真机验收（逐条三态，不合并）
 
-设备：OPPO `PDRM00`，Android 13，1080×2400。包名 `com.rickeal.liquidharness.debug`。
+设备：某 OPPO 机型，Android 13，1080×2400。包名 `com.rickeal.liquidharness.debug`。
 
 | # | 判据 | 三态 | 证据 |
 |---|---|---|---|

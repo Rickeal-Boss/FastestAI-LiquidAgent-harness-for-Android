@@ -98,7 +98,7 @@
 > 制品 `evidence/w36-matrix-summary.json`（34 顶层键 / 13 格 / `state_counts={PASS:7, PARTIAL:5, VACUOUS:1}` 无零值键 /
 > `iterations_total=15` 实 15 / `assertions=6` = `mutation_cases=6` / `evidence_ref` 0 MISSING）；
 > 证据 `evidence/raw/w36/`（38 件：13 格 JSON + 23 张 1080×2400 真机 PNG + deviceLogTail 关键行 + iterations.jsonl）。
-> 设备 OPPO PDRM00 / Android 13 / serial `<device-serial>`（8 位十六进制，脱敏占位），默认端口 5037；
+> 设备 某 OPPO 机型 / Android 13 / serial `<device-serial>`（8 位十六进制，脱敏占位），默认端口 5037；
 > 唤醒三步法通过（screencap 非全黑 + SCREEN_STATE_ON/AWAKE，全程 keyevent 224 保亮）；
 > 密钥仅经真机端点编辑 UI 录入（掩码点数≈token 长度自证、secret mtime 记变化），证据/制品/本报告均不含密钥全文。
 > **正控先行**：E01 strict 逐字先证明 sentinel 判据会响，才采信其余端点结论；每题先点「新对话」排除前次污染。

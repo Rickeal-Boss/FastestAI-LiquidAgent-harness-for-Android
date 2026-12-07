@@ -85,7 +85,7 @@ W11 = **W10 收尾核对**（不是重做）+ **第 0 车正确性/口径回填*
 「不 root / 不 PC / 后台不占主屏 / 覆盖自绘界面」四条同时成立时接近最优；感知层「只截图不读树」
 不是最优（树 p50≈6ms、截图+VLM 贵得多），但 2026 年 API 34 `accessibilityDataSensitive`、
 API 36 连 `dispatchGesture` 一起挡、Play 把 `isAccessibilityTool` 限给残障辅助类 App
-⇒ **「不开无障碍」是想上架的必要条件**。⚠️ 本仓真机是 OPPO PDRM00 / **SDK 33**，
+⇒ **「不开无障碍」是想上架的必要条件**。⚠️ 本仓真机是 某 OPPO 机型 / **SDK 33**，
 不受 API 34/36 限制 ⇒ 「平台封死」**不是本波取证阻塞**，别拿它当借口；但 targetSdk 升级 /
 上架 / API34+ 设备必须走非无障碍路线。
 
@@ -153,7 +153,7 @@ API 36 连 `dispatchGesture` 一起挡、Play 把 `isAccessibilityTool` 限给�
 
 证据：GitHub API `actions/runs/42389047452` + `.../jobs`（本地 `origin/main` ref 陈旧，一律以 API 为准）。
 
-## 六、真机功能矩阵（OPPO PDRM00 / A13 / SDK33，`adb -P 15037`）
+## 六、真机功能矩阵（某 OPPO 机型 / A13 / SDK33，`adb -P 15037`）
 
 **装包与冷启动**：`adb push` + `pm install -r` ⇒ `Success`；`am start -W -n
 com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity` ⇒ `LaunchState=COLD /

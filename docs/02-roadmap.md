@@ -2,7 +2,7 @@
 
 > 每波三段式：**目标 / 交付物 / 验收判据（可量化）**，另加**风险**与**不做清单**。
 > 「验收判据」必须能在真机或 CI 上跑出真假，不接受「功能正常」这种话。
-> 真机 = OPPO PDRM00 / Android 13（SDK 33），唯一设备。
+> 真机 = 某 OPPO 机型 / Android 13（SDK 33），唯一设备。
 >
 > **时点抬头（W33 补）**：本文件 W1–W8 总览表止于**原规划**，`§二` 的 X1–X6 是能力线映射、**不与实际波次号对应**；现行波次与状态一律以 `docs/06-deferred-ledger.md` + 各波 `docs/handoff-*.md` / 验收物为准（外部读者按本表判状态会严重误判）。
 
@@ -270,7 +270,7 @@ Lint / Secret scan / **Arch guard（22 守卫 0 违规 + selftest 22/22 PASS）*
 | 1 / 2 / 3 | ✅ | `:core-design:compileDebugKotlin` 通过；G7=0、G16=0；G10 仅剩 1 条**已登记例外**（`LiquidBottomTabs.kt` 1012 行 > 600，拆分排 W2U-2） |
 | 6 / 7 / 8 / 9 | ✅ | 单测（`UrlGuardTest` / `AdapterStreamStateTest` / `ToolEventEmitterTest` 等），CI 单测 job 绿 |
 | 10 / 11 | ✅ | arch-guard job 绿；`@Test` 228 双向对账通过 |
-| 4 / 5（真机部分） | ⚠️ 未做 | 需要 OPPO PDRM00 上跑：截图对比旧仓、`10.0.2.2` Ollama 端点连通、NSC 对 IP 字面量放行、`GuardedDns` 在真机 OkHttp 路径生效 |
+| 4 / 5（真机部分） | ⚠️ 未做 | 需要 某 OPPO 机型 上跑：截图对比旧仓、`10.0.2.2` Ollama 端点连通、NSC 对 IP 字面量放行、`GuardedDns` 在真机 OkHttp 路径生效 |
 
 **本波顺带修掉的两个守卫结构性失明**（都是「进了 CI 也永远绿」，selftest 抓到）：
 
@@ -366,7 +366,7 @@ Lint / Secret scan / **Arch guard（22 守卫 0 违规 + selftest 22/22 PASS）*
 |---|---|---|
 | 3 / 4 / 7 / 8 / 9 | ✅ | `ToolApprovalFlowTest` / `ToolCallExecutorTest` / `ToolExecutionGuardTest` / `ToolResultCommitTest` |
 | 5 / 6 | ✅ | `ToolResultCommitTest`（MODEL+TOOL 配对、callId 一一对应）+ `ContextCompressorTest`（切点回溯宿主） |
-| 10 | ✅ **真机** | OPPO PDRM00：`file_write` ⇒ 弹审批卡（三按钮）⇒ 允许一次 ⇒ `files/harness/workspace/notes.txt` 内容 = `hello harness` ⇒ 结果回灌（第二轮 msgs=6）⇒ 出最终答复 |
+| 10 | ✅ **真机** | 某 OPPO 机型：`file_write` ⇒ 弹审批卡（三按钮）⇒ 允许一次 ⇒ `files/harness/workspace/notes.txt` 内容 = `hello harness` ⇒ 结果回灌（第二轮 msgs=6）⇒ 出最终答复 |
 | 11 | ✅ | `@Test` **349**（≥130），`build.yml` 的 `EXPECTED_TESTS` 已同步 349 |
 | 12 | ✅ | 23 条守卫（W2U 22 + G15c）—— ⚠️ **历史时点值**（W2U 时点）；现役条数见 §5.2（当前 28） |
 | 1 / 2 | ❌ / ✅ | 已在 **§二bis（W2.5）** 实跑：判据 1 = **17/20 未达标**；判据 2 = 0 条 8 轮不收敛（最长 4 轮）。题面与判分脚本见 §二bis |
@@ -404,7 +404,7 @@ Lint / Secret scan / **Arch guard（22 守卫 0 违规 + selftest 22/22 PASS）*
 | 项 | 值 |
 |---|---|
 | 模型 | GLM-4.7（BigModel / 智谱），`maxOutputTokens=8192`，thinking 默认开（未关） |
-| 链路 | App(OPPO PDRM00 / Android 13) → `adb reverse 8765` → 宿主 Python 转发桥 → `open.bigmodel.cn/api/paas/v4/chat/completions` |
+| 链路 | App(某 OPPO 机型 / Android 13) → `adb reverse 8765` → 宿主 Python 转发桥 → `open.bigmodel.cn/api/paas/v4/chat/completions` |
 | 取证 | 桥日志 JSONL：每请求一行，含**完整 request** + 解析后的 response（tool_calls / finish_reason / usage） |
 | APK | `sha256=1de01ef2cbed85e1fe4e38a8ba75456f…`，HEAD `37465b4`（跑分时工作树干净） |
 | 协议 | **每题先点「新对话」**；审批卡由驱动点「允许一次」（扮演在场的用户） |

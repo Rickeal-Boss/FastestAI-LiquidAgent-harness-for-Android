@@ -66,7 +66,7 @@
 
 - 闸 1 `assembleDebug` RC=0；闸 2 arch-guard **PASS 27 OK / 1 VACUOUS(G19) / 0 violation / 0 self-fault**；闸 3 selftest **30/30 PASS**；闸 4 fulltest **tests=904 failures=0 errors=0 skipped=0**。
 - 探针形态自检 rc=0（14 锚点 / 15 认领 / 11 反哨兵）；台账符号自检 rc=0（328 kt / 21 类 / 65 方法）；隐私门禁三路 0 + 补扫六类 0（台账 1 处 W60 历史说明性字样）。
-- 真机（OPPO PDRM00 / Android 13 / 1080×2400，唤醒三步法）：
+- 真机（某 OPPO 机型 / Android 13 / 1080×2400，唤醒三步法）：
 
 | 格 | 判据 | 实测 | 四态 |
 | --- | --- | --- | --- |

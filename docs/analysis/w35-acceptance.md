@@ -83,7 +83,7 @@
 ## §三 真机矩阵
 
 > 制品 `evidence/w35-matrix-summary.json`（13 格 / `state_counts={PASS:6, PARTIAL:6, VACUOUS:1}` / 31 键 / `iterations_total=16`）；证据 `evidence/raw/w35/`（34 件本波真机脱敏原始件）。
-> 设备 OPPO PDRM00 / Android 13 / serial `<device-serial>`（W36 脱敏订正：8 位十六进制设备标识改占位），默认端口 5037；唤醒三步法通过（screencap 非全黑 mean231 + SCREEN_STATE_ON/AWAKE）。密钥仅经真机端点编辑 UI 录入；本报告、证据、制品均不含密钥全文、完整设备标识与本机绝对路径。
+> 设备 某 OPPO 机型 / Android 13 / serial `<device-serial>`（W36 脱敏订正：8 位十六进制设备标识改占位），默认端口 5037；唤醒三步法通过（screencap 非全黑 mean231 + SCREEN_STATE_ON/AWAKE）。密钥仅经真机端点编辑 UI 录入；本报告、证据、制品均不含密钥全文、完整设备标识与本机绝对路径。
 > **真机席跑到 turns 上限（1h08m）中断，34 件证据已全部落盘、制品汇编未完成**；主理人按写入隔离纪律接手：补 F5/F6 证据 JSON、修 F2 虚报引用、补 iter14-16、汇编制品并实跑判据 6（正常态 OK + 六类必红全 RED）。不编造未跑的格。
 
 ### 3.1 格明细（13 格，逐格四态 + 证据路径）

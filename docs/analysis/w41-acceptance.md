@@ -56,7 +56,7 @@
 
 ### 步 4 · 真机矩阵（多模型 × 功能面）⚠️（部分 PASS，缺格如实标注）
 
-设备 OPPO PDRM00 / Android 13，有线 adb `-P 15037`；先唤醒 + 亮度 231 非黑，再 `install-create/write/commit` 三步法装机，冷启 `Status: ok / TotalTime 1330ms`。密钥仍留于真机 Keystore 加密存储，未落仓。
+设备 某 OPPO 机型 / Android 13，有线 adb `-P 15037`；先唤醒 + 亮度 231 非黑，再 `install-create/write/commit` 三步法装机，冷启 `Status: ok / TotalTime 1330ms`。密钥仍留于真机 Keystore 加密存储，未落仓。
 
 制品：`evidence/w41-matrix-summary.json`（34 键冻结、14 格）+ `evidence/raw/w41/`（逐格 JSON、四态裁剪图、`deviceLogTail.txt`）。
 

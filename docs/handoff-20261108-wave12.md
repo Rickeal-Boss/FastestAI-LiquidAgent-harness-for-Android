@@ -59,7 +59,7 @@ W12 = **功能矩阵验证波**（不是重做内核）。用户指令优先「�
 | push | `d2761e9..53d1465 main -> main`（`--dry-run` 先验连通；首次 URL 缺 password 段失败，改 `user:PAT` 形式成功） |
 | CI | run **`42445368887`** = `completed/success`；Unit tests / Assemble Debug / Arch guard / Lint / Secret scan 全 success |
 
-## 五、真机功能矩阵（OPPO PDRM00 / SDK33，`adb -P 15037`，主测 NV-MISTRAL）
+## 五、真机功能矩阵（某 OPPO 机型 / SDK33，`adb -P 15037`，主测 NV-MISTRAL）
 
 | # | 功能 | 证据 | 四态 |
 |---|---|---|---|

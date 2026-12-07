@@ -286,7 +286,7 @@ W5 曾测得 91.3% 命中率是特定前缀 + 特定路由下的一次观测，*
 
 | 项 | 实测 | 判定 |
 |---|---|---|
-| 设备在线 | `<设备序列号> device`，`PDRM00`，Android 13 | ✅ |
+| 设备在线 | `<设备序列号> device`，某 OPPO 机型，Android 13 | ✅ |
 | 已装 debug 包 | `package:com.rickeal.liquidharness.debug` | ✅ |
 | 活跃端点 | `settings.preferences_pb` → `active_endpoint_id = orvl` ⇒ **OR-DOTS**（`https://openrouter.ai/api/v1`，`dots-studio/dots-3-note-preview:free`，512 000） | ⚠️ **与交接不符** |
 | 端点配置 | `endpoints.json`：`nv1`/NV-VL（1 048 576，`hasSecret=**False**`）、`orvl`/OR-DOTS（512 000，`hasSecret=True`）；`secrets/` 只有 `orvl.bin`(101 B)，**无 `nv1.bin`** | ⚠️ **与交接不符** |

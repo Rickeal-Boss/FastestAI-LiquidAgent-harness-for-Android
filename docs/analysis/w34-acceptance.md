@@ -117,7 +117,7 @@ $ grep -c "130" docs/analysis/w33-acceptance.md docs/handoff-20261119-wave33.md
 ## §三 真机矩阵（`evidence/w34-matrix-summary.json`，13 格）
 
 > `state_counts = {PASS:5, PARTIAL:7, VACUOUS:1}`，无零值键。正控 = NV Lightning / Nano Omni sentinel 严格逐字（排除输入气泡与错误横幅）。
-> 设备：OPPO PDRM00 / Android 13，有线 adb（serial 已按惯例保留在证据外）；新 NVIDIA key 经真机端点编辑界面录入（回显 70 掩码点，E01 首测通过证明录入成功）。
+> 设备：某 OPPO 机型 / Android 13，有线 adb（serial 已按惯例保留在证据外）；新密钥经真机端点编辑界面录入（回显 70 掩码点，E01 首测通过证明录入成功）。
 
 ### 3.1 端点轴（6 格）
 

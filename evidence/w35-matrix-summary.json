@@ -3,7 +3,7 @@
   "wave": "W35",
   "matrix_type": "multi-model x context-tier x feature-face real-device matrix",
   "generated_at": "2026-11-20",
-  "baseline_note": "现役 main tip ab5148f（W34）；零 .kt；真机 OPPO PDRM00 / Android 13 / serial <device-serial>（W36 脱敏订正：8 位十六进制设备标识改占位）",
+  "baseline_note": "现役 main tip ab5148f（W34）；零 .kt；真机 某 OPPO 机型 / Android 13 / serial <device-serial>（W36 脱敏订正：8 位十六进制设备标识改占位）",
   "device_executed": true,
   "positive_control_verified_by": "device_execution",
   "judge_policy": "strict_sentinel + device-side file/hex/mtime + semantic verbatim (no 1x1 vision); four-state PASS/PARTIAL/VACUOUS/FAIL",

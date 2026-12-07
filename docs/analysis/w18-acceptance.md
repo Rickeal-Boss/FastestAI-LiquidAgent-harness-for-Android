@@ -35,7 +35,7 @@
 | 7 | 外部仓库高价值参考《外部仓库可参考内容详录》 | 六仓内容登记册（Droidance 规则外置 / 单一决策循环 / 分步确认、droidmind 五级风险模型与必红变异用例、AppAgentX 捷径节点与回退链、AppAgent 两阶段、Operit、QClaw）——**只登记，不构成本波方案来源**；许可边界照旧（Apache-2.0 参考仓只取结构思想，Operit 系零搬运） |
 | 8 | 测试资源 | 设备侧 `files/harness/endpoints.json` 已配 6 支远程端点（1M 档三支 / 512K / 256K / 262K 各一支），全部 `hasSecret=true`、均支持工具；用户点名 OpenRouter 两支可用，其余经 NVIDIA build 平台测试。**密钥沿用设备侧既有凭据，本波零搬运** |
 | 9 | 现役树机器证据（主理人自检） | 严格 `@Test` = **818** ↔ `build.yml:135 EXPECTED_TESTS: '818'`；`build.yml` `on.push.branches=[main]`、`paths-ignore = docs/** + **/*.md`；`secret-scan.yml` 无 `paths-ignore`、扫描步无 `continue-on-error`；`release.yml` = `tags: v*` + `workflow_dispatch`；`arch-guard.sh:1329/1337` ⇒ G20 **只扫 `docs/handoff-*.md`**，静态复现 ID 数 **111**（文档写死 105 为旧值，按 W16 §1.2(5) 既有裁决不写死数）；基线 APK **68,407,402 B**；mtime 三时点 = `2026-11-11 22:51:13`（W17 旧值，**基线 `assembleDebug` 跑完 270 tasks 全 `UP-TO-DATE` 后仍为此值 ⇒ 全 UP-TO-DATE 不刷新 mtime**）→ `2026-11-13 00:25:12`（删旧 APK 强制重出包 RUN A）→ `00:26:19`（RUN B）；**刷新来自强制重出包，不是基线构建** ⇒ `rc=0` ≠ 出包，以 mtime 判据为准（主理人曾把 mtime 刷新错归因给基线构建，经闸门席 `gates_g1.log` 实证订正） |
-| 10 | 设备存活 | OPPO PDRM00 / Android 13 已唤醒，`dumpsys window policy` 回 `screenState=SCREEN_STATE_ON`，`screencap` 非全黑、桌面可见、无凭据明文上屏 ⇒ ✅ |
+| 10 | 设备存活 | 某 OPPO 机型 / Android 13 已唤醒，`dumpsys window policy` 回 `screenState=SCREEN_STATE_ON`，`screencap` 非全黑、桌面可见、无凭据明文上屏 ⇒ ✅ |
 
 ### 1.2 做什么（收敛结论 = 本次任务唯一目标）
 

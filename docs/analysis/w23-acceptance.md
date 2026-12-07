@@ -116,7 +116,7 @@
 
 ### 1.4.1 目标设备与已知怪癖（知识库 `harness-android-dev` / `references/real-device-forensics.md`）
 
-- **目标机**：OPPO PDRM00（设备标识 OP4EA7），Android 13（SDK 33，知识库记录，**待本波真机回读核验**，不写成已验证），纯 API Harness（模型云端、无端侧模型，故本波不涉及端侧引擎判据）。
+- **目标机**：某 OPPO 机型（设备标识按隐私边界不复述），Android 13（SDK 33，知识库记录，**待本波真机回读核验**，不写成已验证），纯 API Harness（模型云端、无端侧模型，故本波不涉及端侧引擎判据）。
 - **灭屏挂起**：`SCREEN_STATE_OFF` / Dozing 下 `pm install-commit` 永久挂起（无输出无退出码），`adb install` 返回 -1。前置：先 `input keyevent KEYCODE_WAKEUP` + `screencap` 非全黑才算存活（AOD 仍可能黑屏）；安装走 `install-create`/`install-write`/`install-commit` 三步法。
 - **adb 通道**：一律有线；含路径命令加 `MSYS_NO_PATHCONV=1`；adb 用工作空间绝对路径（`_j2env/sdk/platform-tools/adb.exe`）且指定 server 端口（本会话 `-P` 运行时取值，不写死）；此路径/端口属仓外执行细节，转抄交接文档时以占位表述，不写本机绝对路径。
 - **Compose bounds**：`uiautomator dump` 对 Compose 组件 bounds 不可靠，点按判据以 journal / agent log 为准，不作唯一判据；多步 UI 每步落判据、失败即停。
@@ -148,7 +148,7 @@
 
 > 已验证（知识库/现役回源）：灭屏挂起、adb 端口与三步法、Compose bounds 不可靠、G15b `false`、
 > 三模块余量 4/4/5、`EXPECTED_TESTS=818`、压缩三常量 live、N-1 完整键 live。
-> 待验证（本波真机取）：OP4EA7 的 Android SDK 级别回读、build.nvidia.com 新模型可达性、
+> 待验证（本波真机取）：设备标识（隐私不复述）的 Android SDK 级别回读、新模型可达性（渠道按隐私边界不复述）、
 > `dots-3-note-preview:free` 视觉能力核验（用户标注双通/实测 TEXT-only，以真机为准）、F5 新会话夹具能否攻下 `dropped>0`、1M 计量条读数。
 > 环境类 ⛔（限流 / 无响应 / 前置缺失 / 平台阻断）一律不归因应用代码；PC 侧结论不写成设备侧可用。
 
@@ -162,7 +162,7 @@
 1. 四报告排期主张（触顶申报 / 转代码波 / 拆分波 / 决策清点先）整包顺延留痕、不改方向；矩阵存续与四项终局裁决维持 `OPEN` 不代裁。
 2. N-1 笔误键第 5 次证伪：现役完整键自初始即在、allowlist 行为测试已在，拒绝修不存在的 bug、拒绝新增门禁；用户未给期望行为裁决前不动刀。
 3. 收尾义务零 `.kt` 并入本波：制品可复核性（本波新制品恢复 schema/必红样本，历史制品不重出）、脱敏回退、面数与推送链接订正、两页零成本 docs；journal 本波登记第 18 次顺延、两代数口径并列交用户。
-4. 设备可行性：OP4EA7（PDRM00）灭屏先唤醒 + adb 指定端口 + screencap 非全黑；deepseek 不在池、mistral 唯一 IMAGE、build.nvidia.com 新模型须 fast-fail 预筛；G15b 明文阻断不放开。
+4. 设备可行性：目标机灭屏先唤醒 + adb 指定端口 + screencap 非全黑；深度系不在池、视觉系唯一 IMAGE、新模型须 fast-fail 预筛；G15b 明文阻断不放开。
 5. 判据纪律：档位读数 ≠ 生效窗口 ≠ 1M 真压；F5 夹具采方向但不写 `dropped>0` 硬出口判据；未触发 ≠ 通过、推断带 caveat；需 `.kt` 的拆分/观测缝/测试数整包顺延不做。
 
 

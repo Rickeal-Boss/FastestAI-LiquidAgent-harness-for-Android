@@ -496,7 +496,7 @@ Q14 grep -oE 'W8-[0-9]+' docs/notes/w7-context-cache-roadmap.md → 0
 
 ### 7.3 限制声明（如实标注）
 
-- 本清单为**静态只读核实**：`git status` 确认工作树干净（仅 `docs/analysis/` 未跟踪），**未执行 Gradle/全量 JVM 单测/真机/CI**（本席环境无 Android SDK/OPPO PDRM00）。E2（arch-guard，纯 shell）、E3（严格 grep 计数）、E4/E5（awk/grep）、E6（`wc -l`）均为**本席本地实跑**，输出可直接复跑；`696 = EXPECTED_TESTS` 是**静态对账**，不等于「全量单测通过」。
+- 本清单为**静态只读核实**：`git status` 确认工作树干净（仅 `docs/analysis/` 未跟踪），**未执行 Gradle/全量 JVM 单测/真机/CI**（本席环境无 Android SDK/某 OPPO 机型）。E2（arch-guard，纯 shell）、E3（严格 grep 计数）、E4/E5（awk/grep）、E6（`wc -l`）均为**本席本地实跑**，输出可直接复跑；`696 = EXPECTED_TESTS` 是**静态对账**，不等于「全量单测通过」。
 - 凡「真机行为 / `applied=true` / 缓存命中 / 1M 档 / KV cache」结论，一律标 **⛔ 需本波 ⑤⑥ 取证**，不冒充已验证（`AGENTS.md` §二.3）。
 - `docs/analysis/w8-provider-probe.md` 是**本次会话主理人 Phase 0 产物**（mtime 2026-11-05 15:12，未跟踪），属**中转证据**；其 `dots` 实测结论若要写进产品承诺，须按 `w8-provider-probe.md:46-49` 的 `max_tokens` 前置条件**原样重放 ≥2 次**（`handoff-20261104-wave7.md:92` 已定「须重放 ≥2 次才写稳定结论」）。
 - 四份外审的行号基准均自称 `578f7e4`，与现役 HEAD 一致；本清单所有 `文件:行` 均指 `578f7e4`。发现的行号/数值漂移（F1、N5：`GenerationEvent.kt:136→142`、`SettingsRoute.kt:206→225`、`SessionFootprint.kt:67→28`、`SwitchDecision.kt:16→11-12`、`feature-chat/src/test` 8→7 文件、`w7-line-budget-ruling.md:61` 的 `ChatViewModel 484/500` → 实跑 **487/500**）已逐条订正。C13.1 引用的 `LayeredContextCompressor.kt:254` `AgentLogStore.warn("layered compress: mode=L1_FALLBACK reason=" …)` 已逐字复核命中。

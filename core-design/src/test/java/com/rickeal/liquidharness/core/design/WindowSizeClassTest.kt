@@ -83,7 +83,7 @@ class WindowSizeClassTest {
 
     @Test
     fun `横屏手机判据只认 宽MEDIUM以上 且 高COMPACT`() {
-        // 真机实测：OPPO PDRM00 1080×2400 @480dpi 转 90° ⇒ w764dp / h344dp。
+        // 真机实测：某 OPPO 机型 1080×2400 @480dpi 转 90° ⇒ w764dp / h344dp。
         // 这一档必须为 true —— 它是「工作区面板不能被 useTwoPane 砍掉」的唯一开关。
         assertTrue(
             WindowSizeClass(widthClassOf(764), heightClassOf(344)).isLandscapePhone,
@@ -130,7 +130,7 @@ class WindowSizeClassTest {
 
     @Test
     fun `横屏手机页签在顶部`() {
-        // 真机横屏：w764dp / h344dp（OPPO PDRM00 转 90°）。这一档必须是 Top ——
+        // 真机横屏：w764dp / h344dp（某 OPPO 机型 转 90°）。这一档必须是 Top ——
         // 它同时是"工作区面板不能被砍掉"的判据（isLandscapePhone），两件事同源。
         assertEquals(
             TabBarPlacement.Top,

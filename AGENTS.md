@@ -55,7 +55,7 @@ python3 scripts/verify-manifests.py     # 证据清单逐件复算（文本 LF �
 - 本地环境：JDK 21（`_j2env/jdk/`）、Android SDK（`_j2env/sdk`）、Gradle 缓存（`_j2env/gradle-home`）。
 - **沙箱出网走 MITM 代理**：JVM 需 `-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=<port>`，
   否则 PKIX 证书错误。`localbuild.sh` 已处理。
-- 真机：`_j2env/sdk/platform-tools/adb.exe`（PATH 里没有 adb）。设备 OPPO PDRM00 / Android 13（SDK 33）。
+- 真机：`_j2env/sdk/platform-tools/adb.exe`（PATH 里没有 adb）。设备 某 OPPO 机型 / Android 13（SDK 33）。
   `adb install` 必须 `MSYS_NO_PATHCONV=1` 且源路径用 `<Windows 形态源路径>`；读设备二进制用 `adb exec-out`。
 
 ### 🔴 安装前必须唤醒设备（2026-10-29 实测）

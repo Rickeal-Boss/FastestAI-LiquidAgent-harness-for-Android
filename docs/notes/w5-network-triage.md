@@ -2,7 +2,7 @@
 
 > 结论先行：**W4-01「设备→OpenRouter 请求不收敛」在当前时点不可复现，已关闭。**
 > 归因不是「应用侧连接/流式路径不收敛」，也不是「域名被阻断」——两者都被实验证伪。
-> 设备：OPPO PDRM00 / Android 13 / 1080×2400；包名 `com.rickeal.liquidharness.debug`。
+> 设备：某 OPPO 机型 / Android 13 / 1080×2400；包名 `com.rickeal.liquidharness.debug`。
 
 ---
 

@@ -65,7 +65,7 @@
 | chunk | 分块装配（_w6 chunk 模式） | nv-vl / dots | 分块边界不丢针 |
 | summary | 汇总落 `_w10/summary.json`，关键计数抄进 handoff 正文 | — | — |
 
-### 3.2 设备侧（主理人亲自，OPPO PDRM00 `<设备序列号>`，adb `-P 15037`，`MSYS_NO_PATHCONV=1`）
+### 3.2 设备侧（主理人亲自，某 OPPO 机型 `<设备序列号>`，adb `-P 15037`，`MSYS_NO_PATHCONV=1`）
 
 | 项 | 行使方式 | 判据 | 预期四态 |
 |---|---|---|---|
@@ -87,7 +87,7 @@
 
 ## 五、设备硬件可行性维度（主理人复核，继承 w9-wave-plan §五）
 
-- OPPO A13（PDRM00/ColorOS/SDK33）：`adb push` + `pm install -r`（直接 install 报 -99）；安装前 `KEYCODE_WAKEUP` + screencap 非全黑；adb daemon 每命令后退出 ⇒ 设备侧 `logcat -f` 落盘、命令串行；题面 ASCII（`input text` 非 ASCII NPE）；uiautomator bounds 不可信 ⇒ 判据以 journal/日志/截图为准；`am force-stop com.heytap.market` 防抢前台。
+- OPPO A13（ColorOS/SDK33）：`adb push` + `pm install -r`（直接 install 报 -99）；安装前 `KEYCODE_WAKEUP` + screencap 非全黑；adb daemon 每命令后退出 ⇒ 设备侧 `logcat -f` 落盘、命令串行；题面 ASCII（`input text` 非 ASCII NPE）；uiautomator bounds 不可信 ⇒ 判据以 journal/日志/截图为准；`am force-stop com.heytap.market` 防抢前台。
 - 端点注入通道：设备侧 `endpoints.json` 编辑 + 冷启动自动登记（W9 已行使）；datastore 直改须同步 protobuf 长度前缀、改完读回核验。
 - 卸载重装前保全 `/sdcard/Android/data/<pkg>/files`（模型 12GB）；新旧签名不符才卸载。
 - 风险：免费节点限速/排队（429/5xx）⇒ 设备侧逐端点串行 + 失败重放一次再定性；NV 冷启动慢（step5 历史 600s 窗）。

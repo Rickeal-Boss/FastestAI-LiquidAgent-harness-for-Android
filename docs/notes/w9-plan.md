@@ -178,7 +178,7 @@ N2 = 核到台账指定行 `CLOSED`+证据列非空+证据指向文件仍存在�
 
 | 维度 | 结论 | 状态 |
 |---|---|---|
-| 目标设备/OEM | **OPPO PDRM00 / ColorOS / Android 13（SDK 33）**，`com.rickeal.liquidharness.debug` | 已验证（AGENTS.md §三、handoff-wave8 §三） |
+| 目标设备/OEM | **某 OPPO 机型 / ColorOS / Android 13（SDK 33）**，`com.rickeal.liquidharness.debug` | 已验证（AGENTS.md §三、handoff-wave8 §三） |
 | adb 通道 | `<workspace>/_j2env/sdk/platform-tools/adb.exe`，**必须 `-P 15037`**；本席实跑 `devices` ⇒ `<设备序列号> device` 在线 | ✅ 已验证 |
 | 安装前唤醒 | 灭屏 `pm install-commit` **永久挂起**（ColorOS 冻安装服务）；须 `KEYCODE_WAKEUP` + `exec-out screencap -p` 截图**非全黑**（AOD 仍可能黑）。`dumpsys window policy` 曾报 `screenState=SCREEN_STATE_TURNING_ON` ⇒ 必须确认非 AOD | 已验证规则 / **本车待确认** |
 | 题面注入 | `input text` 非 ASCII 设备侧 NPE ⇒ **中文题面一律英文 ASCII**（空格用 `%s`）；本波所有题面英文 | 已验证（知识库 §2） |

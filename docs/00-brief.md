@@ -54,7 +54,7 @@
 2. **MCP Server**：只做 Client。理由见 §三.5。
 3. **MCP stdio 传输**：Android 给不了第三方可执行文件 spawn 权限。
 4. **插件化代码装载**：Skill 是纯文本，不是代码（这是 W69-09 判死能被翻案的唯一理由，见裁决 A4）。
-5. **多设备/OEM 矩阵**：只有 OPPO PDRM00 / Android 13 一台。
+5. **多设备/OEM 矩阵**：只有 某 OPPO 机型 / Android 13 一台。
 6. **定时任务 / 无人值守**：旧仓 W69-08 已判死，新仓不重开。
 7. **端侧降级路径**：见裁决 A1。
 
@@ -213,7 +213,7 @@ core-model  core-net  core-skills  core-mcp  core-design
 2. 不引 `androidx.security:security-crypto`：它是 Jetpack 里公认停止维护的库（1.1.0 之后无更新），且硬约束已禁一切非必需依赖。minSdk 31 ⇒ `KeyGenParameterSpec` / `setRandomizedEncryptionRequired` 全部可用，手写反而更可控、可测（`SecretCipher` 接口 + JVM fake）。
 3. 「工具参数脱敏」必须**只脱展示不脱执行**：模型让 `file_write` 写一个 key 到文件是合法需求，脱了执行就坏功能。所以 `ToolResult` 需要 `displayOutput`（脱敏）与 `output`（原文）双字段。
 
-**反证条件**：若 W7 实测 KeyStore 在 OPPO PDRM00 冷启动首次解密耗时 > 300ms 且阻塞首屏 ⇒ 改为「懒解密 + 内存缓存 + 首屏不阻塞」。
+**反证条件**：若 W7 实测 KeyStore 在 某 OPPO 机型 冷启动首次解密耗时 > 300ms 且阻塞首屏 ⇒ 改为「懒解密 + 内存缓存 + 首屏不阻塞」。
 
 ---
 
@@ -281,7 +281,7 @@ core-model  core-net  core-skills  core-mcp  core-design
 
 | 项 | 值 | 出处 |
 |---|---|---|
-| 唯一真机 | OPPO PDRM00 / Android 13（SDK 33） | 任务硬约束 |
+| 唯一真机 | 某 OPPO 机型 / Android 13（SDK 33） | 任务硬约束 |
 | OEM 冻结 | ColorOS 灭屏 ~10s 即 cgroup 级冻结，实测一次冻结 **416 秒**；FGS + WakeLock + 电池豁免**六项控制变量全无效** | 报告 §一.5（L3 已知限制） |
 | 安装方式 | 必须 `adb push` + `pm install -r`；`adb install` 报 -99 | 知识库 `real-device-forensics.md` §1 |
 | 判据来源 | journal / 设备侧落盘日志；`uiautomator dump` 对 Compose bounds 不可靠 | 同上 §3/§5 |

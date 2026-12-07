@@ -99,7 +99,7 @@
 > - `max_tokens` 给足：基线 ≥512；思考型 ≥1024；tools ≥512；xhigh/1M 档 ≥1500。
 > - 判据按 `finish_reason` / `tool_calls` 判，**不按 `content` 判**（reasoning 吃光预算时 `content=None`）。
 > - 四元组 `max_tokens/prompt_tokens/completion_tokens/finish_reason` 强制逐请求落盘。
-> - **设备侧（OPPO PDRM00/A13，adb `-P 15037`）与 PC 侧（curl 直连）分开记账**；PC 侧 1M 结论**不得**写成设备侧可用。
+> - **设备侧（某 OPPO 机型（A13），adb `-P 15037`）与 PC 侧（curl 直连）分开记账**；PC 侧 1M 结论**不得**写成设备侧可用。
 > - 1M 档 ≥2 次重放才写稳定结论。
 
 ### 4.1 端点与模型登记
@@ -142,7 +142,7 @@
 
 ## 五、设备硬件可行性维度（方案席专长）
 
-### 5.1 OPPO A13（PDRM00 / ColorOS / Android 13 SDK33）约束
+### 5.1 OPPO A13（ColorOS / Android 13 SDK33）约束
 
 | 维度 | 结论 | 四态 |
 |---|---|---|
@@ -263,5 +263,5 @@
 
 ### 9.4 设备侧测试节点建议
 
-- 真机（OPPO PDRM00/A13，`adb -P 15037`，在线 `<设备序列号>`）优先用 NVIDIA `nemotron-3.5-super-vl`（视觉+工具+长上下文三通，已在 W9-00 D7b 行使）与 OR `dots-3-note-preview:free`（工具+视觉双通 512k）。
+- 真机（某 OPPO 机型（A13），`adb -P 15037`，在线 `<设备序列号>`）优先用视觉+工具+长上下文三通模型（已在 W9-00 D7b 行使）与 OR 工具+视觉双通 512k 模型。
 - 设备侧 1M 仍受双内核阻断（W9-11 未解锁），PC 侧 1M 结论不得写成设备侧可用。

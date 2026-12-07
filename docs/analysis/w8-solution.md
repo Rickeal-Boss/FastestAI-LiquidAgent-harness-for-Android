@@ -4,7 +4,7 @@
 > 分析对象：`<workspace>/harness-v2`，`git rev-parse --short HEAD` = **`578f7e4`**，
 > `git status --short` = `?? docs/analysis/`（工作树干净）。14 模块，`@Test` 严格口径 **696**，
 > `.github/workflows/build.yml:132` `EXPECTED_TESTS: '696'`，`scripts/arch-guard.sh:204` `TOTAL_LINE_CAP=42500`。
-> 方案席：沈思远。职责含**设备硬件可行性维度**（本仓唯一真机 OPPO PDRM00 / Android 13 / SDK 33）。
+> 方案席：沈思远。职责含**设备硬件可行性维度**（本仓唯一真机 某 OPPO 机型 / Android 13 / SDK 33）。
 >
 > **证据纪律**：凡「现状」结论均指到 `文件:行` 或实测产物；凡推断标【推断】；
 > 凡外审/交接结论按 `AGENTS.md §二.2` 先 grep 回树再采信，采信结果标「已核 / 证伪」。
@@ -90,7 +90,7 @@
 
 | 方案 | 优点 | 缺点 | 适用条件 | **设备硬件约束** |
 |---|---|---|---|---|
-| **A（推荐）功能主波 + 同波只收 ≤30 行重合快修 + 重型正确性挂账 W9** | 与用户 ①–⑦ 指令一致；两席位文件域可切干净；真机验收面收敛；不动任何 cap | 正确性债再延一波（W3-05 欠至第六波）；C1 入账/C13 预登记只能以文档形式同波做 | 用户指令优先、四份外审均把 W8 误设为正确性波 | OPPO PDRM00 单设备可承载新增 UI 与 adb 取证；`core-design/feature-chat/feature-settings` 余量 161/281/171 行够用；1M 设备侧因 `maxRunPromptTokens=400k` 本波仍 ⛔vacuous，需显式登记而非回避 |
+| **A（推荐）功能主波 + 同波只收 ≤30 行重合快修 + 重型正确性挂账 W9** | 与用户 ①–⑦ 指令一致；两席位文件域可切干净；真机验收面收敛；不动任何 cap | 正确性债再延一波（W3-05 欠至第六波）；C1 入账/C13 预登记只能以文档形式同波做 | 用户指令优先、四份外审均把 W8 误设为正确性波 | 某 OPPO 机型 单设备可承载新增 UI 与 adb 取证；`core-design/feature-chat/feature-settings` 余量 161/281/171 行够用；1M 设备侧因 `maxRunPromptTokens=400k` 本波仍 ⛔vacuous，需显式登记而非回避 |
 | B 外审优先：S0→S3 正确性收口波，功能顺延 W9 | 一次性清 4.0 尺四面 / 尾部摘要 / 三桶归一 / journal | **直接违背用户 W8 功能指令**；与功能波争 `ConversationOps.kt`/`ChatViewModel.kt`/`AppContainer.kt`；C3 的 D9 扩列 + 双件交付物数百行必触 G10 | 仅当用户改口要正确性波 | 真机需重放 A5 的 79.4% 缓存基线，设备侧 1M/压缩链路现无恢复手段（C2「裸奔」）；`ChatViewModel.kt` 余 13 行，重构必先拆 |
 | C 同波大爆炸：功能 + 正确性重构 + 快修全上 | 账面一次做完 | W7 双写覆盖 3 次重演（`handoff-20261104-wave7.md:108`）；G10/G21/EXPECTED_TESTS 三处同时红；判据互相污染（改配置 vs 压缩都令 `cached_tokens=0`） | 无 | 单设备排队，无法并行取证；`uiautomator` 对 Compose bounds 不可靠，多变量同时变更无法归因 |
 
@@ -220,7 +220,7 @@
 
 | 解释 | 优点 | 缺点 | 适用条件 | **设备硬件约束** |
 |---|---|---|---|---|
-| **A（裁决）模态集合 text/image/audio/video/file** | 与 OR `/v1/models` 的 `architecture.input_modalities/output_modalities` 同源，可机器回填；与用户 ⑥「多模态输入、音频输出」对齐；与现役 `AttachmentKind{IMAGE,AUDIO,TEXT}` / `GlassAttachmentKind` 一致；`supportsVision` 可由 `IMAGE∈input` 派生 ⇒ 单一真值源 | 需新增枚举 + 老文件默认迁移 | 本波 | OPPO PDRM00 的 SAF/相机/音频采集已验（`ChatAttachmentPicker.kt`）；`output=AUDIO` 在本设备仅 iflytek TTS 且 `speak` 未注册（`AppContainer.kt:170-178`）⇒ 必须标 ⛔ 不适用，不做可点的假开关 |
+| **A（裁决）模态集合 text/image/audio/video/file** | 与 OR `/v1/models` 的 `architecture.input_modalities/output_modalities` 同源，可机器回填；与用户 ⑥「多模态输入、音频输出」对齐；与现役 `AttachmentKind{IMAGE,AUDIO,TEXT}` / `GlassAttachmentKind` 一致；`supportsVision` 可由 `IMAGE∈input` 派生 ⇒ 单一真值源 | 需新增枚举 + 老文件默认迁移 | 本波 | 某 OPPO 机型 的 SAF/相机/音频采集已验（`ChatAttachmentPicker.kt`）；`output=AUDIO` 在本设备仅 iflytek TTS 且 `speak` 未注册（`AppContainer.kt:170-178`）⇒ 必须标 ⛔ 不适用，不做可点的假开关 |
 | B 输入/输出 token 上限 | 直观 | **与 `contextLength`/`maxOutputTokens`/`verifiedContextLength` 重复 ⇒ 第二把尺**（W5-01 的 33.8K 事故同源）；`SwitchGuard` 已用 verified 优先 | 否 | 设备侧 1M 档已有 `SettingsRepository:144`，再加一份必然分叉 |
 | C 输入/输出价格 | 与 OR `pricing` 同源 | 本仓无计费 UI、零消费点 ⇒ 死字段（NEW-G 第 6 例） | 否 | — |
 | D 输入/输出格式（JSON/文本） | 与 ③ JSON 检查相邻 | 与用户 ③ 重叠；且属 `response_format` 能力，不是端点静态属性 | 否（挂 W9 见 §5.1） | 会改请求体前缀 ⇒ 与 `RunnerKey`/KV cache 打架（F14） |
@@ -542,7 +542,7 @@ B 会在真机上造出"能保存、不能用"的端点。若用户确要多协�
 
 | 项 | 事实 | 出处 / 判据 |
 |---|---|---|
-| 唯一真机 | OPPO PDRM00 / Android 13 / **SDK 33** / 1080×2400；包名 `com.rickeal.liquidharness.debug` | `AGENTS.md:51`；`docs/00-brief.md:284`；`handoff-20261101-wave4.md:114` |
+| 唯一真机 | 某 OPPO 机型 / Android 13 / **SDK 33** / 1080×2400；包名 `com.rickeal.liquidharness.debug` | `AGENTS.md:51`；`docs/00-brief.md:284`；`handoff-20261101-wave4.md:114` |
 | minSdk | 31（`gradle/libs.versions.toml`）⇒ SDK 33 设备可装；本波新增能力**不引入 SDK 34+ API** | 版本目录锁定 |
 | adb | `_j2env/sdk/platform-tools/adb.exe`，**必须 `-P 15037`**；`MSYS_NO_PATHCONV=1` + Windows 形态 `D:/…`；读二进制用 `adb exec-out` | `handoff-20261101-wave6.md:162`；`AGENTS.md:52`；知识库 §2 |
 | 安装前置 | 灭屏令 ColorOS 冻结安装服务 ⇒ 安装前 `KEYCODE_WAKEUP` + `screencap` 确认非全黑；三步 `pm install-create/write/commit` | `AGENTS.md:54-78` |

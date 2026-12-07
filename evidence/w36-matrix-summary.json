@@ -3,7 +3,7 @@
   "wave": "W36",
   "matrix_type": "new-API multi-model x context-tier x feature-face real-device matrix",
   "generated_at": "2026-11-20",
-  "baseline_note": "zero .kt this wave; real device OPPO PDRM00 / Android 13 / serial <device-serial> (desensitized)",
+  "baseline_note": "zero .kt this wave; real device 某 OPPO 机型 / Android 13 / serial <device-serial> (desensitized)",
   "device_executed": true,
   "positive_control_verified_by": "device_execution",
   "judge_policy": "strict_sentinel + device-side file/hex/mtime + semantic verbatim (no 1x1 vision); four-state PASS/PARTIAL/VACUOUS/FAIL",
@@ -202,7 +202,7 @@
       "detail": "openrouter.ai 设备侧 ping 4 发 3 收 / 25% 丢包 / avg 207ms；E06 仍成功、E07 404，丢包不足以解释 404 特异性，仅作环境记录"
     }
   ],
-  "runner_fingerprint": "android-developer real-device seat; wired adb serial <device-serial>; OPPO PDRM00 / Android 13 / SDK 33; driver nav.py+lib.sh kept outside repo",
+  "runner_fingerprint": "android-developer real-device seat; wired adb serial <device-serial>; 某 OPPO 机型 / Android 13 / SDK 33; driver nav.py+lib.sh kept outside repo",
   "matrix_vs_gate_order": "matrix executed before local gates; four gates to be run by team-lead after artifact freeze",
   "na_cell_ids": [
     "F4_mcp"

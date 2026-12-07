@@ -122,7 +122,7 @@
 
 #### 1.4.1 目标设备与已知怪癖
 
-- **目标机**：OPPO PDRM00，Android 13（SDK 33，知识库记录，本波真机回读核验，不写成已验证）；纯 API Harness（模型云端、无端侧模型，本波不涉及端侧引擎判据）。
+- **目标机**：某 OPPO 机型，Android 13（SDK 33，知识库记录，本波真机回读核验，不写成已验证）；纯 API Harness（模型云端、无端侧模型，本波不涉及端侧引擎判据）。
 - **灭屏挂起**：`SCREEN_STATE_OFF` / Dozing 下 `pm install-commit` 永久挂起；前置先 `KEYCODE_WAKEUP` + `screencap` 非全黑才算存活。**本波起步实测**：`dumpsys power` 从 `Dozing`/`SCREEN_STATE_OFF` 唤醒到 `Awake`/`SCREEN_STATE_ON`，`exec-out screencap` 176,831 B、PNG 头 `89 50 4e 47` 正确、屏幕显示对话页 ⇒ 存活成立（证据 `_w24/shots/alive_raw.png`）。
 - **adb 通道**：一律有线；含路径命令加 `MSYS_NO_PATHCONV=1`；adb 用工作空间绝对路径并指定 server 端口 `-P 15037`；起步实测 daemon 每条命令后重启 ⇒ screencap 与读取放同一条调用。
 - **Compose bounds**：`uiautomator dump` 对 Compose 组件 bounds 不可靠，点按判据以 journal / agent log / 回读为准，不作唯一判据。

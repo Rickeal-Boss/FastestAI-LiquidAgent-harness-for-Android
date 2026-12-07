@@ -181,7 +181,7 @@ Build = `failure`（CI 红第 1 次，未触 `<最大 CI 红次数>` = 2）**。
 
 - 新增 `SkillMentionTest` 5 条（extractMentions 单/多/去重/空、isTrigger 仅前缀、decorate 有引用才附加引导）；严格 `@Test` **799 → 804**，`build.yml:132 EXPECTED_TESTS` 同步改 **804**（CI Reconcile 闸门同提交改，否则判红）。本地 `:core-agent:testDebugUnitTest` 绿。
 - 本地 arch-guard：`result=PASS ok=27 vacuous=1 violation=0`（G10/G11/G16/G17/G21 全 OK；G16 中文硬编码 0 处 —— 引导文案进请求体用英文）。
-- **真机**（OPPO PDRM00 / Android 13）：输入 `@` ⇒ 下拉列出 `notes-organizer` / `pdf-toolkit`；输入 `@not` ⇒ 过滤；选中 ⇒ 输入框得**单前缀** `@notes-organizer `（双 `@` 已修）；发送 ⇒ `1/12 轮`、模型响应中。
+- **真机**（某 OPPO 机型 / Android 13）：输入 `@` ⇒ 下拉列出 `notes-organizer` / `pdf-toolkit`；输入 `@not` ⇒ 过滤；选中 ⇒ 输入框得**单前缀** `@notes-organizer `（双 `@` 已修）；发送 ⇒ `1/12 轮`、模型响应中。
 - ⚠️ **未确证（不写成通过）**：`skill_load` 被调用 + skill body 可观测加载 —— mistral 端点该轮响应 >59s 未收敛，且取证链受两处工具限制（`matrix.texts()` 过滤空文本节点 ⇒ 输入框 draft 读不到；`tail` 日志源滞后）。机制上 `@name` 引用 + 加载引导会引导模型调 `skill_load`（复用现役链路），但**端到端 body 加载本轮未取到确证**。
 
 ### 9.4 CI

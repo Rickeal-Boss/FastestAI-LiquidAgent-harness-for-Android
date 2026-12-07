@@ -45,3 +45,9 @@ head = 59bba74ebf40fdff3d132cb8768d71e03fa46ebd
   47796181424 | Secret scan | completed | success | push
   # 纯 docs 改动 ⇒ Build 0 run（paths-ignore 既定口径）；Secret scan success。
   # 下一 push 的 BASE_SHA=59bba74 由本段登记，差集应绿。
+
+--- W99 续波 隐私全树清理（BASE_SHA 预登记）---
+head = 991d9c1207723dcd62c64854f6025b55c6687f79
+  47809133978 | Secret scan | completed | success | push
+  # 纯 docs 收尾提交，Build 按 paths-ignore 0 run（既定口径）；Secret scan success。
+  # 本条为随后的隐私清理提交作 BASE_SHA 登记（契约㉒），差集应绿。

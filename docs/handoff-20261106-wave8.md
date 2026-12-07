@@ -16,7 +16,7 @@
 | 守卫自证 | `arch-guard-selftest` **30/30 PASS**（改 `LINE_CAPS` 后重跑，未破坏自证） |
 | 出包 | `assembleDebug` **BUILD SUCCESSFUL**，`:app:assembleDebug` 出 `app-debug.apk` |
 | 行数 | per-module：feature-settings 3400 → **3500**（+100 一次性例外，裁决 `docs/notes/w8-line-budget-ruling.md`）；`TOTAL_LINE_CAP=42500` **未动** |
-| 真机 | **冒烟通过**（OPPO PDRM00 / SDK 33）：安装 Success、启动无崩溃、三项新功能 UI 全部真机可达（见 §四） |
+| 真机 | **冒烟通过**（某 OPPO 机型 / SDK 33）：安装 Success、启动无崩溃、三项新功能 UI 全部真机可达（见 §四） |
 | 模块 | 仍 14 个（未新增 Gradle 模块） |
 
 **一句话**：W8 是**用户功能波** —— 端点「高级配置」（工具/图片/思考四态/五档强度/自定义协议/JSON 模式/输入输出模态）、
@@ -80,7 +80,7 @@
 | 守卫自证 | `scripts/arch-guard-selftest.sh` | **30/30 PASS**（`_w8/selftest.log`） |
 | CI 基线 | `build.yml:132` | `EXPECTED_TESTS: '741'` ↔ 严格 `@Test` 741 双向对账 |
 
-**真机冒烟（OPPO PDRM00 / Android 13 / SDK 33，`com.rickeal.liquidharness.debug`）**：
+**真机冒烟（某 OPPO 机型 / Android 13 / SDK 33，`com.rickeal.liquidharness.debug`）**：
 
 | # | 判据 | 四态 | 证据 |
 |---|---|---|---|

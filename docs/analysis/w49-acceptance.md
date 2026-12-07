@@ -107,7 +107,7 @@
 
 ---
 
-## 步 4 · 真机矩阵（OPPO PDRM00 / Android 13；唤醒三步法后安装）
+## 步 4 · 真机矩阵（某 OPPO 机型 / Android 13；唤醒三步法后安装）
 
 设备 `<device-serial>`，`mWakefulness=Awake` + 非黑主屏截图确认后 `pm install -r -t`。密钥留于真机、未回灌。
 

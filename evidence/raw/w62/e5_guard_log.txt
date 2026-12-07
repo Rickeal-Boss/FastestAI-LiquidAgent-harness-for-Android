@@ -1,5 +1,5 @@
 # W62 e5 — 玻璃图层预算守卫触发留痕（真机 logcat，只摘相关行，不回灌整段 logcat）
-# 设备：OPPO PDRM00 / Android 13 / 1080x2400 / Adreno 650 (GLES 3.2)
+# 设备：某 OPPO 机型 / Android 13 / 1080x2400 / Adreno 650 (GLES 3.2)
 # 判据：guard 行出现 = 该节点尺寸超预算、已降级为无图层实底；不出现 = 走原玻璃路径
 # 说明：行首只保留 tag 与正文，设备前缀（时间/pid/tid）已剥离
 

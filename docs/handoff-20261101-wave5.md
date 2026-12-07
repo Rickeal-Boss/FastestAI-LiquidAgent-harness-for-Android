@@ -117,7 +117,7 @@ W4 的结论是「设备→OpenRouter 请求不收敛，**应用侧**连接/流�
 
 ## 四、真机验收（逐条三态）
 
-设备 OPPO `PDRM00` / Android 13 / 1080×2400；包名 `com.rickeal.liquidharness.debug`。
+设备 某 OPPO 机型 / Android 13 / 1080×2400；包名 `com.rickeal.liquidharness.debug`。
 
 | # | 判据 | 三态 | 证据 |
 |---|---|---|---|

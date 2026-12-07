@@ -218,7 +218,7 @@ curl -sk "https://api.github.com/repos/Rickeal-Boss/FastestAI-LiquidAgent-harnes
 |---|---|---|
 | `release.yml` | 只认 `push.tags: v*` 与 `workflow_dispatch`；本波不推 tag ⇒ **0 run 是预期** | 打 tag 发版时。改它之前先本地 `actionlint`（YAML 语法 GitHub 侧会校验，但**步骤语义**不会） |
 | `paths-ignore` 覆盖的纯文档提交 | `docs/**` 与 `**/*.md` 被忽略 ⇒ 纯文档推送 0 run | 无需处理；但**别把「必须验证的清单」只放在 `.md` 里**，它不会触发任何闸门 |
-| 真机验收（OPPO PDRM00 / A13） | 与 CI 无关 | 见 W4-D。注意本机 adb 默认 5037 被占，要用 `-P 15037` |
+| 真机验收（某 OPPO 机型 / A13） | 与 CI 无关 | 见 W4-D。注意本机 adb 默认 5037 被占，要用 `-P 15037` |
 | 新增第 12 个模块 | 本波不新增 | 若新增，必须同时改 4 处：`settings.gradle.kts` include / `arch-guard.sh` 的 `MODULES` 数组（G9 三向相等）/ G6 边界表 / `EXPECTED_TESTS`。漏一处直接红 |
 
 ---
