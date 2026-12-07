@@ -243,7 +243,10 @@ env:
   #   元信息 allowlist / 固定名覆盖写 / 授权面 ClipData+GRANT）；1002 + 9 = 1011。
   # W99 批B：+10 = 模式轴判据（AgentMode 5 条 / 审批放行 2 条 / 执行闸门 2 条 / 模式段 1 条）
   #   = 1021。两条方向对照必带（AGENT 仍执行 / 白名单外仍审批），否则「一律跳过」能骗过判据。
-  EXPECTED_TESTS: '1021'
+  # W99 续波 批C1+C2a+C2c：+26 = 会话身份/沙箱判据
+  #   （ConversationId 5 / SessionStore+sandboxFilesFor 10 / FileMemoryStore md 4 /
+  #    SkillImportValidator escapes 5 / FileWriteTool tmp 2）+ SessionRegistry 4 = 1047。
+  EXPECTED_TESTS: '1047'
 
 jobs:
   # ===========================================================================
