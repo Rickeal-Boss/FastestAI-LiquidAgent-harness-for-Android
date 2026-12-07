@@ -37,5 +37,5 @@ head = 96e8ed5aa7a15120afafd4e1b2e06f64b106b413
 head = 4706042352e9a9f1b8f2916c4576339c20f206d6
   47791976805 | Secret scan | completed | success | push
   47791976696 | Build | completed | failure | push
-  # Secret scan 已绿（3b-ext 假 HIT 消除，真盘符 C://Users//u 仍拦）。
+  # Secret scan 已绿（3b-ext 假 HIT 消除，真盘符双分隔符形态仍拦）。
   # Build 仍红在差集（BASE_SHA=96e8ed5 未登记）；本条登记后下一次 push 应绿。

@@ -39,8 +39,14 @@
 |---|---|---|
 | `47667579051` Build @ d89a61c | failure | 差集步 `UNREGISTERED_RUN 47655463992`；其余四 job success |
 | `47670819666` Build @ 173eae5 | failure | 差集步 `UNREGISTERED_RUN 47668241308`；其余四 job success |
+| `47791008115` Secret @ 96e8ed5 | failure | 3b-ext 真红：CI 版 DBLSEP_RE 缺盘符左边界，与本地 w46 定义漂移，命中外链假形态 4 处 |
+| `47791008151` Build @ 96e8ed5 | failure | 差集步 `UNREGISTERED_RUN`（force-push 后 BASE_SHA 无 run）；其余四 job success |
+| `47791976805` Secret @ 4706042 | success | 3b-ext 修复生效（假 HIT 消除，真盘符形态仍拦） |
+| `47791976696` Build @ 4706042 | failure | 差集步 `UNREGISTERED_RUN 96e8ed5`（未登记） |
+| `47793207447` Secret @ 7720068 | failure | 3b-ext：登记注释里写了真盘符形态字面（判据与登记文本自命中），已改描述 |
+| `47793207547` Build @ 7720068 | failure | 差集步 `UNREGISTERED_RUN 47791976696 / 47791976805`（登记写在 evidence 而非 docs 表内行） |
 
-两红均**不是编译或单测失败**；登记件见 `docs/w99-dispatch.md` §五。
+两红均**不是编译或单测失败**；登记件见 `docs/w99-dispatch.md` §五。续波两红同型（3b-ext 判据漂移 + 契约㉒ 差集），均已按根因真修复。
 
 ## 三、口径订正（对外审 P1 的处置）
 
