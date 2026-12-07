@@ -82,9 +82,6 @@ class McpToolSources(
     var lastMessage: String? = null
         private set
 
-    /** 已注册的工具名（诊断 / UI 展示用）。 */
-    fun registeredNames(): Map<String, Set<String>> = registered.mapValues { it.value.toSet() }
-
     private class McpToolAdapter(
         private val source: McpClient,
         override val spec: ToolSpec,

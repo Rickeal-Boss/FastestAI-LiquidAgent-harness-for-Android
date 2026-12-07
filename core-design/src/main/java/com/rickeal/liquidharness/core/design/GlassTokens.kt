@@ -17,33 +17,20 @@ data class GlassTokens(
     val radiusXl: Dp = 30.dp,
     val radiusFull: Dp = 999.dp,
     // ---- 描边 / 高光 ----
-    val borderWidth: Dp = 1.dp,
     val highlightStrokeWidth: Dp = 1.5.dp,
-    /** 方向性边缘光的衰减带比例（相对形状短边） */
-    val specularBandRatio: Float = 0.34f,
     /**
      * 方向性边缘光的光源方位角（度，屏幕坐标系：0° = 正右，90° = 正下，顺时针）。
      * 45° 表示光从左上方射入 —— 玻璃的左上边缘最亮，右下边缘最暗。
      */
     val specularAngle: Float = 45f,
-    /** 边缘光向内的衰减强度：越大，光晕越贴边（1 = 线性衰减）。 */
-    val specularFalloff: Float = 1f,
     // ---- 模糊 / 折射 ----
     /** 真实背景模糊的兜底半径（玻璃节点用材质自带的 blurRadius） */
     val blurRadius: Dp = 28.dp,
-    val refractionSpread: Dp = 6.dp,
     // ---- 阴影 ----
     val shadowElevation: Dp = 8.dp,
-    val ambientShadowAlpha: Float = 0.18f,
-    // ---- 内边距 ----
-    val paddingXs: Dp = 6.dp,
-    val paddingSm: Dp = 10.dp,
-    val paddingMd: Dp = 14.dp,
-    val paddingLg: Dp = 18.dp,
     // ---- 间距 ----
     val gapSm: Dp = 8.dp,
     val gapMd: Dp = 12.dp,
-    val gapLg: Dp = 20.dp,
     /**
      * 卡片↔卡片之间的列表间距（W79）。
      *

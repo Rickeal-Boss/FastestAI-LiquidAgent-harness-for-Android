@@ -137,10 +137,6 @@ class OverlayBlurState {
     val shellActive: Boolean
         get() = holders.containsValue(OverlayBlurScope.SHELL)
 
-    /** 是否有任意覆盖层占用（含 [OverlayBlurScope.PANEL]）——「页签条也要糊」的判据。 */
-    val anyActive: Boolean
-        get() = holders.isNotEmpty()
-
     /**
      * 登记一个覆盖层。 [owner] 用 `remember { Any() }` 的令牌（身份比较，天然唯一）。
      * 重复登记同一 owner 幂等（覆盖 scope）。

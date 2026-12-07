@@ -28,10 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 fun rememberImagePicker(onPicked: (uri: String, name: String) -> Unit): () -> Unit =
     rememberDocumentPicker(mimeTypes = arrayOf("image/*"), onPicked = onPicked)
 
-@Composable
-fun rememberAudioPicker(onPicked: (uri: String, name: String) -> Unit): () -> Unit =
-    rememberDocumentPicker(mimeTypes = arrayOf("audio/*"), onPicked = onPicked)
-
 /**
  * 文本 / Markdown 文件选择。
  *

@@ -6,7 +6,6 @@ import com.rickeal.liquidharness.core.engine.provider.OpenAiCompatibleAdapter
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.model.GenerationRequest
-import com.rickeal.liquidharness.core.model.ProviderKind
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.SamplingParams
@@ -86,8 +85,6 @@ class EndpointProbe(
             }
         }
 
-    /** W1 只实现了 OpenAI 兼容族（Anthropic / Gemini 的 adapter 是 W2）。 */
-    fun supports(endpoint: RemoteEndpoint): Boolean = endpoint.kind == ProviderKind.OPENAI_COMPATIBLE
 }
 
 /** 测试连接的结果。`detail` 是诊断细节（英文常量 / 服务端原文），不是用户文案。 */
