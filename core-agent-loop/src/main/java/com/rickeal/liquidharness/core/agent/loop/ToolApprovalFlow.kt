@@ -8,6 +8,7 @@ import com.rickeal.liquidharness.core.agent.tool.ParamGatedTool
 import com.rickeal.liquidharness.core.agent.tool.Tool
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.ToolCall
+import com.rickeal.liquidharness.core.model.ToolSourceKind
 import com.rickeal.liquidharness.core.model.ToolSpec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
@@ -151,10 +152,16 @@ class ToolApprovalFlow(
         }
     }
 
-    /** W99：完全读写模式下允许免卡的四个工作区工具。判定是纯函数（模式 + 名字）。 */
+    /**
+     * W99：完全读写模式下允许免卡的四个工作区工具。判定是纯函数（模式 + 来源 + 名字）。
+     *
+     * `source == BUILTIN` 是 W99 外审 P2-2 的加固：`WORKSPACE_FULL_ALLOW` 只按名字放行，
+     * 远端 MCP 若注册同名工具就会被误放行 —— 名字不可信，来源才可信。
+     */
     private fun workspaceFullAllowed(ctx: TurnContext, call: ToolCall, tool: Tool): Boolean =
         ctx.request.workspaceFullAccess &&
             ctx.request.mode.allows(tool.spec) &&
+            tool.spec.source == ToolSourceKind.BUILTIN &&
             call.name in WORKSPACE_FULL_ALLOW
 
     /** 静态判据 + 参数级闸门。见类头第 2、3 条。 */

@@ -17,8 +17,7 @@ import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.ConversationIdentity
 import com.rickeal.liquidharness.core.model.Role
-// 别名：本类自己有一个 `newConversation()` 方法（重置对话，返回 Unit），
-// 直接 import 顶层同名函数会被成员方法遮蔽 ⇒ 初始化式被推成 Unit。
+// 别名：本类成员 newConversation()（返回 Unit）会遮蔽顶层同名函数。
 import com.rickeal.liquidharness.core.model.newConversation as newConversationIdentity
 import com.rickeal.liquidharness.core.chat.ChatBubble
 import com.rickeal.liquidharness.core.chat.ChatUiState
@@ -70,8 +69,10 @@ class ChatViewModel(
 
     private var activeRunner: AgentRunner? = null
 
-    /** 当前会话身份：conversationId 分历史、sandboxId 定工具根（C2a；分支沿用同一 sid）。 */
+    /** 会话身份（C2a，sandboxId 定工具根）与下一段对话默认模式（C2b 接线）。 */
     private var identity: ConversationIdentity = newConversationIdentity()
+    private var defaultMode: com.rickeal.liquidharness.core.model.AgentMode =
+        com.rickeal.liquidharness.core.model.AgentMode.AGENT
 
     /** 待刷新的流式文本。只在主线程访问（`viewModelScope` 默认 Main），[StreamFlushBuffer] 自身不加锁。 */
     private val flushBuffer = StreamFlushBuffer()
@@ -99,11 +100,8 @@ class ChatViewModel(
     private var pendingApprovalDeferred: CompletableDeferred<ToolApprovalDecision>? = null
 
     /**
-     * 会话级审批授权（「本会话允许相同调用」）：内核 `ToolApprovalFlow` 一次 run 一个实例，
-     * 缓存随实例生灭 ⇒ 不挂这里就会「文案说本会话、行为是本 run」（界面说谎）。
-     * 生命周期 = 一段对话，经 `runner.run(..., approvalCache=)` 注入。
-     * 作用域边界：仅 [newConversation] 换**新实例**（旧 run 已捕获旧引用，clear 挡不住迟到写回）。
-     * ⚠️ 刻意不在 [stop] 清：停止 run 不是撤销授权。线程模型见 [ToolApprovalCache] 类头。
+     * 会话级审批授权：内核 `ToolApprovalFlow` 一次 run 一实例，缓存随实例生灭 ⇒ 不挂这里就会
+     * 「文案说本会话、行为是本 run」。仅 [newConversation] 换新实例（旧 run 持旧引用）；不在 [stop] 清。
      */
     private var approvalCache = ToolApprovalCache()
 
@@ -120,9 +118,11 @@ class ChatViewModel(
     init {
         observeSessionFootprint(state, container, viewModelScope)
         viewModelScope.launch { refreshEndpoint() }
-        // 恢复持久化会话身份（首次启动无文件 ⇒ 保留构造期 newConversation 的默认）。
-        // load 在用户输入前早已完成，故 runOnce 读 identity 无可见竞态。
-        viewModelScope.launch { identity = container.sessionStore.load() ?: identity }
+        // 恢复持久化会话身份 + 下一段对话默认模式（load 在用户输入前早已完成）。
+        viewModelScope.launch {
+            identity = container.sessionStore.load() ?: identity
+            defaultMode = container.settings.agentMode.first()
+        }
         // MCP 工具清单同步：一次会话一次（失败不影响对话）。
         // 放在 init 而不是每次 send：远端 `tools/list` 是网络往返，每发一条消息等它一次
         // 会把「首字延迟」拖到秒级；清单在一次会话内几乎不变。
@@ -227,7 +227,7 @@ class ChatViewModel(
             ChatUiState(
                 endpointLabel = it.endpointLabel,
                 contextLimit = it.contextLimit,
-                mode = it.mode,
+                mode = defaultMode,
             )
         }
         // 新对话 = 全新会话身份（conversationId + sandboxId 都要换）并落盘；

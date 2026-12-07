@@ -222,7 +222,8 @@ data class ChatUiState(
      *
      * 只在这里存**本段对话当前使用的模式**；下一段对话的默认值在
      * `SettingsRepository.agentMode`（两个真值源刻意分开：切换模式是会话动作，
-     * 改默认值是设置动作）。`newConversation` 走 `ChatUiState(...)` 重建 ⇒ 回到 AGENT。
+     * 改默认值是设置动作）。`newConversation()` **保留当前模式**（`mode = it.mode`），
+     * 不复位；ViewModel 新建时从 [AgentMode.AGENT] 起步。
      */
     val mode: AgentMode = AgentMode.AGENT,
     /**
