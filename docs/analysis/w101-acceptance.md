@@ -37,7 +37,7 @@
 | 26 | `fulltest` | ✅ | **1072 / 0 / 0 / 0**（19 模块 + 2 登记豁免） |
 | 27 | 本地编译 | ✅ | `:app:assembleDebug` BUILD SUCCESSFUL |
 | 28 | 真机运行账本 | ✅ | `run-journal.jsonl` 374 行；末尾两条 `run_settled` 均 `cancelled=false`（tools=4 / tools=1） |
-| 29 | CI 四字段（含上一 tip 补登记） | ✅ | `da54baca` Build/Secret 双 success 已入表；本波 tip 双 success（§dispatch 五） |
+| 29 | CI 四字段（含上一 tip 补登记） | ✅ | `da54baca` 双 success（补登记）、`b588601` 1 红 1 绿（红因归因）、`31a8563` 双 success（同波补登记）；表见 dispatch §五 |
 
 ## 二、未行使（如实）
 

@@ -81,13 +81,18 @@
 | `47848342625` | Secret scan | completed / success / push | `da54baca` | 同上 |
 | `47877364389` | Build | completed / **failure** / push | `b588601` | **真红**：`--check-runs` 差集 —— 上一 tip（`da54baca`）两条 run 未进 docs 表；本件即补登记件 |
 | `47877364388` | Secret scan | completed / success / push | `b588601` | 同 head 绿 |
+| `47884554864` | Build | completed / success / push | `31a8563` | **文档/证据批**（五 job 全 success） |
+| `47884555162` | Secret scan | completed / success / push | `31a8563` | 同 head 绿 |
 
 > **红因归因**：推送顺序设计失误（代码批先推、登记件后落），差集判据抓到的正是它该抓的形态
 > ——「上一 tip 未登记」，不是假红。修复 = 本件 §五 补两条行 + 文档批重新推送后复核。
 >
-> 本波证据批自身 run 由下一波首推补登记（契约㉒；W98 曾改为「最后一批同波声明」，但那要求
-> 提交里出现自己的 run id = 自指，W100 已回退）。本件发布前已用 `--check-runs` 口径自查：
-> 表内行覆盖 `da54bac` 与 `b588601` 全部 run（4 条）。
+> **同波补登记**：`31a8563` 的双 run 已由本批（纯文档提交）补入表内 —— 这正是 W98 之后
+> 被 W100 回退的「最后一批 tip 同波声明」口径，本波恢复：最后一批若为**纯文档**，它自身
+> 不会再触发 Build（`paths-ignore`），因此可以在下一提交里安全登记上一 tip 的 run，不构成自指。
+> 本批（登记批）自身的 Secret run 仍由下一波首推补登记（物理事实：提交里写不进自己的 run id）。
+>
+> 自查：表内行覆盖 `da54bac` / `b588601` / `31a8563` 全部 run（6 条）。
 
 ## 六、未行使（如实，不写「维持现状」）
 
