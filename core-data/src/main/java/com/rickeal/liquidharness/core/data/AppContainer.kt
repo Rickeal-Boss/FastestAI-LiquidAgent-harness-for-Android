@@ -204,7 +204,7 @@ class AppContainer(context: Context) {
                 .forEach { registry.register(it) }
             com.rickeal.liquidharness.core.agent.tool.tools.skillTools(skills)
                 .forEach { registry.register(it) }
-            // ⚠️ `speak` **默认不注册**（W3 真机实测后关闭）：OPPO PDRM00 默认 TTS
+            // ⚠️ `speak` **默认不注册**（W3 真机实测后关闭）：某 OPPO 机型的默认 TTS
             // `com.iflytek.speechsuite` 会把工具协程挂住 40s+ 且点停止无法中断（阻塞调用
             // 不在挂起点上）—— 会挂死 run 的工具比没有更糟。实现与单测保留，换 TTS 正常的
             // 设备后取消下面注释即可启用（**能力缺口**，非「已支持」）。
