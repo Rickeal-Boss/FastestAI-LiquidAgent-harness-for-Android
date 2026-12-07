@@ -26,9 +26,35 @@ enum class TerminationReason {
     Interrupted,
 }
 
-/** 计划步骤状态。消费者：`feature-chat` 的计划卡片、`core-agent` 的 plan 工具。 */
+/**
+ * 计划步骤状态（五格，W101）。
+ *
+ * [BLOCKED] 是批 E 新增的第五格：四格（待办 / 进行中 / 完成 / 跳过）描述不了
+ * 「这一步卡住了、需要用户处理」—— 模型此前只能把它标成 SKIPPED，而「跳过」与
+ * 「被阻塞」对用户是两件完全不同的事。
+ *
+ * 🔴 消费者（UI 的 `when` 与任何状态映射）**必须穷尽**，不许写 `else`：
+ * 新增一格时编译器会把所有漏改点变成编译错误，这是本枚举唯一的防漏机制。
+ */
 @Serializable
-enum class PlanStepStatus { PENDING, IN_PROGRESS, DONE, SKIPPED }
+enum class PlanStepStatus {
+    PENDING,
+    IN_PROGRESS,
+    DONE,
+    BLOCKED,
+    SKIPPED;
+
+    /** 线上/落盘形态（小写下划线）：工具参数与回灌文本都用它，避免第二份映射。 */
+    val wire: String get() = name.lowercase()
+
+    companion object {
+        /** 宽容解析：大小写与连字符都接受（模型常写 `in-progress`）。未知值返回 null。 */
+        fun fromWire(raw: String): PlanStepStatus? {
+            val key = raw.trim().lowercase().replace('-', '_')
+            return entries.firstOrNull { it.wire == key }
+        }
+    }
+}
 
 /**
  * 计划步骤。

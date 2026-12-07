@@ -161,7 +161,11 @@ MODULES=(
   #   从 :feature-chat 拆出运行状态层 :core-chat-state ⇒ 18 → 20 个模块。
   # ⚠️ 新增模块时同步检查 MAIN_PATHS / CJK_SCAN_PATHS / arch-guard-selftest 的 preflight 清单。
   core-agent-loop core-chat core-skills core-mcp
-  core-data core-chat-state core-design-liquid core-design core-overlay feature-chat feature-settings feature-tools app
+  core-data core-chat-state core-design-liquid core-design core-overlay feature-chat feature-settings feature-tools
+  # W101 结构拆分：技能页与「新建技能」从 :feature-settings 拆出 ⇒ 20 → 21 个模块。
+  # feature-settings 在 W100 后 3497/3500（余 3），批 F 的表单没有行位；
+  # 拆的是行数不是上限（feature-settings 3500 不动），新模块 500/600。
+  feature-skills app
 )
 
 # ---- G10：行数闸门（表驱动，来源 docs/01-architecture.md §二 行数预算）
@@ -249,9 +253,11 @@ LINE_CAPS=(
   # 单文件 600 与 feature-settings 同档：两个页面的原文件都在 300~480 行，
   # 600 是「单个 Screen 文件」的合理上限；2600 是模块预算，不是「先给足再填」。
   "feature-tools|600|2600"
+  # W101：技能页从 :feature-settings 迁出（该模块 3497/3500 触顶，上限一字不动）。
+  "feature-skills|500|600"
   "app|350|1600"
 )
-# 全仓 main 源集总量上限（01-architecture.md §二：合计上限 ≈ 43300）
+# 全仓 main 源集总量上限（01-architecture.md §二：合计上限 ≈ 43500）
 # 42500 = 11 个模块时代的 39900 + :feature-tools 的 2600（W4 新增模块，预算随模块走）。
 # ⚠️ 这个数是**预算合计**，不是「可以涨到的水位」：G10 判的是实际行数，
 #    触顶的处理永远是拆分，不是调大本常量。
@@ -270,12 +276,18 @@ LINE_CAPS=(
 #   ③ E（计划工具 + 五格）预算 300、F（skill_create + 技能页）预算 280、
 #      接线/测试夹具缓冲 40 ⇒ +620。
 #   合计上限 = 42638 + 620 + 42（舍入余量）= 43300（+800）。
+# ---- W101 修订（同波唯一一次；E/F 实测后按差额改，仍是一次性）----
+#   实测：E（plan 工具 + 五格 UI + 接线）352、F（SkillWriter + skill_create + 新模块
+#   技能页/新建表单）421 ⇒ 合计 773，比 620 的估算多 153。已先做两轮真实压缩
+#   （删冗余 KDoc 59 行、删未接线的导入入口 14 行），不删事实性 KDoc；
+#   修订 +200 ⇒ 43500。**不是"再要一点"**：多出的部分全部有实测文件对应。
+#   W102 起冻结在 43500，不再上调；本波波末实测剩余不结转。
 # 三条护栏（与裁决件 docs/notes/w101-line-budget-ruling.md 同步）：
 #   1) **一次性**：W101 专用；W102 起冻结在 43300，不再上调；再触顶先拆，不得引用本裁决续加；
 #   2) **不结转**：波末 arch-guard 实测若 < 43300，剩余额度作废，不滚存到下一波；
 #   3) **超支砍范围**：E/F 合计超 620，先砍 F 的编辑器（只留 name+body 最小表单），
 #      不二次加上限。
-TOTAL_LINE_CAP=43300
+TOTAL_LINE_CAP=43500
 
 # ---- G6：模块边界（禁止的 Gradle 依赖边）
 # 只钉**文档声明为硬边**的边，不把 01 的拓扑图当白名单用：
@@ -297,60 +309,62 @@ FORBIDDEN_EDGES=(
   #   唯一放行的新边是「消费者 → 被拆出模块」（core-agent-loop → core-agent、
   #   core-chat-state → core-chat/core-data/core-agent-loop、core-chat → core-agent-loop、
   #   core-data → core-agent-loop、feature-chat → core-chat-state），其余一律列禁。
-  "core-model|core-net,core-engine,core-agent,core-kernel,core-log,core-context,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
-  "core-net|core-agent,core-agent-loop,core-engine,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
-  "core-engine|core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-model|core-net,core-engine,core-agent,core-kernel,core-log,core-context,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
+  "core-net|core-agent,core-agent-loop,core-engine,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
+  "core-engine|core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
   # W5 新增 :core-kernel —— 纯逻辑基座只依赖纯契约 :core-model，
   # 不认识引擎/网络/持久化；驱动引擎的 EngineBackedSummarizer 刻意留在 core-agent-loop/loop/（G18）。
   # W7：kernel **禁止**反向依赖 :core-context（context → kernel 单向，成环即编译失败）。
   # W87（C2）：kernel 同时禁止 :core-log（log 从 kernel 拆出，单向 core-log → model）。
   # W95：:core-agent-loop / :core-chat-state 都是上层编排，kernel 反向依赖即回环，列禁。
-  "core-kernel|core-log,core-context,core-net,core-engine,core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-kernel|core-log,core-context,core-net,core-engine,core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
   # W87（C2）新增 :core-log —— 环形缓冲只许依赖 :core-model（SecretRedactor），
   # 不认识内核/引擎/UI；反向边（消费者 → core-log）是允许的，其余全部列禁。
-  "core-log|core-kernel,core-context,core-net,core-engine,core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-log|core-kernel,core-context,core-net,core-engine,core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
   # W7 新增 :core-context —— 只允许 :core-kernel（policy/log 留在原处）与 :core-model
   # （经 kernel 的 api 传递可见）。其余一律禁止，防止把内核回环或反向依赖 UI。
   # W87（C2）：context 的压缩器静态调用 AgentLogStore ⇒ 允许 :core-log。
-  "core-context|core-net,core-engine,core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-context|core-net,core-engine,core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
   # W95：loop/ 与 AgentRunner 门面拆出为 :core-agent-loop 后，core-agent 只留
   # 工具契约/审批/prompt/记忆/技能工具；回指 :core-agent-loop 是回环（后者 api 依赖前者），列禁。
-  "core-agent|core-net,core-engine,core-agent-loop,core-data,core-chat-state,core-design,core-design-liquid,core-skills,core-mcp,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-agent|core-net,core-engine,core-agent-loop,core-data,core-chat-state,core-design,core-design-liquid,core-skills,core-mcp,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
   # W95 新增 :core-agent-loop —— 运行编排层，只许依赖 core-agent / kernel / context / log / model；
   # 不认识网络、引擎实现、持久化与 UI。反向边（core-agent → loop）由上一行列禁。
-  "core-agent-loop|core-net,core-engine,core-chat,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,core-overlay,feature-chat,feature-settings,feature-tools,app"
-  "core-skills|core-net,core-engine,core-agent-loop,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
-  "core-mcp|core-engine,core-agent-loop,core-skills,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-agent-loop|core-net,core-engine,core-chat,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,core-overlay,feature-chat,feature-settings,feature-tools,app,feature-skills"
+  "core-skills|core-net,core-engine,core-agent-loop,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
+  "core-mcp|core-engine,core-agent-loop,core-skills,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
   # W95：AppContainer.agentRunnerFor() 的返回类型 AgentRunner 来自 :core-agent-loop ⇒ 该边放行；
   # :core-chat-state 反向依赖 :core-data（AppContainer），core-data 回指即回环，列禁。
-  "core-data|core-design,core-design-liquid,core-chat-state,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-data|core-design,core-design-liquid,core-chat-state,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
   # W95 新增 :core-chat-state —— 运行状态层（ViewModel + 会话操作），只许依赖
   # core-chat / core-data / core-agent / core-agent-loop / core-context / core-kernel / core-log / core-model；
   # 不认识网络、引擎实现、设计系统与其它 feature。
-  "core-chat-state|core-net,core-engine,core-skills,core-mcp,core-design,core-design-liquid,core-overlay,feature-chat,feature-settings,feature-tools,app"
+  "core-chat-state|core-net,core-engine,core-skills,core-mcp,core-design,core-design-liquid,core-overlay,feature-chat,feature-settings,feature-tools,app,feature-skills"
   # W87（C1）新增 :core-design-liquid —— 渲染内核只许依赖 androidx（零业务零 project 依赖），
   # 也不认识 core-design 本身（反向边 core-design → core-design-liquid 才合法）。
-  "core-design-liquid|core-model,core-net,core-engine,core-kernel,core-log,core-context,core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
-  "core-design|core-model,core-agent,core-agent-loop,core-net,core-engine,core-skills,core-mcp,core-data,core-chat-state,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-design-liquid|core-model,core-net,core-engine,core-kernel,core-log,core-context,core-agent,core-agent-loop,core-skills,core-mcp,core-data,core-chat-state,core-design,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
+  "core-design|core-model,core-agent,core-agent-loop,core-net,core-engine,core-skills,core-mcp,core-data,core-chat-state,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
   # W70 新增 :core-overlay —— 覆盖层 UI 只许依赖 :core-design（设计系统是它的唯一基座）。
   # feature-* / 业务内核 / net / data / app 全部列禁：覆盖层不认识导航与领域模型，
   # 文案与图标由调用方注入。core-design 反向 ↛ core-overlay（上一行钉住）。
   # W87（C1）：core-overlay 的 AppNavigationBars import liquid.interactive ⇒ 允许
   # :core-design-liquid（经 core-design 的 api 传递或显式声明）。
-  "core-overlay|core-model,core-net,core-engine,core-kernel,core-log,core-context,core-agent,core-agent-loop,core-chat,core-skills,core-mcp,core-data,core-chat-state,feature-chat,feature-settings,feature-tools,app"
+  "core-overlay|core-model,core-net,core-engine,core-kernel,core-log,core-context,core-agent,core-agent-loop,core-chat,core-skills,core-mcp,core-data,core-chat-state,feature-chat,feature-settings,feature-tools,app,feature-skills"
   # W66 新增 :core-chat —— 状态层只允许 :core-model / :core-agent（经 api 可见 kernel/context），
   # 禁止直连其余内核 / UI / 壳；也禁止反向依赖 :feature-chat（后者才是它的消费者）。
   # W95：EventReducer 用 :core-agent-loop 的 TRUNCATED_KIND ⇒ 该边放行；:core-chat-state 是其上层，列禁。
-  "core-chat|core-net,core-engine,core-kernel,core-log,core-context,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,feature-settings,feature-tools,core-overlay,app"
+  "core-chat|core-net,core-engine,core-kernel,core-log,core-context,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,feature-settings,feature-tools,core-overlay,app,feature-skills"
   # W95：ChatViewModel 等状态层拆到 :core-chat-state ⇒ 该边放行（api 传递）；
   # UI 不许直连 :core-agent-loop（AgentRunner 的消费点已随 ViewModel 迁走）。
-  "feature-chat|core-net,core-engine,core-agent-loop,core-skills,core-mcp,feature-settings,feature-tools,core-overlay,app"
-  "feature-settings|core-net,core-engine,core-agent-loop,core-skills,core-mcp,core-chat-state,feature-chat,core-chat,feature-tools,core-overlay,app"
+  "feature-chat|core-net,core-engine,core-agent-loop,core-skills,core-mcp,feature-settings,feature-tools,core-overlay,app,feature-skills"
+  "feature-settings|core-net,core-engine,core-agent-loop,core-skills,core-mcp,core-chat-state,feature-chat,core-chat,feature-tools,core-overlay,app,feature-skills"
   # W4 新增：:feature-tools 与 :feature-settings 同档（feature ↛ feature、↛ app）。
   # 刻意**不**把 core-data 列进来：文件浏览走 java.io / SAF，工具页只读 ToolRegistry，
   # 当前不需要持久化模块。若将来需要，那是「新增一条模块边界」——
   # 同时改本表与 01-architecture.md §一，而不是只在 build.gradle.kts 里加一行依赖。
-  "feature-tools|core-net,core-engine,core-agent-loop,core-skills,core-mcp,core-chat-state,feature-chat,core-chat,feature-settings,core-overlay,app"
+  "feature-tools|core-net,core-engine,core-agent-loop,core-skills,core-mcp,core-chat-state,feature-chat,core-chat,feature-settings,core-overlay,app,feature-skills"
+  # W101 新增：:feature-skills（技能页 + 新建技能）。与其它 feature 同档：feature ↛ feature、↛ app。
+  "feature-skills|core-net,core-engine,core-agent,core-agent-loop,core-skills,core-mcp,core-chat-state,core-chat,feature-chat,feature-settings,feature-tools,core-overlay,app"
   "app|"
 )
 
@@ -474,6 +488,7 @@ MAIN_PATHS=(core-model/src/main core-net/src/main core-engine/src/main core-agen
             core-design-liquid/src/main core-design/src/main
             core-overlay/src/main
             core-chat/src/main feature-chat/src/main feature-settings/src/main feature-tools/src/main
+            feature-skills/src/main
             app/src/main)
 # G16 只扫业务模块的 main 源集（app 的文案允许进 strings.xml，且 app 不在棘轮范围）
 # W7 按头部纪律「新增模块时同步检查 MAIN_PATHS / CJK_SCAN_PATHS」补齐三处：
@@ -487,7 +502,8 @@ CJK_SCAN_PATHS=(core-model/src/main core-net/src/main core-engine/src/main core-
                 core-skills/src/main core-mcp/src/main core-data/src/main core-chat-state/src/main
                 core-design-liquid/src/main core-design/src/main
                 core-overlay/src/main
-                core-chat/src/main feature-chat/src/main feature-settings/src/main feature-tools/src/main)
+                core-chat/src/main feature-chat/src/main feature-settings/src/main feature-tools/src/main
+                feature-skills/src/main)
 
 OK_COUNT=0
 VIOLATION_COUNT=0

@@ -3,6 +3,8 @@ package com.rickeal.liquidharness.core.chat
 import com.rickeal.liquidharness.core.agent.loop.TRUNCATED_KIND
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.BottleneckReport
+import com.rickeal.liquidharness.core.model.PlanStep
+import com.rickeal.liquidharness.core.model.PlanStepStatus
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.TerminationReason
 import com.rickeal.liquidharness.core.model.ToolCall
@@ -513,4 +515,25 @@ class EventReducerTest {
 
     private fun readSpec(): ToolSpec =
         ToolSpec(name = "file_read", description = "read a file")
+
+    /**
+     * W101/批E：计划是**单向镜像** —— `PlanUpdated` 整体替换 UI 侧列表，
+     * 且不碰气泡 / 流式态（计划块与对话是两条独立的渲染通道）。
+     */
+    @Test
+    fun planUpdatedMirrorsTheSnapshotWithoutTouchingBubbles() {
+        val steps = listOf(
+            PlanStep(title = "read"),
+            PlanStep(title = "patch", status = PlanStepStatus.IN_PROGRESS),
+            PlanStep(title = "verify", status = PlanStepStatus.BLOCKED),
+        )
+
+        val state = EventReducer.reduce(ChatUiState(), AgentEvent.PlanUpdated(steps))
+
+        assertEquals(steps, state.plan)
+        assertTrue(state.bubbles.isEmpty())
+        // 第二次是全量替换而不是追加：工具侧已经持有全量，追加会让 UI 出现两份计划。
+        val replaced = EventReducer.reduce(state, AgentEvent.PlanUpdated(steps.take(1)))
+        assertEquals(1, replaced.plan.size)
+    }
 }

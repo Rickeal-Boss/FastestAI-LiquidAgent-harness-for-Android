@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.core.chat
 import androidx.compose.runtime.Immutable
 import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.model.Attachment
+import com.rickeal.liquidharness.core.model.PlanStep
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.TerminationReason
 
@@ -236,6 +237,16 @@ data class ChatUiState(
      * 撤销 = 清空本字段（`ChatViewModel.undoCompress`），不需要回滚任何数据。
      */
     val compression: SessionCompression? = null,
+    /**
+     * 当前会话的计划（批 E）。
+     *
+     * **镜像，不是真值源**：真值在 `core-agent` 的 `PlanStateHolder`（per-session 工具表），
+     * 本字段只由 `AgentEvent.PlanUpdated` 单向刷新（见 [EventReducer]）。UI 不反写 ——
+     * 反写会让「用户拖了顺序但模型没看见」这种分家状态成为可能。
+     *
+     * 空 = 没有计划（普通对话）；`newConversation()` 重置 state 时自然清空。
+     */
+    val plan: List<PlanStep> = emptyList(),
 ) {
     /** 发送按钮可用性：非流式、有输入或有附件、已配置端点。 */
     val canSend: Boolean

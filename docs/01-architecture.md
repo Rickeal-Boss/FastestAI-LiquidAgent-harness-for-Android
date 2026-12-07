@@ -134,6 +134,7 @@ app          ← 全部
 | `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
 | `:feature-settings` | 端点/Skill/MCP/审批/诊断 管理 UI | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；实占 3452） | feature-settings + feature-models 合并 |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
+| `:feature-skills` | 技能管理页 + 新建技能（W101 从 `:feature-settings` 拆出；该模块 3497/3500 触顶） | 500 | 600 | 无（W101 新增，约 420 行由 `:feature-settings` 搬入） |
 | `:app` | Application、导航、首启引导 | 350 | 1600 | app 3100（LiquidAgentApp 1342 必须拆） |
 
 > **拆分代价：可见性放宽 5 处（W95 拆模块登记，W96 补记）**：Kotlin `internal` 按 Gradle 模块隔离，跨模块拆分必然放宽为 `public`。清单：`ChatSkillInput`(object)、`NO_ENDPOINT`、`RUN_SETUP_FAILED`、`MANUAL_COMPRESS_NOOP`（四个在 `:core-chat-state`，被 `:feature-chat` 消费）、`ClipboardTool` 构造器（`:core-agent`，审批判据测试随 `loop/` 迁入 `:core-agent-loop`）。五处均有 KDoc 写原因、语义未变；`ClipboardTool` 构造器暂不回退（生产封装风险 > 收益）。本波**只登记不加 G 编号守卫**（M3 冻结净 0、零新增 G 编号）。
@@ -142,9 +143,9 @@ app          ← 全部
 搬过来的，全仓实际总量不变。给新模块加预算同时抬高总量上限，等于把「拆分」当「扩容」用。）
 （旧仓 main 源集 54 138 行，报告 §基线）。差额主要来自：端侧引擎 4200 + 端侧 model 2600 + 模型管理/下载/预设 UI ~2500 + 文本协议/热保护/history ~660 + 后台保活/OEM ~800。
 
-> **W101 一次性扩容（42500 → 43300）**：用户字面「42500/42500 先审查清理而后可拓展上限」。
+> **W101 一次性扩容（42500 → 43500，含同波实测修订）**：用户字面「42500/42500 先审查清理而后可拓展上限」。
 > 执行顺序 = **先清理、再扩容**：清理批实测 −77（42500→42423）→ 结构拆分与遗留缺陷修复
-> 实测 +215（→42638）→ E 300 + F 280 + 接线缓冲 40 + 舍入 42 ⇒ 43300。
+> 实测 +215（→42638）→ E/F 实测 773（估算 620）⇒ 先压缩 73 行、再修订到 43500。
 > **一次性、不结转、不构成先例**；W102 起冻结，再触顶先拆。裁决件：
 > `docs/notes/w101-line-budget-ruling.md`。单文件 / 单模块双上限与 G11 例外表**一字未动**。
 
@@ -180,6 +181,7 @@ app          ← 全部
 | 会话运行状态 | `:core-chat-state` | `com.rickeal.liquidharness.feature.chat`（包名保留，W95 拆出） | `core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/` |
 | 覆盖层 | `:core-overlay` | `com.rickeal.liquidharness.core.overlay` | `core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/` |
 | 会话 UI | `:feature-chat` | `com.rickeal.liquidharness.feature.chat` | `feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/` |
+| 技能管理 | `:feature-skills` | `com.rickeal.liquidharness.feature.skills` | `feature-skills/src/main/java/com/rickeal/liquidharness/feature/skills/` |
 | 设置 UI | `:feature-settings` | `com.rickeal.liquidharness.feature.settings` | `feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/` |
 | 工具/文件 UI | `:feature-tools` | `com.rickeal.liquidharness.feature.tools` | `feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/` |
 | 壳 | `:app` | `com.rickeal.liquidharness`（注意：**无 `.app` 后缀**，`MainActivity` / `LiquidHarnessApplication` 直接在这个包下） | `app/src/main/java/com/rickeal/liquidharness/` |

@@ -45,7 +45,7 @@ class SkillImportValidator(
         if (executable != null) {
             return reject(REASON_EXECUTABLE_PAYLOAD, executable.first)
         }
-        val escaping = entries.firstOrNull { escapes(it.first) }
+        val escaping = entries.firstOrNull { escapesPath(it.first) }
         if (escaping != null) {
             return reject(REASON_PATH_ESCAPE, escaping.first)
         }
@@ -62,27 +62,6 @@ class SkillImportValidator(
     private fun isExecutable(name: String): Boolean {
         val lower = name.lowercase()
         return EXECUTABLE_SUFFIXES.any { lower.endsWith(it) }
-    }
-
-    /**
-     * 路径逃逸（canonical #8 补面）。逐个形态覆盖，任一命中即拒：
-     * 1. **NUL**（`\u0000`）：C 字符串截断，解码前先查，避免后续检查被截断绕过；
-     * 2. **URL 编码点** `%2e`（小写化后）：`%2e%2e` 解码即 `..`；
-     * 3. **`..`** 任意位置：父目录回溯；
-     * 4. **`\`**（Windows 分隔符）：旧实现只查 `/`，漏了反斜杠形态；
-     * 5. 以 `/` 或 `\` 开头：绝对路径 / UNC；
-     * 6. **盘符** `^[A-Za-z]:`：`C:\...` / `C:/...` 形态的 Windows 绝对路径；
-     * 7. **编码分隔符** `%2f`（`/`）与 `%5c`（`\`，W100 补）：当前上游解压器不解码条目名，
-     *    所以它今天不构成绕过；但「下游解码即穿越」是一条真实存在的面，白名单宁可先拒。
-     */
-    private fun escapes(name: String): Boolean {
-        if (name.indexOf('\u0000') >= 0) return true
-        val lower = name.lowercase()
-        if (lower.contains("%2e") || lower.contains("..") || lower.contains("\\")) return true
-        if (lower.contains("%2f") || lower.contains("%5c")) return true
-        if (lower.startsWith("/") || lower.startsWith("\\")) return true
-        // 盘符前缀 `^[A-Za-z]:`（如 `c:/...`）—— 用小写化后逐字符判，避免 Regex.matches 的全串匹配语义。
-        return lower.length >= 2 && lower[1] == ':' && lower[0] in 'a'..'z'
     }
 
     /** 允许 `SKILL.md` 在包根或任意一层目录下（`pdf-toolkit/SKILL.md` 是常见布局）。 */
@@ -104,5 +83,31 @@ class SkillImportValidator(
 
         private const val SKILL_FILE = "SKILL.md"
         private val EXECUTABLE_SUFFIXES = listOf(".dex", ".jar", ".so", ".apk")
+
+        /**
+         * 路径逃逸判据（导入包条目名与 `skill_create` 的落盘名共用同一张表）。
+         *
+         * 逐个形态覆盖，任一命中即拒：
+         * 1. **NUL**（`\u0000`）：C 字符串截断，解码前先查，避免后续检查被截断绕过；
+         * 2. **URL 编码点** `%2e`（小写化后）：`%2e%2e` 解码即 `..`；
+         * 3. **`..`** 任意位置：父目录回溯；
+         * 4. **`\`**（Windows 分隔符）：旧实现只查 `/`，漏了反斜杠形态；
+         * 5. 以 `/` 或 `\` 开头：绝对路径 / UNC；
+         * 6. **盘符** `^[A-Za-z]:`：`C:\...` / `C:/...` 形态的 Windows 绝对路径；
+         * 7. **编码分隔符** `%2f`（`/`）与 `%5c`（`\`，W100 补）：当前上游解压器不解码条目名，
+         *    所以它今天不构成绕过；但「下游解码即穿越」是一条真实存在的面，白名单宁可先拒。
+         *
+         * W101：从实例方法提为 companion —— 两处各写一份形态表 = 迟早分叉；新增绕过形态时
+         * 只改这里，导入与创建两个入口同时收紧。
+         */
+        fun escapesPath(name: String): Boolean {
+            if (name.indexOf('\u0000') >= 0) return true
+            val lower = name.lowercase()
+            if (lower.contains("%2e") || lower.contains("..") || lower.contains("\\")) return true
+            if (lower.contains("%2f") || lower.contains("%5c")) return true
+            if (lower.startsWith("/") || lower.startsWith("\\")) return true
+            // 盘符前缀 `^[A-Za-z]:`（如 `c:/...`）—— 用小写化后逐字符判，避免 Regex.matches 的全串匹配语义。
+            return lower.length >= 2 && lower[1] == ':' && lower[0] in 'a'..'z'
+        }
     }
 }

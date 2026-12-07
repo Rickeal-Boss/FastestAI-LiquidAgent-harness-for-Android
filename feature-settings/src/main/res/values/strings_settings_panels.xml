@@ -1,22 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  设置子页（技能 / MCP / 记忆）的文案。
+  设置子页（MCP / 记忆）的文案。技能页的文案 W101 起随页面迁到 :feature-skills。
 
   单独成文件而不是塞进 strings.xml：这几屏由并行的界面任务新增，独立文件可避免
   与既有资源的编辑冲突。资源名全部带 settings_skills_ / settings_mcp_ /
-  settings_memory_ 前缀，不会与 strings.xml 重名。
+  settings_memory_ 前缀，不会与 strings.xml 重名（settings_skills_ 前缀由
+  :feature-skills 继承，资源名不变）。
 -->
 <resources>
-
-    <!-- 技能列表 -->
-    <string name="settings_skills_title">技能</string>
-    <string name="settings_skills_subtitle">模型可调用的 SKILL.md</string>
-    <string name="settings_skills_refresh">刷新技能</string>
-    <string name="settings_skills_import">导入技能</string>
-    <string name="settings_skills_empty">还没有技能，导入一个 SKILL.md 或从内置示例开始</string>
-    <string name="settings_skills_loading">正在加载技能…</string>
-    <string name="settings_skills_meta">来源：%1$s · 工具：%2$s</string>
-    <string name="settings_skills_meta_unrestricted">来源：%1$s · 不限工具</string>
 
     <!-- MCP 服务器列表 -->
     <string name="settings_mcp_title">MCP 服务器</string>

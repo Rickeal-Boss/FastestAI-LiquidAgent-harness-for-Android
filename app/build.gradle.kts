@@ -132,6 +132,8 @@ dependencies {
     implementation(project(":feature-settings"))
     // W4 从 :feature-settings 拆出（G10 行数闸门：设置模块触顶 3000 ⇒ 拆分而非调大上限）
     implementation(project(":feature-tools"))
+    // W101 从 :feature-settings 拆出（3497/3500 触顶；技能页 + 新建技能表单）
+    implementation(project(":feature-skills"))
     // W70 从 :app 拆出覆盖层 UI 为 :core-overlay（会话抽屉 / 页签导航条）。
     // 只能声明在这里：G6 钉死「其他模块一律 ↛ core-overlay」，app 是唯一消费者。
     implementation(project(":core-overlay"))

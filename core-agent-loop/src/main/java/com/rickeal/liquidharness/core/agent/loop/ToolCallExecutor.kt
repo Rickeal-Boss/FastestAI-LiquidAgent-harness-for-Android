@@ -5,6 +5,7 @@ import com.rickeal.liquidharness.core.agent.tool.PolicyGatedTool
 import com.rickeal.liquidharness.core.agent.tool.Tool
 import com.rickeal.liquidharness.core.agent.tool.ToolArgsValidator
 import com.rickeal.liquidharness.core.agent.tool.ToolExecutionGuard
+import com.rickeal.liquidharness.core.agent.tool.tools.PlanEmittingTool
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.ToolCall
 import com.rickeal.liquidharness.core.model.ToolResult
@@ -123,6 +124,12 @@ class ToolCallExecutor(
             }
             results.add(execution.result)
             ctx.emit(AgentEvent.ToolResultReceived(execution.result))
+            // W101/批E：计划工具改完状态后由执行器统一发事件 —— 工具拿不到事件通道，
+            // 而「先改状态、再发快照」必须是同一处（两个写者会让 UI 镜像与工具侧分家）。
+            // 只在成功时发：失败的 update 不该把旧快照重新刷一遍（用户会以为状态变了）。
+            if (execution.result.ok && tool is PlanEmittingTool) {
+                ctx.emit(AgentEvent.PlanUpdated(tool.planSnapshot()))
+            }
             if (execution.result.ok) ctx.state.recordToolExecuted()
             if (execution.trip != null) {
                 trip = execution.trip

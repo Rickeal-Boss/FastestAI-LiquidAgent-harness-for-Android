@@ -44,11 +44,6 @@ object EndpointEditRoute {
     fun build(id: String?): String = if (id.isNullOrBlank()) PATH else "$PATH?$ARG_ID=$id"
 }
 
-/** 技能管理子页（W3）。 */
-object SkillListRoute {
-    const val ROUTE = "settings/skills"
-}
-
 /** MCP 服务器列表子页（W3）。 */
 object McpListRoute {
     const val ROUTE = "settings/mcp"
@@ -93,6 +88,8 @@ fun NavGraphBuilder.settingsGraph(
     appVersion: String,
     onOpenTools: (() -> Unit)? = null,
     onOpenSandbox: (() -> Unit)? = null,
+    /** W101：技能页迁到 `:feature-skills`（G10 处置）—— 入口动作由外壳注入，理由同 [onOpenTools]。 */
+    onOpenSkills: (() -> Unit)? = null,
     /** W99 诊断导出页（页面与生成器都在 `:app`，reason 见 `DiagnosticsViewModel` 类头）。 */
     onOpenDiagnostics: (() -> Unit)? = null,
     onImportSession: ((List<ChatMessage>) -> Unit)? = null,
@@ -108,7 +105,7 @@ fun NavGraphBuilder.settingsGraph(
             state = state,
             appVersion = appVersion,
             onManageEndpoints = { navController.navigate(EndpointListRoute.ROUTE) },
-            onManageSkills = { navController.navigate(SkillListRoute.ROUTE) },
+            onManageSkills = onOpenSkills,
             onManageMcp = { navController.navigate(McpListRoute.ROUTE) },
             onManageMemory = { navController.navigate(MemoryRoute.ROUTE) },
             onManageTools = onOpenTools,
@@ -223,27 +220,6 @@ private fun NavGraphBuilder.extrasGraph(
     navController: NavHostController,
     container: AppContainer,
 ) {
-    composable(route = SkillListRoute.ROUTE) {
-        val viewModel: ExtrasViewModel = viewModel(factory = ExtrasViewModel.Factory(container))
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        LaunchedEffect(Unit) { viewModel.loadSkills() }
-
-        SkillListScreen(
-            skills = state.skills,
-            onToggle = { name, enabled ->
-                // 停用是持久化的（SettingsRepository.disabledSkills），不只是 UI 状态。
-                viewModel.setSkillEnabled(name, enabled)
-            },
-            onRefresh = { viewModel.refreshSkills() },
-            // 导入能力在 W3 **未接**（SAF 选择 zip → SkillImportValidator → 解压落盘）。
-            // 传 null 让 screen 不渲染该按钮 —— 假按钮比缺按钮更糟。
-            onImport = null,
-            onBack = { navController.popBackStack() },
-            loading = state.skillsLoading,
-            error = state.error,
-        )
-    }
-
     composable(route = McpListRoute.ROUTE) {
         val viewModel: ExtrasViewModel = viewModel(factory = ExtrasViewModel.Factory(container))
         val state by viewModel.state.collectAsStateWithLifecycle()

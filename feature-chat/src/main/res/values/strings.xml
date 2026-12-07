@@ -130,4 +130,13 @@
     <string name="chat_params_template_hint">当前对话在创建时已固化模板快照：在这里改动不会改变本段对话的系统提示词（改一个字就要整段重算前缀缓存），只影响之后新建的对话。</string>
     <string name="chat_params_save">保存</string>
     <string name="chat_params_reset">恢复默认</string>
+
+    <!-- W101/批E：五格计划（贴输入区上方）。符号在代码里，文案在这里（G16 禁中文硬编码）。 -->
+    <string name="chat_plan_title">计划 · 已完成 %1$d/%2$d</string>
+    <string name="chat_plan_more">另有 %1$d 条未显示</string>
+    <string name="chat_plan_status_pending">待办</string>
+    <string name="chat_plan_status_in_progress">进行中</string>
+    <string name="chat_plan_status_done">完成</string>
+    <string name="chat_plan_status_blocked">受阻</string>
+    <string name="chat_plan_status_skipped">跳过</string>
 </resources>

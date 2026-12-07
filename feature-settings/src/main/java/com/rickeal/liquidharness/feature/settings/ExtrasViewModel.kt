@@ -11,18 +11,17 @@ import com.rickeal.liquidharness.core.mcp.McpServerConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * 技能 / MCP / 记忆三个子页的共享 ViewModel。
+ * MCP / 记忆两个子页的共享 ViewModel（技能页 W101 起迁到 `:feature-skills`）。
  *
- * ## 为什么三合一而不是三个 ViewModel
+ * ## 为什么 MCP 与记忆共用
  *
- * 三个页面的数据都来自 `AppContainer` 的同一层（`skills` / `mcpServers` / `memory`），
- * 生命周期都是「进页面读一次、操作后重读」。拆成三个类会得到三段几乎相同的
- * `load/refresh` 样板，而它们的差异只有「读哪个 store」。
+ * 两页的数据都来自 `AppContainer` 的同一层（`mcpServers` / `memory`），生命周期都是
+ * 「进页面读一次、操作后重读」。拆成两个类会得到两段几乎相同的 `load/refresh` 样板。
+ * 技能页在 W101 随模块拆分迁出（`:feature-skills/SkillViewModel`）。
  *
  * 与 `SettingsViewModel` 分开的理由：那个类已经负责端点与密钥（含 probe / save 失败
  * 分支），再塞三个领域进去会让它变成旧仓那种「什么都装」的上帝对象。
@@ -36,18 +35,6 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _state = MutableStateFlow(ExtrasUiState())
     val state: StateFlow<ExtrasUiState> = _state.asStateFlow()
-
-    /** 技能列表。`refresh` 会清目录缓存（导入 / 删除后必须调，否则看不到变化）。 */
-    suspend fun loadSkills() {
-        _state.update { it.copy(skillsLoading = true) }
-        val disabled = degradeTo(emptySet()) { container.settings.disabledSkills.first() }
-        val rows = degradeTo(emptyList()) {
-            container.skills.list().map {
-                SkillRow(it.name, it.description, it.allowedTools, it.source, enabled = it.name !in disabled)
-            }
-        }
-        _state.update { it.copy(skills = rows, skillsLoading = false, error = null) }
-    }
 
     suspend fun loadMcp() {
         _state.update { it.copy(mcpLoading = true) }
@@ -81,12 +68,6 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { it.copy(memory = rows, memoryLoading = false, error = null) }
     }
 
-    /** 持久化技能的启用状态（SettingsRepository.disabledSkills），并重读列表。 */
-    fun setSkillEnabled(name: String, enabled: Boolean) = viewModelScope.launch {
-        runIgnoringCancellation { container.settings.setSkillEnabled(name, enabled) }
-        loadSkills()
-    }
-
     /** 「测试连接」：只探测不注册（见 McpToolSources.probe 的 KDoc）。 */
     fun testMcp(draft: McpDraft) = viewModelScope.launch {
         _state.update { it.copy(mcpTesting = true, mcpTestResult = null) }
@@ -109,11 +90,6 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
                 },
             )
         }
-    }
-
-    fun refreshSkills() = viewModelScope.launch {
-        runIgnoringCancellation { (container.skills as? com.rickeal.liquidharness.core.skills.SkillCatalogImpl)?.refresh() }
-        loadSkills()
     }
 
     fun saveMcp(draft: McpDraft, onDone: () -> Unit) = viewModelScope.launch {
@@ -192,8 +168,6 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
 
 /** 三个子页的合并状态。字段前缀区分来源，避免三个 `loading` 撞名。 */
 data class ExtrasUiState(
-    val skills: List<SkillRow> = emptyList(),
-    val skillsLoading: Boolean = false,
     val mcp: List<McpRow> = emptyList(),
     val mcpLoading: Boolean = false,
     val memory: List<MemoryRow> = emptyList(),

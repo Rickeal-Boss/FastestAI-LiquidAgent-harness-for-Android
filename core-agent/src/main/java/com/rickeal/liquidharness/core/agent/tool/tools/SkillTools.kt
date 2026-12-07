@@ -117,8 +117,75 @@ class SkillLoadTool(private val catalog: SkillCatalog) : Tool {
     }
 }
 
-/** 装配两个技能工具。顺序固定。 */
-fun skillTools(catalog: SkillCatalog): List<Tool> = listOf(
-    SkillListTool(catalog),
-    SkillLoadTool(catalog),
-)
+/**
+ * `skill_create` 的落盘端口（批 F）。
+ *
+ * 定义在 `:core-agent` 而不是直接引用 `:core-skills` 的 `SkillWriter`：G6 禁止
+ * `core-agent → core-skills`（内核只认工具契约，不认解析/落盘实现）。宿主
+ * （`AppContainer`，`:core-data`）把两者接起来 —— 这也是本仓「端口在里、实现在外」
+ * 的既有形态（`LlmEngine` / `ToolContributor` 同款）。
+ */
+fun interface SkillDraftWriter {
+    suspend fun create(name: String, description: String, body: String): SkillDraftResult
+}
+
+/** 创建结论：Ok 带落盘名，Rejected 带 ASCII 原因码（UI/模型各自映射）。 */
+sealed interface SkillDraftResult {
+    data class Ok(val name: String) : SkillDraftResult
+    data class Rejected(val reason: String) : SkillDraftResult
+}
+
+/**
+ * `skill_create`：让模型把一段可复用的操作流程写成用户技能。
+ *
+ * WRITE + 审批：它在用户目录新建文件，且内容会进后续会话的 system 段（一级披露）；
+ * 未确认的自建技能等于「模型给自己写操作指引」。免审开关不覆盖它（只免四件工作区工具）。
+ * 名称 / 路径逃逸 / 长度 / 可解析性全部在落盘器内判，本工具只做参数搬运与结果映射。
+ */
+class SkillCreateTool(private val writer: SkillDraftWriter) : Tool {
+
+    override val spec: ToolSpec = ToolSpec(
+        name = "skill_create",
+        description = "Create a reusable skill (SKILL.md) in the user skill library; fails if the name exists",
+        parameters = listOf(
+            ToolParameter("name", ToolParamType.STRING, "lowercase id: a-z, 0-9 and hyphen, max 64 chars"),
+            ToolParameter("description", ToolParamType.STRING, "one line, what the skill is for (max 200 chars)"),
+            ToolParameter("body", ToolParamType.STRING, "markdown instructions the model should follow later"),
+        ),
+        category = "skill",
+        effect = ToolEffect.WRITE,
+        requiresConfirmation = true,
+    )
+
+    override suspend fun invoke(argumentsJson: String): ToolResult {
+        val name = stringArg(argumentsJson, "name").trim()
+        val description = stringArg(argumentsJson, "description").trim()
+        val body = stringArg(argumentsJson, "body")
+        if (name.isEmpty() || description.isEmpty() || body.isBlank()) {
+            return ToolResult(name = spec.name, ok = false, errorMessage = "name, description and body are required")
+        }
+        return try {
+            when (val result = writer.create(name, description, body)) {
+                is SkillDraftResult.Ok ->
+                    ToolResult(name = spec.name, ok = true, output = "created skill " + result.name)
+                is SkillDraftResult.Rejected ->
+                    ToolResult(name = spec.name, ok = false, errorMessage = result.reason)
+            }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            ToolResult(name = spec.name, ok = false, errorMessage = t.message ?: "skill create failed")
+        }
+    }
+}
+
+/**
+ * 装配技能工具。顺序固定：先读两件，再写一件。
+ *
+ * [writer] 为 null ⇒ **不注册** `skill_create`（该构建没有落盘器）：不摆假能力。
+ */
+fun skillTools(catalog: SkillCatalog, writer: SkillDraftWriter? = null): List<Tool> {
+    val tools = mutableListOf<Tool>(SkillListTool(catalog), SkillLoadTool(catalog))
+    if (writer != null) tools += SkillCreateTool(writer)
+    return tools
+}

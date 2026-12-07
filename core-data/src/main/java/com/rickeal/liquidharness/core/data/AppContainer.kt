@@ -128,13 +128,24 @@ class AppContainer(context: Context) {
      * 先到先得意味着用户导入的同名技能会覆盖内置版（用户意图优先），
      * 而不是「内置受保护」—— 后者会让用户永远改不掉一个不合适的技能。
      */
-    val skills: com.rickeal.liquidharness.core.agent.skill.SkillCatalog by lazy {
+    val skills: com.rickeal.liquidharness.core.skills.SkillCatalogImpl by lazy {
         val userDir = File(dataDir, "skills").apply { mkdirs() }
         com.rickeal.liquidharness.core.skills.SkillCatalogImpl(
             listOf(
                 com.rickeal.liquidharness.core.skills.FileSkillSource(userDir),
                 com.rickeal.liquidharness.core.skills.AssetSkillSource(appContext.assets),
             )
+        )
+    }
+
+    /**
+     * 用户技能落盘器（批 F）。与 `skill_create` 工具、技能页「新建」共用**同一实例**：
+     * 落盘后的 `refresh()` 必须清同一个目录缓存，否则一边能看到新技能、另一边看不到。
+     */
+    val skillWriter: com.rickeal.liquidharness.core.skills.SkillWriter by lazy {
+        com.rickeal.liquidharness.core.skills.SkillWriter(
+            userDir = File(dataDir, "skills").apply { mkdirs() },
+            refresh = { skills.refresh() },
         )
     }
 
@@ -232,8 +243,21 @@ class AppContainer(context: Context) {
             )
             com.rickeal.liquidharness.core.agent.tool.tools.memoryTools(sessionMemory)
                 .forEach { registry.register(it) }
-            com.rickeal.liquidharness.core.agent.tool.tools.skillTools(skills)
-                .forEach { registry.register(it) }
+            com.rickeal.liquidharness.core.agent.tool.tools.skillTools(
+                skills,
+                writer = { name, description, body ->
+                    when (val r = skillWriter.create(name, description, body)) {
+                        is com.rickeal.liquidharness.core.skills.SkillWriter.Result.Ok ->
+                            com.rickeal.liquidharness.core.agent.tool.tools.SkillDraftResult.Ok(r.name)
+                        is com.rickeal.liquidharness.core.skills.SkillWriter.Result.Rejected ->
+                            com.rickeal.liquidharness.core.agent.tool.tools.SkillDraftResult.Rejected(r.reason)
+                    }
+                },
+            ).forEach { registry.register(it) }
+            // W101/批E：计划工具（每沙箱一份 PlanStateHolder —— 计划随会话隔离、随表缓存）。
+            com.rickeal.liquidharness.core.agent.tool.tools.planTools(
+                com.rickeal.liquidharness.core.agent.tool.tools.PlanStateHolder(),
+            ).forEach { registry.register(it) }
             // ⚠️ `speak` **默认不注册**（W3 真机实测后关闭）：某 OPPO 机型的默认 TTS
             // `com.iflytek.speechsuite` 会把工具协程挂住 40s+ 且点停止无法中断（阻塞调用
             // 不在挂起点上）—— 会挂死 run 的工具比没有更糟。实现与单测保留，换 TTS 正常的

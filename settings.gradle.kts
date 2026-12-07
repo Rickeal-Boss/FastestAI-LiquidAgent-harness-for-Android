@@ -25,7 +25,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "FastestAI-Harness"
 
-// ---- 20 个模块，按依赖拓扑排序（下层在前） ----
+// ---- 21 个模块，按依赖拓扑排序（下层在前） ----
 // W66 从 :feature-chat 拆出 :core-chat（UI 状态 + 事件归约，纯状态层），
 // W70 从 :app 拆出 :core-overlay（覆盖层 UI）⇒ 15 → 16 个模块。
 // W87 结构专波：从 :core-kernel 拆出 :core-log（AgentLogStore，C2）、
@@ -77,4 +77,8 @@ include(":feature-settings")
 // 「文件浏览 + 工具页」两个页面，**不依赖** :feature-settings（feature ↛ feature，
 // G6 硬边），两者是并列关系而非上下层。放在这里只是因为字母/职责相邻，便于阅读。
 include(":feature-tools")
+// W101 结构拆分：技能页 + 「新建技能」从 :feature-settings 拆出为 :feature-skills
+// （feature-settings 3497/3500 触顶，批 F 的表单没有行位）。上限 500/600；
+// feature ↛ feature 硬边 ⇒ 与 :feature-settings 是并列关系，不互相依赖。
+include(":feature-skills")
 include(":app")

@@ -727,11 +727,12 @@ preflight() { # $1 = 树
   # W70：加入 :core-overlay（15 → 16 个模块，与 arch-guard.sh 的 MODULES 对齐）。
   # W87 结构专波：加入 :core-log（C2）与 :core-design-liquid（C1）⇒ 16 → 18 个模块。
   # W95 结构专波：加入 :core-agent-loop 与 :core-chat-state ⇒ 18 → 20 个模块。
+  # W101 结构拆分：加入 :feature-skills ⇒ 20 → 21 个模块。
   # 这份清单是「副本结构完整性」的前置断言，漏项不会判红但会让该模块的 case 无人看守。
   for m in core-model core-net core-engine core-kernel core-log core-context core-agent \
            core-agent-loop core-chat core-skills core-mcp core-data core-chat-state \
            core-design-liquid core-design core-overlay \
-           feature-chat feature-settings feature-tools app; do
+           feature-chat feature-settings feature-tools feature-skills app; do
     [ -f "$t/$m/build.gradle.kts" ] || miss+=("$m/build.gradle.kts")
   done
   for m in settings.gradle.kts gradle/libs.versions.toml "$APP_MANIFEST" "$LINT_BASELINE" "$AGENT_RUNNER" "$LEDGER"; do

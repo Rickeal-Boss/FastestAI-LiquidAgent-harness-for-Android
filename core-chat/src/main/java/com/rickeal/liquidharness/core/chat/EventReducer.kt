@@ -82,11 +82,12 @@ object EventReducer {
         is AgentEvent.StreamReset -> state.copy(
             streaming = state.streaming.copy(text = "", reasoning = ""),
         )
-        // 以下事件本仓 W1 无对应 UI：plan 工具 / 技能系统 / MCP 都还没接，
+        // W101/批E：计划是**单向镜像** —— 工具侧（PlanStateHolder）写，本分支只刷新 UI。
+        is AgentEvent.PlanUpdated -> state.copy(plan = event.steps)
+        // 以下事件本仓 W1 无对应 UI：技能系统 / MCP 都还没接，
         // 显式列出而不是 `else`，新增事件时编译期强制处理。
         is AgentEvent.MessageCommitted,
         is AgentEvent.SkillLoaded,
-        is AgentEvent.PlanUpdated,
         is AgentEvent.ToolSourceUpdated,
         -> state
     }

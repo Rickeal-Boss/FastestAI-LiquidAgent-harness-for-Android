@@ -42,6 +42,8 @@ import com.rickeal.liquidharness.feature.chat.DiagnosticsRoute
 import com.rickeal.liquidharness.feature.chat.DiagnosticsScreen
 import com.rickeal.liquidharness.feature.settings.SettingsRoute
 import com.rickeal.liquidharness.feature.settings.settingsGraph
+import com.rickeal.liquidharness.feature.skills.SkillRoute
+import com.rickeal.liquidharness.feature.skills.skillsGraph
 import com.rickeal.liquidharness.feature.tools.SandboxFilesRoute
 import com.rickeal.liquidharness.feature.tools.ToolsRoute
 import com.rickeal.liquidharness.feature.tools.toolsGraph
@@ -108,6 +110,7 @@ internal fun AppNavHost(
             onOpenSandbox = { navController.navigate(SandboxFilesRoute.ROUTE) },
             // W99 诊断导出：预览页已迁 :feature-chat，设置模块仍只留一行入口 —— 与上面两个入口同一套回调注入。
             onOpenDiagnostics = { navController.navigate(DiagnosticsRoute.ROUTE) },
+            onOpenSkills = { navController.navigate(SkillRoute.ROUTE) },
             // 会话导入（W6）：解析在设置页，落点是对话页的 ChatViewModel ⇒ 外壳转交。
             // 仅 debuggable 安装包注入：这是测试通道，不是普通用户功能。
             onImportSession = if (importEnabled) {
@@ -125,14 +128,17 @@ internal fun AppNavHost(
         toolsGraph(
             navController = navController,
             registryProvider = container::toolRegistry,
-            // W101/P1-1：按当前会话取沙箱根（provider 在目的地组合期求值）。
-            // 旧实现传 `jsonFiles.file("workspace")` 旧全局根，与工具写入的
-            // `sandboxes/<sid>/workspace` 脱节 ⇒ 页面看不到新文件、分享取 URI 抛异常。
+            // W101/P1-1：按当前会话取沙箱根（provider 在目的地组合期求值）；旧实现传旧全局根。
             sandboxRoot = { container.activeSandboxRoot() },
             // W99：工作区完全读写开关（只免四件工作区工具的审批卡）。
             // 与 registryProvider 同一纪律：feature-tools 不依赖 core-data，外壳翻译成最小输入。
             workspaceFullAccess = container.settings.workspaceFullAccess,
             onSetWorkspaceFullAccess = { container.settings.setWorkspaceFullAccess(it) },
+        )
+        // W101/批F：技能页（`:feature-skills`，从设置模块拆出）。
+        skillsGraph(
+            navController = navController,
+            container = container,
         )
         // W99 诊断导出页（已迁 :feature-chat）：产物目录与两个 app 内部符号仍留 :app，lambda 注入。
         composable(DiagnosticsRoute.ROUTE) {

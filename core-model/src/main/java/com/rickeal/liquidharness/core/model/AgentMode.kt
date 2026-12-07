@@ -41,9 +41,8 @@ enum class AgentMode {
         /**
          * 计划模式独占的写入面：只改「计划」这一份状态，不碰文件 / 记忆 / 剪贴板。
          *
-         * ⚠️ W100 现状：`plan_set` / `plan_update` 的生产者（批 E）**未落地** ⇒ 这两条白名单
-         * 当前等价于空集（工具面里没有它们），PLAN 的提示词已改为「输出文本计划」。
-         * 保留白名单是为批 E 落地时零改动接入；不得据此宣称「计划工具已可用」。
+         * W101/批E 起生产者已落地（`core-agent/tool/tools/PlanTools.kt`，随工具表注册）。
+         * 白名单与生产者两侧都改名字时，这里会先拒绝 —— 白名单是执行层的第二道闸。
          */
         val PLAN_TOOLS: Set<String> = setOf("plan_set", "plan_update")
 

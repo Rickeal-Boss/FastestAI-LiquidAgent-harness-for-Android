@@ -117,7 +117,7 @@ fun ChatScreen(
             )
         },
         bottomBar = {
-            ChatInputSlot(
+            ChatBottomSlot(
                 state = state,
                 onInputChange = onInputChange,
                 onSend = onSend,
@@ -249,6 +249,40 @@ private fun CompressConfirmDialog(
             }
         },
     )
+}
+
+/**
+ * 底部输入区（W101 外提，G11 处置）：计划块 + 输入栏同处一个 bottomBar 槽。
+ * 计划放在输入框上方而不是消息流里：它是常驻参照，被聊天内容顶走就失去意义。
+ */
+@Composable
+private fun ChatBottomSlot(
+    state: ChatUiState,
+    onInputChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onStop: () -> Unit,
+    onPickImage: (() -> Unit)?,
+    onPickText: (() -> Unit)?,
+    onRemoveAttachment: ((String) -> Unit)?,
+    renderMarkdown: Boolean,
+    imageInputLocked: Boolean,
+    skillNames: List<String>,
+) {
+    Column {
+        PlanProgress(plan = state.plan)
+        ChatInputSlot(
+            state = state,
+            onInputChange = onInputChange,
+            onSend = onSend,
+            onStop = onStop,
+            onPickImage = onPickImage,
+            onPickText = onPickText,
+            onRemoveAttachment = onRemoveAttachment,
+            renderMarkdown = renderMarkdown,
+            imageInputLocked = imageInputLocked,
+            skillNames = skillNames,
+        )
+    }
 }
 
 /**

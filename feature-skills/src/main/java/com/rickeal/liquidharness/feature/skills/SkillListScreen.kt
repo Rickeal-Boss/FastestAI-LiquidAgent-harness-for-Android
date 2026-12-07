@@ -1,4 +1,4 @@
-package com.rickeal.liquidharness.feature.settings
+package com.rickeal.liquidharness.feature.skills
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,11 +15,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,14 +31,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rickeal.liquidharness.core.design.GlassButton
 import com.rickeal.liquidharness.core.design.GlassCard
 import com.rickeal.liquidharness.core.design.GlassIconButton
+import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassScaffold
 import com.rickeal.liquidharness.core.design.GlassSwitch
+import com.rickeal.liquidharness.core.design.GlassTextField
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.design.LiquidDialog
 
 /**
  * 技能列表的一行（纯数据，供无状态界面渲染）。
@@ -50,24 +58,22 @@ data class SkillRow(
 )
 
 /**
- * 技能管理子页。
+ * 技能管理子页（W101 从 `:feature-settings` 迁入 `:feature-skills`）。
  *
- * 骨架照 [EndpointListScreen]：`GlassScaffold` 铺壁纸 → `GlassTopBar` 顶栏（返回箭头
- * + 右侧动作）→ 玻璃卡片列表。开关直接落在卡片右侧，因为"启用/停用"是这一屏唯一
- * 的写操作，比进二级页再改少两次点击。
+ * 骨架照旧：`GlassScaffold` 铺壁纸 → `GlassTopBar` 顶栏（返回 + 刷新 + **新建**）
+ * → 玻璃卡片列表。开关直接落在卡片右侧，因为"启用/停用"是这一屏唯一的就地写操作。
  *
  * 无状态：列表与加载/错误都由参数给，动作全走回调 —— UI 测试不需要 ViewModel，
- * 也不读任何全局单例。
+ * 也不读任何全局单例。[onCreate] 为 null ⇒ 不渲染入口（不摆假按钮）。
  */
 @Composable
 fun SkillListScreen(
     skills: List<SkillRow>,
     onToggle: (name: String, enabled: Boolean) -> Unit,
     onRefresh: () -> Unit,
-    // null = 本构建没有导入能力（W3 未接 SAF）。**不渲染按钮**，而不是给一个点了没反应的键。
-    onImport: (() -> Unit)? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onCreate: (() -> Unit)? = null,
     loading: Boolean = false,
     error: String? = null,
 ) {
@@ -88,19 +94,19 @@ fun SkillListScreen(
                     )
                 },
                 actions = {
+                    if (onCreate != null) {
+                        GlassIconButton(
+                            icon = Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.settings_skills_create),
+                            onClick = { onCreate() },
+                        )
+                    }
                     GlassIconButton(
                         icon = Icons.Filled.Refresh,
                         contentDescription = stringResource(R.string.settings_skills_refresh),
                         onClick = onRefresh,
                         enabled = !loading,
                     )
-                    if (onImport != null) {
-                        GlassIconButton(
-                            icon = Icons.Filled.FileDownload,
-                            contentDescription = stringResource(R.string.settings_skills_import),
-                            onClick = { onImport?.invoke() },
-                        )
-                    }
                 },
             )
         },
@@ -202,6 +208,75 @@ private fun SkillCard(
             )
         }
     }
+}
+
+/**
+ * 新建技能的最小表单（批 F）。
+ *
+ * 只收三样：名称 / 一句话描述 / 正文。校验与落盘全在 `SkillWriter`（形态表只有一份），
+ * 这里只负责把失败原因翻译成用户能改的动作 —— [error] 已由 ViewModel 按原因码映射。
+ */
+@Composable
+fun SkillCreateDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, description: String, body: String) -> Unit,
+    submitting: Boolean = false,
+    error: String? = null,
+) {
+    var name by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var body by remember { mutableStateOf("") }
+    LiquidDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.settings_skills_create_title),
+        subtitle = stringResource(R.string.settings_skills_create_subtitle),
+        actions = { dismiss ->
+            GlassButton(
+                text = stringResource(R.string.settings_skills_create_cancel),
+                onClick = dismiss,
+                material = GlassMaterial.THIN,
+            )
+            GlassButton(
+                text = stringResource(R.string.settings_skills_create_confirm),
+                onClick = { onConfirm(name.trim(), description.trim(), body) },
+                enabled = !submitting,
+            )
+        },
+        content = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (error != null) {
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalGlassColors.current.danger,
+                    )
+                }
+                GlassTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    placeholder = stringResource(R.string.settings_skills_create_name),
+                    maxLines = 1,
+                )
+                Text(
+                    text = stringResource(R.string.settings_skills_create_name_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LocalGlassColors.current.onGlassSubtle,
+                )
+                GlassTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    placeholder = stringResource(R.string.settings_skills_create_description),
+                    maxLines = 2,
+                )
+                GlassTextField(
+                    value = body,
+                    onValueChange = { body = it },
+                    placeholder = stringResource(R.string.settings_skills_create_body),
+                    maxLines = 6,
+                )
+            }
+        },
+    )
 }
 
 /** 空态 / 加载态 / 错误态共用的提示卡。 */
