@@ -100,11 +100,13 @@
 | `47958430008` | Secret scan | completed / success / push | `1fb6f53` | 同 head 绿（W103 首笔**双行**补登记） |
 | `47989724416` | Build | completed / success / push | `883c5f9` | **W103 代码批（首笔）**：五 job 全 success（Lint / Secret / Arch guard 含 mutation selftest / Unit tests / Assemble）；`--check-runs` 差集过 ⇒ 首推即绿 |
 | `47989724373` | Secret scan | completed / success / push | `883c5f9` | 同 head 绿 |
+| `47990743604` | Build | completed / success / push | `5f5fc2b` | **W103 文档/证据批 tip**（本波批C 行登记；五 job 全 success；公开 API 实取） |
+| `47990743556` | Secret scan | completed / success / push | `5f5fc2b` | 同 head 绿 |
 
 > 差集口径：`BASE_SHA` = 上一远端 tip，只查该 tip 的 run。本波首笔 BASE = `1fb6f53` ⇒ 上表前两行
 > 已进**同一笔**（`883c5f9`）故首推不红。契约㉒（W103 订正版）：**最后一批（含 evidence，Build 实跑）
-> 的 run 由下一波首笔同批补登记，Build + Secret 两条都补** —— 本波批A 自身两条 run 由批B §五表内行
-> 登记（BASE = `883c5f93` 时生效）；本波最终 tip 的 run 由 W104 首笔补登记。
+> 的 run 由下一波首笔同批补登记，Build + Secret 两条都补** —— 本波批A 两条 run 由批B §五表内行登记，
+> 本波 tip（`5f5fc2b`，文档/证据批）两条 run 由本波批C 表内行登记；批C 自身 run 由 W104 首笔补登记。
 
 ## 六、未行使与待裁（如实）
 
