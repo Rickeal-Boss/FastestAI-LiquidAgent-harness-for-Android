@@ -331,8 +331,11 @@ def cmd_check_runs(file_path):
         text = f.read()
     ids = sorted(set(RUN_ID_RE.findall(text)))
     if not ids:
-        print("summary: run_ids=0 rc=0")
-        return 0
+        # W103（ⓒ 钩子兑现）：空输入不再静默绿 —— 输入不含任何 run id 时，要么生产者
+        #（gen-ci-runs）本应 FAULT、要么喂错了文件；两种都不该放行。上游 gen-ci-runs 对
+        # 「本波 head 0 匹配」判 FAULT，本兜底保证「空输入 ⇒ 链上必有非零 rc」。
+        print("FAULT：输入文件不含任何 run id（空输入 ⇒ 按故障处理，不放行）")
+        return 2
     # W89（外审 P2）：输入文件自身若在 docs/ 下，grep 必然命中它自己 ——
     # 「id 在文件里、文件在 docs 里 ⇒ id 在 docs 里」是循环论证。排除自身。
     docs = os.path.join(ROOT, "docs")

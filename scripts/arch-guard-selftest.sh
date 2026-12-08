@@ -162,6 +162,9 @@ CASES=(
   # W102：护栏 2 是**另一种句式**（「实测若 < N」）。W101 的真实缺陷同时落在这两行里，
   # 只覆盖「冻结在」会漏掉一半 —— 本 case 把它变成回归项。
   "G10|冻结值对账：不结转护栏写回 43300 必红（第二种句式）|m_g10_cap2|冻结值对账：「实测若 < 43300」≠ 主值"
+  # W103（外审 P3-1）：第三种句式「合计上限 ≈ N」落点 = 架构主表（docs/01-architecture.md，
+  # 全仓唯一处）。前两条 case 只钉「冻结在」「实测若 <」—— 有人改坏第三句式正则时它们不会红。
+  "G10|冻结值对账：架构主表写回 43300 必红（第三种句式）|m_g10_cap3|冻结值对账：「合计上限 ≈ 43 300」≠ 主值"
   "G11|方法体积：core-model 放一个 130 行方法（上限 120）|m_g11|__SelftestG11.kt:3  selftestBig() = 130 行"
   # W99 续波 P0（G11 形态盲区）：旧正则只认裸 fun，带修饰符的方法整类漏扫 ⇒ 三条必红变异。
   # 第四条是裸 fun 正控：证明形态扩面没有改坏原路径。证据串静态登记（多 G11 case 共用区段，
@@ -503,6 +506,18 @@ m_g10_cap2() {
   return 0
 }
 
+# W103：第三种句式「合计上限 ≈ N」的变异正控。落点 = 架构主表（与 m_g10_cap/cap2 的裁决件
+# 落点互不重叠，batch 模式下三处变异可共存于同一棵树）。
+m_g10_cap3() {
+  local f="docs/01-architecture.md"
+  local abs="$1/$f"
+  [ -f "$abs" ] || return 1
+  sed -i '0,/合计上限 ≈ 43 500/s//合计上限 ≈ 43 300/' "$abs" || return 1
+  grep -qF '合计上限 ≈ 43 300' "$abs" || return 1
+  [ "$(grep -cF '合计上限 ≈ 43 500' "$abs")" -eq 0 ] || return 1
+  return 0
+}
+
 m_g11() {
   local f="core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG11.kt"
   local abs="$1/$f" i
@@ -827,8 +842,8 @@ assert_case() { # $1=id $2=desc $3=静态证据 $4=输出文件
 # 主流程
 # =============================================================================
 echo "================ arch-guard-selftest（${#CASES[@]} 个变异自证 case） ================"
-echo "repo = $REPO"
-echo "mode = $MODE   work = $WORK"
+echo "repo = <workspace>"
+echo "mode = $MODE   work = <temp>/arch-guard-selftest.XXXXXX（--keep 打印实际路径）"
 echo "-------------------------------------------------------------------"
 
 case_selected() { # $1 = id

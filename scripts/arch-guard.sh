@@ -1033,10 +1033,22 @@ g10() {
   # W101 真实缺陷同时落在护栏 1（冻结在）与护栏 2（实测若 <）里，故两条都必须覆盖；
   # 历史叙述句式（「42500→43300→43500」「同波修订（43300 → 43500）」）不匹配 ⇒ 不会误报。
   # 未覆盖形态（`上限定为 43300` / `43,300` 等）由本段 KDoc 明示为射程外，不做白名单式放宽。
-  local cap_lines raw cn
-  cap_lines="$(grep -hoE '冻结在 ?[0-9]{5}|实测若 ?< ?[0-9]{5}|合计上限 ≈ ?[0-9]{2} ?[0-9]{3}' \
-      scripts/arch-guard.sh docs/notes/w101-line-budget-ruling.md docs/01-architecture.md 2>/dev/null \
-    | sort -u)"
+  printf '      [G10] 冻结值对账扫描面：scripts/arch-guard.sh + docs/notes/w101-line-budget-ruling.md + docs/01-architecture.md（终态句式仅此三文件；新文档引入终态句式须评审入面，射程外形态不判）\n'
+  local cap_lines raw_caps raw cn f grep_rc
+  # W103（外审 P1②）：取值面先验 —— 载体缺件时 grep 仍会对余下文件命中并 PASS
+  #（旧实现 2>/dev/null + 管道末端 sort 恒 0 把 rc 吞掉 ⇒ 缺一个载体静默变绿）。
+  for f in scripts/arch-guard.sh docs/notes/w101-line-budget-ruling.md docs/01-architecture.md; do
+    [ -f "$f" ] || { bad=$((bad + 1)); detail+=("冻结值对账：载体文件缺失 $f（取值面不完整 ⇒ 按故障处理）"); }
+  done
+  # W103：grep 的 rc 不再被管道吞 —— rc=1（无命中）走下面的空转分支；rc≥2（取值故障）显式 FAULT。
+  grep_rc=0
+  raw_caps="$(grep -hoE '冻结在 ?[0-9]{5}|实测若 ?< ?[0-9]{5}|合计上限 ≈ ?[0-9]{2} ?[0-9]{3}' \
+      scripts/arch-guard.sh docs/notes/w101-line-budget-ruling.md docs/01-architecture.md)" || grep_rc=$?
+  cap_lines="$(printf '%s\n' "$raw_caps" | sort -u)"
+  if [ "$grep_rc" -ge 2 ]; then
+    bad=$((bad + 1))
+    detail+=("冻结值对账：取值命令 rc=$grep_rc（fail-closed ⇒ 按故障处理）")
+  fi
   if [ -z "$cap_lines" ]; then
     bad=$((bad + 1))
     detail+=("冻结值对账：三个载体里一个终态句式都没找到（判据空转 ⇒ 按故障处理）")

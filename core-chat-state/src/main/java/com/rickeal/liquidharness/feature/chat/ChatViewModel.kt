@@ -85,9 +85,6 @@ class ChatViewModel(
     /** 可被 `@`/`/` 引用的 skill 名（W16 后追加：对话框手动触发 skill）；目录只读，加载一次（加载/装饰/显示剥引导见 [ChatSkillInput]）。 */
     private val _skillNames = MutableStateFlow<List<String>>(emptyList())
     val skillNames: StateFlow<List<String>> = _skillNames.asStateFlow()
-    init {
-        viewModelScope.launch { _skillNames.value = ChatSkillInput.loadSkillNames(container) }
-    }
 
     /**
      * 在途审批的等待句柄。`null` = 当前没有工具卡在审批上。与 [flushBuffer] 同款：
@@ -111,6 +108,7 @@ class ChatViewModel(
 
     init {
         observeSessionFootprint(state, container, viewModelScope)
+        viewModelScope.launch { _skillNames.value = ChatSkillInput.loadSkillNames(container) }
         viewModelScope.launch { refreshEndpoint() }
         // 顺序有意义：先读设置 + 恢复会话身份（首次启动即落盘），再同步 MCP —— 否则重启后
         // syncMcpTools 会用构造期的新 sid 建 registry，MCP 工具注册进「错的沙箱」，
@@ -250,8 +248,8 @@ class ChatViewModel(
         if (!claimed) return
 
         val generation = runGate.startRun()
-        // W102：等首启引导（否则首帧用构造期随机 sid）；等待中被 stop / 换新对话 ⇒ 代次失效，不再起 run。
-        viewModelScope.launch { session.awaitReady(); if (runGate.isActive(generation)) runOnce(decorated, attachments, history, generation) }
+        // W102：等首启引导（见 runOnce 头注释）；W103 起 await 并入其 try ⇒ finally 恒覆盖 streaming 复位。
+        viewModelScope.launch { runOnce(decorated, attachments, history, generation) }
     }
 
     /**
@@ -307,7 +305,9 @@ class ChatViewModel(
         generation: Int,
     ) {
         try {
-            // 协程还没被调度就被「新对话 / 停止」作废：try 内退出，仍走 finally 清 streaming。
+            // W102：等首启引导（否则首帧用构造期随机 sid）。W103：await 放进 try —— 等待中被 stop /
+            // 换新对话作废时下一行失效退出仍走 finally 清 streaming（stop 不改代次 ⇒ isCurrent 守卫仍通过）。
+            session.awaitReady()
             if (!runGate.isActive(generation)) return
             // 首次挂起前捕获缓存实例：newConversation 会换新实例，本 run 只能写自己那张表。
             val runCache = approvalCache

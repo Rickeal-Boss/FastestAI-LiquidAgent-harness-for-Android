@@ -17,7 +17,7 @@
 | 4 | 不仓促 | 代码批先在本地过 `assembleDebug`/`fulltest`/`arch-guard` 才落盘；证据在**提交后干净树**上重取 | ✅ |
 | 5 | MCP 暂不测试 | 未测；MCP 端到端维持 ⛔vacuous | ✅（按指令） |
 | 6 | 本地编译 → 真机 adb → 推仓库 + CI | `:app:assembleDebug` BUILD SUCCESSFUL → 真机 5 组观测 → push `61acb55` → 双 run success | ✅ |
-| 7 | 收尾契约 + 外审制品清单 | 交接 / 本件 / 验收物 / 台账段四处数字相等；清单见 `W102_外审制品清单.md` | ✅ |
+| 7 | 收尾契约 + 外审制品清单 | 交接 / 本件 / 验收物 / 台账段四处数字相等；清单见 `W102_外审制品清单.md`（**工作区根、不入库** —— W103 订正：仓库内无此文件，外审按交接 §七 的含/不含清单取件） | ✅ |
 
 **总裁待决事项常驻清单**（外审建议的最高优先项；三件终态 + 本波新增一件）：
 
@@ -108,10 +108,15 @@
 | `47885438183` | Secret scan | completed / success / push | `60150f8` | **W101 收尾批 tip**（W102 首笔补登记；Build 0 run 属 paths-ignore） |
 | `47949200847` | Build | completed / success / push | `61acb55` | **W102 代码批（首笔）**：五 job 全 success（含 `--check-runs` 差集） |
 | `47949200967` | Secret scan | completed / success / push | `61acb55` | 同 head 绿 |
+| `47958429944` | Build | completed / success / push | `1fb6f53` | **W102 文档/证据批 tip**（W103 首笔补登记；含 `evidence/*.txt` ⇒ Build 实跑五 job，公开 API 实取） |
+| `47958430008` | Secret scan | completed / success / push | `1fb6f53` | 同 head 绿（W103 首笔**双行**补登记） |
 
 > 差集口径：`BASE_SHA` = 上一远端 tip，只查该 tip 的 run；本波首笔的 BASE = `60150f8` ⇒ 必须先把
 > `47885438183` 写进 docs 表内行 —— 本波已把它放进**同一笔**，故首推不再红（W101 首推真红的形态不再复现）。
 > 契约㉒ 补句：**最后一批纯文档 tip 的 run 由下一波「首笔同批」补登记**（不是第二笔）。
+> **W103 订正（外审 P1-1 实证）**：「纯文档」前提不成立 —— `build.yml` 的 `paths-ignore` 只挡
+> `docs/**` 与 `**/*.md`，`evidence/raw/**/*.txt` 会触发 Build。契约㉒ 修正为：**最后一批（含
+> evidence）的 run 由下一波首笔同批补登记，Build + Secret 两条都补**（上表后两行即 W103 首笔照此办理）。
 
 ## 六、未行使与待裁（如实）
 

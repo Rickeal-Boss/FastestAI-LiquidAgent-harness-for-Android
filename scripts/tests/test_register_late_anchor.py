@@ -351,8 +351,9 @@ class CheckRunsTests(unittest.TestCase):
             encoding="utf-8")
         self.assertEqual(0, self._run("Build 47276660002\n"))
 
-    def test_empty_green(self):
-        self.assertEqual(0, self._run("no ids here\n"))
+    def test_empty_input_fault(self):
+        """W103 ⓒ：空输入不再静默绿（run_ids=0 ⇒ FAULT rc=2，上游 gen-ci-runs 同为 fail-closed）。"""
+        self.assertEqual(2, self._run("no ids here\n"))
 
 
 class SharedNormalizeTests(unittest.TestCase):

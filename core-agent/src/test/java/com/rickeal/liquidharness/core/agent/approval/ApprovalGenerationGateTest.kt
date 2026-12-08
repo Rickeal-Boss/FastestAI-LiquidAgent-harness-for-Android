@@ -33,6 +33,17 @@ class ApprovalGenerationGateTest {
     }
 
     @Test
+    fun stopKeepsGenerationCurrentSoRunOnceFinallyCanResetStreaming() {
+        // W103 门闩兜底的承重不变量：stop 只关 accepting、不改代次 ⇒ 「等待窗口内被 stop」时
+        // runOnce 的 finally（isCurrent 守卫）仍能复位 isStreaming，发送键不会永久禁用。
+        val gate = ApprovalGenerationGate()
+        val run = gate.startRun()
+        gate.stop()
+        assertFalse(gate.isActive(run))
+        assertTrue(gate.isCurrent(run))
+    }
+
+    @Test
     fun secondApprovalCannotOverwriteThePendingOne() {
         val gate = ApprovalGenerationGate()
         val run = gate.startRun()
