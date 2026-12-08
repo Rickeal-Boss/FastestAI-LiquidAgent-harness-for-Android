@@ -1697,3 +1697,19 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **未行使（如实）**：冷启**首帧窗口内**发送（毫秒窗口，adb 不可构造）⚠️ 仅结构 + 正控；计划 `in_progress` / `blocked` 两格真机 ⛔vacuous；MCP 端到端 ⛔vacuous（用户明示不测）；`skill_create` 模型侧、`branch()` UI、`toolsGraph` 严格 per-session 维持未做；`PlanStateHolder` LRU 逐出后 UI 镜像 ⚠️ 登记（现役无「切回旧会话」入口 ⇒ 路径不可达，触发条件 = 会话历史切换 UI 落地）。
 
 > **四栏制边界**：ⓐ 永久边界（1M 满窗真压 / MCP vacuous / 内核级 400 真机面）维持；ⓑ 已结案维持；ⓒ 条件触发钩子维持（本波**登记**两条，不是本波做完：① `check-runs` 空输入「run_ids=0 ⇒ rc=0」——上游 `gen-ci-runs` 对 0 匹配已 fail-closed，本波只把口径写清、未改代码；② selftest 裸打印 `repo`/`work` 的本机路径 —— 本波靠抓取时管道过滤，**脚本修复登记 W103**（改 `scripts/` 会把代码锚推后一批））；ⓓ **本波新增一项待字面**：计划状态语义射程（A 按 W101 形态收口 / B 接进上下文路线（持久化 + 注入 system·压缩摘要 + host 核验，估 250–300 行，需先腾行）/ C 只做 UI 面（可展开 + 关键路径））—— 截止波 W103 开波前；到点预设 = 不代裁、顺延；顺延不销账；状态列零动。证据：`PlanTools.kt` KDoc、`EventReducer` 唯一写点、`AgentPromptComposer.MODE_AGENT`、`PlanProgress.take(6)`、`SessionRegistry` 分支共享 sid。
+
+### W103 段（2026-12-08）— 外审 P1 收口（第 0 车）+ ⓓ 方向裁决
+
+> **波次定性**：用户字面「读记忆与上波交接 → 继续按计划修上一波遗留问题 → 深度分析并裁决分歧及方向 → MCP 暂不测试 → 不为了 KPI 仓促 → 本地编译 + 真机 adb → 推仓库 + CI → 收尾契约 + 外审制品清单，停于外部审查」。本段**不点名任何挂账 ID 字面**（NO_IDS 合法分支，常驻载体为 `docs/w103-dispatch.md` §〇，含「总裁待决事项常驻清单」四件）。状态列零动，段号 77 → 78。
+
+> **P1 收口（两条全清）**：① **门闩 stop 泄漏**（四份外审共识）—— `send` 运行体的 `awaitReady` 移入 `runOnce` 的 try 首行：等待窗口内被 stop ⇒ isActive=false 提前 return 仍走 finally（isCurrent 守卫通过）复位 isStreaming，修复「发送键永久禁用」；修复承重不变量（stop 只关 accepting 不改代次）由新增 `ApprovalGenerationGateTest` 用例钉死；init 块合并腾行，`ChatViewModel` **净 0 行**（500/500 顶格保持）。② **G10 取值 rc 被管道吞** —— 三载体 `-f` 先验（缺件 ⇒ FAULT detail）+ grep rc 捕获（rc≥2 ⇒ FAULT，不再被管道末端 sort 吞掉）；`g1b` Block B 双 FAULT 分支实测必红。另补 `m_g10_cap3`（第三句式「合计上限 ≈ N」正控）⇒ selftest 46→**47**。
+
+> **ⓒ 两条兑现（W102 台账承诺）**：① `--check-runs` 空输入 rc=0 → **FAULT rc=2**（unittest 同步，全套件 72 tests OK）；② selftest repo/work 输出脱敏（`g6` 纸零本机路径，脚本自脱敏取代抓取时过滤）。**ⓓ 裁决（用户本波字面授权）**：计划语义六面三选一裁 **A**（按 W101 形态收口）—— A 实质内容 W102 已落地 ✅；六面（持久化 / 注入 system 或压缩摘要 / host 核验 / 可展开 / 关键路径 / 分支隔离）＝ **⛔ 未达边界**，A 裁决即「六面不做」，不销账、不写成通过；翻案条件 = TOTAL_LINE_CAP 解冻或结构专波腾出 `core-chat-state` 行位（B 估 250–300 行 vs 全仓余 37 / 本模块余 1）。
+
+> **登记与订正**：W102 tip 双 run（Build `47958429944` + Secret `47958430008` @ `1fb6f53`）进本波**首笔**表内行 ⇒ 首推即绿（`--check-runs` 差集过，W101/W102 型真红连续两波未复现）；契约㉒ 订正为「最后一批（含 evidence，Build 实跑）的 run 由下一波首笔同批补登记，**Build + Secret 双行都补**」；773 / −56 / 73 / `43473` 标**过程估值**（不可复现的未提交中间态，W103 订正）；制品清单位置注记（工作区根、不入库）；W102 改写的 W101 交付文档清单补登记（`g0_w103_errata_addendum.txt`，g0 原件锁哈希不动）。
+
+> **判据（机器输出，提交后干净树重取）**：`arch-guard` **PASS ok=27 vacuous=1 violation=0 fault=0**、21 模块、全仓 **43463/43500**；冻结值三句式变异**各自判红** + 载体缺件双 FAULT + 射程外不误报 + 还原 sha256 一致；`w55` **22 认领 / 14 渲染 / 11 哨兵 rc=0**；`fulltest` **1076 / 0 / 0 / 0**（19 模块 + 2 豁免）；`:app:assembleDebug` **BUILD SUCCESSFUL**；selftest **47/47 PASS**（551s）；`@Test` **1076** 与 CI 常量同笔对账；`verify-manifests` 见绿纸。CI：`883c5f9` Build `47989724416` + Secret `47989724373` 双 success（五 job 全 success，首推绿）。真机（Android 13）：冷启发送正控、`plan_set` 审批 + 五格 0/3、`plan_update` 推进 1/3 → 3/3；journal 382→390（4 对零孤儿）；`auto_compact=noop below_trigger` 正确行为。
+
+> **未行使（如实）**：冷启**首帧窗口内**发送 / 等待窗口内 stop（毫秒窗口 adb 不可构造）⚠️ 结构 + JVM 判据 + D1 正控；计划 `in_progress` / `blocked` 两格真机 ⛔vacuous；MCP 端到端 ⛔vacuous（用户明示不测）；`skill_create` 模型侧、`branch()` UI、`toolsGraph` 严格 per-session 维持未做；`PlanStateHolder` LRU 逐出后 UI 镜像 ⚠️ 登记；g6 head 自洽轻判据 ⓒ 登记 W104；W9-08 销账三件套维持挂账（需专门真机构造波，到点预设、销账权在用户）。
+
+> **四栏制边界**：ⓐ 永久边界（1M 满窗真压 / MCP vacuous / 内核级 400 真机面）维持；ⓑ 已结案维持；ⓒ 条件触发钩子：本波**兑现两条**（check-runs 空输入、selftest 脱敏），**新登记一条**（g6 head 自洽轻判据，截止 W104）；ⓓ 计划语义六面**已裁 A**（六面 ⛔ 未达边界，不销账，翻案条件见上）；状态列零动。
