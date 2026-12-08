@@ -34,6 +34,9 @@
 用法：
   python scripts/verify-manifests.py             # 全仓 evidence/raw/*/MANIFEST_w*.txt
   python scripts/verify-manifests.py --wave 72   # 只验某一波
+  python scripts/verify-manifests.py --selftest-paper evidence/raw/w104/g6_selftest_w104.txt
+      # W104（ⓒ）：附加 selftest 证据纸「抬头 head / 声明总数 T / 正文 PASS 行数」自洽校验。
+      # 不传该参数时完全走老口径（26 份 manifest 差集校验），老波纸格式差异不判红。
 """
 
 import glob
@@ -54,6 +57,71 @@ DECLARED_COUNT = re.compile(r"(\d+)\s*(?:件全列|件全覆盖|制品)")
 HEX64_AT_START = re.compile(r"^[0-9a-f]{64}\b")
 PIPE_NUMBER = re.compile(r"^\|?\s*\d+\s*\|")
 MANIFEST_NAME = re.compile(r"MANIFEST_w(\d+)\.txt$")
+
+# W104（ⓒ g6 纸内自洽）：selftest 证据纸的抬头 head / 声明总数 T / 正文 PASS 行。
+# 抬头 head 用「行首 head =」锁定，避开正文第 7 行「arch-guard-selftest: head = ...」。
+PAPER_HEAD = re.compile(r"^head\s*=\s*([0-9a-fA-F]{40})\s*$")
+PAPER_DECLARED_TOTAL = re.compile(r"CASES\s*\+\s*\d+\s*条循环外独立控制\s*=\s*(\d+)")
+PAPER_TOTAL_FALLBACK = re.compile(r"=\s*(\d+)\s*[；;]")
+PAPER_PASS_LINE = re.compile(r"^PASS\s")
+
+
+def display_path(root: str, path: str) -> str:
+    """展示层脱敏：一律输出相对仓库的 POSIX 路径，绝不回显本机绝对路径。"""
+    try:
+        return os.path.relpath(os.path.abspath(path), root).replace("\\", "/")
+    except Exception:  # noqa: BLE001 — 任何异常都不许泄漏本机路径
+        return "<path>"
+
+
+def check_selftest_paper(path: str, root: str):
+    """W104（ⓒ）：selftest 证据纸三件自洽对账，返回 faults（空 = 全绿）。
+
+    ① 抬头 head = <40位hex> 合法；② 抬头声明总数 T 存在；③ 正文 `PASS ` 行数 == T。
+    任一缺失或不符 ⇒ FAULT，由 main 合并成 rc≠0（判红），不得 vacuous 绿。
+    只读这一个文件；不传 --selftest-paper 时本函数不被调用，老波口径零变化。
+    """
+    faults = []
+    abs_path = path if os.path.isabs(path) else os.path.join(root, path)
+    disp = display_path(root, abs_path)
+    if not os.path.isfile(abs_path):
+        return [f"selftest-paper 文件不存在：{disp}"]
+    lines = read_bytes(abs_path).decode("utf-8", "replace").splitlines()
+
+    head = None
+    for line in lines:
+        m = PAPER_HEAD.match(line)
+        if m:
+            head = m.group(1)
+            break
+    if head is None:
+        faults.append("抬头缺少合法 head = <40位hex> 行")
+
+    declared = None
+    for line in lines:
+        m = PAPER_DECLARED_TOTAL.search(line)
+        if m:
+            declared = int(m.group(1))
+            break
+    if declared is None:
+        # 格式漂移兜底：cmd 抬头行里 「= T；」形态仍可机械读出，避免主理人写法微调致假红。
+        for line in lines[:30]:
+            if line.lstrip().startswith("cmd"):
+                m = PAPER_TOTAL_FALLBACK.search(line)
+                if m:
+                    declared = int(m.group(1))
+                    break
+    if declared is None:
+        faults.append("抬头缺少总数声明（形如「… 条 CASES + … 条循环外独立控制 = T」）")
+
+    pass_lines = sum(1 for line in lines if PAPER_PASS_LINE.match(line))
+    if declared is not None and pass_lines != declared:
+        faults.append(f"正文 PASS 行数 {pass_lines} != 抬头声明总数 {declared}")
+
+    if not faults:
+        print(f"selftest-paper: {disp}  head={head[:12]}…  "
+              f"total={declared}  pass={pass_lines}  自洽 OK")
+    return faults
 
 
 def repo_root() -> str:
@@ -256,12 +324,27 @@ def verify_manifest(manifest_path: str, root: str):
 
 def main() -> int:
     wave = None
+    selftest_paper = None
     args = sys.argv[1:]
-    if args[:1] == ["--wave"] and len(args) >= 2:
-        wave = args[1]
-    elif args:
-        print("usage: python scripts/verify-manifests.py [--wave N]", file=sys.stderr)
-        return 2
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--wave" and i + 1 < len(args):
+            wave = args[i + 1]
+            i += 2
+        elif a.startswith("--wave="):
+            wave = a.split("=", 1)[1]
+            i += 1
+        elif a == "--selftest-paper" and i + 1 < len(args):
+            selftest_paper = args[i + 1]
+            i += 2
+        elif a.startswith("--selftest-paper="):
+            selftest_paper = a.split("=", 1)[1]
+            i += 1
+        else:
+            print("usage: python scripts/verify-manifests.py [--wave N] "
+                  "[--selftest-paper PATH]", file=sys.stderr)
+            return 2
 
     root = repo_root()
     os.chdir(root)
@@ -317,6 +400,13 @@ def main() -> int:
         f"bad={total_bad} selfref={total_selfref} faults={total_faults} "
         f"backslash={total_backslash}  rc={rc}"
     )
+    # W104（ⓒ）：附加纸内自洽校验。不传参数时此段不执行 ⇒ 老波 26 份差集口径零变化。
+    if selftest_paper is not None:
+        paper_faults = check_selftest_paper(selftest_paper, root)
+        for fault in paper_faults:
+            print(f"FAULT  selftest-paper: {fault}")
+        if paper_faults:
+            rc = 2 if rc == 0 else rc
     return rc
 
 

@@ -134,7 +134,7 @@ app          ← 全部
 | `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
 | `:feature-settings` | 端点/Skill/MCP/审批/诊断 管理 UI | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；实占 3230，W101 技能页迁出后） | feature-settings + feature-models 合并 |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
-| `:feature-skills` | 技能管理页 + 新建技能（W101 从 `:feature-settings` 拆出；该模块 3497/3500 触顶） | 500 | 600 | 无（W101 新增，约 420 行由 `:feature-settings` 搬入） |
+| `:feature-skills` | 技能管理页 + 新建技能（W101 从 `:feature-settings` 拆出；现役实占 463/600，W104 复核） | 500 | 600 | 无（W101 新增，约 420 行由 `:feature-settings` 搬入；旧述「3497/3500 触顶」系拆分前 `:feature-settings` 历史值，与同表 `:feature-settings` 已订正的 3230 同批） |
 | `:app` | Application、导航、首启引导 | 350 | 1600 | app 3100（LiquidAgentApp 1342 必须拆） |
 
 > **拆分代价：可见性放宽 5 处（W95 拆模块登记，W96 补记）**：Kotlin `internal` 按 Gradle 模块隔离，跨模块拆分必然放宽为 `public`。清单：`ChatSkillInput`(object)、`NO_ENDPOINT`、`RUN_SETUP_FAILED`、`MANUAL_COMPRESS_NOOP`（四个在 `:core-chat-state`，被 `:feature-chat` 消费）、`ClipboardTool` 构造器（`:core-agent`，审批判据测试随 `loop/` 迁入 `:core-agent-loop`）。五处均有 KDoc 写原因、语义未变；`ClipboardTool` 构造器暂不回退（生产封装风险 > 收益）。本波**只登记不加 G 编号守卫**（M3 冻结净 0、零新增 G 编号）。

@@ -165,6 +165,9 @@ CASES=(
   # W103（外审 P3-1）：第三种句式「合计上限 ≈ N」落点 = 架构主表（docs/01-architecture.md，
   # 全仓唯一处）。前两条 case 只钉「冻结在」「实测若 <」—— 有人改坏第三句式正则时它们不会红。
   "G10|冻结值对账：架构主表写回 43300 必红（第三种句式）|m_g10_cap3|冻结值对账：「合计上限 ≈ 43 300」≠ 主值"
+  # W104（P2①）：第四种形态 —— 终态句式**整行删除**（文件仍在）。与 cap3 同落点，
+  # batch 同树会互相抹掉证据，故本 case 走独立树（见 run_cap4_control），此处登记计数与证据串。
+  "G10|冻结值对账：架构主表终态句式整行删除必红（载体缺失，文件仍在）|m_g10_cap4|冻结值对账：载体「docs/01-architecture.md」缺失终态句式"
   "G11|方法体积：core-model 放一个 130 行方法（上限 120）|m_g11|__SelftestG11.kt:3  selftestBig() = 130 行"
   # W99 续波 P0（G11 形态盲区）：旧正则只认裸 fun，带修饰符的方法整类漏扫 ⇒ 三条必红变异。
   # 第四条是裸 fun 正控：证明形态扩面没有改坏原路径。证据串静态登记（多 G11 case 共用区段，
@@ -515,6 +518,21 @@ m_g10_cap3() {
   sed -i '0,/合计上限 ≈ 43 500/s//合计上限 ≈ 43 300/' "$abs" || return 1
   grep -qF '合计上限 ≈ 43 300' "$abs" || return 1
   [ "$(grep -cF '合计上限 ≈ 43 500' "$abs")" -eq 0 ] || return 1
+  return 0
+}
+
+# W104（P2①）：第四形态 —— 精确删除含「合计上限 ≈ N」的整行（文件保留）。
+# W103 的「三载体合计至少一条」对账在整行被删后仍 PASS（另两载体在），本变异钉住
+# W104 新判据「每载体各至少一条」。落点与 m_g10_cap3 同行，故走独立树（batch 会互抹）。
+m_g10_cap4() {
+  local f="docs/01-architecture.md"
+  local abs="$1/$f"
+  [ -f "$abs" ] || return 1
+  sed -i '/合计上限 ≈ 43 500/d' "$abs" || return 1
+  # 前置自检：① 目标句式已消失；② 文件仍在（不是删文件）；③ 主值常量未动
+  grep -qF '合计上限 ≈ 43 500' "$abs" && return 1
+  [ -f "$abs" ] || return 1
+  grep -qE '^TOTAL_LINE_CAP=43500$' "$1/scripts/arch-guard.sh" || return 1
   return 0
 }
 
@@ -874,6 +892,11 @@ if [ "$MODE" = "batch" ]; then
     id="${entry%%|*}"; rest="${entry#*|}"
     desc="${rest%%|*}"; rest="${rest#*|}"
     fn="${rest%%|*}"
+    # W104：m_g10_cap4 与 cap3 同文件同行，batch 同树互相抹证据 ⇒ 走独立树，此处不注入。
+    # 注意 CASES 首字段是守卫 ID（G10），变异函数名在第三字段 fn。
+    if [ "$fn" = "m_g10_cap4" ]; then
+      MUT_OK+=("skip"); i=$((i + 1)); continue
+    fi
     if case_selected "$id"; then
       if "$fn" "$T"; then
         MUT_OK+=("ok")
@@ -1024,6 +1047,34 @@ run_g11_exprbody_control() {
 if [ -z "$ONLY" ] || case_selected "G11"; then
   echo "[selftest] G11 表达式体正控（独立一棵树：块体孪生必红 + 表达式体不误报）"
   run_g11_exprbody_control
+fi
+
+# =============================================================================
+# W104（P2①）：G10 载体缺失正控（独立一棵树：删除架构主表终态句式整行）。
+# 与 cap3 同落点，不能进 batch 树（互相抹证据），故单列；逻辑上属于 CASES 第 44 条。
+# 断言 id 用守卫 ID「G10」（与 CASES 首字段同口径），证据串取新判据 detail 的形态。
+# =============================================================================
+run_cap4_control() {
+  local T="$WORK/tree-cap4" OUT="$WORK/guard-cap4.out"
+  local desc="冻结值对账：架构主表终态句式整行删除必红（载体缺失，文件仍在）"
+  mkdir -p "$T" || { fail_case "G10" "$desc" "无法创建临时树"; return; }
+  if ! copy_tree "$T" || ! preflight "$T"; then
+    fail_case "G10" "$desc" "临时树准备失败"
+    return
+  fi
+  if ! m_g10_cap4 "$T"; then
+    fail_case "G10" "$desc" "变异未能注入（目标行不存在 ⇒ 无法归因）"
+    return
+  fi
+  run_guard "$T" "$OUT" > /dev/null
+  assert_case "G10" "$desc" \
+    '冻结值对账：载体「docs/01-architecture.md」缺失终态句式' "$OUT"
+  [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+}
+
+if [ -z "$ONLY" ] || case_selected "G10"; then
+  echo "[selftest] G10 载体缺失正控（独立一棵树：删除架构主表终态句式整行）"
+  run_cap4_control
 fi
 
 # =============================================================================

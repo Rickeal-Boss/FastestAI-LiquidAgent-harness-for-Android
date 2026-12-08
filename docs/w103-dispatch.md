@@ -102,11 +102,19 @@
 | `47989724373` | Secret scan | completed / success / push | `883c5f9` | 同 head 绿 |
 | `47990743604` | Build | completed / success / push | `5f5fc2b` | **W103 文档/证据批 tip**（本波批C 行登记；五 job 全 success；公开 API 实取） |
 | `47990743556` | Secret scan | completed / success / push | `5f5fc2b` | 同 head 绿 |
+| `48004382884` | Secret scan | completed / success / push | `3ddcbd8` | **W103 收尾批 tip**（W104 首笔补登记，W104 订正；批C 纯 `docs/**` ⇒ Build 按 `paths-ignore` 0 run，**只补 Secret 单行**；公开 API 实取四字段） |
 
 > 差集口径：`BASE_SHA` = 上一远端 tip，只查该 tip 的 run。本波首笔 BASE = `1fb6f53` ⇒ 上表前两行
 > 已进**同一笔**（`883c5f9`）故首推不红。契约㉒（W103 订正版）：**最后一批（含 evidence，Build 实跑）
 > 的 run 由下一波首笔同批补登记，Build + Secret 两条都补** —— 本波批A 两条 run 由批B §五表内行登记，
 > 本波 tip（`5f5fc2b`，文档/证据批）两条 run 由本波批C 表内行登记；批C 自身 run 由 W104 首笔补登记。
+>
+> **W104 首笔订正（契约㉒ 两分支）**：`48004382884`（Secret/success/push@`3ddcbd8`）已于 W104 首笔
+> 补入上表 —— 批C 纯 `docs/**`（无 evidence）⇒ Build 按 `build.yml:54-56` 的 `paths-ignore` 为 0 run，
+> 故**只补 Secret 单行**，不存在可补的 Build run。契约㉒ 分两分支：① **末批含 evidence**（Build 实跑）
+> ⇒ 下一波首笔补 Build + Secret 双行；② **末批纯 `docs/**`**（Build 0 run）⇒ 下一波首笔只补 Secret 单行。
+> 本行即分支② 的先例（对照 W101 收尾 `60150f8` 仅补 Secret `47885438183`）。原件按 W103 交付锚
+> `3ddcbd8` 取回；`ci_runs_w103.txt` 抬头「两者内容一致」系 `5f5fc2b` 批B 时点快照，终态以本表为准。
 
 ## 六、未行使与待裁（如实）
 

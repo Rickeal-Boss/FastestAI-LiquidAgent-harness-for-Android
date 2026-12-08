@@ -1053,6 +1053,17 @@ g10() {
     bad=$((bad + 1))
     detail+=("冻结值对账：三个载体里一个终态句式都没找到（判据空转 ⇒ 按故障处理）")
   fi
+  # W104（P2①）：三载体**各至少一条**计数断言。W103 只要求三载体合计至少一条，
+  # 把任一载体的终态句式整行删掉（文件仍在）仍会 PASS —— 逐载体 grep -c，任一为 0 必红。
+  # 射程不扩：仍只这三个文件；detail 不写任何带旧值的完整终态句式（自命中防御）。
+  local cap_carrier cap_hits
+  for cap_carrier in scripts/arch-guard.sh docs/notes/w101-line-budget-ruling.md docs/01-architecture.md; do
+    [ -f "$cap_carrier" ] || continue   # 缺件已由上面的 -f 先验分支登记，避免重复计数
+    cap_hits="$(grep -cE '冻结在 ?[0-9]{5}|实测若 ?< ?[0-9]{5}|合计上限 ≈ ?[0-9]{2} ?[0-9]{3}' "$cap_carrier" 2>/dev/null)" || cap_hits="0"
+    [ "${cap_hits:-0}" != "0" ] && continue
+    bad=$((bad + 1))
+    detail+=("冻结值对账：载体「$cap_carrier」缺失终态句式（三载体各须至少一条）")
+  done
   # 逐条比对，并把**命中的原文**写进 detail —— 三种句式必须能分别归因，
   # 否则两条护栏各改一处时无法分辨是哪一句判红（selftest 用例也依赖这一点）。
   while IFS= read -r raw; do

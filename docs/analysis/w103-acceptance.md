@@ -52,7 +52,7 @@
 | 21 | 冷启发送正控 | ✅ | D1：回复渲染 + journal 配对（activeMs=5948、tools=3、cancelled=false） |
 | 22 | `plan_set` 审批 + 五格 | ✅ | D2：审批卡 → 允许 → 「已完成 0/3」+ 三步 |
 | 23 | `plan_update` 单步推进 | ✅ | D3：0/3 → 1/3 |
-| 24 | `plan_update` 连续推进 | ✅ | D4：1/3 → 3/3（模型一次推进两步，模型侧行为如实登记） |
+| 24 | `plan_update` 连续推进 | ✅ | D4：1/3 → 3/3（连续两次 `plan_update` 各推进一步，journal `tools=2`；模型侧一次消息连续推进两步的行为如实登记）（W104 订正：原「一次推进两步」措辞，见 `g0_errata_w104.txt`） |
 | 25 | journal 配对 | ✅ | 382→390（4 对零孤儿、零 cancelled=true） |
 | 26 | deviceLogTail | ✅ | prefix `changed=none`/`HISTORY` 稳定；`auto_compact=noop below_trigger` 正确行为 |
 
