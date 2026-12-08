@@ -16,4 +16,6 @@ selftest-paper: evidence/raw/w104/g6_selftest_w104.txt  head=3ddcbd83ea4f…  to
     两纸各自自洽 OK；本波批A 已把派单/交接/台账三处裸 47/47 表述统一为双写。
   - g6 名实降级：--selftest-paper 只验「纸内三件自洽」（head 格式 / 声明总数 / PASS 行数），
     不验 head↔树，手工可选、不接 CI，非持续回归；ⓒ 标「部分兑现」；head↔树绑定留待专门判据波。
-判定：✅ verify-manifests rc=0（46/614/613）；selftest-paper 正控 48/48 自洽。
+判定：✅ verify-manifests rc=0（47/622/621）；selftest-paper 正控 48/48 自洽。
+  【W106 订正】原判定行写 46/614/613（入链前快照），与第 8 行 summary 及独立实跑终态
+  47/622/621 不一致；本件未入 MANIFEST_w105 锁（late arrival），订正为终态值。
