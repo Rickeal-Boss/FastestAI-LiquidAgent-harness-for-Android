@@ -74,6 +74,12 @@
 > **W95 注（上图同样未重排）**：`loop/` + `AgentRunner` 门面从 `:core-agent` 下沉为 `:core-agent-loop`；
 > `ChatViewModel` / `ConversationOps` / 手动压缩 / 历史映射从 `:feature-chat` 下沉为 `:core-chat-state`。
 > 上图仍按 W87 版画，以本节注、上表与 §一「依赖拓扑」为唯一真值源。
+>
+> **W107 注（上图同样未重排）**：`:core-chat-state` 的「手动压缩 / 历史映射 / 流缓冲」三文件
+> （`ManualCompress.kt` 238 + `ChatHistoryMapper.kt` 134 + `StreamFlushBuffer.kt` 52 = 424 行）
+> 下沉为 `:core-chat-history`（实占 424、上限 400/600）。用户本波字面「结构专波于此波执行」，
+> 拆的是行数不是上限：`core-chat-state 1500` / `TOTAL_LINE_CAP 43500` 一字不动；
+> `core-chat-state` 1499 → **1075**（余 425），`ChatViewModel.kt` 仍 **500/500**（单文件行位未腾）。
 
 ### 依赖拓扑（硬边，由守卫 G9 机械校验）
 
@@ -94,6 +100,8 @@ core-agent-loop, core-agent ← core-data （AppContainer.agentRunnerFor 返回 
 core-model, core-agent, core-engine, core-skills, core-mcp ← core-data
 core-model, core-data ← feature-*
 core-chat, core-data, core-agent-loop, core-agent ← core-chat-state  （W95 拆出：ChatViewModel 与会话操作层）
+core-model, core-chat, core-context, core-kernel ← core-chat-history （W107 拆出：手动压缩 / 历史映射 / 流缓冲）
+core-chat-state, feature-chat ← core-chat-history 的消费者（implementation 边；反向列禁）
 core-chat-state ← feature-chat
 core-design  ← feature-*, app        （core-design 反向零依赖）
 core-design  ← core-design-liquid    （W87 拆出：liquid/motion 渲染内核，core-design 经 api 传递消费）
@@ -129,7 +137,8 @@ app          ← 全部
 | `:core-design` | LiquidGlass 设计系统（Glass 组件层；W87 拆出 `:core-design-liquid` 后 8279 行） | 600 | 12600 | core-design 11749（基本原样） |
 | `:core-design-liquid` | Liquid Glass 渲染内核：liquid/（Backdrop / Highlight / Shadow / 阻尼拖拽）+ motion/（W87 从 `:core-design` 拆出；TOTAL_LINE_CAP 不动） | 600 | 4400 | 无（W87 新增，4321 行由 `:core-design` 搬入） |
 | `:core-chat` | 会话纯状态层：`AgentEvent` 归约、UI 状态、压缩区描述（W66 从 `:feature-chat` 拆出） | 500 | 680 | 无（W66 新增，596 行由 `:feature-chat` 搬入） |
-| `:core-chat-state` | 运行状态层：ChatViewModel / ConversationOps / 手动压缩 / 历史映射（W95 从 `:feature-chat` 拆出；TOTAL_LINE_CAP 不动） | 500 | 1500 | 无（W95 新增，1379 行由 `:feature-chat` 搬入，实测口径） |
+| `:core-chat-state` | 运行状态层：ChatViewModel / ConversationOps / 会话足迹（W95 从 `:feature-chat` 拆出；W107 再拆出 `:core-chat-history` 后 1075 行；TOTAL_LINE_CAP 不动） | 500 | 1500 | 无（W95 新增，1379 行由 `:feature-chat` 搬入，实测口径） |
+| `:core-chat-history` | 对话历史装配层：手动压缩（`compressBubbles`）/ 气泡↔线上 history 映射 / 流式节流缓冲（W107 从 `:core-chat-state` 拆出；424 行由 `:core-chat-state` 搬入，零 Android / 零 ViewModel / 零 IO） | 400 | 600 | 无（W107 新增，包名保留 `feature.chat`） |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条（W70 从 `:app` 拆出；TOTAL_LINE_CAP 不动） | 400 | 900 | 无（W70 新增，248+275 行由 `:app` 搬入） |
 | `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
 | `:feature-settings` | 端点/Skill/MCP/审批/诊断 管理 UI | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；实占 3230，W101 技能页迁出后） | feature-settings + feature-models 合并 |
@@ -138,6 +147,8 @@ app          ← 全部
 | `:app` | Application、导航、首启引导 | 350 | 1600 | app 3100（LiquidAgentApp 1342 必须拆） |
 
 > **拆分代价：可见性放宽 5 处（W95 拆模块登记，W96 补记）**：Kotlin `internal` 按 Gradle 模块隔离，跨模块拆分必然放宽为 `public`。清单：`ChatSkillInput`(object)、`NO_ENDPOINT`、`RUN_SETUP_FAILED`、`MANUAL_COMPRESS_NOOP`（四个在 `:core-chat-state`，被 `:feature-chat` 消费）、`ClipboardTool` 构造器（`:core-agent`，审批判据测试随 `loop/` 迁入 `:core-agent-loop`）。五处均有 KDoc 写原因、语义未变；`ClipboardTool` 构造器暂不回退（生产封装风险 > 收益）。本波**只登记不加 G 编号守卫**（M3 冻结净 0、零新增 G 编号）。
+>
+> **W107 追加：可见性放宽 6 处（结构专波移入 `:core-chat-history`）**：`HEAD_ANCHOR_BUBBLES`、`ManualCompressOutcome`、`compressBubbles`、`List<ChatBubble>.toHistoryMessages(compression)`、`List<ChatMessage>.toChatBubbles()`、`StreamFlushBuffer`（六处均在 `:core-chat-history`，被 `:core-chat-state` 消费；`MANUAL_COMPRESS_NOOP` 早已 public，仅**模块归属**由 `:core-chat-state` 迁到 `:core-chat-history`）。**最小放宽集实为 6 处（不是 W106 机器纸推的 8 处）**：`SUMMARY_TOKENS_RESERVE`（全仓 0 外部引用）与 `ChatBubble.toHistoryMessages()`（仅模块内 + 随迁测试）**保持 `internal`**。同样只登记、零新增 G 编号。
 
 **合计上限 ≈ 43 500 行**（W101 一次性扩容；W102 起冻结。W5 拆出 `:core-kernel` 时**未调高**：那 1557 行是从 `:core-agent`
 搬过来的，全仓实际总量不变。给新模块加预算同时抬高总量上限，等于把「拆分」当「扩容」用。）
@@ -183,6 +194,7 @@ app          ← 全部
 | 诊断日志 | `:core-log` | `com.rickeal.liquidharness.core.agent.log` | `core-log/src/main/java/com/rickeal/liquidharness/core/agent/log/` |
 | 会话状态 | `:core-chat` | `com.rickeal.liquidharness.core.chat` | `core-chat/src/main/java/com/rickeal/liquidharness/core/chat/` |
 | 会话运行状态 | `:core-chat-state` | `com.rickeal.liquidharness.feature.chat`（包名保留，W95 拆出） | `core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/` |
+| 对话历史装配 | `:core-chat-history` | `com.rickeal.liquidharness.feature.chat`（包名保留，W107 拆出；`namespace` 另取 `...feature.chat.history`） | `core-chat-history/src/main/java/com/rickeal/liquidharness/feature/chat/` |
 | 覆盖层 | `:core-overlay` | `com.rickeal.liquidharness.core.overlay` | `core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/` |
 | 会话 UI | `:feature-chat` | `com.rickeal.liquidharness.feature.chat` | `feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/` |
 | 技能管理 | `:feature-skills` | `com.rickeal.liquidharness.feature.skills` | `feature-skills/src/main/java/com/rickeal/liquidharness/feature/skills/` |

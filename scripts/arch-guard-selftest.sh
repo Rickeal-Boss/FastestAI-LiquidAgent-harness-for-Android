@@ -146,6 +146,11 @@ CASES=(
   #    凡是「随代码规模变化」的数字，一律现算，不写死。原注释保留在这里当事故记录：
   #    那**不是**守卫失效，是自证夹具没跟上模块数。改完务必真跑一次本脚本。
   "G9|模块数一致：settings 多一个 include(:ghost-module)|m_g9|settings include ="
+  # W107：G9 的第 8 项扫描面「LINE_CAPS 覆盖」自证 —— 删掉新模块的行数预算行必红。
+  # ⚠️ 本 case 走**独立树**（run_linecap_control），不进 batch：该变异让 G9 走 details
+  #    早返回分支（detail 非空 ⇒ 不打印计数行），与上一条「settings include = N」的
+  #    证据串互斥（同一 G9 输出区段只能留一条）。与 G15c / G10 cap 系列同型处理。
+  "G9|模块数一致：LINE_CAPS 缺 core-chat-history 行（行数闸门失明）|m_g9_linecap|LINE_CAPS 缺 core-chat-history 行"
   "G10|行数闸门：core-model 放一个 400 行文件（上限 300）|m_g10|__SelftestG10.kt = 400 行 > 单文件上限 300"
   # G10b（W6-08）：**缺尾换行的末行必须计入行数**。
   #   变异造 301 行内容、且**末行不带结尾换行**。旧实现（`wc -l` 数换行符）会数成 300
@@ -429,6 +434,24 @@ m_g9() {
   n="$(grep -cE '^include\(' "$1/settings.gradle.kts" 2>/dev/null | tr -d ' ')"
   [ -n "$n" ] && [ "$n" -gt 0 ] || return 1
   ev G9 "settings include = $n"
+  return 0
+}
+
+# W107：G9 第 8 项扫描面「LINE_CAPS 覆盖」的变异 —— 从副本树的 scripts/arch-guard.sh
+# 里删掉 `"core-chat-history|400|600"` 那一行。
+# 为什么这条必须有：G10 只遍历 LINE_CAPS，**表里没行就不扫**；而 G9（W107 之前）只比对
+# MODULES / 目录 / MAIN_PATHS / FORBIDDEN_EDGES / CJK，完全没看 LINE_CAPS ⇒ 删掉这一行
+# 全仓没有任何守卫会红（G10 只是少算 424 行，43463 → 43039 更「合规」）。本 case 钉住它。
+# 三重自检：① 注入点先 grep 存在（不存在 ⇒ return 1，避免「没注入却判红」）；
+#           ② drop_line 真删；③ 删后断言该行确实消失。
+# ⚠️ 只在独立树里跑（run_linecap_control）：与 m_g9 的 ghost-include 证据串互斥。
+m_g9_linecap() {
+  local t="$1" g="$1/$GUARD"
+  local pattern='^[[:space:]]*"core-chat-history[|]400[|]600"'
+  [ -f "$g" ] || return 1
+  grep -qE "$pattern" "$g" || return 1
+  drop_line "$t" "$GUARD" "$pattern" || return 1
+  grep -qE "$pattern" "$g" && return 1
   return 0
 }
 
@@ -808,9 +831,10 @@ preflight() { # $1 = 树
   # W87 结构专波：加入 :core-log（C2）与 :core-design-liquid（C1）⇒ 16 → 18 个模块。
   # W95 结构专波：加入 :core-agent-loop 与 :core-chat-state ⇒ 18 → 20 个模块。
   # W101 结构拆分：加入 :feature-skills ⇒ 20 → 21 个模块。
+  # W107 结构专波：加入 :core-chat-history ⇒ 21 → 22 个模块。
   # 这份清单是「副本结构完整性」的前置断言，漏项不会判红但会让该模块的 case 无人看守。
   for m in core-model core-net core-engine core-kernel core-log core-context core-agent \
-           core-agent-loop core-chat core-skills core-mcp core-data core-chat-state \
+           core-agent-loop core-chat core-skills core-mcp core-data core-chat-history core-chat-state \
            core-design-liquid core-design core-overlay \
            feature-chat feature-settings feature-tools feature-skills app; do
     [ -f "$t/$m/build.gradle.kts" ] || miss+=("$m/build.gradle.kts")
@@ -893,8 +917,9 @@ if [ "$MODE" = "batch" ]; then
     desc="${rest%%|*}"; rest="${rest#*|}"
     fn="${rest%%|*}"
     # W104：m_g10_cap4 与 cap3 同文件同行，batch 同树互相抹证据 ⇒ 走独立树，此处不注入。
-    # 注意 CASES 首字段是守卫 ID（G10），变异函数名在第三字段 fn。
-    if [ "$fn" = "m_g10_cap4" ]; then
+    # W107：m_g9_linecap 与 m_g9 共用 G9 区段且 evidence 互斥（details 早返回）⇒ 同款独立树。
+    # 注意 CASES 首字段是守卫 ID（G10/G9），变异函数名在第三字段 fn。
+    if [ "$fn" = "m_g10_cap4" ] || [ "$fn" = "m_g9_linecap" ]; then
       MUT_OK+=("skip"); i=$((i + 1)); continue
     fi
     if case_selected "$id"; then
@@ -1075,6 +1100,49 @@ run_cap4_control() {
 if [ -z "$ONLY" ] || case_selected "G10"; then
   echo "[selftest] G10 载体缺失正控（独立一棵树：删除架构主表终态句式整行）"
   run_cap4_control
+fi
+
+# =============================================================================
+# W107：G9「LINE_CAPS 覆盖」失明正控（独立一棵树）。
+# 变异 = 从副本树的 arch-guard.sh 删掉 :core-chat-history 的 `"core-chat-history|400|600"`。
+# 判据 = G9 必须 RED 且 details 含「LINE_CAPS 缺 core-chat-history 行」。
+# 为什么不走 batch 树：m_g9 靠「settings include = N」判红，而本变异让 G9 进入 details
+# 早返回分支（detail 非空 ⇒ 不打印计数行）⇒ 两条 G9 case 在同一棵树里互斥（G15c 同型）。
+# ⚠️ 不调 assert_case：$EV_DIR/G9 已被 m_g9 写入动态证据，会覆盖本条的静态证据串。
+# =============================================================================
+run_linecap_control() {
+  local T="$WORK/tree-linecap" OUT="$WORK/guard-linecap.out"
+  local desc="模块数一致：LINE_CAPS 缺 core-chat-history 行（行数闸门失明）"
+  mkdir -p "$T" || { fail_case "G9" "$desc" "无法创建临时树"; return; }
+  if ! copy_tree "$T" || ! preflight "$T"; then
+    fail_case "G9" "$desc" "临时树准备失败"
+    return
+  fi
+  if ! m_g9_linecap "$T"; then
+    fail_case "G9" "$desc" "变异未能注入（目标行不存在 ⇒ 无法归因）"
+    return
+  fi
+  run_guard "$T" "$OUT" > /dev/null
+  local st
+  st="$(guard_state "G9" "$OUT")"
+  if [ "$st" != "RED" ]; then
+    fail_case "G9" "$desc" "注入后该守卫仍未判红（state=${st:-MISSING}）—— 行数闸门对该模块失明"
+    guard_section "G9" "$OUT" | head -n 8 | sed 's/^/              | /'
+    [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+    return
+  fi
+  if guard_section "G9" "$OUT" | grep -qF -- "LINE_CAPS 缺 core-chat-history 行"; then
+    pass_case "G9" "$desc"
+  else
+    fail_case "G9" "$desc" "判红了，但 G9 区段没有『LINE_CAPS 缺 core-chat-history 行』—— 红的原因不是这次变异"
+    guard_section "G9" "$OUT" | head -n 12 | sed 's/^/              | /'
+  fi
+  [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+}
+
+if [ -z "$ONLY" ] || case_selected "G9"; then
+  echo "[selftest] G9 LINE_CAPS 覆盖正控（独立一棵树：删掉 core-chat-history 行数预算行）"
+  run_linecap_control
 fi
 
 # =============================================================================

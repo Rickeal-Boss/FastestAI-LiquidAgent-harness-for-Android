@@ -38,7 +38,7 @@
 | 静默期 | `git status` 三次 md5 一致（d41d8cd…），无并发写入、无 stash |
 | arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`；全仓 **43463/43500**；21 模块 |
 | 顶格 | `ChatViewModel 500/500`、`core-chat-state 1499/1500`（不动） |
-| 测试 | `@Test 1076` = `EXPECTED_TESTS 1076`；selftest **w103 旧纸正控 47/47 + w104 新纸 48/48（双口径，w104-acceptance §三.4 为准）**（W103，本波判据批后 →48） |
+| 测试 | `@Test 1076` = `EXPECTED_TESTS 1076`；selftest **w104 纸 48/48**（本波判据批后 47→48）。【W106 订正】原「w103 旧纸正控 47/47 + w104 新纸 48/48」是 W104 当时对两纸各跑一次的 paper 正控动作，不是终态双写；W106 起按各自时点（w103 纸 47/47、w104 纸 48/48） |
 | 台账 | 216 / 53 CLOSED / 153 OPEN / 10 CARRIED；段 **78**（本波 →79） |
 | MANIFEST | W103 锁 9 件 `evidence/raw/w103/*.txt`（`ci_runs`/`g5` 在锁内，`docs/**` 不在） |
 
@@ -78,7 +78,7 @@
 | 本地编译 | :app:assembleDebug BUILD SUCCESSFUL（1m59s） | `g4_build_w104.txt` |
 | 真机 | D1 冷启发送正控，journal 390→392，诊断尾 noop below_trigger | `g5_device_w104.txt` |
 | selftest | 48/48（44 CASES + 4 独立控制；m_g10_cap4 独立树真红） | `g6_selftest_w104.txt` |
-| verify-manifests | --selftest-paper 正控：`w103 旧纸正控 47/47 + w104 新纸 48/48（双口径，w104-acceptance §三.4 为准）` / 负控 rc=2 FAULT；全仓 46/614/613 rc=0 | `verify_manifests_w104_final.txt` |
+| verify-manifests | --selftest-paper 正控：【W104 时点动作】`w103 旧纸正控 47/47 + w104 新纸 48/48`（两纸各跑一次的当时动作，非终态双写） / 负控 rc=2 FAULT；全仓 46/614/613 rc=0 | `verify_manifests_w104_final.txt` |
 | 证据清单 | 见 MANIFEST / 绿纸 | `MANIFEST_w104.txt` |
 
 ## 五、CI 四字段（权威登记面；W105 首笔已补登记）

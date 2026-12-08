@@ -99,7 +99,7 @@ internal fun ChatBubble.toHistoryMessages(): List<ChatMessage> {
  * 真出现不一致时宁可多发一段历史（可见、可诊断），也不要静默少发一段
  * （模型凭空忘事，且界面上看不出来）。
  */
-internal fun List<ChatBubble>.toHistoryMessages(compression: SessionCompression? = null): List<ChatMessage> {
+fun List<ChatBubble>.toHistoryMessages(compression: SessionCompression? = null): List<ChatMessage> {
     if (compression == null) return flatMap { it.toHistoryMessages() }
     val from = indexOfFirst { it.id == compression.droppedFromId }
     val to = indexOfFirst { it.id == compression.droppedToId }
@@ -125,7 +125,7 @@ internal fun List<ChatBubble>.toHistoryMessages(compression: SessionCompression?
  * 空正文**不过滤**：调用方（导入）已经过滤过；这里再过滤一次会让「气泡数 == 消息数」
  * 这条判据在别处悄悄不成立。
  */
-internal fun List<ChatMessage>.toChatBubbles(): List<ChatBubble> = mapNotNull { message ->
+fun List<ChatMessage>.toChatBubbles(): List<ChatBubble> = mapNotNull { message ->
     when (message.role) {
         Role.USER -> ChatBubble(id = newId(), role = Role.USER, text = message.text)
         Role.MODEL -> ChatBubble(id = newId(), role = Role.MODEL, text = message.text)

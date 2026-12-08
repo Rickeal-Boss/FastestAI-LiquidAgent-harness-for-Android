@@ -65,12 +65,12 @@ import com.rickeal.liquidharness.core.chat.SessionCompression
  * HISTORY 段非逐字节稳定、前缀缓存命中窗被截（审查席 R1）。4 气泡 ≥ 4 消息（一气泡至少
  * 一消息）⇒ 头锚段完整覆盖 k=4 稳定窗。
  */
-internal const val HEAD_ANCHOR_BUBBLES: Int = 4
+const val HEAD_ANCHOR_BUBBLES: Int = 4
 
 /** 摘要消息本身的估算 token 预留（保守值：ASCII 模板 + 截断片段）。 */
 internal const val SUMMARY_TOKENS_RESERVE: Int = 64
 
-internal data class ManualCompressOutcome(
+data class ManualCompressOutcome(
     /**
      * 压缩区描述。`null` = 没有压缩（无损放弃 / 没有可丢的内容）。
      */
@@ -114,7 +114,7 @@ const val MANUAL_COMPRESS_NOOP = "manual compress: nothing to drop"
  *   接下来该关注什么」的提示，而不是让模型重新总结。空串 = 不加这行。
  * @param compressor 压缩器端口。默认值 = 现役配置，测试可注入。
  */
-internal suspend fun compressBubbles(
+suspend fun compressBubbles(
     bubbles: List<ChatBubble>,
     budgetTokens: Int,
     systemText: String? = null,

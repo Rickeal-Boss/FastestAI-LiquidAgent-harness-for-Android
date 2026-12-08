@@ -55,6 +55,9 @@ dependencies {
 
     // W87 结构专波（C2）：ConversationOps 静态调用 AgentLogStore（已拆出为 :core-log）。
     implementation(project(":core-log"))
+    // W107：ChatErrorPanel.kt 用 MANUAL_COMPRESS_NOOP（随手动压缩下沉到 :core-chat-history）。
+    // 本仓纪律：用到的符号由用它的模块显式声明（W95 的 :core-log 同款）。
+    implementation(project(":core-chat-history"))
 
     // 本模块自己也要声明 BOM：catalog 里的 compose 坐标不带版本，
     // 不能只依赖 core-design 的 api platform 传递（可读性与隔离性都更好）。

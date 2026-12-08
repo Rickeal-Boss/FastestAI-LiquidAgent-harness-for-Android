@@ -15,7 +15,7 @@ package com.rickeal.liquidharness.feature.chat
  * `newConversation` 三处都在主线程，因此不需要加锁。若将来把它挪到别的调度器，
  * 必须先补同步，否则会出现「drain 取到一半又被 append」的撕裂。
  */
-internal class StreamFlushBuffer {
+class StreamFlushBuffer {
 
     private val pending = StringBuilder()
 

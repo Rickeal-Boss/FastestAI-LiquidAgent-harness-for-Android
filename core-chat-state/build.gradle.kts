@@ -48,6 +48,13 @@ dependencies {
     api(project(":core-data"))
     api(project(":core-agent"))
     api(project(":core-agent-loop"))
+    // W107：手动压缩 / 历史映射 / 流缓冲下沉为 :core-chat-history（本模块 1499/1500 触顶）。
+    // 用 implementation 而非 api：新模块的类型**不进**本模块公开签名（`flushBuffer` 是
+    // private，`ManualCompressOutcome` 无外部显式引用）；包名保留 feature.chat ⇒
+    // 本模块三个调用文件 import 零改动。方向单向 core-chat-state → core-chat-history
+    // （反向边由 G6 禁边钉住）。测试源集无需再声明一次 —— implementation 已进本模块
+    // test 编译面（core-context 同款先例）。
+    implementation(project(":core-chat-history"))
     implementation(project(":core-log"))
 
     implementation(libs.androidx.lifecycle.viewmodel.ktx)

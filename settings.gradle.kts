@@ -63,6 +63,10 @@ include(":core-data")
 // ChatHistoryMapper / SessionFootprint / StreamFlushBuffer / ChatSkillInput）。
 // 依赖方向单向：core-data / core-agent-loop / core-chat → core-chat-state → feature-chat。
 include(":core-chat-state")
+// W107 结构专波：从 :core-chat-state 拆出 :core-chat-history（ManualCompress / ChatHistoryMapper /
+// StreamFlushBuffer；core-chat-state 1499/1500 触顶、ChatViewModel 单文件 500/500）。
+// 方向单向：:core-chat-state → :core-chat-history；包名保留 feature.chat ⇒ 下游 import 零改动。
+include(":core-chat-history")
 // W87（C1）：liquid/ + motion/ 从 :core-design 拆出为 :core-design-liquid（4321 行，
 // core-design 12600/12600 顶格）。方向单向：core-design → core-design-liquid
 // （Glass 组件用 liquid 渲染原语），反向边由 G6 禁止边钉住。

@@ -97,7 +97,8 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 | `:core-net` | HTTP/SSE、供应商适配 | 依赖 `core-agent` |
 | `:core-agent` | 内核：工具契约/审批/prompt/记忆与技能工具 | 依赖 `core-data`、依赖 `feature-*`、依赖 UI、回指 `:core-agent-loop` |
 | `:core-agent-loop` | 运行编排：TurnLoop/GenerationRound/上下文预算/400 自愈/AgentRunner 门面（W95 从 `:core-agent` 拆出） | 依赖网络/引擎实现/持久化/UI |
-| `:core-chat-state` | 会话运行状态：ChatViewModel/ConversationOps/手动压缩/历史映射（W95 从 `:feature-chat` 拆出） | 依赖网络/引擎实现/设计系统/其它 feature |
+| `:core-chat-state` | 会话运行状态：ChatViewModel/ConversationOps（W95 从 `:feature-chat` 拆出；W107 再拆出手动压缩/历史映射/流缓冲） | 依赖网络/引擎实现/设计系统/其它 feature |
+| `:core-chat-history` | 对话历史装配：手动压缩/气泡↔history 映射/流缓冲（W107 从 `:core-chat-state` 拆出；零 Android/零 ViewModel/零 IO） | 依赖网络/引擎实现/持久化/UI（只许 model/chat/context/kernel） |
 | `:core-skills` | SKILL.md 解析与目录 | 反向被 `core-agent` 依赖实现（只经接口） |
 | `:core-mcp` | MCP Client | 同上 |
 | `:core-data` | 持久化（端点/密钥/会话） | 依赖 `feature-*` |
