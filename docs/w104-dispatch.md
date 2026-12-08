@@ -10,11 +10,11 @@
 |---|---|---|---|
 | 1 | 读记忆 + 上波 handoff + 四份外审件 | 全读；四份分歧逐条回源码/脚本/证据件核实（方案席独立裁决，主理人自检三个证伪点） | ✅ |
 | 2 | 深度分析并裁决分歧及方向 | §二 七争点逐条裁决（执行侧分歧入波；三件方向项呈用户字面，不代裁） | ✅（执行侧）/ 待字面（方向项） |
-| 3 | 修遗留问题 | 契约㉒ 两分支 + P1-1 补登 `48004382884`；P2① 三载体计数断言；P2⑤ 两处账实；ⓒ g6 纸内自洽 | ✅ |
+| 3 | 修遗留问题 | 契约㉒ 两分支 + P1-1 补登 `48004382884`；P2① 三载体计数断言；P2⑤ 两处账实；ⓒ g6 纸内三件自洽（手工可选判据，不接 CI；非持续回归；head↔树绑定留待专门判据波）· 部分兑现 | ✅ |
 | 4 | 不仓促 | 判据批先本地五闸 + 审查席复核才提交；证据在提交后干净树重取；顶格文件不动 | ✅ |
 | 5 | MCP 暂不测试 | 未测；MCP 端到端维持 ⛔vacuous | ✅（按指令） |
-| 6 | 本地编译 → 真机 adb → 推仓库 + CI | `:app:assembleDebug` → 真机行使（不截图、deviceLogTail 脱敏）→ push → CI 四字段 | 进行中 |
-| 7 | 收尾契约 + 外审制品清单 | 交接 / 本件 / 验收物 / 台账段四处数字相等；清单落工作区根（不入库） | 待收尾 |
+| 6 | 本地编译 → 真机 adb → 推仓库 + CI | `:app:assembleDebug` → 真机行使（不截图、deviceLogTail 脱敏）→ push → CI 四字段 | ✅（已推送，CI 双绿） |
+| 7 | 收尾契约 + 外审制品清单 | 交接 / 本件 / 验收物 / 台账段四处数字相等；清单落工作区根（不入库） | ✅（收尾链已由 W105 首笔补齐） |
 | 8 | 隐私全仓复扫（追加令） | 工作树 tracked + 3797 历史 blob + commit message 全扫；发现机型外隐私 ⇒ 呈用户裁决 | ✅（扫描）/ 待裁决 |
 
 **总裁待决事项常驻清单**（自 W103 派单卡 §〇 照抄，逐件更新终态）：
@@ -38,7 +38,7 @@
 | 静默期 | `git status` 三次 md5 一致（d41d8cd…），无并发写入、无 stash |
 | arch-guard | `PASS ok=27 vacuous=1 violation=0 fault=0`；全仓 **43463/43500**；21 模块 |
 | 顶格 | `ChatViewModel 500/500`、`core-chat-state 1499/1500`（不动） |
-| 测试 | `@Test 1076` = `EXPECTED_TESTS 1076`；selftest **47/47**（W103，本波判据批后 →48） |
+| 测试 | `@Test 1076` = `EXPECTED_TESTS 1076`；selftest **w103 旧纸正控 47/47 + w104 新纸 48/48（双口径，w104-acceptance §三.4 为准）**（W103，本波判据批后 →48） |
 | 台账 | 216 / 53 CLOSED / 153 OPEN / 10 CARRIED；段 **78**（本波 →79） |
 | MANIFEST | W103 锁 9 件 `evidence/raw/w103/*.txt`（`ci_runs`/`g5` 在锁内，`docs/**` 不在） |
 
@@ -51,7 +51,7 @@
 | 3 | P2① 三载体计数断言（报告1 建议；疑与 W103 不扩扫描面冲突） | **入波**。真 fail-closed 缺口，且不与 W103「不扩扫描面」冲突——W103 裁的是不加新文件，本项是同一 3 文件内每载体至少一条，射程不扩。触发：任一载体终态句式命中数=0 ⇒ FAULT；空命中语义：保留 cap_lines 全空 FAULT + 新增单载体空 FAULT，两条独立。selftest 变异删第三句式整行 ⇒ 必红、还原 sha256 一致 | 是（判据加固） | `arch-guard.sh:1040-1065`（原无 per-carrier 计数）；报告1 M4 变异 rc=0；KDoc `:1032-1035` 无每载体断言 |
 | 4 | P2④ 门闩 stop 静默吞消息（报告1 建议加错误码+isCurrent 判据；报告2 只记 ⚠️） | **顺延，维持 ⚠️**。毫秒窗口 adb 不可构造、行为级收益无法取证；`ChatViewModel 500/500`/`core-chat-state 1499/1500` 顶格、全仓余 37；「finally 用 isCurrent 而非 isActive」无法用单测钉源码形态，做静态守卫 = 新守卫形态触边界；与 W103 已登记同栏，重复开案收益低 | 否 | `ChatViewModel.kt:380-388` finally 无 errorMessage；`ApprovalGenerationGateTest.kt:36-43` 只钉代次 |
 | 5 | P2⑤ 两处小账实（报告1/3 口径一致） | **入波（纯文档订正）**：w103-acceptance #24「一次推进两步」→「连续两次 plan_update（tools=2）」；01-architecture `:137` feature-skills 3497/3500 历史值 → 实占 463/600。g5 锁件不回改，走 errata | 是（文档） | `w103-acceptance.md:55`；`01-architecture.md:135/:137`；`journal tools=2`；实测 463 行 |
-| 6 | ⓒ g6 head 自洽轻判据（报告1/3「截止 W104」；报告4「实体已修勿重复造轮子」） | **入波（低优先）**：`verify-manifests.py` 加可选 `--selftest-paper`，纸内 head sha40 + cmd 声明 CASES 数 + 正文 PASS 行数三者自洽；缺项/不符 ⇒ FAULT 不 vacuous；不传参保持老行为（老波 g6 格式不一不假红）；**不接 CI step**（零新增 job、避免 tip run 递归） | 是（判据） | `g6_selftest_w103.txt:1-3` head=883c5f9、43+4=47；台账 `:1713`/旧 dispatch `:123` ⓒ 登记 W104；W102 `b588601` 39CASES/40 历史错配 |
+| 6 | ⓒ g6 纸内三件自洽（手工可选判据，不接 CI；非持续回归；head↔树绑定留待专门判据波）· 部分兑现（报告1/3「截止 W104」；报告4「实体已修勿重复造轮子」） | **入波（低优先）**：`verify-manifests.py` 加可选 `--selftest-paper`，纸内 head sha40 + cmd 声明 CASES 数 + 正文 PASS 行数三者自洽；缺项/不符 ⇒ FAULT 不 vacuous；不传参保持老行为（老波 g6 格式不一不假红）；**不接 CI step**（零新增 job、避免 tip run 递归） | 是（判据） | `g6_selftest_w103.txt:1-3` head=883c5f9、43+4=47；台账 `:1713`/旧 dispatch `:123` ⓒ 登记 W104；W102 `b588601` 39CASES/40 历史错配 |
 | 7 | W9-08 销账三件套（报告2 建议开专门波；报告1/3 到点预设、销账权在用户） | **维持挂账，不开专门构造波**。销账权在用户，W104 字面未给此值；专门构造波非「修遗留」可顺带完成；列入呈用户字面 | 否 | 台账 W9-08 行；旧 dispatch `:124`/台账 `:1713`；KB §11 |
 
 **方案席红队**：七争点逐条独立回源码核实，三个证伪点成立（docs 不锁 MANIFEST / ci_runs+g5 是锁件 / `48004382884` 全树 0 命中）；主理人自检控制流一致。
@@ -78,16 +78,18 @@
 | 本地编译 | :app:assembleDebug BUILD SUCCESSFUL（1m59s） | `g4_build_w104.txt` |
 | 真机 | D1 冷启发送正控，journal 390→392，诊断尾 noop below_trigger | `g5_device_w104.txt` |
 | selftest | 48/48（44 CASES + 4 独立控制；m_g10_cap4 独立树真红） | `g6_selftest_w104.txt` |
-| verify-manifests | --selftest-paper 正控 total=47 pass=47 / 负控 rc=2 FAULT；全仓 46/614/613 rc=0 | `verify_manifests_w104_final.txt` |
+| verify-manifests | --selftest-paper 正控：`w103 旧纸正控 47/47 + w104 新纸 48/48（双口径，w104-acceptance §三.4 为准）` / 负控 rc=2 FAULT；全仓 46/614/613 rc=0 | `verify_manifests_w104_final.txt` |
 | 证据清单 | 见 MANIFEST / 绿纸 | `MANIFEST_w104.txt` |
 
-## 五、CI 四字段（权威登记面；推送后填）
+## 五、CI 四字段（权威登记面；W105 首笔已补登记）
 
 | run | workflow | head | 说明 |
 |---|---|---|---|
 | `48004382884` | Secret scan | `3ddcbd8` | W103 收尾批 tip（W104 首笔补登记；纯 docs ⇒ 仅 Secret 单行） |
+| `48055159413` | Build | `acda04c` | W104 tip（W105 首笔补登记；分支① 含 evidence ⇒ 双行） |
+| `48055159574` | Secret scan | `acda04c` | W104 tip（同上） |
 
-> 本波首笔 BASE = `3ddcbd8`，`--check-runs` 实测 `unregistered=0 rc=0`；本波代码锚 run 由推送后公开 API 实取补入。
+> 本波首笔 BASE = `3ddcbd8`，`--check-runs` 实测 `unregistered=0 rc=0`；本波代码锚双 run 已由 W105 首笔补登记；本波自身 tip run 由 W106 首笔按契约㉒ 分支补登记。
 
 ## 六、未行使与待裁（如实）
 
@@ -96,7 +98,7 @@
 | 冷启首帧窗口 / 等待窗口内 stop | ⚠️ | 毫秒窗口 adb 不可构造，维持 W103 登记 |
 | 门闩 stop 静默吞消息 | ⚠️ 顺延 | 顶格 + 新守卫形态，本波不开案 |
 | MCP 端到端 | ⛔vacuous | 用户明示不测 |
-| 计划六面 | ⛔ 未达边界 | 维持 W103 两态登记；状态词授权链呈用户字面 |
+| 计划六面 | ⛔ 未达边界 | W105 已翻案：目标 B+C+分支隔离，A 底座保留，六面缺口⛔不销账（详见 W105 交接） |
 | tip run 递归死结 | ⛔ 未闭环 | 属用户终局裁决域，只登记不代裁 |
 | 销账三件套（挂账老号） | 挂账 | 是否开专门构造波呈用户字面 |
 | 隐私历史重写 | 待裁决 | 复扫发现机型外隐私，呈用户三选项；不重写 |

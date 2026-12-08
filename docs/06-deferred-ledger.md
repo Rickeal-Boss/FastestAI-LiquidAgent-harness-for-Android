@@ -1708,11 +1708,11 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **登记与订正**：W102 tip 双 run（Build `47958429944` + Secret `47958430008` @ `1fb6f53`）进本波**首笔**表内行 ⇒ 首推即绿（`--check-runs` 差集过，W101/W102 型真红连续两波未复现）；契约㉒ 订正为「最后一批（含 evidence，Build 实跑）的 run 由下一波首笔同批补登记，**Build + Secret 双行都补**」；773 / −56 / 73 / `43473` 标**过程估值**（不可复现的未提交中间态，W103 订正）；制品清单位置注记（工作区根、不入库）；W102 改写的 W101 交付文档清单补登记（`g0_w103_errata_addendum.txt`，g0 原件锁哈希不动）。
 
-> **判据（机器输出，提交后干净树重取）**：`arch-guard` **PASS ok=27 vacuous=1 violation=0 fault=0**、21 模块、全仓 **43463/43500**；冻结值三句式变异**各自判红** + 载体缺件双 FAULT + 射程外不误报 + 还原 sha256 一致；`w55` **22 认领 / 14 渲染 / 11 哨兵 rc=0**；`fulltest` **1076 / 0 / 0 / 0**（19 模块 + 2 豁免）；`:app:assembleDebug` **BUILD SUCCESSFUL**；selftest **47/47 PASS**（551s）；`@Test` **1076** 与 CI 常量同笔对账；`verify-manifests` 见绿纸。CI：`883c5f9` Build `47989724416` + Secret `47989724373` 双 success（五 job 全 success，首推绿）。真机（Android 13）：冷启发送正控、`plan_set` 审批 + 五格 0/3、`plan_update` 推进 1/3 → 3/3；journal 382→390（4 对零孤儿）；`auto_compact=noop below_trigger` 正确行为。
+> **判据（机器输出，提交后干净树重取）**：`arch-guard` **PASS ok=27 vacuous=1 violation=0 fault=0**、21 模块、全仓 **43463/43500**；冻结值三句式变异**各自判红** + 载体缺件双 FAULT + 射程外不误报 + 还原 sha256 一致；`w55` **22 认领 / 14 渲染 / 11 哨兵 rc=0**；`fulltest` **1076 / 0 / 0 / 0**（19 模块 + 2 豁免）；`:app:assembleDebug` **BUILD SUCCESSFUL**；selftest **w103 旧纸正控 47/47 + w104 新纸 48/48（双口径，w104-acceptance §三.4 为准）PASS**（551s）；`@Test` **1076** 与 CI 常量同笔对账；`verify-manifests` 见绿纸。CI：`883c5f9` Build `47989724416` + Secret `47989724373` 双 success（五 job 全 success，首推绿）。真机（Android 13）：冷启发送正控、`plan_set` 审批 + 五格 0/3、`plan_update` 推进 1/3 → 3/3；journal 382→390（4 对零孤儿）；`auto_compact=noop below_trigger` 正确行为。
 
-> **未行使（如实）**：冷启**首帧窗口内**发送 / 等待窗口内 stop（毫秒窗口 adb 不可构造）⚠️ 结构 + JVM 判据 + D1 正控；计划 `in_progress` / `blocked` 两格真机 ⛔vacuous；MCP 端到端 ⛔vacuous（用户明示不测）；`skill_create` 模型侧、`branch()` UI、`toolsGraph` 严格 per-session 维持未做；`PlanStateHolder` LRU 逐出后 UI 镜像 ⚠️ 登记；g6 head 自洽轻判据 ⓒ 登记 W104；W9-08 销账三件套维持挂账（需专门真机构造波，到点预设、销账权在用户）。
+> **未行使（如实）**：冷启**首帧窗口内**发送 / 等待窗口内 stop（毫秒窗口 adb 不可构造）⚠️ 结构 + JVM 判据 + D1 正控；计划 `in_progress` / `blocked` 两格真机 ⛔vacuous；MCP 端到端 ⛔vacuous（用户明示不测）；`skill_create` 模型侧、`branch()` UI、`toolsGraph` 严格 per-session 维持未做；`PlanStateHolder` LRU 逐出后 UI 镜像 ⚠️ 登记；g6 纸内三件自洽（手工可选判据，不接 CI；非持续回归；head↔树绑定留待专门判据波）ⓒ 部分兑现（登记 W104）；W9-08 销账三件套维持挂账（需专门真机构造波，到点预设、销账权在用户）。
 
-> **四栏制边界**：ⓐ 永久边界（1M 满窗真压 / MCP vacuous / 内核级 400 真机面）维持；ⓑ 已结案维持；ⓒ 条件触发钩子：本波**兑现两条**（check-runs 空输入、selftest 脱敏），**新登记一条**（g6 head 自洽轻判据，截止 W104）；ⓓ 计划语义六面**已裁 A**（六面 ⛔ 未达边界，不销账，翻案条件见上）；状态列零动。
+> **四栏制边界**：ⓐ 永久边界（1M 满窗真压 / MCP vacuous / 内核级 400 真机面）维持；ⓑ 已结案维持；ⓒ 条件触发钩子：本波**兑现两条**（check-runs 空输入、selftest 脱敏），**新登记一条**（g6 纸内三件自洽（手工可选判据，不接 CI；非持续回归；head↔树绑定留待专门判据波），截止 W104；ⓒ **部分兑现**）；ⓓ 计划语义六面 **W105 翻案：目标 B+C+分支隔离**（A 底座保留；六面 ⛔ 未达边界、不销账、不写成通过；43500 不解冻先结构专波腾行；详见 W105 交接）；状态列零动。
 
 ### W104 段（2026-12-08）— 遗留修复（契约㉒ 两分支）+ 判据批 + 隐私全仓复扫
 
@@ -1720,12 +1720,28 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **P1-1 收口（契约㉒ 第四次循环）**：批C tip `3ddcbd8` 纯 `docs/**`（paths-ignore 挡 Build）只产 Secret `48004382884`，全树 0 登记且三处口径矛盾。**首笔补 1 行**进 `w103-dispatch.md` §五（W104 订正，带原件锚 `3ddcbd8` 指路）；契约㉒ 写两分支（含 evidence⇒Build+Secret 双行 / 纯 docs⇒仅 Secret 单行，先例 W101 `60150f8`）。公开 API 实取四字段：`48004382884` Secret/completed/success/push@`3ddcbd8`。真判据：`gen-ci-runs --sha 3ddcbd8` ⇒ 1 run，`--check-runs` ⇒ `unregistered=0 rc=0`。`ci_runs_w103.txt`/`g5` 为 MANIFEST 锁件不回改，差异走 `g0_errata_w104.txt`。
 
-> **P2 判据批（零行为，0 Kotlin 行）**：① **P2① 三载体各至少一条**终态句式计数断言（缺任一 ⇒ FAULT detail 指明载体），射程不扩（仍三文件）；selftest +`m_g10_cap4`（独立树避免与 cap3 互抹证据）47→**48**。② **P2⑤ 两处账实**：w103-acceptance #24「一次推进两步」→「连续两次 plan_update（tools=2）」；01-architecture `:137` feature-skills 3497/3500 历史值 → 实占 463/600（W104 复核）。③ **ⓒ g6 纸内自洽**：`verify-manifests.py` +可选 `--selftest-paper`（head sha40 + 声明总数 + PASS 行数三件自洽，缺项 FAULT 不 vacuous），不接 CI step（零新增 job、避免 tip run 递归）。
+> **P2 判据批（零行为，0 Kotlin 行）**：① **P2① 三载体各至少一条**终态句式计数断言（缺任一 ⇒ FAULT detail 指明载体），射程不扩（仍三文件）；selftest +`m_g10_cap4`（独立树避免与 cap3 互抹证据）47→**48**。② **P2⑤ 两处账实**：w103-acceptance #24「一次推进两步」→「连续两次 plan_update（tools=2）」；01-architecture `:137` feature-skills 3497/3500 历史值 → 实占 463/600（W104 复核）。③ **ⓒ g6 纸内三件自洽（手工可选判据，不接 CI；非持续回归；head↔树绑定留待专门判据波）· 部分兑现**：`verify-manifests.py` +可选 `--selftest-paper`（head sha40 + 声明总数 + PASS 行数三件自洽，缺项 FAULT 不 vacuous），不接 CI step（零新增 job、避免 tip run 递归）。
 
-> **判据（机器输出，提交后干净树重取）**：`arch-guard` **PASS ok=27 vacuous=1 violation=0 fault=0**、21 模块、全仓 **43463/43500**；G10 三载体删第三句式整行 ⇒ rc=1「载体「docs/01-architecture.md」缺失终态句式」、还原 sha256 逐字一致；`w55` **22 认领 / 14 渲染 / 11 哨兵 rc=0**；`fulltest` **1076 / 0 / 0 / 0**（19 模块 + 2 豁免）；`:app:assembleDebug` **BUILD SUCCESSFUL**；selftest **48/48**（44 CASES + 4 独立控制）；`--selftest-paper` 正控 `total=47 pass=47 自洽 OK`、负控 rc=2 FAULT、不传参老行为零变化（46 manifests/614 rows/613 ok/rc=0）；`@Test` **1076** 与 CI 常量同笔对账。真机（Android 13）：D1 冷启发送正控，journal 390→392（activeMs=10157 tools=3 cancelled=false），诊断尾 `auto_compact=noop below_trigger` 正确行为；动态坐标重取（键盘弹起 bounds 漂移）。
+> **判据（机器输出，提交后干净树重取）**：`arch-guard` **PASS ok=27 vacuous=1 violation=0 fault=0**、21 模块、全仓 **43463/43500**；G10 三载体删第三句式整行 ⇒ rc=1「载体「docs/01-architecture.md」缺失终态句式」、还原 sha256 逐字一致；`w55` **22 认领 / 14 渲染 / 11 哨兵 rc=0**；`fulltest` **1076 / 0 / 0 / 0**（19 模块 + 2 豁免）；`:app:assembleDebug` **BUILD SUCCESSFUL**；selftest **48/48**（44 CASES + 4 独立控制）；`--selftest-paper` 正控 `w103 旧纸正控 47/47 + w104 新纸 48/48（双口径，w104-acceptance §三.4 为准）自洽 OK`、负控 rc=2 FAULT、不传参老行为零变化（46 manifests/614 rows/613 ok/rc=0）；`@Test` **1076** 与 CI 常量同笔对账。真机（Android 13）：D1 冷启发送正控，journal 390→392（activeMs=10157 tools=3 cancelled=false），诊断尾 `auto_compact=noop below_trigger` 正确行为；动态坐标重取（键盘弹起 bounds 漂移）。
 
 > **隐私全仓复扫（追加令，呈用户裁决）**：工作树 tracked HEAD 真手机号/邮箱/本机路径/serial/凭据/PAT 全 **0 命中**（「手机号」命中全是 sha256 hex 假阳性）；git 历史（3797 blob/184MB）：PDRM00 机型 382 次/279 blob（已知可接受）、**设备 serial（按隐私边界不复述）3 次**（W35 两证据件，即当前 adb 连接号，工作树已由 W36 脱敏为占位）、本机路径（按隐私边界不复述）68 次 + 用户目录 46 次、旧手机号/邮箱各 2 次（w7/w9-plan 历史讨论）、PAT 7 次全单测假 token、SSID/MAC/其它机型 0。**结论：不满足「仅机型泄露」前提** ⇒ 本波不重写，呈用户三选项（维持不重写 / filter-repo 全历史双替换 / 只清特定高危项）；备份已就位。
 
-> **未行使（如实）**：冷启首帧窗口 / 等待窗口内 stop ⚠️（毫秒 adb 不可构造，维持 W103 登记）；门闩 stop 静默吞消息 ⚠️（本波顺延，顶格 + 新守卫形态）；MCP ⛔vacuous（用户明示不测）；计划六面 ⛔ 未达边界（维持 W103 两态）；tip run 递归死结 ⛔ 未闭环（属用户终局裁决域，台账既有登记行明示只登记不代裁）；销账三件套（挂账老号）维持挂账（是否开专门构造波呈用户字面）。
+> **未行使（如实）**：冷启首帧窗口 / 等待窗口内 stop ⚠️（毫秒 adb 不可构造，维持 W103 登记）；门闩 stop 静默吞消息 ⚠️（本波顺延，顶格 + 新守卫形态）；MCP ⛔vacuous（用户明示不测）；计划六面 ⛔ 未达边界（W105 翻案：目标 B+C+分支隔离，A 底座保留，缺口不销账）；tip run 递归死结 ⛔ 未闭环（属用户终局裁决域，台账既有登记行明示只登记不代裁）；销账三件套（挂账老号）维持挂账（是否开专门构造波呈用户字面）。
 
-> **四栏制边界**：ⓐ 永久边界维持；ⓑ 已结案维持；ⓒ 条件钩子：本波**兑现 g6 head 自洽**（截止 W104，已落地）；ⓓ 计划语义维持 W103 两态登记（状态词授权链 ⚠️ 呈用户字面，不代裁）；三件方向项（ⓓ 状态词 / tip run 死结 / W9-08 开波）**呈用户字面，主理人不代裁**；状态列零动。
+> **四栏制边界**：ⓐ 永久边界维持；ⓑ 已结案维持；ⓒ 条件钩子：本波**部分兑现 g6 纸内三件自洽（手工可选判据，不接 CI；非持续回归；head↔树绑定留待专门判据波）**（截止 W104；纸内三件已落地，head↔树绑定未覆盖）；ⓓ 计划语义 **W105 翻案：目标 B+C+分支隔离**（A 底座保留，缺口⛔不销账）；tip run 死结 / W9-08 开波两件仍呈用户字面、主理人不代裁（ⓓ 状态词已由 W105 给方向，不再是待字面项）；状态列零动。
+
+### W105 段（2026-12-08）— ⓓ 翻案状态词订正 + 收尾链修补（批A 纯文档零行为）
+
+> **波次定性**：用户字面三方向 = ① ⓓ 翻案（目标六面 = B 持久化+注入压缩摘要+host 核验 / C 可展开+关键路径 / 分支隔离；W103「已裁 A」三处状态词订正，A 内容保留为底座，六面缺口不销账、不写成通过）；② 43500 不解冻、批准一次结构专波按实测差额拆分；③ 六面分四批、不要求一波全绿、分支隔离本波只给规则值、branch() UI 另挂、MCP 暂不测、不为 KPI 仓促。本段**不点名任何挂账 ID 字面**（NO_IDS 合法分支，常驻载体 = `docs/w105-dispatch.md` §〇）。状态列零动，段号 79 → 80。生产 Kotlin 零差、判据脚本零改。
+
+> **ⓓ 翻案（三主处 + 五附带处）**：`w103-dispatch` §〇/§二/§六、`06-deferred-ledger` W103 段、`w103-acceptance` #8/#28、`w104-acceptance` §七、`handoff-wave104` 的「已裁 A / A 裁决即六面不做」由用户方向覆盖为「目标 B+C+分支隔离，A 底座保留，六面 ⛔ 未达边界、不销账、不写成通过」；带「W105 订正/翻案」痕迹、旧值留痕可追溯。状态词已由 W105 给方向，**不再是待字面项**。
+
+> **结构专波与六面顺延（主理人实测证伪）**：方案席原建议拆 `:core-chat-state` 的 `ManualCompress`+`ChatHistoryMapper`+`StreamFlushBuffer`（424 行）腾位；主理人派单前自检证伪两处——① 三文件全 `internal`（`ManualCompressOutcome`/`toHistoryMessages`/`toChatBubbles`/`StreamFlushBuffer`），Kotlin internal 按模块隔离不按包，搬新模块后 `ChatViewModel`/`ConversationOps` 调用点编译失败，须 ≥6 符号 public 化 + G6 禁边五方一致；② 全仓余 37、清理可安全回收≈0、六面顺延 ⇒ 拆分收益为零、净风险>收益。方案席确认无保留意见。⇒ **结构专波与六面批1–4 顺延/未开工**（非「维持现状」），待六面真正落地波按实测差额一并做；不制造空接口 vacuous 判据；host 核验语义（A2 五格真值对账：host 依工具/journal 真值核对进度，不让模型自报 Done）已考据清楚、写入缺口登记，本波 ⛔ 不落地。
+
+> **收尾链修补（W104 tip 双 run）**：首笔补 `48055159413`（Build）+ `48055159574`（Secret）双行到 `w104-dispatch` §五（分支① 含 evidence ⇒ 双行），公开 API 实取四字段 completed/success/push@`acda04c`；状态回填 #6/#7/#19；selftest-paper 47/48 双写口径统一；g6 名实降级为「纸内三件自洽，手工可选、不接 CI」ⓒ 部分兑现、不改判据脚本；证据 head 时点改「提交前干净生产树生成、随本笔入仓」。契约㉒ 写回本波，本波 tip 由下一波首笔补登。
+
+> **判据（机器输出，证据件 `evidence/raw/w105/`）**：`arch-guard` **PASS ok=27 vacuous=1 violation=0 fault=0**、21 模块、**43463/43500**（余 37 不结转）；`w55` **22/14/11 rc=0**；`fulltest` **1076/0/0/0 rc=0**（独占复跑）；`:app:assembleDebug` **BUILD SUCCESSFUL**；selftest **48/48 PASS（773s）rc=0**（独占）；`w46` 三路 0 rc=0；`verify-manifests` **47/622/621 rc=0**、`--selftest-paper` 正控 w104 纸 48/48 自洽。真机（Android 13）：D1 冷启发送正控，journal **392→394**（+1 对 run_started/settled，inputChars=29、activeMs=2651、tools=0、cancelled=false），诊断尾 `auto_compact=noop below_trigger` 正确行为；deviceLogTail 仅本波 3 行过脱敏门、无截图、整段 logcat 未回灌。并发事故如实：selftest/fulltest 首跑并发触发 fork Resource temporarily unavailable（无 48/48 终态、未采信），独占重跑 rc=0 全绿。
+
+> **未行使（如实）**：六面生产代码批1–4 ⛔ 顺延/未开工；结构专波拆分 ⛔ 顺延；冷启首帧窗口 / 等待窗口内 stop ⚠️；门闩 stop 静默吞消息 ⚠️；MCP 端到端 ⛔vacuous（用户明示不测）；`branch()` 生产入口与分支 UI 另挂；`skill_create` 模型侧 / `toolsGraph` 严格 per-session 维持未做。
+
+> **四栏制边界**：ⓐ 永久边界（1M 满窗真压 / MCP vacuous / 内核级 400 真机面 / 43500 不解冻）维持；ⓑ 已结案维持；ⓒ 条件钩子：g6 纸内三件自洽**部分兑现**（手工可选、不接 CI、head↔树绑定留专门判据波），六面方案待真正落地波按实测修订；ⓓ 状态词 **W105 已给方向**（翻案目标 B+C+分支隔离，A 底座保留，缺口⛔不销账），不再是待字面项；**仍待字面两件**：tip run 递归死结闭环方式、销账三件套是否开专门构造波；隐私历史重写另列用户三选项、本波不动。状态列零动。
