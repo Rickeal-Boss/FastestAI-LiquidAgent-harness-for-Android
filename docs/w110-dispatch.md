@@ -84,7 +84,7 @@
 | `48331472320` | Build | `8140b57` | W109 tip（W110 首笔补登记；分支① 双行） |
 | `48331472298` | Secret scan | `8140b57` | W109 tip（同上） |
 
-本波自身 tip run 由 W111 首笔按契约㉒ 补登记（本波一次 push，不硬写本波 tip）。
+本波自身 tip `d805b51` 双 run **观测**：`48359758767`（Build，completed/success）+ `48359758887`（Secret scan，completed/success），`created` 2026-12-09T17:17:19Z —— 按契约㉒ 由 W111 首笔补登记，本波不硬写本波 tip。
 
 ## 六、边界与守恒
 
