@@ -154,6 +154,13 @@ CASES=(
   # W108：第 9 项扫描面「LINE_CAPS 值 ↔ 架构预算表对账」—— 单边抬高 cap 必红。
   # ⚠️ 独立树（run_linecap_value_control）：G9 details 早返回 ⇒ 与前两条 G9 的证据串互斥。
   "G9|模块数一致：预算表单边抬高 core-chat-history cap（600→6000）必红|m_g9_linecap_value|LINE_CAPS 值与架构预算表不一致：core-chat-history"
+  # W109：第 10 项扫描面「caps 审阅基线锚」—— 双载体静默同改必红（第三锚）。
+  # 历史缺口（外审 D3 独立复现）：LINE_CAPS 与预算表同时 600→6000，W108 第 9 面
+  # 全绿（两表一致 ≠ 值经审阅）⇒ 本 case 钉「三载体同改」的第三锚。
+  # ⚠️ 独立树（run_caps_d3_control）：G9 details 早返回 ⇒ 与前三条 G9 证据串互斥。
+  "G9|模块数一致：LINE_CAPS 与预算表双载体同改 6000 但基线不动必红|m_g9_caps_d3|LINE_CAPS 哈希与 caps 审阅基线不一致"
+  # W109：第 10 面 fail-closed —— 删 caps 审阅基线 ⇒ SELF_FAULT（不是 VACUOUS 绿）。
+  "G9|模块数一致：caps 审阅基线缺失 ⇒ SELF_FAULT（fail-closed）|m_g9_caps_missing|caps 审阅基线"
   "G10|行数闸门：core-model 放一个 400 行文件（上限 300）|m_g10|__SelftestG10.kt = 400 行 > 单文件上限 300"
   # G10b（W6-08）：**缺尾换行的末行必须计入行数**。
   #   变异造 301 行内容、且**末行不带结尾换行**。旧实现（`wc -l` 数换行符）会数成 300
@@ -474,6 +481,43 @@ m_g9_linecap_value() {
   sed -i '/^| `:core-chat-history` |/ s/| 600 |/| 6000 |/' "$doc" || return 1
   grep -qE '^\| `:core-chat-history` \|.*\| 6000 \|' "$doc" || return 1
   grep -qE '^[[:space:]]*"core-chat-history[|]400[|]600"' "$g" || return 1
+  return 0
+}
+
+# W109：G9 第 10 项扫描面「caps 审阅基线锚」的变异（一）—— **双载体静默同改**：
+# 副本树里把 LINE_CAPS 与预算表的 core-chat-history 上限**同时** 600 → 6000，但
+# scripts/caps-baseline.sha256 不动。历史缺口（外审 D3 独立复现）：W108 第 9 面只对
+# 两份同源表，两表一起改 = 全绿（G10 判实占 ≤ cap，抬 cap 反而更宽松）⇒「cap 值是否
+# 审阅过」此前无机器判据。本 case 钉住第三锚：双载体同改基线不动 ⇒ 必红。
+# 三重自检：① 两侧目标值先 grep 存在；② 两处 sed 注入后断言 6000 出现；
+#           ③ 基线文件仍是原 caps_sha256 形态（证明锚未更新，不是合法三载体同改）。
+# ⚠️ 只在独立树跑（run_caps_d3_control）：G9 details 早返回，与前三条 G9 互斥。
+m_g9_caps_d3() {
+  local t="$1" doc="$1/docs/01-architecture.md" g="$1/$GUARD" base="$1/scripts/caps-baseline.sha256"
+  [ -f "$doc" ] && [ -f "$g" ] && [ -f "$base" ] || return 1
+  grep -qE '^[[:space:]]*"core-chat-history[|]400[|]600"' "$g" || return 1
+  grep -qE '^\| `:core-chat-history` \|.*\| 600 \|' "$doc" || return 1
+  sed -i 's/"core-chat-history|400|600"/"core-chat-history|400|6000"/' "$g" || return 1
+  sed -i '/^| `:core-chat-history` |/ s/| 600 |/| 6000 |/' "$doc" || return 1
+  grep -qE '^[[:space:]]*"core-chat-history[|]400[|]6000"' "$g" || return 1
+  grep -qE '^\| `:core-chat-history` \|.*\| 6000 \|' "$doc" || return 1
+  # 锚仍是 64hex 形态且未被动过（m_g9_caps_d3 不更新锚 —— 这是本变异的定义）
+  grep -qE '^caps_sha256=[0-9a-f]{64}$' "$base" || return 1
+  return 0
+}
+
+# W109：G9 第 10 面的变异（二）—— **审阅锚缺失**：删掉副本树的
+# scripts/caps-baseline.sha256 ⇒ G9 必须 SELF_FAULT（fail-closed，不是 VACUOUS 绿）。
+# 历史缺口：G9 的 FAULT 分支（预算表解析 0 行）W108 才接入；本 case 钉住第三锚的
+# fail-closed 路径 —— 锚文件被误删 / 没入提交 ⇒ 判故障不放行。
+m_g9_caps_missing() {
+  local t="$1" base="$1/scripts/caps-baseline.sha256"
+  [ -f "$base" ] || return 1
+  # ⚠️ 用 mv 移出树外而不是 rm：本机沙箱的 rm shim 对 Windows 盘符形态路径（mktemp
+  # 落在系统临时目录、路径呈盘符形态时）会 SAFE_DELETE 拒绝（selftest 实跑命中过）；
+  # mv 无此限制且语义同「副本树里基线文件消失」。CI（ubuntu）上 rm/mv 行为一致。
+  mv -f "$base" "$t/../caps-baseline-moved-out" 2>/dev/null || return 1
+  [ -f "$base" ] && return 1
   return 0
 }
 
@@ -941,8 +985,10 @@ if [ "$MODE" = "batch" ]; then
     # W104：m_g10_cap4 与 cap3 同文件同行，batch 同树互相抹证据 ⇒ 走独立树，此处不注入。
     # W107：m_g9_linecap 与 m_g9 共用 G9 区段且 evidence 互斥（details 早返回）⇒ 同款独立树。
     # W108：m_g9_linecap_value 与前两条 G9 case 同区段互斥（details 早返回）⇒ 第三条独立树。
+    # W109：m_g9_caps_d3 / m_g9_caps_missing 同区段互斥（第四、五条独立树）。
     # 注意 CASES 首字段是守卫 ID（G10/G9），变异函数名在第三字段 fn。
-    if [ "$fn" = "m_g10_cap4" ] || [ "$fn" = "m_g9_linecap" ] || [ "$fn" = "m_g9_linecap_value" ]; then
+    if [ "$fn" = "m_g10_cap4" ] || [ "$fn" = "m_g9_linecap" ] || [ "$fn" = "m_g9_linecap_value" ] \
+       || [ "$fn" = "m_g9_caps_d3" ] || [ "$fn" = "m_g9_caps_missing" ]; then
       MUT_OK+=("skip"); i=$((i + 1)); continue
     fi
     if case_selected "$id"; then
@@ -1208,6 +1254,92 @@ run_linecap_value_control() {
 if [ -z "$ONLY" ] || case_selected "G9"; then
   echo "[selftest] G9 值对账正控（独立一棵树：预算表单边抬高 core-chat-history cap）"
   run_linecap_value_control
+fi
+
+# =============================================================================
+# W109：G9「caps 审阅基线锚」正控一（独立一棵树）：双载体静默同改。
+# 变异 = 副本树里 LINE_CAPS 与预算表**同时**把 core-chat-history 上限 600 改成 6000，
+#       scripts/caps-baseline.sha256 不动（第三锚未更新）。
+# 判据 = G9 必须 RED 且区段含「LINE_CAPS 哈希与 caps 审阅基线不一致」。
+# 为什么不走 batch：G9 details 早返回 ⇒ 与 m_g9 / m_g9_linecap / m_g9_linecap_value
+# 三条 G9 case 的证据串互斥（G15c / G10 cap 系列同型处理）。
+# ⚠️ 不调 assert_case：$EV_DIR/G9 已被 m_g9 写入动态证据，会覆盖本条静态证据串。
+# =============================================================================
+run_caps_d3_control() {
+  local T="$WORK/tree-caps-d3" OUT="$WORK/guard-caps-d3.out"
+  local desc="模块数一致：LINE_CAPS 与预算表双载体同改 6000 但基线不动必红"
+  mkdir -p "$T" || { fail_case "G9" "$desc" "无法创建临时树"; return; }
+  if ! copy_tree "$T" || ! preflight "$T"; then
+    fail_case "G9" "$desc" "临时树准备失败"
+    return
+  fi
+  if ! m_g9_caps_d3 "$T"; then
+    fail_case "G9" "$desc" "变异未能注入（目标行/基线不存在 ⇒ 无法归因）"
+    return
+  fi
+  run_guard "$T" "$OUT" > /dev/null
+  local st
+  st="$(guard_state "G9" "$OUT")"
+  if [ "$st" != "RED" ]; then
+    fail_case "G9" "$desc" "注入后该守卫仍未判红（state=${st:-MISSING}）—— 双载体静默同改无人判红"
+    guard_section "G9" "$OUT" | head -n 8 | sed 's/^/              | /'
+    [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+    return
+  fi
+  if guard_section "G9" "$OUT" | grep -qF -- "LINE_CAPS 哈希与 caps 审阅基线不一致"; then
+    pass_case "G9" "$desc"
+  else
+    fail_case "G9" "$desc" "判红了，但 G9 区段没有『LINE_CAPS 哈希与 caps 审阅基线不一致』—— 红的原因不是这次变异"
+    guard_section "G9" "$OUT" | head -n 12 | sed 's/^/              | /'
+  fi
+  [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+}
+
+if [ -z "$ONLY" ] || case_selected "G9"; then
+  echo "[selftest] G9 caps 审阅基线锚正控一（独立一棵树：LINE_CAPS 与预算表双载体同改、基线不动）"
+  run_caps_d3_control
+fi
+
+# =============================================================================
+# W109：G9「caps 审阅基线锚」正控二（独立一棵树）：审阅锚缺失 fail-closed。
+# 变异 = 删掉副本树的 scripts/caps-baseline.sha256。
+# 判据 = G9 必须 SELF_FAULT（state=RED 且区段含「caps 审阅基线…缺失或非…」）——
+# 锚文件被误删 / 没入提交 ⇒ 判故障放行拒绝，而不是 VACUOUS 假绿。
+# ⚠️ 不调 assert_case：同上，$EV_DIR/G9 动态证据会覆盖静态串。
+# =============================================================================
+run_caps_missing_control() {
+  local T="$WORK/tree-caps-missing" OUT="$WORK/guard-caps-missing.out"
+  local desc="模块数一致：caps 审阅基线缺失 ⇒ SELF_FAULT（fail-closed）"
+  mkdir -p "$T" || { fail_case "G9" "$desc" "无法创建临时树"; return; }
+  if ! copy_tree "$T" || ! preflight "$T"; then
+    fail_case "G9" "$desc" "临时树准备失败"
+    return
+  fi
+  if ! m_g9_caps_missing "$T"; then
+    fail_case "G9" "$desc" "变异未能注入（基线文件不存在 ⇒ 无法归因）"
+    return
+  fi
+  run_guard "$T" "$OUT" > /dev/null
+  local st
+  st="$(guard_state "G9" "$OUT")"
+  if [ "$st" != "RED" ]; then
+    fail_case "G9" "$desc" "注入后该守卫仍未判红（state=${st:-MISSING}）—— 锚缺失被当成 VACUOUS/绿放行"
+    guard_section "G9" "$OUT" | head -n 8 | sed 's/^/              | /'
+    [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+    return
+  fi
+  if guard_section "G9" "$OUT" | grep -qF -- "缺失或非 caps_sha256="; then
+    pass_case "G9" "$desc"
+  else
+    fail_case "G9" "$desc" "判红了，但 G9 区段没有『caps 审阅基线…缺失或非 caps_sha256=…』—— 红的原因不是缺锚"
+    guard_section "G9" "$OUT" | head -n 12 | sed 's/^/              | /'
+  fi
+  [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+}
+
+if [ -z "$ONLY" ] || case_selected "G9"; then
+  echo "[selftest] G9 caps 审阅基线锚正控二（独立一棵树：删掉 caps-baseline.sha256 ⇒ SELF_FAULT）"
+  run_caps_missing_control
 fi
 
 # =============================================================================

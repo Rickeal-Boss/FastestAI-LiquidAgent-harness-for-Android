@@ -970,9 +970,12 @@ g9() {
   # 全绿（G10 只判实占 ≤ cap，抬高 cap 不受任何约束）⇒ W101「按实测差额微调、不按估算
   # 一次抬」的治理要求没有机器证据。本面对两份同源表逐模块对值：
   #   机器源 = 本脚本 LINE_CAPS；人读源 = docs/01-architecture.md §二预算表。
-  # 解析口径与 scripts/ 预算探针一致：行首 `| `:<module>` |`，模块名以小写字母开头
-  # （排除文档里 `| `69-88` |` 这类行号引用）；数字列剥 `**粗体**` 与括号尾注。
-  # fail-closed：解析 0 行 ⇒ FAULT（不是 VACUOUS 绿）；解析数 ≠ 模块数 ⇒ detail 判红。
+  # 解析格式契约（改动预算表排版前必读）：只认行首 `| `:<module>` |` 这一种形态，
+  # 模块名以小写字母开头（排除文档里 `| `:69-88` |` 这类行号引用）；数字列剥
+  # `**粗体**` 与括号尾注。fail-closed 是**设计**：排版变成加粗模块名 / 换列序 /
+  # 代码块形态 ⇒ 解析 0 行 ⇒ FAULT（不是 VACUOUS 绿），不会静默放行；射程已登记
+  # 在 W109 勘误索引（evidence/raw/w109/g0_errata_index_w109.txt）—— 改预算表排版
+  # 必须同步本解析。解析数 ≠ 模块数 ⇒ detail 判红。
   local BUDGET_TABLE="docs/01-architecture.md"
   local budget_rows=() budget_cnt=0 budget_mod budget_fcap budget_tcap entry bm bf bt
   if [ -f "$BUDGET_TABLE" ]; then
@@ -983,34 +986,64 @@ g9() {
       case "$bm" in
         [a-z]*) [ -n "$bf" ] && [ -n "$bt" ] && budget_rows+=("$bm|$bf|$bt") ;;
       esac
-    done < <(grep -E '^\| `:[a-z][a-z0-9-]*` \|' "$BUDGET_TABLE")
+    done < <(awk '/^## 二、/{f=1;next} /^## /{if(f)exit} f && /^\| `:[a-z][a-z0-9-]*` \|/' "$BUDGET_TABLE")
   fi
   budget_cnt="${#budget_rows[@]}"
   if [ "$budget_cnt" -eq 0 ]; then
     guard_fault "G9" "模块数一致" \
-      "架构预算表「$BUDGET_TABLE」解析出 0 条 cap 行（对账无法进行，按故障处理不放行）"
+      "架构预算表「$BUDGET_TABLE」§二解析出 0 条 cap 行（对账无法进行，按故障处理不放行）"
     return
+  fi
+  # ---- W109：第 10 项扫描面「caps 审阅基线锚」（cap 值的第三锚） ----
+  # W108 第 9 面的历史缺口（外审独立复现 D3）：LINE_CAPS 与预算表**同时**把
+  # core-chat-history 的 600 改成 6000 ⇒ arch-guard 仍 rc=0 全绿 —— 两份同源表互相
+  # 一致，但「这 22 条 cap 值是否经过审阅」没有机器判据（G10 只判实占 ≤ cap，抬 cap
+  # 反而更宽松；W101「按实测差额微调、不按估算一次抬」此前只靠人工评审）。本面给
+  # cap 表加第三锚（MiniMax Code「source gate 钉住审阅过的哈希」同款思路，只学机制）：
+  #   机器源 = 本脚本 LINE_CAPS；人读源 = 架构预算表；审阅锚 = scripts/caps-baseline.sha256
+  #   （由 scripts/gen-caps-baseline.sh 生成；三载体须同一笔提交同改）。
+  # 单边改 LINE_CAPS（第 9 面）、单边改预算表（第 9 面）、双载体静默同改但基线不动
+  # （本面）⇒ 任一即红。合法抬 cap = 三载体同改（含重生成基线），必然在同一笔 diff
+  # 里显式出现。
+  # 口径：22 条 `mod|fcap|tcap` LC_ALL=C sort 后逐行拼接取 sha256（排序避免数组条目
+  # 换序不换值造成哈希漂移）。fail-closed：基线缺失 / 非 caps_sha256=<64hex> 形态
+  # ⇒ FAULT（不是 VACUOUS 绿）。
+  local CAPS_BASELINE="scripts/caps-baseline.sha256"
+  local caps_hash caps_anchor
+  caps_hash="$(printf '%s\n' "${LINE_CAPS[@]}" | LC_ALL=C sort | sha256sum | awk '{print $1}')"
+  caps_anchor="$(sed -n 's/^caps_sha256=\([0-9a-f]\{64\}\)$/\1/p' "$CAPS_BASELINE" 2>/dev/null | head -n 1)"
+  if [ -z "$caps_anchor" ]; then
+    guard_fault "G9" "模块数一致" \
+      "caps 审阅基线「$CAPS_BASELINE」缺失或非 caps_sha256=<64hex> 形态（cap 值第三锚失明，按故障处理不放行）"
+    return
+  fi
+  if [ "$caps_hash" != "$caps_anchor" ]; then
+    detail+=("LINE_CAPS 哈希与 caps 审阅基线不一致：现算=${caps_hash:0:12}… 基线=${caps_anchor:0:12}…（抬高 cap 属显式政策变更，须三载体同改：LINE_CAPS + 架构预算表 + 重生成 scripts/caps-baseline.sha256；不许双载体静默同改）")
   fi
   if [ "$budget_cnt" -ne "$arr_len" ]; then
     detail+=("架构预算表 cap 行数 $budget_cnt ≠ MODULES $arr_len（缺行或重复 ⇒ 值对账失明）")
   fi
   # 逐模块值对账：LINE_CAPS 与预算表必须同 fcap/tcap；任一侧缺行已在上面计数判红。
-  local lc_mod lc_rest lc_fcap lc_tcap
+  # match_cnt 记**值对账成功数**（与解析行数 budget_cnt 分列打印 —— 外审 P2：OK 串里
+  # 的「预算表对值=N」曾只是解析行数，名实不符）。
+  local lc_mod lc_rest lc_fcap lc_tcap match_cnt=0 budget_match
   for entry in "${LINE_CAPS[@]}"; do
     lc_mod="${entry%%|*}"; lc_rest="${entry#*|}"
     lc_fcap="${lc_rest%%|*}"; lc_tcap="${lc_rest#*|}"
-    budget_mod=""
+    budget_match=""
     for bm in "${budget_rows[@]}"; do
-      if [ "${bm%%|*}" = "$lc_mod" ]; then budget_mod="$bm"; break; fi
+      if [ "${bm%%|*}" = "$lc_mod" ]; then budget_match="$bm"; break; fi
     done
-    if [ -z "$budget_mod" ]; then
+    if [ -z "$budget_match" ]; then
       detail+=("LINE_CAPS 有 $lc_mod 但架构预算表缺该行 —— 值对账失明")
       continue
     fi
-    budget_fcap="${budget_mod#*|}"; budget_fcap="${budget_fcap%%|*}"
-    budget_tcap="${budget_mod##*|}"
+    budget_fcap="${budget_match#*|}"; budget_fcap="${budget_fcap%%|*}"
+    budget_tcap="${budget_match##*|}"
     if [ "$lc_fcap" != "$budget_fcap" ] || [ "$lc_tcap" != "$budget_tcap" ]; then
       detail+=("LINE_CAPS 值与架构预算表不一致：$lc_mod 脚本=$lc_fcap|$lc_tcap 预算表=$budget_fcap|$budget_tcap（抬高 cap 属显式政策变更，须三载体同改，不许单边静默）")
+    else
+      match_cnt=$((match_cnt + 1))
     fi
   done
   for m in "${MODULES[@]}"; do
@@ -1030,7 +1063,7 @@ g9() {
 
   if [ "${#detail[@]}" -gt 0 ]; then
     guard_violation "G9" "模块数一致" "${detail[@]}" \
-      "⇒ roadmap §5.2 G9：include 数 == MODULES 数组长度 == 实际目录数；且每个模块都在 MAIN_PATHS / FORBIDDEN_EDGES / CJK_SCAN_PATHS（app 豁免 CJK）/ LINE_CAPS（W107 第 8 项；LINE_CAPS 缺行 ⇒ 行数闸门对该模块失明）；且 LINE_CAPS 每行的 fcap|tcap 必须与 docs/01-architecture.md §二预算表同值（W108 第 9 项；抬高 cap 属显式政策变更，三载体须同改）"
+      "⇒ roadmap §5.2 G9：include 数 == MODULES 数组长度 == 实际目录数；且每个模块都在 MAIN_PATHS / FORBIDDEN_EDGES / CJK_SCAN_PATHS（app 豁免 CJK）/ LINE_CAPS（W107 第 8 项；LINE_CAPS 缺行 ⇒ 行数闸门对该模块失明）；且 LINE_CAPS 每行的 fcap|tcap 必须与 docs/01-architecture.md §二预算表同值（W108 第 9 项）；且 LINE_CAPS 的 sha256 必须与 scripts/caps-baseline.sha256 审阅锚相等（W109 第 10 项；抬高 cap 属显式政策变更，三载体须同改：LINE_CAPS + 预算表 + 重生成基线，双载体静默同改必红）"
     return
   fi
   if [ "$includes" -ne "$arr_len" ] || [ "$dirs" -ne "$arr_len" ] \
@@ -1042,7 +1075,7 @@ g9() {
       "⇒ 新建模块时先改本脚本的 MODULES，再改 settings.gradle.kts 与其余扫描面（W95 第 7 项 + W107 第 8 项）"
     return
   fi
-  guard_ok "G9" "模块数一致" "include=$includes == 数组=$arr_len == 目录=$dirs == MAIN_PATHS=$main_cnt == 禁边表=$edge_cnt == LINE_CAPS=$linecap_cnt == 预算表对值=$budget_cnt；CJK=$cjk_cnt（app 豁免）"
+  guard_ok "G9" "模块数一致" "include=$includes == 数组=$arr_len == 目录=$dirs == MAIN_PATHS=$main_cnt == 禁边表=$edge_cnt == LINE_CAPS=$linecap_cnt == 预算表行=$budget_cnt 值对账=$match_cnt caps锚=${caps_hash:0:8}；CJK=$cjk_cnt（app 豁免）"
 }
 
 # =============================================================================

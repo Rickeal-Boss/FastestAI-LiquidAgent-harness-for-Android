@@ -80,8 +80,10 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `48097487858` | Secret scan | `c9acb25` | W106 tip（同上） |
 | `48119355752` | Build | `d771e9a` | W107 tip（W108 首笔补登记；分支① 含 evidence/raw/w107 ⇒ 双行） |
 | `48119355889` | Secret scan | `d771e9a` | W107 tip（同上） |
+| `48262275497` | Build | `3532d06` | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行） |
+| `48262275288` | Secret scan | `3532d06` | W108 tip（同上） |
 
-本波自身 tip run 由下一波首笔按契约㉒ 分支补登记（本波一次 push，不硬写本波 tip）。【W106 订正】上句「下一波」已由 W106 首笔兑现：本波（W105）tip `dc39eb5` 双 run `48081922462` / `48081922542` 已补入本表，四字段公开 API 实取 completed/success/push@`dc39eb5`；差集实测见 `evidence/raw/w106/g0_ci_runs_w106.txt`。【W107 订正】W106 tip `c9acb25` 双 run `48097487431` / `48097487858` 已由 W107 首笔补入本表（公开 API 实取 completed/success/push@`c9acb255`，`created` 2026-12-08T15:45:35Z / 15:45:36Z）；索引见 `evidence/raw/w107/g0_errata_index_w107.txt` §三。【W108 订正】W107 tip `d771e9a` 双 run `48119355752`（Build，五 job 全 success）/ `48119355889`（Secret scan）由 W108 首笔补入本表（公开 API 实取 completed/success/push@`d771e9a7`，`created` 2026-12-08T17:31:45Z）；索引见 `evidence/raw/w108/g0_ci_runs_w108.txt` §一。
+本波自身 tip run 由下一波首笔按契约㉒ 分支补登记（本波一次 push，不硬写本波 tip）。【W106 订正】上句「下一波」已由 W106 首笔兑现：本波（W105）tip `dc39eb5` 双 run `48081922462` / `48081922542` 已补入本表，四字段公开 API 实取 completed/success/push@`dc39eb5`；差集实测见 `evidence/raw/w106/g0_ci_runs_w106.txt`。【W107 订正】W106 tip `c9acb25` 双 run `48097487431` / `48097487858` 已由 W107 首笔补入本表（公开 API 实取 completed/success/push@`c9acb255`，`created` 2026-12-08T15:45:35Z / 15:45:36Z）；索引见 `evidence/raw/w107/g0_errata_index_w107.txt` §三。【W108 订正】W107 tip `d771e9a` 双 run `48119355752`（Build，五 job 全 success）/ `48119355889`（Secret scan）由 W108 首笔补入本表（公开 API 实取 completed/success/push@`d771e9a7`，`created` 2026-12-08T17:31:45Z）；索引见 `evidence/raw/w108/g0_ci_runs_w108.txt` §一。【W109 补登】W108 tip `3532d06` 双 run `48262275497`（Build，五 job 全 success：Arch guard / Unit tests / Secret scan / Lint / Assemble）/ `48262275288`（Secret scan）由 W109 首笔补入本表（公开 API 实取 completed/success/push@`3532d06`，`created` 2026-12-09T08:35:23Z）；索引见 `evidence/raw/w109/g0_ci_runs_w109.txt` §一。
 
 ## 六、边界与守恒
 

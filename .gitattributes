@@ -13,6 +13,8 @@
 *.toml text eol=lf
 *.pro  text eol=lf
 *.txt  text eol=lf
+# W109：caps 审阅锚（判据按 caps_sha256=<64hex> 行尾形态解析，须恒 LF）
+*.sha256 text eol=lf
 .gitattributes text eol=lf
 
 gradlew text eol=lf
