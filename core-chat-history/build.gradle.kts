@@ -72,7 +72,11 @@ dependencies {
     // DEFAULT_COMPRESS_TARGET_RATIO 只在函数体里用（manualCompressor()），不进签名。
     implementation(project(":core-kernel"))
 
-    implementation(libs.kotlinx.coroutines.android)
+    // W108（P3-4 作用域收窄）：main 三文件零 `kotlinx.coroutines` 引用，仅随迁测试
+    // ManualCompressTest 用 `runBlocking`。从 implementation 收窄为 testImplementation
+    // ⇒ Android coroutines 不进主运行时类路径，与本模块「零 Android / 可 JVM 直测」自述一致。
+    // 保留已验证的 android alias（仓内无 `libs.kotlinx.coroutines.core` 使用先例，避免 alias 解析风险）。
+    testImplementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)

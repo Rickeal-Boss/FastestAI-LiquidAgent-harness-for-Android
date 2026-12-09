@@ -964,6 +964,55 @@ g9() {
   cjk_cnt="${#CJK_SCAN_PATHS[@]}"
   edge_cnt="${#FORBIDDEN_EDGES[@]}"
   linecap_cnt="${#LINE_CAPS[@]}"
+  # ---- W108：第 9 项扫描面「LINE_CAPS 值 ↔ 架构预算表对账」 ----
+  # W107 第 8 面只断「每个模块在 LINE_CAPS 有行」，不断「那一行的 cap 值正确」。
+  # 历史缺口（外审实测）：把 core-chat-history|400|600 改成 |400|6000 ⇒ arch-guard rc=0
+  # 全绿（G10 只判实占 ≤ cap，抬高 cap 不受任何约束）⇒ W101「按实测差额微调、不按估算
+  # 一次抬」的治理要求没有机器证据。本面对两份同源表逐模块对值：
+  #   机器源 = 本脚本 LINE_CAPS；人读源 = docs/01-architecture.md §二预算表。
+  # 解析口径与 scripts/ 预算探针一致：行首 `| `:<module>` |`，模块名以小写字母开头
+  # （排除文档里 `| `69-88` |` 这类行号引用）；数字列剥 `**粗体**` 与括号尾注。
+  # fail-closed：解析 0 行 ⇒ FAULT（不是 VACUOUS 绿）；解析数 ≠ 模块数 ⇒ detail 判红。
+  local BUDGET_TABLE="docs/01-architecture.md"
+  local budget_rows=() budget_cnt=0 budget_mod budget_fcap budget_tcap entry bm bf bt
+  if [ -f "$BUDGET_TABLE" ]; then
+    while IFS='|' read -r _ bm _ bf bt _rest; do
+      bm="$(printf '%s' "$bm" | tr -d ' `:*')"
+      bf="$(printf '%s' "$bf" | tr -d ' *')"
+      bt="$(printf '%s' "$bt" | sed 's/[（(].*$//' | tr -d ' *')"
+      case "$bm" in
+        [a-z]*) [ -n "$bf" ] && [ -n "$bt" ] && budget_rows+=("$bm|$bf|$bt") ;;
+      esac
+    done < <(grep -E '^\| `:[a-z][a-z0-9-]*` \|' "$BUDGET_TABLE")
+  fi
+  budget_cnt="${#budget_rows[@]}"
+  if [ "$budget_cnt" -eq 0 ]; then
+    guard_fault "G9" "模块数一致" \
+      "架构预算表「$BUDGET_TABLE」解析出 0 条 cap 行（对账无法进行，按故障处理不放行）"
+    return
+  fi
+  if [ "$budget_cnt" -ne "$arr_len" ]; then
+    detail+=("架构预算表 cap 行数 $budget_cnt ≠ MODULES $arr_len（缺行或重复 ⇒ 值对账失明）")
+  fi
+  # 逐模块值对账：LINE_CAPS 与预算表必须同 fcap/tcap；任一侧缺行已在上面计数判红。
+  local lc_mod lc_rest lc_fcap lc_tcap
+  for entry in "${LINE_CAPS[@]}"; do
+    lc_mod="${entry%%|*}"; lc_rest="${entry#*|}"
+    lc_fcap="${lc_rest%%|*}"; lc_tcap="${lc_rest#*|}"
+    budget_mod=""
+    for bm in "${budget_rows[@]}"; do
+      if [ "${bm%%|*}" = "$lc_mod" ]; then budget_mod="$bm"; break; fi
+    done
+    if [ -z "$budget_mod" ]; then
+      detail+=("LINE_CAPS 有 $lc_mod 但架构预算表缺该行 —— 值对账失明")
+      continue
+    fi
+    budget_fcap="${budget_mod#*|}"; budget_fcap="${budget_fcap%%|*}"
+    budget_tcap="${budget_mod##*|}"
+    if [ "$lc_fcap" != "$budget_fcap" ] || [ "$lc_tcap" != "$budget_tcap" ]; then
+      detail+=("LINE_CAPS 值与架构预算表不一致：$lc_mod 脚本=$lc_fcap|$lc_tcap 预算表=$budget_fcap|$budget_tcap（抬高 cap 属显式政策变更，须三载体同改，不许单边静默）")
+    fi
+  done
   for m in "${MODULES[@]}"; do
     printf '%s\n' "${MAIN_PATHS[@]}" | grep -qx "$m/src/main" \
       || detail+=("MAIN_PATHS 缺 $m/src/main —— 方法体积/引擎调用点对该模块失明")
@@ -981,7 +1030,7 @@ g9() {
 
   if [ "${#detail[@]}" -gt 0 ]; then
     guard_violation "G9" "模块数一致" "${detail[@]}" \
-      "⇒ roadmap §5.2 G9：include 数 == MODULES 数组长度 == 实际目录数；且每个模块都在 MAIN_PATHS / FORBIDDEN_EDGES / CJK_SCAN_PATHS（app 豁免 CJK）/ LINE_CAPS（W107 第 8 项；LINE_CAPS 缺行 ⇒ 行数闸门对该模块失明）"
+      "⇒ roadmap §5.2 G9：include 数 == MODULES 数组长度 == 实际目录数；且每个模块都在 MAIN_PATHS / FORBIDDEN_EDGES / CJK_SCAN_PATHS（app 豁免 CJK）/ LINE_CAPS（W107 第 8 项；LINE_CAPS 缺行 ⇒ 行数闸门对该模块失明）；且 LINE_CAPS 每行的 fcap|tcap 必须与 docs/01-architecture.md §二预算表同值（W108 第 9 项；抬高 cap 属显式政策变更，三载体须同改）"
     return
   fi
   if [ "$includes" -ne "$arr_len" ] || [ "$dirs" -ne "$arr_len" ] \
@@ -993,7 +1042,7 @@ g9() {
       "⇒ 新建模块时先改本脚本的 MODULES，再改 settings.gradle.kts 与其余扫描面（W95 第 7 项 + W107 第 8 项）"
     return
   fi
-  guard_ok "G9" "模块数一致" "include=$includes == 数组=$arr_len == 目录=$dirs == MAIN_PATHS=$main_cnt == 禁边表=$edge_cnt == LINE_CAPS=$linecap_cnt；CJK=$cjk_cnt（app 豁免）"
+  guard_ok "G9" "模块数一致" "include=$includes == 数组=$arr_len == 目录=$dirs == MAIN_PATHS=$main_cnt == 禁边表=$edge_cnt == LINE_CAPS=$linecap_cnt == 预算表对值=$budget_cnt；CJK=$cjk_cnt（app 豁免）"
 }
 
 # =============================================================================

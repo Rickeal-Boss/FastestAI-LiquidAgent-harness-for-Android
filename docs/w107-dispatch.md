@@ -29,7 +29,7 @@
 
 ## 一、一句话
 
-用户字面「结构专波于此波执行」落地：`:core-chat-state` 的 `ManualCompress` / `ChatHistoryMapper` / `StreamFlushBuffer`（238+134+52=**424 行**，含 27 个 `@Test`）纯搬迁为第 22 个模块 **`:core-chat-history`**（400/600）——包名保留 `feature.chat`、下游 import 零改动、可见性放宽**最小集 6 处**（`SUMMARY_TOKENS_RESERVE` 与 `ChatBubble.toHistoryMessages()` 保持 `internal`）、全仓 `43463/43500` **一字未变**（零净增）。同波接守卫链**第 8 扫描面 `LINE_CAPS` 覆盖**（补掉「删掉新模块行数预算行无人判红」的结构空洞）并补外审三份报告的 P1/P2 收口（47/48 时点、台账 head 口径、g0 差集口径、常驻六件表、勘误索引、契约㉒ 补登）。
+用户字面「结构专波于此波执行」落地：`:core-chat-state` 的 `ManualCompress` / `ChatHistoryMapper` / `StreamFlushBuffer`（238+134+52=**424 main 行**）纯搬迁为第 22 个模块 **`:core-chat-history`**（400/600）；另 3 份测试 489 行（269/123/97，含 27 个 `@Test`）随迁。【W108 订正】原「424 行含 27 个 @Test」把 main 行数与测试数混写，二者分属不同源集。——包名保留 `feature.chat`、下游 import 零改动、可见性放宽**最小集 6 处**（`SUMMARY_TOKENS_RESERVE` 与 `ChatBubble.toHistoryMessages()` 保持 `internal`）、全仓 `43463/43500` **一字未变**（零净增）。同波接守卫链**第 8 扫描面 `LINE_CAPS` 覆盖**（补掉「删掉新模块行数预算行无人判红」的结构空洞）并补外审三份报告的 P1/P2 收口（47/48 时点、台账 head 口径、g0 差集口径、常驻六件表、勘误索引、契约㉒ 补登）。
 
 ## 二、用户已给字面 → 执行（不再代裁）
 
@@ -86,7 +86,7 @@
 | 隐私门禁 | 三路 0 rc=0 | `g7_secretgate_w107.txt` |
 | 必红变异 | MV-1..MV-5 真树注入→判红→还原 sha256 一致 | `g8_mutation_w107.txt` |
 | verify-manifests | 见绿纸 | `verify_manifests_w107_final.txt` |
-| CI 四字段 | W106 tip 双 run 补登 + 本波 tip run 四字段 | `g0_ci_runs_w107.txt` |
+| CI 四字段 | W106 tip 双 run 补登（W107 首笔）；本波 tip 不硬写，由 W108 首笔按契约㉒ 补登记【W108 订正】原「+ 本波 tip run 四字段」与 g0「不硬写本波 tip」冲突，删去 | `g0_ci_runs_w107.txt` |
 
 **并发纪律**：selftest 与 fulltest 串行独占、绝不并发；证据件均在提交前干净生产树上生成（`head = c9acb25…`、`dirty = yes`）。
 

@@ -74,7 +74,7 @@
 **分支隔离规则值（【W106 补落】纯文字、0 Kotlin；摘自现役 KDoc/装配，非新造算法）**：
 
 - **① 分支身份**：分支 = 新 `conversationId` + 沿用父 `sandboxId` + 全新上下文 + 沿用父提示词模板快照；普通新对话 = `conversationId` 与 `sandboxId` 均新生成。（`ConversationId.kt:53-68`、`:39-50`）
-- **② 分支间计划继承/隔离（现状描述）**：计划真值源 = `PlanStateHolder`，每 `sandboxId` 一份（`AppContainer` 装配）；UI 的 plan 为其单向镜像。因分支沿用父 `sandboxId`，**父子分支共享同一份计划状态与文件工作区，工具面亦共享**（`SessionRegistry.kt:11-13`）；计划不因对话历史另起而复制，也不跨不同 `sandboxId` 继承。
+- **② 分支间计划继承/隔离（现状描述）**：计划真值源 = `PlanStateHolder`，每 `sandboxId` 一份（`AppContainer` 装配）；UI 的 plan 为其单向镜像。因分支沿用父 `sandboxId`，**父子分支共享同一份计划状态与文件工作区，工具面亦共享**（`SessionRegistry.kt:11-13`）；计划不因对话历史另起而复制，也不跨不同 `sandboxId` 继承。【W108 补引】「UI 单向镜像 / LRU 逐出后须先 `plan_set`」真依据在 `core-agent/src/main/java/com/rickeal/liquidharness/core/agent/tool/tools/PlanTools.kt:17-24`（`PlanStateHolder` KDoc）；「每沙箱一份」装配落点在 `core-data/src/main/java/com/rickeal/liquidharness/core/data/AppContainer.kt:257-259`（`planTools(PlanStateHolder())` per-sandbox 注册），原仅引 `SessionRegistry.kt:11-13` 不足以覆盖规则值②③ 的全部依据。
 - **③ 共享沙箱时计划状态归谁（现状描述）**：归 **`sandboxId`**（不归 `conversationId`）。同一沙箱内的分支切换/新建沿用同一真值实例；该沙箱工具表被 LRU 逐出时计划随之消失，下一条 `plan_update` 须先 `plan_set`。
 
 > ⚠️ **待字面张力（不代裁）**：②③ 是「现状是什么」的描述。若用户方向3「分支隔离」指的是**未来要让分支间计划互相隔离**，则与现役「共享沙箱⇒共享计划」**直接冲突**，属新语义、本波 0 Kotlin 不得发明，呈用户给值后再落。不得把现状描述冒充成「已实现隔离」。四态：规则值文字 ✅ / 计划隔离目标态 ⛔ 未达、待字面 / 生产入口与 UI ⛔ 另挂。

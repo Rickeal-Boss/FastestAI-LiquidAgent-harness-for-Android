@@ -151,6 +151,9 @@ CASES=(
   #    早返回分支（detail 非空 ⇒ 不打印计数行），与上一条「settings include = N」的
   #    证据串互斥（同一 G9 输出区段只能留一条）。与 G15c / G10 cap 系列同型处理。
   "G9|模块数一致：LINE_CAPS 缺 core-chat-history 行（行数闸门失明）|m_g9_linecap|LINE_CAPS 缺 core-chat-history 行"
+  # W108：第 9 项扫描面「LINE_CAPS 值 ↔ 架构预算表对账」—— 单边抬高 cap 必红。
+  # ⚠️ 独立树（run_linecap_value_control）：G9 details 早返回 ⇒ 与前两条 G9 的证据串互斥。
+  "G9|模块数一致：预算表单边抬高 core-chat-history cap（600→6000）必红|m_g9_linecap_value|LINE_CAPS 值与架构预算表不一致：core-chat-history"
   "G10|行数闸门：core-model 放一个 400 行文件（上限 300）|m_g10|__SelftestG10.kt = 400 行 > 单文件上限 300"
   # G10b（W6-08）：**缺尾换行的末行必须计入行数**。
   #   变异造 301 行内容、且**末行不带结尾换行**。旧实现（`wc -l` 数换行符）会数成 300
@@ -452,6 +455,25 @@ m_g9_linecap() {
   grep -qE "$pattern" "$g" || return 1
   drop_line "$t" "$GUARD" "$pattern" || return 1
   grep -qE "$pattern" "$g" && return 1
+  return 0
+}
+
+# W108：G9 第 9 项扫描面「LINE_CAPS 值 ↔ 架构预算表对账」的变异 —— 在副本树里把
+# docs/01-architecture.md §二 预算表的 core-chat-history 模块上限 600 单边改成 6000
+# （LINE_CAPS 仍 400|600）。历史缺口：W107 第 8 面只断「模块在 LINE_CAPS 有行」，
+# 单边抬高 cap 全绿；本 case 钉住「两份同源表必须同值」。
+# 三重自检：① 目标行先 grep 存在；② sed 注入 6000 后断言出现、原值 600 行消失；
+#           ③ LINE_CAPS 脚本侧未动（证明是单边变异，不是两表同改的合法政策变更）。
+# ⚠️ 只在独立树跑（run_linecap_value_control）：G9 details 早返回，与前两条互斥。
+m_g9_linecap_value() {
+  local t="$1" doc="$1/docs/01-architecture.md" g="$1/$GUARD"
+  local needle='| `:core-chat-history` |'
+  [ -f "$doc" ] || return 1
+  grep -qF -- "$needle" "$doc" || return 1
+  # 只在该模块行内把最后的 `| 600 |` 换成 `| 6000 |`（限定该行，避免误伤别处数字）
+  sed -i '/^| `:core-chat-history` |/ s/| 600 |/| 6000 |/' "$doc" || return 1
+  grep -qE '^\| `:core-chat-history` \|.*\| 6000 \|' "$doc" || return 1
+  grep -qE '^[[:space:]]*"core-chat-history[|]400[|]600"' "$g" || return 1
   return 0
 }
 
@@ -918,8 +940,9 @@ if [ "$MODE" = "batch" ]; then
     fn="${rest%%|*}"
     # W104：m_g10_cap4 与 cap3 同文件同行，batch 同树互相抹证据 ⇒ 走独立树，此处不注入。
     # W107：m_g9_linecap 与 m_g9 共用 G9 区段且 evidence 互斥（details 早返回）⇒ 同款独立树。
+    # W108：m_g9_linecap_value 与前两条 G9 case 同区段互斥（details 早返回）⇒ 第三条独立树。
     # 注意 CASES 首字段是守卫 ID（G10/G9），变异函数名在第三字段 fn。
-    if [ "$fn" = "m_g10_cap4" ] || [ "$fn" = "m_g9_linecap" ]; then
+    if [ "$fn" = "m_g10_cap4" ] || [ "$fn" = "m_g9_linecap" ] || [ "$fn" = "m_g9_linecap_value" ]; then
       MUT_OK+=("skip"); i=$((i + 1)); continue
     fi
     if case_selected "$id"; then
@@ -1143,6 +1166,48 @@ run_linecap_control() {
 if [ -z "$ONLY" ] || case_selected "G9"; then
   echo "[selftest] G9 LINE_CAPS 覆盖正控（独立一棵树：删掉 core-chat-history 行数预算行）"
   run_linecap_control
+fi
+
+# =============================================================================
+# W108：G9「LINE_CAPS 值 ↔ 预算表对账」正控（独立一棵树）。
+# 变异 = 在副本树的架构预算表把 core-chat-history 模块上限 600 单边改成 6000
+# （LINE_CAPS 仍 400|600）⇒ G9 必须 RED 且区段含「LINE_CAPS 值与架构预算表不一致」。
+# 为什么不走 batch：m_g9 / m_g9_linecap 同样让 G9 进 details 早返回 ⇒ 三条证据串互斥。
+# ⚠️ 不调 assert_case：$EV_DIR/G9 已被 m_g9 写入动态证据，会覆盖本条静态证据串。
+# =============================================================================
+run_linecap_value_control() {
+  local T="$WORK/tree-linecap-value" OUT="$WORK/guard-linecap-value.out"
+  local desc="模块数一致：预算表单边抬高 core-chat-history cap（600→6000）必红"
+  mkdir -p "$T" || { fail_case "G9" "$desc" "无法创建临时树"; return; }
+  if ! copy_tree "$T" || ! preflight "$T"; then
+    fail_case "G9" "$desc" "临时树准备失败"
+    return
+  fi
+  if ! m_g9_linecap_value "$T"; then
+    fail_case "G9" "$desc" "变异未能注入（目标行不存在 ⇒ 无法归因）"
+    return
+  fi
+  run_guard "$T" "$OUT" > /dev/null
+  local st
+  st="$(guard_state "G9" "$OUT")"
+  if [ "$st" != "RED" ]; then
+    fail_case "G9" "$desc" "注入后该守卫仍未判红（state=${st:-MISSING}）—— 单边抬高 cap 无人判红"
+    guard_section "G9" "$OUT" | head -n 8 | sed 's/^/              | /'
+    [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+    return
+  fi
+  if guard_section "G9" "$OUT" | grep -qF -- "LINE_CAPS 值与架构预算表不一致：core-chat-history"; then
+    pass_case "G9" "$desc"
+  else
+    fail_case "G9" "$desc" "判红了，但 G9 区段没有『LINE_CAPS 值与架构预算表不一致』—— 红的原因不是这次变异"
+    guard_section "G9" "$OUT" | head -n 12 | sed 's/^/              | /'
+  fi
+  [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+}
+
+if [ -z "$ONLY" ] || case_selected "G9"; then
+  echo "[selftest] G9 值对账正控（独立一棵树：预算表单边抬高 core-chat-history cap）"
+  run_linecap_value_control
 fi
 
 # =============================================================================
