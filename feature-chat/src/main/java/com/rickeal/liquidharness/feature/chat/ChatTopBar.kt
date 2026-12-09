@@ -24,23 +24,17 @@ import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 
 /**
- * 对话页顶栏。
+ * 对话页顶栏：标题 + 端点副标题，右侧「轮次指示器 → 溢出菜单 → 沙箱 → 新对话」。
  *
- * 沿用旧仓的形态：标题 + 端点副标题，右侧「轮次指示器 → 溢出菜单 → 沙箱工作空间 → 新对话」。
- * 顶栏图标一律 `pressOnly = true` —— 它们本来就贴在顶栏自己的玻璃上，
- * 再叠一层玻璃会浑浊，且会复现「镜面高光溢出盖住标题」的已知问题。
+ * 图标一律 `pressOnly = true`（贴在顶栏自己的玻璃上，再叠一层会浑浊）；刻意不做居中标题
+ * （右侧 actions 恒有沙箱键、生成中还有宽度可变的轮次指示器，居中会把标题挤向左侧）。
  *
- * 刻意不做居中标题（旧仓实读结论）：右侧 actions 恒有沙箱键、生成中还多一个
- * 宽度可变的轮次指示器，左侧为空 —— 两侧不等宽时居中会把标题挤向左侧。
+ * 所有入口的共用纪律：回调为 null = 宿主不提供该能力 ⇒ 不摆一个点了没反应的图标 / 菜单项。
  *
- * @param onOpenSandbox 非空才渲染沙箱入口（W91 用户裁决：主页顶栏放文件出口，
- *   设置入口只在「没有端点」的空态里出现）。null = 宿主不提供该能力，
- *   不摆一个点了没反应的图标 —— 与 [onNewConversation] 同一条纪律。
- * @param onCompressContext 非空才渲染溢出菜单（W6 手动压缩的唯一入口）。null =
- *   宿主不提供该能力，不摆一个点了没反应的菜单项 —— 与 [onNewConversation] 同一条纪律。
- * @param compressEnabled 菜单项可用性。在途 run 时置 false：压缩会改写「本次 run 已发出
- *   的历史」而 run 手里是另一份副本，允许它只会造出「界面已压缩、这次请求没压」的不一致
- *   （见 `ChatViewModel.compressContext` 的前置拒绝）。
+ * @param onCompressContext 非空才渲染溢出菜单（手动压缩的唯一入口）。
+ * @param compressEnabled 在途 run 时置 false：压缩会改写「本次 run 已发出的历史」，而 run
+ *   手里是另一份副本 ⇒ 允许它只会造出「界面已压缩、这次请求没压」的不一致。
+ * @param onBranch W110 批4：从当前对话分支（新 conversationId + 同 sandboxId）。
  */
 @Composable
 internal fun ChatTopBar(
@@ -56,6 +50,7 @@ internal fun ChatTopBar(
     compressEnabled: Boolean = true,
     /** W100/批D：对话参数二级页入口（模式轴 + 提示词模板）。null = 宿主不提供该能力。 */
     onOpenParams: (() -> Unit)? = null,
+    onBranch: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalGlassColors.current
@@ -82,11 +77,12 @@ internal fun ChatTopBar(
                     label = stringResource(R.string.chat_round_indicator, round, maxRounds),
                 )
             }
-            if (onCompressContext != null || onOpenParams != null) {
+            if (onCompressContext != null || onOpenParams != null || onBranch != null) {
                 ChatOverflowMenu(
                     onCompressContext = onCompressContext,
                     compressEnabled = compressEnabled,
                     onOpenParams = onOpenParams,
+                    onBranch = onBranch,
                 )
             }
             if (onOpenSandbox != null) {
@@ -112,21 +108,16 @@ internal fun ChatTopBar(
 }
 
 /**
- * 顶栏溢出菜单（W6 首个下拉菜单）。
- *
- * ## 为什么用 Material3 的 `DropdownMenu` 而不是自绘玻璃面板
- *
- * 一个只装一项的菜单不值得再引一套玻璃浮层：`LiquidDialog` 是**模态**（带 scrim），
- * 用它当菜单会把「选一项」变成「确认一次」；而自绘玻璃浮层要处理定位、锚点、出场动画，
- * 那是 core-design 的活，不是本波（P1）的活。`DropdownMenu` 直接吃 `MaterialTheme`
- * 的 `surface` 系列颜色，在深色主题下与玻璃面板的对比度足够。
- * 若将来要玻璃化，替换点只有本函数一处。
+ * 顶栏溢出菜单。用 Material3 `DropdownMenu` 而非自绘玻璃面板：`LiquidDialog` 是模态（带
+ * scrim，会把「选一项」变「确认一次」），自绘浮层要处理定位/锚点/动画（core-design 的活）。
+ * 若将来玻璃化，替换点只有本函数一处。
  */
 @Composable
 private fun ChatOverflowMenu(
     onCompressContext: (() -> Unit)?,
     compressEnabled: Boolean,
     onOpenParams: (() -> Unit)?,
+    onBranch: (() -> Unit)? = null,
 ) {
     val colors = LocalGlassColors.current
     var expanded by remember { mutableStateOf(false) }
@@ -166,6 +157,20 @@ private fun ChatOverflowMenu(
                     onClick = {
                         expanded = false
                         onOpenParams()
+                    },
+                )
+            }
+            if (onBranch != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.chat_action_branch),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onBranch()
                     },
                 )
             }

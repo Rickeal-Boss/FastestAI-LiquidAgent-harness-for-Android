@@ -53,27 +53,21 @@ private const val SCROLL_TO_TAIL_SLACK = 1_000_000
 /**
  * 消息列表。
  *
- * 三段式：空态 → 已定稿气泡 → （流式中）工具轨迹 + 在途气泡。
- * 在途气泡由 [StreamingState] 现场拼出来，不落进 [bubbles] —— 单一真源，
- * 定稿时才由归约器生成真正的气泡。
+ * 三段式：空态 → 已定稿气泡 → （流式中）工具轨迹 + 在途气泡。在途气泡由 [StreamingState]
+ * 现场拼出、不落进 [bubbles] —— 单一真源，定稿时才由归约器生成真正的气泡。
  *
  * ## 手动压缩区（W6）
  *
- * [compression] 非空时，列表顶部插一张**分隔卡**，并且被压缩区段的气泡默认**收起**
- * （可展开回看）。三条理由：
- * - 收起是「点压缩」这个动作的可见结果 —— 点了之后屏幕上什么都没变，用户会以为按钮坏了；
- * - 气泡仍然保留（数据一条没删），所以「展开查看」是真实的、不是装饰；
- * - 收起状态是**纯 UI 状态**（`remember`），不进 `ChatUiState`：它不影响任何业务判定。
- *
- * 分隔卡的位置固定在列表顶部而不是「切点处」：切点之前的全部气泡正好是列表开头那一段，
- * 收起后列表顶部就是切点，语义等价，且不需要为「插在中间」维护额外的 key 顺序。
+ * [compression] 非空时列表顶部插一张**分隔卡**，被压缩区段的气泡默认**收起**（可展开回看）：
+ * ① 收起是「点压缩」的可见结果（否则用户以为按钮坏了）；② 气泡一条没删 ⇒ 「展开查看」是
+ * 真实的；③ 收起状态是**纯 UI 状态**（`remember`），不进 `ChatUiState`。分隔卡固定在顶部
+ * 而不是切点处：切点之前的全部气泡正是列表开头那一段，收起后顶部就是切点，语义等价。
  *
  * ## 滚动跟随（旧仓同一口径）
  *
- * 只在用户**贴着底部**时跟随；回看历史时收到新消息不被强行拽到底。
- * 例外：最新一条是自己发的 —— 发消息的人必然想看到它出现，无条件滚。
- * 「是否贴底」用 `derivedStateOf` 包住：`layoutInfo` 每次滚动都会更新，
- * 直接在组合里读会让整个列表跟着每一帧滚动重组。
+ * 只在用户**贴着底部**时跟随（回看历史时不被拽到底）；例外是最新一条是自己发的 ——
+ * 发消息的人必然想看到它。「是否贴底」用 `derivedStateOf` 包住（`layoutInfo` 每帧更新，
+ * 直接在组合里读会让整个列表跟着每一帧滚动重组）。
  */
 @Composable
 fun ChatMessageList(
@@ -197,8 +191,8 @@ fun ChatMessageList(
 /**
  * 手动压缩分隔卡：`已压缩 N 条` + 展开/收起 + 撤销。
  *
- * 用 `GlassCard(THIN)` 而不是气泡：它不是对话内容，是**元信息**（一段历史被移出了
- * 请求体）。视觉上必须比气泡轻，否则用户会以为模型说了这句话。
+ * 用 `GlassCard(THIN)` 而不是气泡：它不是对话内容，是**元信息**（一段历史被移出了请求体），
+ * 视觉上必须更轻，否则用户会以为模型说了这句话。
  */
 @Composable
 private fun CompressedDivider(
@@ -251,12 +245,7 @@ private fun CompressedDivider(
     }
 }
 
-/**
- * 在途轮次：工具轨迹 + 流式气泡。
- *
- * 轨迹渲染成「折叠组 / 独立卡」交错序列：连续的已完结轨迹折叠成一组，
- * RUNNING / FAILED 永远独立（当前活动与错误必须醒目）。
- */
+/** 在途轮次：工具轨迹 + 流式气泡（连续已完结轨迹折叠成组；RUNNING / FAILED 永远独立）。 */
 @Composable
 private fun StreamingTurn(streaming: StreamingState, toolTraces: List<ToolTrace>) {
     var thinkingExpanded by remember { mutableStateOf(false) }
@@ -288,11 +277,8 @@ private fun StreamingTurn(streaming: StreamingState, toolTraces: List<ToolTrace>
 }
 
 /**
- * 空态。
- *
- * 高度取视口 0.7 —— 竖屏约 470dp，内容居中很舒服；横屏手机视口矮，靠
- * `GlassEmptyState` 自身的 `verticalPadding` 收敛，不做旧仓那套「按窗口高度分档」的
- * 三档特判（那是为悬浮页签挤占视口写的，本仓没有页签）。
+ * 空态。高度取视口 0.7（竖屏约 470dp 居中舒服；横屏靠 `GlassEmptyState` 自身 padding 收敛，
+ * 不做旧仓「按窗口高度分档」的三档特判 —— 那是为悬浮页签挤占视口写的，本仓没有页签）。
  */
 @Composable
 private fun EmptyChat(

@@ -133,10 +133,13 @@
 
     <!-- W101/批E：五格计划（贴输入区上方）。符号在代码里，文案在这里（G16 禁中文硬编码）。 -->
     <string name="chat_plan_title">计划 · 已完成 %1$d/%2$d</string>
-    <string name="chat_plan_more">另有 %1$d 条未显示</string>
+    <string name="chat_plan_more">展开另有 %1$d 条</string>
+    <string name="chat_plan_collapse">收起</string>
     <string name="chat_plan_status_pending">待办</string>
     <string name="chat_plan_status_in_progress">进行中</string>
     <string name="chat_plan_status_done">完成</string>
     <string name="chat_plan_status_blocked">受阻</string>
     <string name="chat_plan_status_skipped">跳过</string>
+    <!-- W110 批4：从当前对话分支（新会话 id + 同工作区，共享文件与计划）。 -->
+    <string name="chat_action_branch">从当前对话分支</string>
 </resources>

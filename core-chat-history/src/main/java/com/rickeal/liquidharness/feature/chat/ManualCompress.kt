@@ -17,53 +17,34 @@ import com.rickeal.liquidharness.core.chat.SessionCompression
  *
  * ## 为什么压缩必须在 UI 侧做（这条决定了整个设计的形状）
  *
- * history 的真值源是 UI 气泡（`ChatViewModel.send` 里 `bubbles.toHistoryMessages()`）。
- * 内核侧**没有**跨 run 的上下文可压：`RunState` 每 run 新建（`working` 从 `request.history`
- * 起），`ContextBudget` 是 `GenerationRound` 的私有构造参数，内核不暴露压缩 API。
- * 所以压缩产物必须落回气泡侧，否则下一次 run 又从全量气泡重建 —— 压缩等于没做。
+ * history 真值源是 UI 气泡（`ChatViewModel.send` 的 `bubbles.toHistoryMessages()`）；内核
+ * **没有**跨 run 的上下文可压（`RunState` 每 run 新建，`ContextBudget` 是 `GenerationRound`
+ * 私有构造参数）。所以压缩产物必须落回气泡侧，否则下一次 run 又从全量气泡重建。
  *
- * ## 压缩形态：保头锚 + 砍中段 + 尾部追加摘要（W10/S3，台账 W8-01）
+ * ## 压缩形态：保头锚 + 砍中段 + 尾部追加摘要（W10/S3）
  *
- * 现行「砍头 + 单指针」让压缩后请求**第一个字节就变**（丢的是最老段 = 前缀锚）⇒
- * provider 前缀缓存整段重建、`cached_tokens` 归 0 —— 这是「压缩 × 缓存命中互斥」的根。
- * 本形态三原则（`SessionCompression`）：
- * 1. **头锚保序**：最老 [HEAD_ANCHOR_BUBBLES] 条气泡原样保留（字节稳定 ⇒ 缓存前缀命中延续）；
- * 2. **中段砍掉**：`[droppedFromId..droppedToId]` 段不进 history（仍留在气泡里给用户读）；
- * 3. **尾部摘要**：被压段物化成一条**机械摘要消息**（零 LLM、ASCII 模板）追加在 history
- *    尾部，不打断保序段 ⇒ 头锚段逐字节不变（从砍点起与砍前已不同；`cache_invalidated`
- *    的二值声明过度，三值化挂 W11-03）。
+ * 「砍头 + 单指针」会让压缩后请求**第一个字节就变**（丢最老段 = 前缀锚）⇒ provider 前缀
+ * 缓存整段重建、`cached_tokens` 归 0。本形态三原则（`SessionCompression`）：
+ * 1. **头锚保序**：最老 [HEAD_ANCHOR_BUBBLES] 条气泡原样保留（字节稳定 ⇒ 缓存命中延续）；
+ * 2. **中段砍掉**：`[droppedFromId..droppedToId]` 不进 history（气泡仍留着给用户读）；
+ * 3. **尾部摘要**：被压段物化成一条**机械摘要消息**（零 LLM、ASCII 模板）追加在尾部。
  *
- * ## 不新建算法
+ * ## 不新建算法 / 四条额外职责
  *
- * 压缩算法就是现役的 [WindowContextCompressor]，配置与 `ContextBudget` 的默认值同源
- * （水位线 [DEFAULT_COMPRESS_TARGET_RATIO] + [CutPolicy.TURN_ALIGNED]）。本文件只做四件
- * 现役压缩器不做的事：
- *
- * 1. **气泡对齐**：压缩器给的是「消息下标」，压缩区必须吸附到**气泡边界**上；
- * 2. **无损校验**：保留段必须是输入的**保序子序列**（头锚 + 候选后缀），且摘要只追加、
- *    不修改任何保留消息的字节 —— 不是就**放弃**，绝不接受被改写的 history；
- * 3. **代价可见**：返回省下的 token 与丢掉的条数，供 UI 与日志使用；
- * 4. **前缀守恒**：头锚字节不动，`renderHistoryHead` 的头锚段逐字节不变。
- *
- * ## 前缀缓存的语义变化（不许照抄旧 KDoc）
- *
- * 压缩保留头锚 ⇒ 下一次请求的**头锚前缀字节不变** ⇒ provider 侧前缀缓存对头锚段仍命中
- * （`cached_tokens > 0` 可观测）。代价是「中段删除」造成的断点：从被压段之后缓存失效。
- * `ChatViewModel` 为此落 `manual_compress dropped=N kept=M cache_invalidated=false` 的 INFO 账。
+ * 算法就是 [WindowContextCompressor]（配置与 `ContextBudget` 默认值同源）。本文件只做：
+ * ① 气泡对齐（压缩区吸附到气泡边界）；② 无损校验（保留段必须是输入保序子序列，否则放弃）；
+ * ③ 代价可见（返回省下的 token 与被丢条数）；④ 前缀守恒（头锚字节不动）。
  *
  * ## 纯函数
  *
- * 零 IO、零 Android、零 ViewModel 依赖，只有 `suspend`（压缩器端口是 suspend）。
- * 因此可以在 JVM 单测里用固定预算断言「丢了几条 / 留下什么 / 头锚有没有被动过」。
+ * 零 IO、零 Android、零 ViewModel 依赖，只有 `suspend`（压缩器端口是 suspend）⇒ 可 JVM
+ * 单测断言「丢了几条 / 留下什么 / 头锚有没有被动过」。
  */
 
 /**
- * 头锚气泡数：保留最老的 4 条（两问两答）作为缓存前缀锚。
- *
- * 取 4 = `PromptPrefix.HISTORY_HEAD_SIZE`（缓存稳定判据 `renderHistoryHead` 默认读前 4 条
- * 消息）：头锚 < 4 时压缩后 `renderHistoryHead(after)` 会读到头锚之外的已变动 tail ⇒
- * HISTORY 段非逐字节稳定、前缀缓存命中窗被截（审查席 R1）。4 气泡 ≥ 4 消息（一气泡至少
- * 一消息）⇒ 头锚段完整覆盖 k=4 稳定窗。
+ * 头锚气泡数：保留最老的 4 条（两问两答）作为前缀锚。取 4 = `PromptPrefix.HISTORY_HEAD_SIZE`
+ * （`renderHistoryHead` 默认读前 4 条消息）：头锚 < 4 时会读到头锚之外的已变动 tail ⇒ HISTORY
+ * 段非逐字节稳定、缓存命中窗被截（审查席 R1）；4 气泡 ≥ 4 消息 ⇒ 完整覆盖 k=4 稳定窗。
  */
 const val HEAD_ANCHOR_BUBBLES: Int = 4
 
@@ -201,10 +182,9 @@ private fun bubbleCut(perBubble: List<Pair<ChatBubble, List<ChatMessage>>>, cutM
 /**
  * 机械摘要模板（零 LLM，ASCII 安全）。
  *
- * 只提取被压段的**结构事实**：条数、角色分布。不调模型、不逐条搬运原文（零代码搬运 +
- * 不膨胀请求体），也**不回显任何原文片段**（外审 MC-2：片段可能是用户原文的密钥形态或
- * 注入指令，`SecretRedactor` 只管出口脱敏、不走摘要模板；摘要的职责是「知道有被压历史」，
- * 不是「记得第一条」）。摘要只追加在 history 尾部，供模型理解「中间有一段被压缩过」。
+ * 只提取被压段的**结构事实**：条数、角色分布。不调模型、不逐条搬运原文（零代码搬运 + 不膨胀
+ * 请求体），也**不回显任何原文片段**（外审 MC-2：片段可能是密钥形态或注入指令）。摘要职责
+ * 是「知道有被压历史」，不是「记得第一条」。
  */
 private fun summaryOf(dropped: List<Pair<ChatBubble, List<ChatMessage>>>, focus: String = ""): String {
     val bubbleCount = dropped.size

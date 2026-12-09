@@ -229,6 +229,8 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             // W100：会话身份落盘失败（`ChatViewModel` 两处 save 失败）。固定码可落盘 ⇒
             // 「重启后沙箱失联」这类故障在诊断导出里可追，而不是只剩一句内存日志。
             Regex("""^conversation_identity_save_failed$"""),
+            // W110 批2：计划镜像与工具侧真值分家（宿主核验落账；两个数字位，可落盘可追）。
+            Regex("""^plan_mirror=drift ui=\d+ tool=\d+$"""),
         )
 
         /**

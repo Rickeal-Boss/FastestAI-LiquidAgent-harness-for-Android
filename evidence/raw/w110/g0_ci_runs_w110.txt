@@ -1,0 +1,16 @@
+# g0 — 契约㉒：W109 tip 双 run 补登记（W110 首笔）+ 差集实测
+head = 8140b578c839f5cd41ad7b59618109f54d6dcc23
+dirty = yes
+cmd = curl -s --ssl-no-revoke -L "https://api.github.com/repos/Rickeal-Boss/FastestAI-LiquidAgent-harness-for-Android/actions/runs?per_page=5&_t=<ts>"
+at = 2026-12-09T16:41Z (CST 00:41)
+
+## 一、W109 tip 双 run（公开 API 四字段实取；补入 docs/w105-dispatch.md §五）
+48331472320  Build        completed  success  8140b578  push  2026-12-09T15:03:29Z
+48331472298  Secret scan  completed  success  8140b578  push  2026-12-09T15:03:29Z
+
+注：按 head_sha=8140b57 的过滤查询一度 total=0（API 索引延迟，W109 已登记同型），
+以 /actions/runs 全量列表为准 —— 两条记录同页可见、head_sha 前缀逐字匹配。
+
+## 二、差集口径
+本波首笔补登后，W109 tip 在 w105-dispatch §五 登记面内；W110 自身 tip 的 run 由
+W111 首笔按契约㉒补登记（本波不硬写本波 tip）。

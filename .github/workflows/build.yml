@@ -253,7 +253,10 @@ env:
   # W101/批E：+8 = 计划工具与五格（PlanTools 7：分行与去标记 / 拒绝空与超限 / 标题截断 /
   #   单步更新 / 五格解析与未知值拒绝 / 越界提示 / 审批属性；EventReducer 1：镜像替换）。
   # W101/批F：+4 = SkillWriter（往返解析 / 非法名不落盘 / 描述与正文校验 / 不覆盖同名）= 1072。
-  EXPECTED_TESTS: '1076'
+  # W110：+15 = 六面批1–4 判据（PlanToolsTest 追加持久化/注入段/镜像规则 8 条 ⇒ 16 条、
+  #   PlanFileStoreTest 5、PlanProgressTest 追加关键路径 1 ⇒ 2、AgentPromptComposerTest
+  #   追加计划段门控 1）⇒ 1076 + 15 = 1091。
+  EXPECTED_TESTS: '1091'
 
 jobs:
   # ===========================================================================

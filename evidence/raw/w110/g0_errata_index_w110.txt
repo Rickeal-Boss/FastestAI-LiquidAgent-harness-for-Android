@@ -1,0 +1,29 @@
+# g0 勘误索引 — W110（集中登记本波对历史件 / 指针的时点差，不回改已入链锁件）
+head = 8140b578c839f5cd41ad7b59618109f54d6dcc23
+dirty = yes
+
+## 一、规则值③ 语义被取代（W105 锁件不回改）
+w105-acceptance.md §五 #13③ 现文：「该沙箱工具表被 LRU 逐出时计划随之消失，下一条
+plan_update 须先 plan_set」。W110 批1 后：逐出重建 / 进程重启均从 sandboxes/<sid>/plan.json
+懒加载恢复 ⇒ plan_update 直接可用；只有 load()==null（首次 / 文件损坏）才需要 plan_set。
+② （分支共享 sandbox ⇒ 共享计划与文件）与「状态归 sandboxId」不变。
+落点：docs/analysis/w109-functional-backlog.md B1/E2 加【W110 订正】；w105-acceptance 与
+MANIFEST_w105 一字未动（锁件纪律）。
+
+## 二、行号指针漂移（批0 KDoc 收编的副作用）
+w105-acceptance §五 #13 引 PlanTools.kt:17-24（PlanStateHolder KDoc）与 AppContainer.kt:257-259
+（planTools 装配）—— 本波两文件 KDoc 收编后行号已移。语义不变、证据仍在文件内；按「不回改
+锁件」纪律只在此登记，不回写引用。
+
+## 三、批0「腾行收编」口径（供外审核）
+范围：ChatUiState / EventReducer / ChatHistoryMapper / ManualCompress / ChatMessageList —
+**只删重复叙述与跨仓历史对照，非注释行零改动**。
+例外：ChatScreen.kt 含一处**等价代码抽取**（ChatParamsSheet 挂载 → ChatParamsSheetHost），
+目的是守 G11 方法体积 ≤120（抽取后 ChatScreen() 113 行）。
+两处判据性指涉被删（机器判据本身仍绿，代码侧线索消失）：
+① ManualCompress 的「W11-03 三值化挂账」引用；② ConversationOps 的「G23 钉唯一调用点 +
+selftest 变异自证」提醒。G20/G23 判据 OK，本索引登记该口径变化。
+
+## 四、验收物证据件计数口径
+本波 evidence/raw/w110/ 实有 11 文件 = 9 判据件（g0 / g0_errata / g1..g7）+ MANIFEST +
+verify 绿纸（late arrival，不入锁）。MANIFEST_w110 锁 **9 件**；verify 终态 52/673/672 rc=0。

@@ -139,3 +139,126 @@ class PlanToolsTest {
         assertFalse(tools.first { it.spec.name == "plan_update" }.spec.requiresConfirmation)
     }
 }
+
+/**
+ * W110 批1 / 批2 的判据：持久化、宿主核验规则、注入段与标题单行化。
+ *
+ * 用内存 persister 替代文件端口（[PlanFileStore] 的磁盘行为由 core-data 的
+ * `PlanFileStoreTest` 覆盖）—— 这一组只钉 **holder 的状态机语义**。
+ */
+class PlanPersistenceAndSectionTest {
+
+    /** 内存版端口：load 返回预置快照，persist 记录每次写入（便于断言「写点确实发生」）。 */
+    private class MemoryPersister(var initial: List<com.rickeal.liquidharness.core.model.PlanStep>? = null) :
+        PlanPersister {
+        var saved: List<com.rickeal.liquidharness.core.model.PlanStep>? = null
+        override fun load() = initial
+        override fun persist(steps: List<com.rickeal.liquidharness.core.model.PlanStep>) {
+            saved = steps
+        }
+    }
+
+    private fun quote(s: String): String =
+        "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
+
+    /** 懒加载：首次 snapshot 才读盘，且读到的就是预置快照（重启/逐出重建的模拟）。 */
+    @Test
+    fun holderLoadsPersistedPlanOnFirstSnapshot() {
+        val seeded = listOf(
+            com.rickeal.liquidharness.core.model.PlanStep(title = "alpha", status = PlanStepStatus.PENDING),
+            com.rickeal.liquidharness.core.model.PlanStep(title = "beta", status = PlanStepStatus.IN_PROGRESS),
+        )
+        val holder = PlanStateHolder(MemoryPersister(seeded))
+
+        assertEquals(seeded, holder.snapshot())
+    }
+
+    /** 懒加载后 plan_update 直接可用（规则值③「逐出须先 plan_set」已被 W110 取代）。 */
+    @Test
+    fun planUpdateAfterReloadMutatesLoadedStep() {
+        val seeded = listOf(
+            com.rickeal.liquidharness.core.model.PlanStep(title = "alpha", status = PlanStepStatus.PENDING),
+        )
+        val holder = PlanStateHolder(MemoryPersister(seeded))
+
+        val result = runBlocking {
+            PlanUpdateTool(holder).invoke("{\"index\":1,\"status\":\"done\"}")
+        }
+        assertTrue(result.ok)
+        assertEquals(PlanStepStatus.DONE, holder.snapshot().single().status)
+    }
+
+    /** 无持久化 / load 返回 null ⇒ 空计划起（不崩、不伪造步骤）。 */
+    @Test
+    fun treatsNullLoadAsEmptyPlan() {
+        val holder = PlanStateHolder(MemoryPersister(null))
+
+        assertTrue(holder.snapshot().isEmpty())
+    }
+
+    /** 两个写点都必须落盘（replace / update 各一次），否则「重启后进度丢失」无法解释。 */
+    @Test
+    fun persistsOnSetAndUpdate() {
+        val persister = MemoryPersister()
+        val holder = PlanStateHolder(persister)
+
+        runBlocking { PlanSetTool(holder).invoke("{\"steps\":" + quote("a\nb") + "}") }
+        assertEquals(listOf("a", "b"), persister.saved?.map { it.title })
+
+        runBlocking { PlanUpdateTool(holder).invoke("{\"index\":1,\"status\":\"done\"}") }
+        assertEquals(PlanStepStatus.DONE, persister.saved?.first()?.status)
+    }
+
+    /** 注入段：良构快照可无损回读（行数 == 步骤数、每行 index/status 前缀匹配）。 */
+    @Test
+    fun renderPlanSectionWellFormed() {
+        val steps = listOf(
+            com.rickeal.liquidharness.core.model.PlanStep(title = "a", status = PlanStepStatus.IN_PROGRESS),
+            com.rickeal.liquidharness.core.model.PlanStep(title = "b", status = PlanStepStatus.PENDING),
+        )
+
+        val section = renderPlanSection(steps)
+
+        assertTrue(section!!.startsWith(PLAN_SECTION_PREFIX))
+        assertTrue(section.contains("1. [in_progress] a"))
+        assertTrue(section.contains("2. [pending] b"))
+    }
+
+    /** 标题带换行 ⇒ renderPlan 会多出一行 ⇒ 核验必须 fail-closed（返回 null，不注入错位的行号）。 */
+    @Test
+    fun renderPlanSectionFailsClosedOnMultilineTitle() {
+        val steps = listOf(
+            com.rickeal.liquidharness.core.model.PlanStep(title = "line1\nline2", status = PlanStepStatus.PENDING),
+        )
+
+        assertEquals(null, renderPlanSection(steps))
+        // 空计划也不注入（返回 null 而不是 "plan is empty" 段）。
+        assertEquals(null, renderPlanSection(emptyList()))
+    }
+
+    /** 宿主核验规则：工具侧空不抹镜像；非空且不同 ⇒ 需要刷新；相等 ⇒ 不动。 */
+    @Test
+    fun planMirrorRefreshRule() {
+        val a = listOf(com.rickeal.liquidharness.core.model.PlanStep(title = "a"))
+        val b = listOf(com.rickeal.liquidharness.core.model.PlanStep(title = "b"))
+
+        assertFalse(planMirrorNeedsRefresh(a, emptyList()))
+        assertFalse(planMirrorNeedsRefresh(a, null))
+        assertTrue(planMirrorNeedsRefresh(emptyList(), a))
+        assertTrue(planMirrorNeedsRefresh(a, b))
+        assertFalse(planMirrorNeedsRefresh(a, a))
+    }
+
+    /** plan_update 的标题带换行必须被折平（否则回灌文本与注入段行号错位）。 */
+    @Test
+    fun planUpdateFlattensMultilineTitle() {
+        val holder = PlanStateHolder()
+        runBlocking { PlanSetTool(holder).invoke("{\"steps\":" + quote("a") + "}") }
+
+        runBlocking {
+            PlanUpdateTool(holder).invoke("{\"index\":1,\"status\":\"done\",\"title\":" + quote("x\ny") + "}")
+        }
+
+        assertEquals("x y", holder.snapshot().single().title)
+    }
+}

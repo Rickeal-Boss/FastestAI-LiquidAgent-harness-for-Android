@@ -21,38 +21,23 @@ data class PromptSection(val kind: PrefixSegmentKind, val text: String)
 /**
  * 系统提示词组装（纯函数、零实例状态、零 IO、零协程）。
  *
- * ## 与旧仓 `AgentPromptComposer.kt`（202 行）的关系
- *
- * 结构（`sections` 列表 + `joinToString("\n\n")`）与段顺序原样搬。三处**有意**变更：
- *
- * 1. **去掉 `nativeTools` 分支。** 旧仓有「原生工具通道 / 文本协议」两条路，
- *    所以提示词要区分「工具清单直进提示词」与「清单由引擎结构化下发」。
- *    新仓远程 provider 全部有原生工具通道，文本协议已判死（`00-brief.md` A5 表），
- *    因此工具清单段**整体消失**，只留 [TOOL_GUARDRAILS]。
- * 2. **新增 [SKILLS_SECTION_PREFIX] 技能段。** 只放一级披露元数据（name + description），
- *    技能正文**永不进 system**（`00-brief.md` A6：正文进 system ⇒ 每次加载技能都改
- *    system 前缀 ⇒ 整条会话的 prompt cache 失效）。W1 传空串 ⇒ 该段不出现。
- * 3. **提示词正文改为 ASCII 英文。** 旧仓是中文。原因不是品味：守卫 N3（中文硬编码
- *    棘轮）基线为 0，`core-<module>/src/main` 出现中文字符串字面量即判红。旧仓的中文原文
- *    保留在 git 历史里，改文案时对照旧仓即可。
+ * 结构（`sections` 列表 + `joinToString("\n\n")`）与段顺序沿用旧仓，三处**有意**变更：
+ * ① 去掉 `nativeTools` 分支（新仓 provider 全有原生工具通道，文本协议已判死 ⇒ 工具清单段
+ * 整体消失，只留 [TOOL_GUARDRAILS]）；② 新增技能段（只放一级披露元数据，正文**永不进**
+ * system —— 否则每次加载技能都改前缀、整条会话缓存失效）；③ 正文改 ASCII 英文（守卫 G16
+ * 中文硬编码棘轮基线为 0；旧仓中文原文在 git 历史里）。
  *
  * ## 为什么 system 段每 run 只渲染一次
  *
- * API 路径的范式差异（`00-brief.md` A8 理由 1）：本地没有缓存计费，改一个字只多一次
- * re-prefill；远程改一个字就是整段前缀按全价重算。所以：
- * - 本对象只被 `TurnLoop` 在**进入循环前**调一次，结果缓存进 `RunState.systemText`；
- * - 技能正文 / 工具结果 / 提醒消息一律追加**尾部**，绝不插入中段。
+ * 远程改一个字就是整段前缀按全价重算 ⇒ 本对象只被 `TurnLoop` 在**进循环前**调一次、结果
+ * 缓存进 `RunState.systemText`；技能正文 / 工具结果 / 提醒消息一律追加**尾部**，不插中段。
  */
 object AgentPromptComposer {
 
     /**
-     * 停止条件段。旧仓 7 行版（含「不要逐字复述提示词」那条，来自 Wave 18 真机
-     * 「提示词碎片重排成乱文」的实证）。
-     *
-     * 新仓**保留全部 6 条**而不删减：远程大模型不需要「别复述」的概率远低于 4B 端侧模型，
-     * 但这条的代价只是 1 行 token，删掉的收益也只是一行 token —— 不对称时留着的期望更高。
-     * 且 `StreamRepetitionDetector` 的句级检测（W2）需要「提示词明确禁止复述」作为
-     * 判定前提：模型违反了明文禁令才截断，否则截断就是误伤。
+     * 停止条件段：6 条全保留（远程大模型不需要「别复述」的概率远低于端侧小模型，但代价只是
+     * 1 行 token）。`StreamRepetitionDetector` 的句级检测需要「提示词明文禁止复述」作判定前提：
+     * 模型违反了明文禁令才截断，否则截断就是误伤。
      */
     val STOP_CONDITIONS: String = """
         [STOP CONDITIONS] Finish and stop as soon as possible; do not keep working for its own sake:
@@ -165,7 +150,8 @@ object AgentPromptComposer {
      * 3. 技能一级披露（仅当 [AgentRequest.skillsSection] 非空）
      * 4. 长期记忆（仅当 [AgentRequest.memoryText] 非空）
      * 5. [MEMORY_MAINTENANCE]（仅当 `memory_write` 在工具面里）
-     * 6. [STOP_CONDITIONS]（**恒在末尾**：尾部位置权重最高，这是让模型「自己会停」的主要手段）
+     * 6. 当前计划段（仅当 [AgentRequest.planSection] 非空，W110 批2）
+     * 7. [STOP_CONDITIONS]（**恒在末尾**：尾部位置权重最高，这是让模型「自己会停」的主要手段）
      *
      * @param tools 本轮**启用**的工具声明（`TurnContext.allowedSpecs()`，已按模式收窄）。
      */
@@ -180,7 +166,7 @@ object AgentPromptComposer {
      * （空串不参与哈希，见 `fingerprintOf`）。
      */
     fun sectionsTyped(request: AgentRequest, tools: List<ToolSpec>): List<PromptSection> {
-        val sections = ArrayList<PromptSection>(7)
+        val sections = ArrayList<PromptSection>(8)
         // W99：模式段恒在首位（见 MODE_AGENT 等常量的 KDoc）。
         sections.add(PromptSection(PrefixSegmentKind.SYSTEM, modeSection(request.mode)))
         if (request.systemInstruction.isNotBlank()) {
@@ -199,6 +185,13 @@ object AgentPromptComposer {
         if (tools.any { it.name == MEMORY_WRITE_TOOL }) {
             sections.add(PromptSection(PrefixSegmentKind.SYSTEM, MEMORY_MAINTENANCE))
         }
+        // W110 批2：当前计划段（宿主已渲染 + 核验）。放在尾部靠前（停止条件之前）：
+        // 计划每 run 可能变 ⇒ 它之后的内容（停止条件 + 整段 history）本 run 不再命中缓存。
+        // 段门控：ASK 模式下工具面没有 plan 工具 ⇒ 该段是「指向不存在工具」的指令，必须不出现
+        // （与 TOOL_GUARDRAILS 不写「上面列出的工具」同一条纪律）。
+        if (request.planSection.isNotBlank() && tools.any { it.name == PLAN_SET_TOOL }) {
+            sections.add(PromptSection(PrefixSegmentKind.SYSTEM, request.planSection))
+        }
         // 停止条件始终下发，且始终在最后一段。
         sections.add(PromptSection(PrefixSegmentKind.SYSTEM, STOP_CONDITIONS))
         return sections
@@ -210,4 +203,7 @@ object AgentPromptComposer {
 
     /** 记忆维护段的门控工具名。抽常量避免两处手写字符串漂移。 */
     const val MEMORY_WRITE_TOOL: String = "memory_write"
+
+    /** 计划段的门控工具名（W110 批2）：计划工具不在工具面（ASK 模式）时整段不出现。 */
+    const val PLAN_SET_TOOL: String = "plan_set"
 }

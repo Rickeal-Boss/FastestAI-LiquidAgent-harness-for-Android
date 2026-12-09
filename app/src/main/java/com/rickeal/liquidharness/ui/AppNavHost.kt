@@ -111,8 +111,8 @@ internal fun AppNavHost(
             // W99 诊断导出：预览页已迁 :feature-chat，设置模块仍只留一行入口 —— 与上面两个入口同一套回调注入。
             onOpenDiagnostics = { navController.navigate(DiagnosticsRoute.ROUTE) },
             onOpenSkills = { navController.navigate(SkillRoute.ROUTE) },
-            // 会话导入（W6）：解析在设置页，落点是对话页的 ChatViewModel ⇒ 外壳转交。
-            // 仅 debuggable 安装包注入：这是测试通道，不是普通用户功能。
+            // 会话导入（W6）：解析在设置页，落点是对话页的 ChatViewModel ⇒ 外壳转交；
+            // 仅 debuggable 安装包注入（测试通道）。
             onImportSession = if (importEnabled) {
                 { messages ->
                     pendingImport.value = messages
@@ -187,8 +187,7 @@ private fun ChatRoute(
     // W16 后用户追加：对话框 `/` 指令与 `@` 引用以手动触发 skill（下拉列表数据源）。
     val skillNames by viewModel.skillNames.collectAsStateWithLifecycle()
 
-    // 从设置页返回时端点可能变了（换了活跃端点 / 改了模型名），必须重读，
-    // 否则顶栏还显示旧模型，而请求已经用新端点发出 —— 用户会以为「换模型没生效」。
+    // 从设置页返回时端点可能变了，必须重读 —— 否则顶栏显示旧模型而请求已用新端点发出。
     LaunchedEffect(Unit) { viewModel.refreshEndpoint() }
 
     // 消费会话导入。**先取快照再清空**：`importConversation` 会重置整个 state，
@@ -200,29 +199,22 @@ private fun ChatRoute(
         pendingImport.value = null
     }
 
-    // SAF 图片选择器。回调里只把 uri 交给 ViewModel —— 解码/压缩在 core-data 的
-    // AttachmentImporter 里（IO 线程），Composable 不碰字节。
+    // SAF 图片/文本选择器：回调只把 uri 交给 ViewModel —— 解码在 AttachmentImporter（IO 线程）。
     val pickImage = com.rickeal.liquidharness.feature.chat.rememberImagePicker { uri, name ->
         viewModel.attachImage(uri, name)
     }
-    // SAF 文本 / Markdown 选择器（与图片同一通道；读取在 core-data 的 AttachmentImporter）。
     val pickText = com.rickeal.liquidharness.feature.chat.rememberFilePicker { uri, name ->
         viewModel.attachText(uri, name)
     }
 
-    // W8：Markdown 渲染开关。**单一真值源 = DataStore**，这里直接 collect 作参数下传，
-    // 不进 ChatUiState / ChatViewModel（后者余 13 行且 G23 钉死调用点）。
+    // W8：Markdown 渲染开关。单一真值源 = DataStore，直接 collect 下传（不进 ChatUiState）。
     val renderMarkdown = container.settings.markdownRender.collectAsStateWithLifecycle(
         com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_MARKDOWN_RENDER,
     )
-    // W8（NEW-D / 台账 W3-07）：图片入口闸门 —— 端点声明支持图片输入才接回调；
-    // 未启用时**保留禁用态入口 + 无障碍原因**（不静默隐藏，D6 正确文本）。
-    // W9-01 P1-3：活跃端点的能力位（supportsVision）必须进重读判据。旧实现 key=(activeId, container)
-    // 漏掉能力位 ⇒ 编辑当前端点只勾图片（activeId 不变、不导航）时入口仍禁用。
-    // 改成直接 collect 活跃端点流（EndpointStore 落盘即更新 ⇒ 能力变化立即重读；
-    // AppContainer.activeEndpointFlow 由 activeEndpointId + 端点清单组合而成）。
-    // W100/批D：提示词模板（下一段对话的默认值）。与 markdownRender 同款 —— 单一真值源是
-    // DataStore，直接 collect 下传，不进 ChatUiState（本段对话用的是 identity 里的快照）。
+    // W8（NEW-D）：图片入口闸门 —— 端点声明支持图片输入才接回调；未启用时保留禁用态入口 +
+    // 无障碍原因。W9-01 P1-3：能力位必须进重读判据（直接 collect 活跃端点流，落盘即更新）。
+    // W100/批D：提示词模板与默认模式同理 —— 单一真值源是 DataStore，直接 collect 下传，
+    // 不进 ChatUiState（本段对话用的是 identity 里的快照）。
     val promptTemplate = container.settings.promptTemplate.collectAsStateWithLifecycle(
         com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_PROMPT_TEMPLATE,
     )
@@ -244,6 +236,8 @@ private fun ChatRoute(
         onOpenDrawer = onOpenDrawer,
         onOpenSandbox = onOpenSandbox,
         onNewConversation = viewModel::newConversation,
+        // W110 批4：分支入口（溢出菜单；新会话 id + 同 sandboxId）。
+        onBranchConversation = viewModel::branchConversation,
         onPickImage = if (visionEnabled) pickImage else null,
         onPickText = pickText,
         onRemoveAttachment = viewModel::removeAttachment,

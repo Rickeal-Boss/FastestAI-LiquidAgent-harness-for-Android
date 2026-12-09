@@ -66,6 +66,15 @@ data class AgentRequest(
     val skillsSection: String = "",
 
     /**
+     * 当前计划段（W110 批2，六面「注入层」）。空串 = 不出现该段。
+     *
+     * 由宿主用 `renderPlanSection(steps)` 渲染（含宿主核验：不可无损回读时返回 null ⇒ 空串），
+     * 源是**工具侧真值**而非 UI 镜像。计划在 run 间变化 ⇒ 段变化 ⇒ 段**之后**的内容（停止条件 +
+     * 整段 history）本 run 不再命中前缀缓存，段之前仍命中。run 内每 run 只渲染一次（与记忆同纪律）。
+     */
+    val planSection: String = "",
+
+    /**
      * 子代理递归深度。0 = 用户直接发起的 run。
      *
      * 旧仓靠「子 run 继承父 run 墙钟」间接约束递归，新仓改显式 depth 预算

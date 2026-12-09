@@ -32,26 +32,16 @@ import com.rickeal.liquidharness.core.chat.waitingSeconds
 import kotlinx.coroutines.delay
 
 /**
- * 对话页。
+ * 对话页。**无状态 + 回调**：状态由 [ChatUiState] 传入，交互走回调 ⇒ Preview 与 UI 测试
+ * 都不需要 ViewModel / 网络。骨架 = [GlassScaffold]：顶栏 → 列表 → 输入区，状态卡走
+ * snackbar 槽浮在输入区上方。
  *
- * 刻意做成**无状态 + 回调**：状态由 [ChatUiState] 传入，所有交互走回调。
- * 这样 Compose Preview 与 UI 测试都不需要 ViewModel / 网络。
- *
- * 布局沿用旧仓的骨架（[GlassScaffold]）：顶栏浮玻璃 → 消息列表 → 底部输入区，
- * 状态卡（授权 / 错误 / 终止提示）走 snackbar 槽浮在输入区上方。
- *
- * @param onNewConversation 非空才渲染「新对话」入口。null = 宿主不提供该能力
- *   （`app` 尚未接线时保持 null，顶栏只留设置键，不留一个点了没反应的图标）。
- * @param onResolveApproval 授权卡上的三个键：允许一次 / 本会话允许相同调用 / 拒绝。
- *   「本会话」= **这段对话**，不是这一次 run：会话级缓存在 ViewModel 上，跨 run 生效，
- *   只有「新对话」才清空（语义与失效点见 `ChatErrorPanel.ApprovalCard` 的 KDoc）。
- *   直接透传给 ViewModel —— 裁决的语义与回传通道都在内核侧，本屏只负责把点击送出去。
- * @param onCompressContext 手动压缩（W6）。null = 宿主不提供该能力，顶栏不渲染溢出菜单。
- *   本屏只负责「二次确认」这一步：确认对话框是压缩的**唯一**入口，因为压缩有不可忽视的
- *   代价（前缀缓存整段重建），把它做成一步到位的按钮等于把代价藏起来。
- * @param onUndoCompress 撤销压缩（清空切点）。null = 只读展示，不渲染撤销键。
- * @param onOpenSandbox 顶栏的沙箱出口（W91 用户裁决：主页放文件出口，设置入口只剩空态里的
- *   「去设置」）。null = 宿主不提供该能力，顶栏不渲染该图标。
+ * @param onNewConversation 非空才渲染「新对话」入口（null = 宿主不提供，不摆点了没反应的图标）。
+ * @param onResolveApproval 授权卡三个键；「本会话」= **这段对话**（跨 run，只有新对话才清空）。
+ *   本屏只把点击送出去 —— 裁决语义与回传通道都在内核侧。
+ * @param onCompressContext 手动压缩入口；本屏只负责「二次确认」（压缩有不可忽视的前缀代价）。
+ * @param onUndoCompress 撤销压缩（清空切点）。null = 只读展示。
+ * @param onOpenSandbox 顶栏沙箱出口（W91：主页放文件出口，设置入口只剩空态里的「去设置」）。
  */
 @Composable
 fun ChatScreen(
@@ -90,6 +80,8 @@ fun ChatScreen(
     /** W100/Q1-2：新对话默认模式（`SettingsRepository.agentMode`）与其唯一写入口。 */
     defaultMode: AgentMode = AgentMode.AGENT,
     onSetDefaultMode: ((AgentMode) -> Unit)? = null,
+    /** W110 批4：从当前对话分支（新会话 id + 同 sandboxId）。null = 宿主不提供该能力。 */
+    onBranchConversation: (() -> Unit)? = null,
 ) {
     // 两个弹层开关都是纯 UI 状态（不进 ChatUiState）：不影响任何业务判定。
     var confirmCompress by remember { mutableStateOf(false) }
@@ -114,6 +106,7 @@ fun ChatScreen(
                 onCompressContext = onCompressContext?.let { { confirmCompress = true } },
                 compressEnabled = !state.isStreaming,
                 onOpenParams = openParams,
+                onBranch = onBranchConversation,
             )
         },
         bottomBar = {
@@ -159,26 +152,48 @@ fun ChatScreen(
         onDismiss = { confirmCompress = false },
     )
 
-    // W100/批D：模式轴 + 提示词模板的二级页。宿主两端都给了能力才挂载。
-    if (onModeChange != null && onSaveTemplate != null) {
-        ChatParamsSheet(
-            visible = showParams,
-            mode = state.mode,
-            modeEnabled = !state.isStreaming,
-            onPickMode = onModeChange,
-            templateDraft = templateDraft,
-            onSaveTemplate = onSaveTemplate,
-            defaultMode = defaultMode,
-            onSetDefaultMode = onSetDefaultMode,
-            onDismiss = { showParams = false },
-        )
-    }
+    // W100/批D：模式轴 + 提示词模板的二级页（挂载抽到独立 composable，守 G11 方法体积）。
+    ChatParamsSheetHost(
+        visible = showParams,
+        state = state,
+        onModeChange = onModeChange,
+        onSaveTemplate = onSaveTemplate,
+        templateDraft = templateDraft,
+        defaultMode = defaultMode,
+        onSetDefaultMode = onSetDefaultMode,
+        onDismiss = { showParams = false },
+    )
 }
 
 /**
- * 压缩确认框的挂载点。抽方法只为守 G11（`ChatScreen` 加模式选择器后顶到 123 行）：
- * 「是否渲染」与「确认后清标记」都是纯 UI 逻辑，与请求组装无关。
+ * 对话参数二级页挂载点（抽方法守 G11：「宿主给没给能力」与开关映射是纯 UI 逻辑）。
  */
+@Composable
+private fun ChatParamsSheetHost(
+    visible: Boolean,
+    state: ChatUiState,
+    onModeChange: ((AgentMode) -> Unit)?,
+    onSaveTemplate: ((String) -> Unit)?,
+    templateDraft: String,
+    defaultMode: AgentMode,
+    onSetDefaultMode: ((AgentMode) -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    if (onModeChange == null || onSaveTemplate == null) return
+    ChatParamsSheet(
+        visible = visible,
+        mode = state.mode,
+        modeEnabled = !state.isStreaming,
+        onPickMode = onModeChange,
+        templateDraft = templateDraft,
+        onSaveTemplate = onSaveTemplate,
+        defaultMode = defaultMode,
+        onSetDefaultMode = onSetDefaultMode,
+        onDismiss = onDismiss,
+    )
+}
+
+/** 压缩确认框挂载点（抽方法守 G11：「是否渲染」与「确认后清标记」是纯 UI 逻辑）。 */
 @Composable
 private fun CompressConfirmDialogHost(
     visible: Boolean,
@@ -196,17 +211,9 @@ private fun CompressConfirmDialogHost(
 }
 
 /**
- * 手动压缩的二次确认框。
- *
- * ## 为什么必须有这一步，且必须写代价
- *
- * 压缩**不是**「免费的省钱操作」：它把 history 的最老一段整体拿掉 ⇒ 下一次请求的提示
- * 前缀从第一个字节起就变了 ⇒ provider 侧缓存整段重建、`cached_tokens` 归 0、账单更贵。
- * 本仓明令禁止「只说收益不说代价」的界面（`ContextCompressor` 的类头同一纪律：账单上
- * 只表现为「贵了」是最难发现的回归），所以确认文案里写死这句话。
- *
- * 第二个代价是**不可逆的信息损失**（对模型而言）：被移出 history 的气泡用户仍能展开
- * 回看，但模型再也看不到它们。撤销能把历史还原，**已经发生过的那次请求的费用不会退**。
+ * 手动压缩的二次确认框。**必须写代价**：最老一段 history 被拿掉 ⇒ 下一次请求前缀从第一个
+ * 字节就变 ⇒ 缓存整段重建、账单更贵；且对模型是不可逆的信息损失（撤销能还原历史，但已发生
+ * 的那次请求费用不退）。本仓禁止「只说收益不说代价」的界面。
  */
 @Composable
 private fun CompressConfirmDialog(
@@ -251,10 +258,7 @@ private fun CompressConfirmDialog(
     )
 }
 
-/**
- * 底部输入区（W101 外提，G11 处置）：计划块 + 输入栏同处一个 bottomBar 槽。
- * 计划放在输入框上方而不是消息流里：它是常驻参照，被聊天内容顶走就失去意义。
- */
+/** 底部输入区（W101 外提，G11）：计划块 + 输入栏同槽；计划常驻在输入框上方（被聊天顶走就失去意义）。 */
 @Composable
 private fun ChatBottomSlot(
     state: ChatUiState,
@@ -285,10 +289,7 @@ private fun ChatBottomSlot(
     }
 }
 
-/**
- * 输入区上方那一行状态提示。三种状态**共用同一个渲染槽**（不新开 UI 通道）：
- * 两行状态叠在一起时，用户不知道该看哪一行，而且槽位高度会跳。
- */
+/** 输入区上方那一行状态提示：三种状态共用同一渲染槽（叠两行时用户不知该看哪行，槽高也会跳）。 */
 @Composable
 private fun StatusLine(status: ChatStatus) {
     Text(
@@ -308,13 +309,8 @@ private fun StatusLine(status: ChatStatus) {
 }
 
 /**
- * 「正在等待模型响应… Ns」。秒数**在 UI 侧**每秒跳。
- *
- * 为什么不进 `ChatUiState`：那会给归约器加上时间维度（每个事件都要先算一次秒），
- * 而它现在是纯函数、事件序列可以任意重放。等待秒数是纯展示，随组合存在与消失。
- *
- * 状态离开等待态 ⇒ 本 composable 离开组合 ⇒ 协程被取消、`remember` 归零，
- * 下一轮等待从 0 重新数（不会把上一轮的秒数带过来）。
+ * 「正在等待模型响应… Ns」。秒数**在 UI 侧**每秒跳：不进 `ChatUiState`（会给归约器加时间
+ * 维度，而它现在是纯函数、事件序列可任意重放）。离开等待态 ⇒ 组合销毁 ⇒ 归零，下一轮从 0 数。
  */
 @Composable
 private fun waitingStatusText(): String {
@@ -332,12 +328,8 @@ private fun waitingStatusText(): String {
 private const val WAITING_TICK_MILLIS = 1_000L
 
 /**
- * 输入区上方的「状态 → 用量 → 上下文表 → 输入栏」四段。
- *
- * 抽出来只为守 G11（单方法 ≤120 行）：加一行重试提示就把 `ChatScreen` 顶到 122 行，
- * 而「超限就拆方法」是本仓的硬纪律（不是调上限、不是加注释）。
- *
- * 顺序有语义：状态在最上（最需要被看见），用量次之，上下文表贴着输入栏。
+ * 输入区上方的「状态 → 用量 → 上下文表 → 输入栏」四段（抽出来只为守 G11 单方法 ≤120 行）。
+ * 顺序有语义：状态最上（最需要被看见）、用量次之、上下文表贴着输入栏。
  */
 @Composable
 internal fun ChatBottomArea(
@@ -372,11 +364,8 @@ internal fun ChatBottomArea(
         usedTokens = state.contextTokens,
         limitTokens = state.contextLimit,
     )
-    // W100/批D：模式选择器已搬进「对话参数」二级页（不再压在输入栏上方）。
-    // 这里不保留只读徽标：当前模式在参数页里一眼可见，输入区再放一份等于第二个真值源。
     // 选中下拉项：只截**开头**的触发 token（面板只因开头触发符弹出，见 SkillMention.isTrigger），
-    // 正文里后续出现的 @ / /（邮箱、路径）不再被误砍（外审 A3/P1-1 静默丢字修复）。
-    // 逻辑在 SkillMention.applySkillPick（core-agent，JVM 可测）。
+    // 正文里后续的 @ / /（邮箱、路径）不被误砍（外审 A3/P1-1 静默丢字）；逻辑在 applySkillPick。
     val onPickSkill: (String) -> Unit = { name ->
         onInputChange(SkillMention.applySkillPick(state.input, name))
     }

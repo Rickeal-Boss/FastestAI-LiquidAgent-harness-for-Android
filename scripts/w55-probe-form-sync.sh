@@ -541,7 +541,11 @@ for f in all_forms:
 #   调用点）。此前写的是 `warn(常量)` —— 纯变量位被本脚本的发现逻辑 `continue` 跳过 ⇒
 #   两条固定形态账行从未进认领集（D3：只改常量值仍全绿）。现为字面量、可被 PROBE_FORMS
 #   整行形态认领，故基线 20→22。
-EXPECTED_CLAIMS = 22
+# W110：+1 = 计划镜像分家账行 `plan_mirror=drift ui=<n> tool=<n>`（ConversationOps
+#   `syncPlanMirror` 的宿主核验写点；已在 PROBE_FORMS 登记为整行固定形态，两个数字位）。
+#   同波 `conversation_identity_save_failed` 仍为 **2 处**写点（init bootstrap 一处 +
+#   私有 onIdentitySaveFailed 一处，新对话/分支共用后者）⇒ 认领总数 22→23。
+EXPECTED_CLAIMS = 23
 
 # 一次性豁免清单：这些写点当前不是 PROBE_FORMS 账行（自由文本诊断日志 / 不入落盘
 # 白名单的固定形态），首字面量失配不算认领逃逸。按「写点首个字符串字面量」逐条显式

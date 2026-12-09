@@ -4,6 +4,8 @@ import com.rickeal.liquidharness.core.model.PlanStep
 import com.rickeal.liquidharness.core.model.PlanStepStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * 「已完成 N / M」的计数判据（W102）。
@@ -30,5 +32,32 @@ class PlanProgressTest {
         assertEquals(2, planDoneCount(plan))
         assertEquals(0, planDoneCount(emptyList()))
         assertEquals(0, planDoneCount(listOf(step(PlanStepStatus.SKIPPED))))
+    }
+}
+
+/**
+ * W110 批3：关键路径当前节点 = **唯一** IN_PROGRESS；无 IN_PROGRESS 全 false（不替模型猜下一步）。
+ *
+ * 真机只能断言「`current` 后缀节点数 == 1」（uiautomator dump），语义本身在这里钉住。
+ */
+class PlanCurrentStepTest {
+
+    private fun step(status: PlanStepStatus) = PlanStep(title = "t", status = status)
+
+    @Test
+    fun currentStepIsOnlyInProgress() {
+        val plan = listOf(
+            step(PlanStepStatus.DONE),
+            step(PlanStepStatus.IN_PROGRESS),
+            step(PlanStepStatus.PENDING),
+            step(PlanStepStatus.BLOCKED),
+        )
+
+        assertEquals(1, plan.count { isCurrentPlanStep(it) })
+        assertFalse(isCurrentPlanStep(plan.first()))
+        assertTrue(isCurrentPlanStep(plan[1]))
+        // 没有 IN_PROGRESS 时断言：「首个未完成」不算当前节点。
+        val noCurrent = listOf(step(PlanStepStatus.DONE), step(PlanStepStatus.PENDING))
+        assertEquals(0, noCurrent.count { isCurrentPlanStep(it) })
     }
 }

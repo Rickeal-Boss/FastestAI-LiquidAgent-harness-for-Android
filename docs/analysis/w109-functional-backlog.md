@@ -39,12 +39,12 @@
 
 | # | 项 | 现态 | 完成判据 | 目标波号【建议】 | 豁免 |
 |---|---|---|---|---|---|
-| B1 | 六面批1 真值源（PlanStateHolder 语义射程） | ⛔ 0/4 未开工 | 生产代码 + JVM 判据 + 真机正控；承重文件行位先解（见 E1） | w110 起【建议】 | 否 |
-| B2 | 六面批2 注入 system / 压缩摘要 | ⛔ | 生产代码 + `ManualCompress` Role.SYSTEM 路径 + 真机 | 批1 后【建议】 | 否 |
-| B3 | 六面批3 host 核验 + 可展开 UI 两面 | ⛔ | 生产代码 + 真机 | 批2 后【建议】 | 否 |
-| B4 | 六面批4 拓扑 / 分支隔离 | ⛔ | 生产代码 + 真机；与 A5 字面联动 | 批3 后【建议】 | 否 |
-| B5 | 设备侧六面取证（0/6） | ⛔ | 逐面真机判据落 `evidence/raw/` | 随各批 | 否 |
-| B6 | `branch()` 生产入口与分支 UI | ⛔ 另挂 | 生产入口 + UI；规则值已落纸 | 随 B4 | 否 |
+| B1 | 六面批1 真值源（PlanStateHolder 语义射程） | ✅ **W110 已落地**：`PlanPersister` + `PlanFileStore`（沙箱 `plan.json`）+ 懒加载/双检 + 真机落盘与重启恢复 | 生产代码 + JVM 判据 + 真机正控（journal 416→424、`plan.json` 8 条） | w110 已完成 | 否 |
+| B2 | 六面批2 注入 system / 压缩摘要 | ✅ **W110 已落地（system 路径）**：`planSection` 段 + `plan_set` 门控 + 宿主核验（工具侧真值、`plan_mirror=drift`）；不选压缩摘要路径（`ContextBudget` 运行中压缩丢弃 `Role.SYSTEM`） | 生产代码 + 段门控 JVM 判据 + 真机正控/负控 | w110 已完成 | 否 |
+| B3 | 六面批3 host 核验 + 可展开 UI 两面 | ✅ **W110 已落地**：可展开（6↔全部，`remember(plan.size)`）+ 关键路径最小语义（唯一 `IN_PROGRESS` + ` current`）；host 核验归入批2 | 生产代码 + JVM 判据 + 真机（展开/收起、`current` 节点数 1） | w110 已完成 | 否 |
+| B4 | 六面批4 拓扑 / 分支隔离 | ✅ **W110 已落地（现状语义）**：`branchConversation()` + 溢出菜单入口 + 分支后计划刷新；**A5 隔离新语义仍待字面**（不代裁） | 生产代码 + 真机（conversationId 换新 / sandboxId 沿用 / 计划共享） | w110 已完成 | 否 |
+| B5 | 设备侧六面取证（0/6） | ✅ **6/6 已取证**（W110，`evidence/raw/w110/g5_device_w110.txt`） | 逐面真机判据落 `evidence/raw/` | w110 已完成 | 否 |
+| B6 | `branch()` 生产入口与分支 UI | ✅ **W110 随 B4 落地**（`branchConversation` + 溢出菜单项）；单向门（无会话列表）⚠️ 登记 | 生产入口 + UI；规则值已落纸 | w110 已完成 | 否 |
 | B7 | `skill_create` 模型侧 | ⛔ | 端到端真机（选会调用 skill_load 的模型） | 待排期 | 否 |
 | B8 | `toolsGraph` 严格 per-session | ⛔ | 代码 + 判据 | 待排期 | 否 |
 | B9 | RunnerCache 并发 BUSY | ⛔ | 并发构造判据 | 待排期 | 否 |
@@ -93,8 +93,8 @@
 
 | # | 项 | 现态 | 完成判据 |
 |---|---|---|---|
-| E1 | `ChatViewModel.kt` 500/500 单文件顶格 | ⛔ 未动（W107 腾的是 core-chat-state 模块预算，不是单文件行位） | 按职责拆（如六面逻辑落新文件，ChatViewModel 薄接线）或外提；**不抬 cap** |
-| E2 | 全仓余 37（43500 冻结、不结转） | 43463/43500 | 任何新增 `.kt` 先腾行 |
+| E1 | `ChatViewModel.kt` 500/500 单文件顶格 | ✅ **W110 已解**：`resetForNewContext` 抽取 + 分支/核验逻辑落 `ConversationOps` ⇒ **496/500**（余 4）；未抬 cap | 按职责拆（六面逻辑落 ConversationOps，ChatViewModel 薄接线）；**不抬 cap** |
+| E2 | 全仓余 37（43500 冻结、不结转） | 【W110】批0 收编后 **43491/43500**（余 9）；未调 cap | 任何新增 `.kt` 先腾行 |
 | E3 | `core-chat-state` 余 425 / `core-chat-history` 余 176 | 拆分后实余 | 六面批可装入，按波排不塞满 |
 
 ---
@@ -118,3 +118,4 @@
 - 本件清单基于 W108 tip `3532d06` 现态 + 五份 W107/W108 审查报告汇总；C1–C3/C6–C9 为 W109 本波落地的实况登记，其余为 ⛔/⚠️ 现态照录，不写成通过。
 - 「目标波号【建议】」不是代裁：B1 建议值与「用户给具名波号才排期」并不冲突 —— 具名权在用户。
 - 本件不落笔到台账（台账段为波次记录；此清单为门禁附件，由派单卡 §〇 八件表 #8 指向）。
+- 【W110 订正】规则值③ 的「LRU 逐出后计划随之消失、须先 `plan_set`」句已作废：批1 落地后逐出/重启从 `sandboxes/<sid>/plan.json` 懒加载恢复。`w105-acceptance.md` 属 MANIFEST_w105 锁件**不回改**，订正登记于 `evidence/raw/w110/g0_errata_index_w110.txt` §一。B1–B6、E1、E2 状态按 W110 实况回填（B1–B4、B6 ✅；B5 6/6 取证；E1 496/500 已解）。

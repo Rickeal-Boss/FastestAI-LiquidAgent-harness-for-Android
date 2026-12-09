@@ -14,38 +14,84 @@ import com.rickeal.liquidharness.core.model.ToolSpec
  *
  * ## 为什么状态在工具侧而不是只在 UI state
  *
- * `plan_update(index, status)` 必须知道「当前计划长什么样」才能改其中一条，而工具调用是
- * 无状态的：状态只能挂在**生命周期比一次 run 长**的地方。天然落点是
- * `SessionRegistry` 的 per-sandbox 工具表（工具实例随表缓存）—— 同一会话跨 run 保留、
- * 换会话隔离、LRU 逐出后与工具表一起消失。UI 侧只保留一份**镜像**（`ChatUiState.plan`），
- * 由 `PlanUpdated` 事件单向刷新，不允许 UI 反写。
+ * `plan_update(index)` 要知道「当前计划长什么样」，而工具调用无状态 ⇒ 状态只能挂在生命周期
+ * 比一次 run 长的地方：`SessionRegistry` 的 per-sandbox 工具表。UI 侧只有**镜像**
+ * （`ChatUiState.plan`），由 `PlanUpdated` 单向刷新，UI 不反写。
  *
- * 边界：进程重启后计划丢失（它是「这段任务怎么做」的临时结构，不是用户资料，不落盘）；
- * 工具表被 LRU 逐出时计划随之消失，下一条 `plan_update` 会因索引越界提示重新 `plan_set`。
- * `@Volatile`：工具在 IO 线程写、UI 在主线程读快照。
+ * ## 持久化（W110 批1，六面「真值源层」）
+ *
+ * 通过 [PlanPersister] 落盘到 `sandboxes/<sid>/plan.json`（与 workspace **同级** —— 模型经
+ * canonical jail 读不到它，真值源不会被篡改）。三条边界：best-effort（失败不影响工具结果）、
+ * **懒加载**（首次 [snapshot] 才读盘；装配在同步路径、可能在主线程）、重启与 LRU 逐出重建
+ * 均从盘恢复（规则值③「逐出即消失」句作废）。
  */
-class PlanStateHolder {
+class PlanStateHolder(private val persister: PlanPersister? = null) {
+
+    /**
+     * 懒加载与写入的互斥锁（W110 方案席 P1）：先置 `loaded = true` 再读盘的写法会让并发读者
+     * 看到「已加载但 steps 仍空」⇒ 主线程读到空计划（注入空转 / 镜像误判）。
+     * `loaded` 只在**填完 steps 之后**置位，且整个「检查-填-置位」在锁内完成。
+     */
+    private val lock = Any()
 
     @Volatile
     private var steps: List<PlanStep> = emptyList()
 
-    fun snapshot(): List<PlanStep> = steps
+    @Volatile
+    private var loaded: Boolean = false
+
+    fun snapshot(): List<PlanStep> {
+        if (loaded) return steps
+        synchronized(lock) {
+            if (!loaded) {
+                steps = persister?.load() ?: emptyList()
+                loaded = true
+            }
+            return steps
+        }
+    }
 
     /** 全量替换：标题清空重排，状态一律 PENDING（新一轮计划的起点）。 */
     fun replace(titles: List<String>) {
-        steps = titles.map { PlanStep(title = it) }
+        synchronized(lock) {
+            steps = titles.map { PlanStep(title = oneLineTitle(it)) }
+            loaded = true
+            persister?.persist(steps)
+        }
     }
 
     /** 单步更新。越界返回 false，由调用方回灌「先 plan_set」的可执行错误。 */
     fun update(index: Int, status: PlanStepStatus, title: String?): Boolean {
-        if (index !in steps.indices) return false
-        val current = steps[index]
-        steps = steps.toMutableList().also {
-            it[index] = current.copy(title = title ?: current.title, status = status)
+        synchronized(lock) {
+            if (index !in snapshot().indices) return false
+            val current = steps[index]
+            steps = steps.toMutableList().also {
+                it[index] = current.copy(
+                    title = title?.let(::oneLineTitle)?.ifEmpty { null } ?: current.title,
+                    status = status,
+                )
+            }
+            persister?.persist(steps)
+            return true
         }
-        return true
     }
 }
+
+/**
+ * 计划状态的持久化端口（W110 批1）。
+ *
+ * 为什么是接口：`core-agent` 不可依赖 `core-data`（AGENTS §四），实现放在 core-data 的
+ * `PlanFileStore`，由 `AppContainer` 注入。契约：同步、best-effort —— `load()` 无文件/解析
+ * 失败返回 null（按空计划起）；`persist()` 失败静默（不该因磁盘问题让工具调用失败）。
+ */
+interface PlanPersister {
+    fun load(): List<PlanStep>?
+    fun persist(steps: List<PlanStep>)
+}
+
+/** 标题单行化（换行/制表→空格）：[renderPlan] 一行一步，带换行的标题会让模型按行号回读错位。 */
+internal fun oneLineTitle(raw: String): String =
+    raw.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ').trim()
 
 /**
  * 会产出计划状态的工具标记。
@@ -109,6 +155,7 @@ class PlanSetTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTool 
         // 模型常带列表标记；去掉后再判空，否则「1. 」会变成一条空步骤。
         t = t.removePrefix("- ").removePrefix("* ").trim()
         t = t.replace(LEADING_NUMBER, "").trim()
+        t = oneLineTitle(t)
         return if (t.length > MAX_TITLE_CHARS) t.substring(0, MAX_TITLE_CHARS) else t
     }
 
@@ -154,7 +201,7 @@ class PlanUpdateTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTo
                 ok = false,
                 errorMessage = "unknown status '" + statusRaw + "': use one of " + STATUS_WIRE.joinToString(","),
             )
-        val title = stringArg(argumentsJson, "title").trim().take(MAX_TITLE_CHARS).ifEmpty { null }
+        val title = stringArg(argumentsJson, "title").let(::oneLineTitle).take(MAX_TITLE_CHARS).ifEmpty { null }
         if (!holder.update(index, status, title)) {
             return ToolResult(
                 name = spec.name,
@@ -184,6 +231,54 @@ fun renderPlan(steps: List<PlanStep>): String {
     if (steps.isEmpty()) return "plan is empty"
     return steps.mapIndexed { i, step -> (i + 1).toString() + ". [" + step.status.wire + "] " + step.title }
         .joinToString("\n")
+}
+
+/** 注入 system 的计划段前缀（ASCII，G16；拼段与「本段是什么」的识别共用这一份）。 */
+const val PLAN_SECTION_PREFIX: String =
+    "[CURRENT PLAN] Step plan for this conversation (keep it current with plan_update: " +
+        "in_progress before starting a step, done or blocked when it ends):\n"
+
+/**
+ * 从工具表读计划**真值**（W110 批2 宿主核验读侧）：null = 该沙箱未注册计划工具（或被禁用；
+ * 模式收窄发生在 `allowedSpecs`，不影响本读侧）。
+ *
+ * 为什么从工具侧读而不是 UI 镜像：镜像在「进程重启 / 分支 / 工具表重建」后可能为空，而盘上
+ * 计划已恢复进 holder；注入源若取镜像，批1 的持久化就永远进不了 system。
+ * 会触发 holder 懒加载（磁盘 IO）⇒ 调用方须在 IO 线程。
+ */
+fun planTruthOf(registry: com.rickeal.liquidharness.core.agent.tool.ToolRegistry): List<PlanStep>? =
+    ((registry.get("plan_set") ?: registry.get("plan_update")) as? PlanEmittingTool)?.planSnapshot()
+
+/** 镜像是否需以工具侧为准刷新（W110 批2 核验判据）：工具侧空**不抹 UI**（fail-safe）。 */
+fun planMirrorNeedsRefresh(mirror: List<PlanStep>, truth: List<PlanStep>?): Boolean =
+    truth != null && truth.isNotEmpty() && truth != mirror
+
+/**
+ * 注入 system 的**计划段**（W110 批2，六面「注入层」+ 宿主核验）。
+ *
+ * 为什么由宿主渲染：计划真值在工具侧；模型跨 run 看不到上一轮工具结果（历史重建只回灌
+ * 气泡的 toolCalls/results，`plan_update` 的输出可能在被压段里）。宿主每 run 注入当前快照，
+ * 是「计划进入上下文」的唯一可靠通道。
+ *
+ * ## 宿主核验（本函数即判据）
+ *
+ * 注入前核验快照**可无损回读**：步骤非空、行数 == 步骤数、每行 `<i>. [<wire>] ` 开头
+ * （标题已在写点单行化）。不过 ⇒ 返回 null，调用方**不注入**（fail-closed），绝不给模型
+ * 一段行号错位的计划。
+ *
+ * ⚠️ 代价：计划在 run 间变化 ⇒ 本段变化 ⇒ 段**之后**的内容（STOP_CONDITIONS + 整段 history）
+ * 本 run 不再命中前缀缓存，段之前仍命中 —— 这是把本段排在靠尾部的唯一理由。
+ */
+fun renderPlanSection(steps: List<PlanStep>): String? {
+    if (steps.isEmpty()) return null
+    val body = renderPlan(steps)
+    val lines = body.split('\n')
+    // 核验：行数必须等于步骤数，且每行以 `<i>. [<wire>] ` 开头（标题单行 ⇒ 不会被拆行）。
+    if (lines.size != steps.size) return null
+    val wellFormed = lines.withIndex().all { (i, line) ->
+        line.startsWith((i + 1).toString() + ". [" + steps[i].status.wire + "] ")
+    }
+    return if (wellFormed) PLAN_SECTION_PREFIX + body else null
 }
 
 /** 装配两个计划工具（同一 [PlanStateHolder] 实例；顺序固定）。 */

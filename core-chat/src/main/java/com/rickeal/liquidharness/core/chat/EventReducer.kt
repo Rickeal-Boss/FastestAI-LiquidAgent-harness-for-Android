@@ -14,28 +14,17 @@ import com.rickeal.liquidharness.core.model.promptCacheStatus
 import java.util.Locale
 
 /**
- * `AgentEvent` → [ChatUiState] 的**纯函数**归约。
- *
- * 为什么必须是纯函数：流式路径的 bug（重复气泡、半截文本落库、取消后气泡不收敛）
- * 只有在能构造任意事件序列时才测得出。旧仓 `ChatViewModel` 把归约和协程副作用写在一起，
- * 这些分支只能靠真机点。
+ * `AgentEvent` → [ChatUiState] 的**纯函数**归约：流式 bug（重复气泡、半截落库、取消不收敛）
+ * 只有在能构造任意事件序列时才测得出（旧仓与协程副作用写在一起，只能靠真机点）。
  *
  * ## 不变量（每条都有单测钉住）
  *
- * 1. **在途文本只有一个真源**：`TextDelta` / `ReasoningDelta` 只改
- *    [ChatUiState.streaming]，不碰 [ChatUiState.bubbles]；定稿事件才生成气泡。
- * 2. `Finished` / `Failed` / `Cancelled` 三个终态**必定**清空 streaming 并把
- *    `isStreaming` 置 false（否则 UI 会永远显示「正在输入」）。
- * 3. `ToolResultReceived` / `ToolSkipped` **只更新不新建**轨迹（`AGENTS.md` §五.3）：
- *    找不到对应 `ToolCallStarted` 时**原样返回**，绝不补一条没有参数的轨迹。
- * 4. `ApprovalRequested` **归约器不碰** [ChatUiState.pendingApproval]（原样返回 state）：
- *    唯一写者是 `ChatViewModel` 的审批 handler。理由见下方 `ApprovalRequested` 分支的注释 ——
- *    两个写者等于两个真值源，而真正决定「这张卡能不能被点掉」的是 handler 手里那个
- *    `CompletableDeferred`，它归约器看不见。**内核仍然必须发这个事件**（它是「该弹卡了」
- *    的唯一信号，W3 起的审计 / 日志收集方也要消费它），只是 UI 归约器不再据此写状态。
- * 5. `Retrying` 与 `StreamReset` **语义不同**（同上）：前者「同一 round 重发请求」，
- *    后者「主循环丢弃本轮已流出的文本」。UI 侧两者都清缓冲，但分支刻意分开写，
- *    将来 Retrying 要加「重试中」提示时不需要动 StreamReset。
+ * 1. `TextDelta` / `ReasoningDelta` 只改 streaming、不碰 bubbles；定稿事件才生成气泡。
+ * 2. 三个终态**必定**清空 streaming 并置 `isStreaming=false`。
+ * 3. `ToolResultReceived` / `ToolSkipped` **只更新不新建**轨迹（`AGENTS.md` §五.3）。
+ * 4. `ApprovalRequested` 归约器**不碰** `pendingApproval`（唯一写者是 ViewModel 的 handler）；
+ *    内核仍必须发该事件（审计/日志消费方要它）。
+ * 5. `Retrying`（重发）与 `StreamReset`（丢弃已流出文本）语义不同，分支刻意分开。
  */
 object EventReducer {
 
@@ -52,13 +41,10 @@ object EventReducer {
         is AgentEvent.ToolCallStarted -> startTrace(state, event.call)
         is AgentEvent.ToolResultReceived -> finishTrace(state, event.result)
         is AgentEvent.ToolSkipped -> skipTrace(state, event.call, event.reason)
-        // 审批卡**不在归约器里写**（外审 §四.1 的「双写者」）：唯一写者是
-        // `ChatViewModel` 的审批 handler —— 它写完 state 还要把同一个 `CompletableDeferred`
-        // 存进字段，两者是配对的。归约器在这里再写一遍会形成**隐式顺序依赖**：
-        // `onEvent` 先跑 handler（写卡 + 存句柄）再跑 reduce，谁最后写谁赢；
-        // 将来 handler 的 PendingApproval 多一个字段（风险档位 / spec），归约器这份
-        // 不带该字段的副本就会把它抹掉，而两边内容「看起来一样」，极难定位。
-        // 单写者纪律：卡片只能有一个产地。事件本身保留（内核照发，见类头不变量 #4）。
+        // 审批卡**不在归约器里写**：唯一写者是 `ChatViewModel` 的审批 handler —— 它写完
+        // state 还要把同一个句柄存进字段，两者配对。归约器再写一遍会形成隐式顺序依赖：
+        // `onEvent` 先跑 handler 再跑 reduce，谁最后写谁赢；handler 将来多一个字段会被这份
+        // 不带该字段的副本抹掉，而两边内容「看起来一样」，极难定位。
         is AgentEvent.ApprovalRequested -> state
         is AgentEvent.UsageUpdated -> state.copy(
             contextTokens = event.prompt,
@@ -286,21 +272,17 @@ object EventReducer {
     }
 
     /**
-     * 上下文用量标签。**纯 ASCII**：中文文案一律走 `strings.xml`（守卫 G16）。
+     * 上下文用量标签。**纯 ASCII**（中文文案走 `strings.xml`，G16）。
      *
-     * `cached` 走 [promptCacheStatus] 的四态派生（W12-02 起本函数是它的生产读者），
-     * 四态处置各不相同，界面上也必须长得不一样（design §2.4 / §A.8）：
-     * `HIT` / `MISS` ⇒ 命中量 + 命中率（分别查前缀与查前缀稳定性）；
-     * `CACHE_FIELDS_NOT_REPORTED` ⇒ `(cache n/a)`：provider 没上报，下一步查端点是否支持
-     * 缓存字段，而不是查前缀 —— 显示成 `0.0%` 会让人去优化一个根本不存在的命中率；
-     * `USAGE_NOT_OBSERVED` ⇒ 空标签。`prompt <= 0` 时算不出比率（分母未知），只输出命中量。
+     * `cached` 走 [promptCacheStatus] 四态：`HIT`/`MISS` 给命中量 + 命中率；
+     * `CACHE_FIELDS_NOT_REPORTED` ⇒ `(cache n/a)`（查端点是否支持缓存字段，而不是显示
+     * 一个不存在命中率的 `0.0%`）；`USAGE_NOT_OBSERVED` ⇒ 空标签。
      *
-     * W9-04：命中率**不再自己算**（旧码 `cached * 100.0 / prompt` 与账本 / 探针口径分叉），
-     * 统一调 [cacheHitRatio]，分母一次钉死（`prompt + cacheWrite`，写入也计费）。
+     * W9-04：命中率**不自己算**（旧码 `cached * 100.0 / prompt` 与账本口径分叉），统一调
+     * [cacheHitRatio]，分母一次钉死（`prompt + cacheWrite`，写入也计费）。
      *
-     * ⚠️ 能力边界：本标签只回答「**这次请求有没有命中**」，不回答「为什么没命中」。
-     * 缓存命中的最小前缀长度是**端点侧性质**（GLM-4.7 实测 ≈4096 token），短前缀下
-     * `0.0%` 是**正确值**，不是缺陷。
+     * ⚠️ 能力边界：本标签只回答「**这次请求有没有命中**」，不回答「为什么没命中」——缓存
+     * 命中的最小前缀长度是**端点侧性质**，短前缀下 `0.0%` 是正确值。
      */
     private fun buildUsageLabel(prompt: Int, completion: Int, cached: Int?, cacheWrite: Int?): String {
         // usageObserved 的等价判据：本函数只在有 usage 时被调（prompt/completion 全 0 ⇒ 空标签）。

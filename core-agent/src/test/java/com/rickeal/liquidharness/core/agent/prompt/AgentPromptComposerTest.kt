@@ -196,4 +196,27 @@ class AgentPromptComposerTest {
         assertEquals(AgentPromptComposer.STOP_CONDITIONS, sections[1].text)
         assertTrue(sections.none { it.kind == PrefixSegmentKind.SKILLS })
     }
+
+    /**
+     * W110 批2 段门控：计划段只在 `plan_set` 在工具面上时出现。
+     *
+     * ASK 模式下计划工具被 `allowedSpecs` 收窄掉 ⇒ 提示词里不能出现「keep it current with
+     * plan_update」这类指向不存在工具的指令（与 TOOL_GUARDRAILS 不写「上面列出的工具」同纪律）。
+     */
+    @Test
+    fun planSectionOmittedWhenPlanToolsNotOffered() {
+        val planSection = "[CURRENT PLAN] 1. [pending] a"
+        val readOnlyTool = ToolSpec(name = "file_read", description = "read", category = "file")
+        val withPlanTool = ToolSpec(name = "plan_set", description = "plan", category = "plan")
+
+        val askLike = AgentPromptComposer.sectionsTyped(
+            request().copy(planSection = planSection), listOf(readOnlyTool),
+        )
+        val planLike = AgentPromptComposer.sectionsTyped(
+            request().copy(planSection = planSection), listOf(readOnlyTool, withPlanTool),
+        )
+
+        assertTrue(askLike.none { it.text == planSection })
+        assertTrue(planLike.any { it.text == planSection })
+    }
 }

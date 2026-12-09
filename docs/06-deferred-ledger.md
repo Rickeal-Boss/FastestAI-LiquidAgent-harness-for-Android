@@ -1830,3 +1830,23 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 | 6 | g6 head↔树绑定截止波 | 呈用户给波号 | 本波纸 52/52 自洽；绑定无截止波 |
 | 7 | 方向2 剩余口径（cap 微调 / 腾出 425 行用途 / 六面开波条件） | 呈用户排期输入、不代裁 | cap 防复发判据本波加固；425 行用途未定，挂账不销 |
 | 8 | UI 大改放行门禁 | 用户已给方向字面 | 本波落纸常驻；门槛 = 功能性问题清单 A–E 全类核销；⛔ 顺延 |
+
+### W110 段（2026-12-09）— 六面生产代码批1–4 开工（持久化 / 注入+host核验 / 可展开+关键路径 / 分支拓扑）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff 交接文档……读三份审查报告……不要为了 KPI 仓促导致出问题，仔细一步步处理；**六面生产代码批1–4 开工**；MCP 暂不测试；改完本地编译后进行本地功能 adb 调试；真机测试没问题老规矩推仓库及 CI 构建；收尾契约验收物老规矩，交外部审查团队的制品清单；本次任务停于此，交由外部团队审查」。本波是**功能波**：六面批1–4 四批全部落地生产代码（批1 真值源持久化 / 批2 注入 + 宿主核验 / 批3 可展开 + 关键路径 / 批4 分支拓扑），并先以「批0 腾行收编」解掉全仓余 37 的硬约束（43500 不解冻）。状态列零动；段号 84 → **85**；模块 22；`@Test` 1076 → **1091**（EXPECTED_TESTS 同笔）。
+
+> **批0（腾行，行位前置）**：全仓 43463 → 收编后 43491/43500（终态，G10 PASS）。范围 = ChatUiState / EventReducer / ChatHistoryMapper / ManualCompress / ChatMessageList**只删重复叙述与跨仓历史对照、非注释行零改动**；例外 = ChatScreen 一处等价代码抽取（ChatParamsSheet → ChatParamsSheetHost，守 G11 单方法 ≤120）。两处判据性指涉被删（机器判据仍绿，代码侧线索消失）与行号指针漂移全部登记 `evidence/raw/w110/g0_errata_index_w110.txt`，**W105/W106/W107/W108 锁件一字未动**。
+
+> **批1 真值源（持久化）**：`PlanPersister` 端口落在 `PlanTools.kt`（不新增 .kt，`core-agent` 不依赖 `core-data`）；实现 `core-data/PlanFileStore.kt`（同步 File + 唯一 tmp 名 + rename，解析失败/null、**不覆盖损坏文件**）；`AppContainer.buildTools` 按沙箱注入 `sandboxes/<sid>/plan.json`（与 workspace 同级 ⇒ canonical jail 使模型读不到真值源）。holder 懒加载 + `synchronized` 双检（先填 steps 再置 loaded），replace/update 同锁写盘（方案席 P1「loaded 先置位」已修）。语义变化：进程重启 / 工具表 LRU 逐出重建均从盘恢复 ⇒ 规则值③「逐出即消失」作废（w105-acceptance 锁件不回改，订正入 `w109-functional-backlog.md` + 勘误索引）。
+
+> **批2 注入 + 宿主核验**：`AgentRequest.planSection` + `AgentPromptComposer` 第 6 段（STOP_CONDITIONS 之前、**段门控 = `plan_set` 在工具面上**，ASK 不出现）；注入源 = **工具侧真值**（`planTruthOf`，不是 UI 镜像 —— 重启/分支后镜像为空，取镜像会让批1 永远进不了 system）；宿主核验 = `planMirrorNeedsRefresh`（工具侧空**不抹 UI**）+ 分家落固定形态账 `plan_mirror=drift ui=<n> tool=<n>`（PROBE_FORMS + `EXPECTED_CLAIMS 22→23`，写点首字面量内联）。`syncPlanMirror` 在 IO 读侧恢复后**复检代次**（审查席 P1：窗口内换会话会串台且不自愈，已修）。
+
+> **批3 可展开 + 关键路径**：`PlanProgress` 收起 6 条 / 展开全部（`remember(plan.size)` —— 以列表实例为 key 会在每次 plan_update 时复位）、「展开另有 N 条」↔「收起」；关键路径最小可判语义 = **唯一** `IN_PROGRESS`（`isCurrentPlanStep` 纯函数 + 标题加粗 + 无障碍/dump 后缀 ` current`），无 IN_PROGRESS 不亮（不替模型猜下一步）；CPM 式真关键路径须用户字面，**不代裁**。
+
+> **批4 拓扑（分支）**：`ChatViewModel.branchConversation()`（复用抽出的 `resetForNewContext()`，身份走 `branch()`：新 conversationId + 同 sandboxId + 模板沿用）+ 溢出菜单「从当前对话分支」+ AppNavHost 接线；分支落盘后立即 `syncPlanMirror`（共享沙箱 ⇒ 共享计划，UI 不出现「计划凭空消失」）。A5「分支间计划是否隔离」仍待字面：按现状语义落地、**不代裁**；分支单向门（无会话列表，回不到父对话）如实登记 ⚠️。
+
+> **判据（机器输出，证据件 `evidence/raw/w110/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43491/43500**；`fulltest` **1091/0/0/0**（= build.yml `EXPECTED_TESTS` 同笔）；`:app:assembleDebug` BUILD SUCCESSFUL（APK 70110468 字节）；selftest 全套 **52/52**（48 CASES + 4 独立控制，1557s 独占）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0（scanned=1816 rc=0）。真机（Android 13，有线 adb）：六面四批逐面正控 —— `plan.json` 8 条落盘；重启后首 run `plan_mirror=drift ui=0 tool=8`（负控：紧随再发一条计数不增）；计划块恢复；「展开另有 2 条」→ 8 行 +「收起」；分支后 conversationId 换新 / sandboxId 沿用 / 计划块保留；`current` 后缀节点数 == 1。journal **416→424**（4 对 started/settled、0 孤儿、tools=1/1/0/1、cancelled=false）。不截图、deviceLogTail 3 行过脱敏门、整段 logcat 未回灌。
+
+> **契约㉒**：W109 tip `8140b57` 双 run `48331472320`（Build）/ `48331472298`（Secret scan）公开 API 四字段实取（completed/success/push）并补入 `docs/w105-dispatch.md` §五；本波 tip 双 run 由 W111 首笔补登记。
+
+> **未行使（如实）**：MCP 端到端 ⛔vacuous（用户明示不测）；`skill_create` 模型侧 / `toolsGraph` per-session / RunnerCache BUSY ⛔；冷启首帧窗口 / 等待窗口内 stop ⚠️（毫秒窗口 adb 不可构造）；A5 分支隔离新语义 / CPM 真关键路径 / 会话列表 UI ⛔ 待用户字面；`PlanFileStore.persist` 失败路径无注入判据 ⚠️（契约有文档、无测试）；分支单向门 ⚠️。

@@ -1,0 +1,71 @@
+package com.rickeal.liquidharness.core.data
+
+import com.rickeal.liquidharness.core.model.PlanStep
+import com.rickeal.liquidharness.core.model.PlanStepStatus
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * W110 批1 的落盘判据（`PlanFileStore` 的磁盘行为）。
+ *
+ * holder 的状态机语义由 `core-agent` 的 `PlanPersistenceAndSectionTest` 覆盖；本组只钉
+ * 「文件不存在 / 损坏 / 写入后读回 / 目录自动创建」四条边界的 fail-safe 行为。
+ */
+class PlanFileStoreTest {
+
+    private fun tempFile(): File =
+        File.createTempFile("plan-store-test", ".json").let { it.delete(); it }
+
+    private fun step(title: String, status: PlanStepStatus = PlanStepStatus.PENDING) =
+        PlanStep(title = title, status = status)
+
+    @Test
+    fun persistThenLoadRoundTrips() {
+        val store = PlanFileStore(tempFile())
+        val steps = listOf(step("alpha", PlanStepStatus.IN_PROGRESS), step("beta"))
+
+        store.persist(steps)
+
+        assertEquals(steps.map { it.title to it.status.wire }, store.load()?.map { it.title to it.status.wire })
+    }
+
+    @Test
+    fun missingFileReturnsNull() {
+        assertNull(PlanFileStore(tempFile()).load())
+    }
+
+    @Test
+    fun corruptFileReturnsNullAndKeepsFile() {
+        val file = tempFile()
+        file.writeText("{not json")
+        val store = PlanFileStore(file)
+
+        assertNull(store.load())
+        // 不覆盖损坏内容：保留现场供诊断（load 只读）。
+        assertEquals("{not json", file.readText())
+    }
+
+    @Test
+    fun persistCreatesParentDirectory() {
+        val dir = File.createTempFile("plan-store-dir", "").let { it.delete(); it }
+        val store = PlanFileStore(File(dir, "plan.json"))
+
+        store.persist(listOf(step("x")))
+
+        assertTrue(dir.isDirectory)
+        assertEquals(listOf("x"), store.load()?.map { it.title })
+    }
+
+    @Test
+    fun persistOverwritesPreviousSnapshot() {
+        val store = PlanFileStore(tempFile())
+        store.persist(listOf(step("old")))
+
+        store.persist(listOf(step("new-one"), step("new-two")))
+
+        assertEquals(listOf("new-one", "new-two"), store.load()?.map { it.title })
+    }
+}
