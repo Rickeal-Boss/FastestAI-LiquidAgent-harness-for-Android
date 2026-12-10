@@ -73,6 +73,9 @@ class PlanFileStoreTest {
      * persist 失败路径注入判据（W111，外审指「契约有文档、无测试」）：目标路径被目录占用时
      * tmp rename 与直写都会失败 ⇒ 按契约**静默吞掉**（不向工具调用传播异常），且原目录不被
      * 破坏。变异：把 catch 改成 rethrow ⇒ 本测试必红。
+     * W112 增补（外审 P3④）：失败路径**不留 tmp 残留**——目标被占用时每次 persist 都会
+     * 积一个 `.tmp.*`；断言目录内除被占用的目录外无任何 tmp 文件。变异：删 catch 内
+     * `tmp?.delete()` ⇒ 本测试必红。
      */
     @Test
     fun persistFailureIntoOccupiedPathIsSilent() {
@@ -85,5 +88,8 @@ class PlanFileStoreTest {
 
         assertTrue(occupied.isDirectory)
         assertNull(store.load())
+        val leftovers = dir.listFiles { f -> f.name.startsWith("plan.json.tmp.") }
+        assertTrue(leftovers != null && leftovers.isEmpty(),
+            "expected no tmp residue, found: ${leftovers?.map { it.name }}")
     }
 }

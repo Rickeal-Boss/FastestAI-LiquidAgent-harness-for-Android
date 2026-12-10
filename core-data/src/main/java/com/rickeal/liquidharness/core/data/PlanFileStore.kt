@@ -14,7 +14,8 @@ import java.io.File
  * 文件很小（≤12 条 × ~150 字符），`readText/writeText` 足够，并发用 `@Synchronized`。
  *
  * `load()`：无文件 / 解析失败 ⇒ null（按空计划起）；**不覆盖**损坏文件（保留现场）。
- * `persist()`：写同目录 `.tmp` 再 rename（Windows 目标已存在时退化直写）；失败静默。
+ * `persist()`：写同目录 `.tmp` 再 rename（Windows 目标已存在时退化直写）；失败静默但
+ * **清理 tmp**（不留半截残留，W112）。
  */
 class PlanFileStore(private val file: File) : PlanPersister {
 
@@ -30,13 +31,14 @@ class PlanFileStore(private val file: File) : PlanPersister {
 
     @Synchronized
     override fun persist(steps: List<PlanStep>) {
+        var tmp: File? = null
         try {
             val parent = file.parentFile
             if (parent != null && !parent.exists()) parent.mkdirs()
             val payload = AgentJson.json.encodeToString(ListSerializer(PlanStep.serializer()), steps)
             // 唯一 tmp 名（照 JsonFileStore）：LRU 双建时两份 store 可能并存，共享 tmp 会交错
             // 写出半截 JSON 再被 rename 成正式文件（计划静默清空）。
-            val tmp = File(parent, file.name + ".tmp." + System.nanoTime())
+            tmp = File(parent, file.name + ".tmp." + System.nanoTime())
             tmp.writeText(payload)
             if (!tmp.renameTo(file)) {
                 file.writeText(payload)
@@ -44,6 +46,9 @@ class PlanFileStore(private val file: File) : PlanPersister {
             }
         } catch (_: Exception) {
             // best-effort：计划落盘失败不该让工具调用失败（见 PlanPersister 契约）。
+            // 失败路径也清 tmp（W112，外审 P3④）：目标路径被目录占用时每次 persist 都会
+            // 积一个 tmp；rename 成功后 tmp 已不存在，delete() 幂等无害。
+            tmp?.delete()
         }
     }
 

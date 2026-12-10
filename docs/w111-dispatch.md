@@ -69,7 +69,7 @@ W110 四份外审的共识是「功能可收、判据链有静默降级」：本
 | 本地编译 | BUILD SUCCESSFUL；APK **70111056** 字节 | `g4_build_w111.txt` |
 | selftest 全套 | **52/52 PASS**（48 CASES + 4 独立控制，1617s 独占；`--selftest-paper` total=52 pass=52 自洽 OK） | `g6_selftest_w111.txt` |
 | w55 | rc=0（23 认领 / 14 样本 / 11 哨兵） | `g2_w55_w111.txt` |
-| w46 隐私门禁 | 三路 0 rc=0（scanned=1837） | `g7_secretgate_w111.txt` |
+| w46 隐私门禁 | 三路 0 rc=0（scanned=1843；W112 订正，g7 实纸值） | `g7_secretgate_w111.txt` |
 | 真机 | 注入正控 + 关键路径唯一性 + 分支回归；journal **426→436**（5 对 0 孤儿）；deviceLogTail 2 行脱敏；不截图 | `g5_device_w111.txt` |
 | CI 四字段 | W110 两批三 run + W109 tip 双行补登（公开 API 实取）；正控 rc=0 / 负控 rc=1 | `g0_ci_runs_w111.txt` |
 | verify-manifests | **53/681 rc=0**（+1 manifest / +8 rows 对账；W110 MANIFEST 订正重生成） | `verify_manifests_w111_final.txt` |
@@ -87,10 +87,13 @@ W110 四份外审的共识是「功能可收、判据链有静默降级」：本
 | `48360401385` | Secret scan | `100c3ec9` | W110 收尾批 tip（纯 docs ⇒ 仅 Secret 单行，契约㉒ 分支②） |
 | `48487429788` | Build | `5fab0c3` | W111 主批 tip（同波修复提交内补登记；五 job 全 success） |
 | `48487429868` | Secret scan | `5fab0c3` | W111 主批 tip（同上） |
-| `48488023962` | Build | `a5c20e9` | W111 收尾批 tip（**Build failure** —— 结构性红因见 §五注，红 run 如实登记） |
+| `48488023962` | Build | `a5c20e9` | W111 收尾批 tip（**Build failure** —— 结构性红因见 §五注；【W112 用户裁决】此批红按通过处置，不要求当波修复闭环） |
 | `48488024014` | Secret scan | `a5c20e9` | W111 收尾批 tip（success） |
+| `48489150420` | Build | `4934a46` | W111 修复批 tip（W112 首笔补登记；五 job 全 success） |
+| `48489150404` | Secret scan | `4934a46` | W111 修复批 tip（W112 首笔补登记） |
+| `48489883403` | Secret scan | `3891502` | W111 收尾补记 tip（W112 首笔补登记；纯 docs ⇒ 仅 Secret 单行；**真 tip**，原「最终 tip」误指 `4934a46`） |
 
-**§五注（契约㉒ 第三分支）**：W111 为两批结构且收尾批含 evidence（.txt）⇒ Build 触发，verify step 查 BASE_SHA（= 主批 tip `5fab0c3`）的 run 登记 ⇒ 按旧口径「本波 tip 归下一波」必红（收尾批 Build 实红，红因为结构性坑非代码缺陷）。处置：主批 tip 双 run 与收尾批双 run 在修复提交内同波补登记（run 已完成、四字段公开 API 实取，事实补录）；契约㉒ 自 W112 起按三分支口径执行——**末批含 evidence ⇒ 主批 tip 双行 + 收尾批双行（主批 tip 须同波登记）；末批纯 docs ⇒ 收尾批 Secret 单行**。
+**§五注（契约㉒ 第三分支）**：W111 为两批结构且收尾批含 evidence（.txt）⇒ Build 触发，verify step 查 BASE_SHA（= 主批 tip `5fab0c3`）的 run 登记 ⇒ 按旧口径「本波 tip 归下一波」必红（收尾批 Build 实红，红因为结构性坑非代码缺陷）。处置：主批 tip 双 run 与收尾批双 run 在修复提交内同波补登记（run 已完成、四字段公开 API 实取，事实补录）；契约㉒ 自 W112 起按三分支口径执行——**末批含 evidence ⇒ 主批 tip 双行 + 收尾批双行（主批 tip 须同波登记）；末批纯 docs ⇒ 收尾批 Secret 单行**。【W112 补登 + 用户裁决】W111 实为四批结构（主批 → 收尾 → 修复 → 收尾补记）：修复批 `4934a46` 双 run 与收尾补记真 tip `3891502` 的 Secret 单行（原交付件误称 `4934a46` 为「最终 tip」，外审 P1 第十二次循环）已由 W112 首笔补入 `docs/w105-dispatch.md` §五；**用户字面（W112）**：收尾批一含 evidence 就红「以简要的方式直接不管（即此批红也可以算通过）」——收尾批结构性红不要求当波修复闭环，红 run 如实登记即可。
 
 ## 六、边界与守恒
 

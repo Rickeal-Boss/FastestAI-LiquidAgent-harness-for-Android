@@ -1847,7 +1847,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **判据（机器输出，证据件 `evidence/raw/w110/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43491/43500**；`fulltest` **1091/0/0/0**（= build.yml `EXPECTED_TESTS` 同笔）；`:app:assembleDebug` BUILD SUCCESSFUL（APK 70110468 字节）；selftest 全套 **52/52**（48 CASES + 4 独立控制，1557s 独占，【W111 订正】纸已补 cmd/at/note 抬头 ⇒ `--selftest-paper` total=52 pass=52 自洽 OK）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0（scanned=1830 rc=0，【W111 订正】原稿写 1816，按 g7 实纸统一）。真机（Android 13，有线 adb）：六面四批逐面正控 —— `plan.json` 8 条落盘；重启后首 run `plan_mirror=drift ui=0 tool=8`（负控：紧随再发一条计数不增）；计划块恢复；「展开另有 2 条」→ 8 行 +「收起」；分支后 conversationId 换新 / sandboxId 沿用 / 计划块保留；`current` 后缀节点数 == 1。journal **416→424**（4 对 started/settled、0 孤儿、tools=1/1/0/1、cancelled=false）。不截图、deviceLogTail 2 行过脱敏门（【W111 订正】原稿写 3 行，按 g5 实纸统一为 2 行）、整段 logcat 未回灌。
 
-> **契约㉒**：W109 tip `8140b57` 双 run `48331472320`（Build）/ `48331472298`（Secret scan）公开 API 四字段实取（completed/success/push）并补入 `docs/w105-dispatch.md` §五。【W111 订正】本波为两次 push：主批 `d805b51` 双 run `48359758767`（Build，五 job 全 success）/ `48359758887`（Secret scan）+ 收尾批 `100c3ec9` 纯 docs 仅 Secret 单行 `48360401385` —— 原稿误把主批称「本波 tip」且本段无任何 run id（外审 P1），三 run 已由 W111 首笔按「主批分支① + 收尾批分支②」补入权威登记面；W111 自身 tip run 由 W112 首笔补登记。
+> **契约㉒**：W109 tip `8140b57` 双 run `48331472320`（Build）/ `48331472298`（Secret scan）公开 API 四字段实取（completed/success/push）并补入 `docs/w105-dispatch.md` §五。【W111 订正】本波为两次 push：主批 `d805b51` 双 run `48359758767`（Build，五 job 全 success）/ `48359758887`（Secret scan）+ 收尾批 `100c3ec9` 纯 docs 仅 Secret 单行 `48360401385` —— 原稿误把主批称「本波 tip」且本段无任何 run id（外审 P1），三 run 已由 W111 首笔按「主批分支① + 收尾批分支②」补入权威登记面；W111 自身 tip run 由 W112 首笔补登记。【W112 补登】已兑现：W111 修复批 `4934a46` 双 run `48489150420`（Build，五 job 全 success）/ `48489150404`（Secret scan）+ 收尾补记真 tip `3891502` Secret 单行 `48489883403` 已由 W112 首笔补入 `docs/w105-dispatch.md` §五（原稿误称 `4934a46` 为「最终 tip」，外审 P1 第十二次循环）；**用户字面（W112）**：收尾批一含 evidence 就红按通过处置（简要直接不管），不要求当波修复闭环。
 
 > **未行使（如实）**：MCP 端到端 ⛔vacuous（用户明示不测）；`skill_create` 模型侧 / `toolsGraph` per-session / RunnerCache BUSY ⛔；冷启首帧窗口 / 等待窗口内 stop ⚠️（毫秒窗口 adb 不可构造）；A5 分支隔离新语义 / CPM 真关键路径 / 会话列表 UI ⛔ 待用户字面；`PlanFileStore.persist` 失败路径无注入判据 ⚠️（契约有文档、无测试）；分支单向门 ⚠️。
 
@@ -1872,7 +1872,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **六面语义补全（生产代码）**：① 关键路径唯一性 —— `PlanStateHolder.update()` 置 in_progress 时写点把其他 IN_PROGRESS 降回 pending（「唯一 IN_PROGRESS = 当前节点」由代码保证；JVM 判据变异必红 + 真机 ` current` 恰 1 节点 + two 回 PENDING）；② 分支代次门 —— `branchConversation()` 的 `syncPlanMirror` 传 `runGate.isCurrent(generation)`（**首版误用 isActive**：`newConversation()` 置 accepting=false ⇒ isActive 恒假，分支后计划块消失——真机抓出，改 isCurrent 修复，两次分支 + 进程重启后分支均正控，过程如实记录 g5 §4）；③ `planTruth ?: _state.value.plan` 补「镜像兜底被段门控遮蔽不生效」注释；④ `PlanFileStoreTest` +persist 失败注入判据（目标被目录占用 ⇒ 静默不抛）。KDoc 收编 5 行保行位（43491 + 9 − 5 = **43495**）。
 
-> **判据（机器输出，证据件 `evidence/raw/w111/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43495/43500**；`fulltest` **1093/0/0/0**（= build.yml `EXPECTED_TESTS '1093'` 同笔）；`:app:assembleDebug` BUILD SUCCESSFUL（APK 70111056 字节）；selftest 全套 **52/52**（48 CASES + 4 独立控制，1617s 独占，`--selftest-paper` 自洽 OK）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0（scanned=1837 rc=0）；`verify-manifests` **53/681 rc=0**。真机（Android 13，有线 adb）：`plan.json` 8 条回归；**注入面端到端正控**（prompt「mark the step titled six as done」⇒ 模型 plan_update index=6、six=DONE，依赖 system 计划段，偶然率 1/8）；关键路径唯一性（index=1 in_progress 后 two 回 PENDING、`current` 节点恰 1）；分支回归 ×3（conversationId 换新 / sandboxId 沿用 / 计划块恢复 + `plan_mirror=drift ui=0 tool=8` 账）。journal **426→436**（5 对 started/settled、0 孤儿、tools=1/0/1/2/1、cancelled=false）。不截图、deviceLogTail 2 行过脱敏门、整段 logcat 未回灌。
+> **判据（机器输出，证据件 `evidence/raw/w111/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43495/43500**；`fulltest` **1093/0/0/0**（= build.yml `EXPECTED_TESTS '1093'` 同笔）；`:app:assembleDebug` BUILD SUCCESSFUL（APK 70111056 字节）；selftest 全套 **52/52**（48 CASES + 4 独立控制，1617s 独占，`--selftest-paper` 自洽 OK）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0（scanned=1843 rc=0；【W112 订正】原写 1837，g7 实纸 1843）；`verify-manifests` **53/681 rc=0**。真机（Android 13，有线 adb）：`plan.json` 8 条回归；**注入面端到端正控**（prompt「mark the step titled six as done」⇒ 模型 plan_update index=6、six=DONE，依赖 system 计划段，偶然率 1/8）；关键路径唯一性（index=1 in_progress 后 two 回 PENDING、`current` 节点恰 1）；分支回归 ×3（conversationId 换新 / sandboxId 沿用 / 计划块恢复 + `plan_mirror=drift ui=0 tool=8` 账）。journal **426→436**（5 对 started/settled、0 孤儿、tools=1/0/1/2/1、cancelled=false）。不截图、deviceLogTail 2 行过脱敏门、整段 logcat 未回灌。
 
 > **契约㉒**：W110 主批 `d805b51` 双 run `48359758767`（Build，五 job 全 success）/ `48359758887`（Secret scan）+ 收尾批 `100c3ec9` 单行 `48360401385`（Secret）+ W109 tip 双行 `48331472320`/`48331472298`，由 W111 首笔补入 `docs/w105-dispatch.md` §五 权威登记面（公开 API 四字段实取 completed/success/push）；差集正控 rc=0 / 负控 rc=1 见 `evidence/raw/w111/g0_ci_runs_w111.txt`。本波主批 tip `5fab0c3` 双 run `48487429788`（Build，五 job 全 success）/ `48487429868`（Secret scan）双 success；收尾批 `a5c20e9` Build `48488023962` **failure**（结构性红因：收尾批含 evidence ⇒ Build 触发 ⇒ verify 查 BASE_SHA 主批 tip run 未登记；五 job 仅 verify step 红，红 run 如实登记）+ Secret `48488024014` success。四 run 已在修复提交内同波补登记；**契约㉒ 增补第三分支**：收尾批含 evidence ⇒ 主批 tip run 须同波登记（否则 CI verify 必红），W112 起按三分支口径执行。
 
@@ -1889,4 +1889,31 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 | 5 | 分支隔离新语义（A5：分支间计划是否隔离） | 呈用户字面、不代裁 | 现状语义维持；isCurrent 门不改隔离语义 |
 | 6 | g6 head↔树绑定截止波 | 呈用户字面给波号 | 无截止波；本波纸 52/52 自洽 |
 | 7 | 方向2 剩余口径（cap 微调 / 425 行用途） | 呈用户排期输入、不代裁 | 425 行用途未定，挂账不销；第三锚自签名登记为已知余量 |
+| 8 | UI 大改放行门禁 | 用户已给方向字面 | A–E 全类核销未齐 ⇒ UI 大改仍 ⛔ 不得先于核销 |
+
+### W112 段（2026-12-10）— W111 外审修补波（契约㉒ 首笔补登 + 用户裁决落纸 + 文档口径收口 + persist tmp 清理）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff 交接文档……读审查报告（W111 四份）……契约㉒ 收尾批一含 evidence 就红这个事情以简要的方式直接不管（即此批红也可以算通过）；不要为了 KPI 而出现仓促导致出问题，仔细一步步处理；MCP 暂不测试；改完本地编译后进行本地功能 adb 调试（工作空间里编译工具），真机测试没问题老规矩推仓库及 CI 构建……收尾契约验收物老规矩那样，交外部审查团队的制品清单；本次任务停于此，交由外部团队审查」。本波是**修补波**：W111 四份外审共识「代码可收不返工；1 P1 在契约㉒ 记录面」——首笔补登 3 run + 用户裁决落纸 + 文档口径四类漂移修复 + persist tmp 代码清理（唯一代码改动）。状态列零动；段 86 → **87**；模块 22；`@Test` 1093 零增删。
+
+> **契约㉒ 首笔补登 + 用户裁决落纸**：W111 实为四批结构（主批 `5fab0c3` → 收尾 `a5c20e9` → 修复 `4934a46` → 收尾补记 `3891502` 真 tip），四份交付件曾把修复批误称「最终 tip」、真 tip 的 Secret run 全树 0 命中（外审 P1 第十二次循环）。本波首笔把修复批双 run `48489150420`（Build，五 job 全 success）/ `48489150404`（Secret scan）+ 收尾补记真 tip Secret 单行 `48489883403` 一次补入 `docs/w105-dispatch.md` §五 与 `w111-dispatch.md` §五 权威登记面（公开 API 四字段实取）；「最终 tip」四处订正为 `3891502`；CI 同口径模拟「不登记必红」本地复现（登记前 `--sha 3891502` ⇒ unregistered=1 rc=1 → 补登后三条 ⇒ unregistered=0 rc=0），正控 rc=0 / 负控 rc=1（仓外副本，假 id 不入纸）。**用户裁决（W112 字面）落纸**：收尾批含 evidence 触发的 Build 结构性红「以简要的方式直接不管（即此批红也可以算通过）」——不要求当波修复闭环，红 run 如实登记即可；登记义务不变。落点：w105 §五【W112 补登 + 用户裁决】/ w111-dispatch §五注 / handoff-w111 §七 / 台账 W110 段 :1850 + 勘误索引 §五.7。三选项终局裁决（收尾批不推送 / 机器自动回填 / 维持逐波补登记）仍待字面、不代裁。
+
+> **文档口径收口（外审 P2②/P3①③ + 文档卫生）**：backlog E1 499/500（余 1，W111 分支代次门 +2 后终值）+【W112 订正】、E3 core-chat-state 余 424（实占 1076）+【W112 订正】、line 121 残值 496 清理；scanned 四处 1837→1843（g7 实纸值：w111-dispatch / handoff / 验收物 / 台账 W111 段）；勘误索引 §五.4 回填 `EXPECTED_TESTS '1093'`（:262，原写 1091/:259）；handoff-w111 §七 两条互斥契约㉒ 段合并、`06-deferled-ledger` 笔误修正；勘误索引 §五.7 新增（W111 外审 P1/P2 收口登记）。W110 锁件中勘误索引按「外审明示路径 + 重出纸 + 重生成 MANIFEST」处理，其余锁件一字未动。
+
+> **代码落点（唯一代码改动）**：`core-data/.../PlanFileStore.kt` persist 失败路径 tmp 清理——`var tmp: File? = null` 提升到 try 外 + catch 内 `tmp?.delete()`（+5 行）；`PlanFileStoreTest` 增断言「目录内无 `plan.json.tmp.*`」（W111 既有 6 条内增断言，零新增 @Test）。变异实证：删 catch 清理行 ⇒ `persistFailureIntoOccupiedPathIsSilent` FAILED（`expected no tmp residue, found: [plan.json.tmp.…]`），还原后绿（g8 纸）。全仓 **43500/43500**（43495 + 5，余 5 用满、恰用满未触顶；G10 仍绿，下波新增须先腾行）。
+
+> **判据（机器输出，证据件 `evidence/raw/w112/`，MANIFEST 锁 9 件 + 绿纸 late arrival）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43500/43500**；`fulltest` **1093/0/0/0**（= build.yml `EXPECTED_TESTS '1093'` 同笔；20 模块分账恢复，外审 P3③「g3 退化为摘要」收口）；`:app:assembleDebug` BUILD SUCCESSFUL（4m 5s，APK 70111056 字节 mtime 本波新编）；selftest 全套 **52/52**（1762s 独占，`--selftest-paper` 自洽 OK）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0（scanned=1857 rc=0）；`verify-manifests` **54/690 rc=0**（+1 manifest / +9 rows，W110 勘误索引重生成 MANIFEST）。真机（Android 13，有线 adb，终态构建后取证）：新 sandbox plan_set 8 步 alpha..theta（与 W111 旧 sandbox 分离）+ 审批「允许一次」；**两轮 persist 后 tmp 残留 0**（失败路径设备侧不可构造 ⇒ 仅 JVM g8 变异判据，如实标注）；index=2 beta 唯一 IN_PROGRESS；分支后计划块恢复「计划 · 已完成 0/8」。journal **436→442**（3 对 started/settled、0 孤儿、tools=1/1/1、cancelled=false）；deviceLogTail 2 行过脱敏门（selftest 0 fails + 产物复扫 hits=none）、整段 logcat 未回灌、不截图。
+
+> **未行使（如实）**：MCP 端到端 ⛔vacuous（用户明示不测）；注入面正控「历史通道排他性」维持 W111 口径「设备行为可观测」（非排他证明；关段门控负控属功能波工作、本波不扩面）⚠️；persist 失败路径 tmp 清理设备侧 ⛔ 不适用（沙箱目录占用不可构造，仅 JVM 变异判据）；契约㉒ 三选项终局仍待字面（本波裁决只覆盖收尾批红处置口径）；A5 分支隔离新语义 / CPM 真关键路径 / 会话列表 UI ⛔；`PlanStateHolder` 并发窗 ⚠️；分支单向门 ⚠️；冷启窗口 ⚠️；全仓余 0 后 G10 缓冲耗尽，下波新增须先腾行。
+
+> **常驻八件表**（对齐派单卡 §〇 / 验收物 §二.1 / 交接 §五）：
+
+| # | 事项 | 终态 | W112 处置 |
+|---|---|---|---|
+| 1 | 行数 43500 冻结 | 用户明示不解冻 | **43500/43500**（余 0 恰用满、G10 绿）；下波新增须先腾行 |
+| 2 | tip run 递归死结 | 用户已裁决执行口径（收尾批红直接不管）；三选项终局仍待字面 | 3 run 首笔补登 + 裁决落纸五处 |
+| 3 | 销账三件套（到点预设 / 真机构造 / 销账权） | 呈字面、不代裁 | 维持挂账 |
+| 4 | 隐私历史重写 | 三选项待裁 | 不动、不 force-push；备份在仓外 |
+| 5 | 分支隔离新语义（A5：分支间计划是否隔离） | 呈字面、不代裁 | 现状语义维持 |
+| 6 | g6 head↔树绑定截止波 | 呈字面给波号 | 无截止波；本波纸 52/52 自洽 |
+| 7 | 方向2 剩余口径（cap 微调 / 425 行用途） | 呈用户排期输入、不代裁 | 余 5 已被 persist tmp 清理用满；425 行用途维持未定 |
 | 8 | UI 大改放行门禁 | 用户已给方向字面 | A–E 全类核销未齐 ⇒ UI 大改仍 ⛔ 不得先于核销 |
