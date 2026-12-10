@@ -1,4 +1,4 @@
-verify-manifests: head = 5fab0c3fbd2e2537f358ef45795b26eef2bef229  ts = 2026-12-10T06:30:55Z
+verify-manifests: head = a5c20e95ebe70789cc578bfa8740a64581cf60a4  ts = 2026-12-10T06:39:09Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

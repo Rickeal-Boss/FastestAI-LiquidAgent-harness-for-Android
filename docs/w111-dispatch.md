@@ -85,8 +85,12 @@ W110 四份外审的共识是「功能可收、判据链有静默降级」：本
 | `48359758767` | Build | `d805b51` | W110 主批 tip（W111 首笔补登记；主批含 evidence/raw/w110 ⇒ Build+Secret 双行） |
 | `48359758887` | Secret scan | `d805b51` | W110 主批 tip（同上） |
 | `48360401385` | Secret scan | `100c3ec9` | W110 收尾批 tip（纯 docs ⇒ 仅 Secret 单行，契约㉒ 分支②） |
+| `48487429788` | Build | `5fab0c3` | W111 主批 tip（同波修复提交内补登记；五 job 全 success） |
+| `48487429868` | Secret scan | `5fab0c3` | W111 主批 tip（同上） |
+| `48488023962` | Build | `a5c20e9` | W111 收尾批 tip（**Build failure** —— 结构性红因见 §五注，红 run 如实登记） |
+| `48488024014` | Secret scan | `a5c20e9` | W111 收尾批 tip（success） |
 
-本波（W111）自身 tip run 由 W112 首笔按契约㉒ 分支补登记，本波不硬写本波 tip。
+**§五注（契约㉒ 第三分支）**：W111 为两批结构且收尾批含 evidence（.txt）⇒ Build 触发，verify step 查 BASE_SHA（= 主批 tip `5fab0c3`）的 run 登记 ⇒ 按旧口径「本波 tip 归下一波」必红（收尾批 Build 实红，红因为结构性坑非代码缺陷）。处置：主批 tip 双 run 与收尾批双 run 在修复提交内同波补登记（run 已完成、四字段公开 API 实取，事实补录）；契约㉒ 自 W112 起按三分支口径执行——**末批含 evidence ⇒ 主批 tip 双行 + 收尾批双行（主批 tip 须同波登记）；末批纯 docs ⇒ 收尾批 Secret 单行**。
 
 ## 六、边界与守恒
 

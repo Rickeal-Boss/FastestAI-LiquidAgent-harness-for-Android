@@ -31,7 +31,13 @@ docs/w105-dispatch.md §五 表追加五行（W109 tip 双行 + W110 主批双�
   已登记不冲突；W110 g0 同型：unregistered=2 rc=1 待下一波）。
 
 ## 四、本波 tip
-W111 自身 tip `5fab0c3` 双 run **观测**（公开 API 四字段实取，completed/success/push@`5fab0c3`，
+W111 主批 tip `5fab0c3` 双 run **观测**（公开 API 四字段实取，completed/success/push@`5fab0c3`，
 `created` 2026-12-10T06:27:00Z）：`48487429788`（Build，五 job 全 success：Arch guard /
 Unit tests / Secret scan / Lint / Assemble Debug）+ `48487429868`（Secret scan）。
-按契约㉒ 由 W112 首笔补登记，本波不硬写本波 tip。
+W111 收尾批 `a5c20e9` 双 run：`48488023962`（**Build failure**）+ `48488024014`（Secret scan
+success，`created` 2026-12-10T06:31:18Z）——收尾批含 evidence（.txt）⇒ Build 触发，verify
+step 查 BASE_SHA（= 主批 tip）的 run 登记 ⇒ 按旧契约「本波 tip 归下一波」必红（结构性坑，
+非代码缺陷）。处置见 `docs/w105-dispatch.md` §五【W111 结构订正】：主批 + 收尾批四 run 均
+在修复提交内同波补登记（事实补录）；契约㉒ 增补第三分支「收尾批含 evidence ⇒ 主批 tip run
+须同波登记」。本纸正控复跑（修复提交前）：run_ids=7 unregistered=2 rc=1（待登记态）；
+修复提交登记后归零。

@@ -47,7 +47,7 @@
 | w46 | 三路 0 / scanned=1837 / rc=0 | `g7_secretgate_w111.txt` |
 | 真机 | journal **426→436**（5 对 0 孤儿）；注入正控 + 唯一性 + 分支回归 | `g5_device_w111.txt` |
 | verify-manifests | **53/681 rc=0** | `verify_manifests_w111_final.txt` |
-| 契约㉒ | W110 三 run + W109 双 run 补入权威面；正控 rc=0 / 负控 rc=1 | `g0_ci_runs_w111.txt` |
+| 契约㉒ | W110 三 run + W109 双 run 补入权威面；正控 rc=0 / 负控 rc=1；本波主批 tip 双 run 双 success + 收尾批 Build failure（结构性红因，见 §六）+ Secret success，四 run 同波补登记（契约㉒ 第三分支） | `g0_ci_runs_w111.txt` |
 
 ## 四、外审问题收口（逐条）
 
@@ -78,6 +78,8 @@
 | 4 | 分支回归（isCurrent） | ✅ | conversationId 换新 / sandboxId 沿用 / 计划块恢复 + `plan_mirror=drift ui=0 tool=8` 账；含进程重启后分支 |
 
 ## 六、未行使 / 边界（不得写成通过）
+
+- **CI 收尾批 Build failure（结构性红因，非代码缺陷）**：收尾批 `a5c20e9` 含 evidence（.txt）⇒ Build 触发 ⇒ verify step 查 BASE_SHA（主批 tip `5fab0c3`）的 run 登记 ⇒ 按旧契约「本波 tip 归下一波」未登记 ⇒ rc=1 红（`48488023962`）。五 job 中仅 Unit tests（verify step）红，Arch guard / Lint / Assemble / Secret 全绿；主批 `5fab0c3` Build 五 job 全 success。处置：主批 + 收尾批四 run 同波补登记（事实补录），契约㉒ 增补第三分支（收尾批含 evidence ⇒ 主批 tip run 须同波登记），W112 起执行；红 run 如实登记不删。
 
 - MCP 端到端 ⛔vacuous（用户明示不测）。
 - `skill_create` 模型侧 / `toolsGraph` per-session / RunnerCache BUSY ⛔。
