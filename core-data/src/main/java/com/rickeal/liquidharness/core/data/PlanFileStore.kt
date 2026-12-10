@@ -9,13 +9,10 @@ import java.io.File
 /**
  * 计划状态的沙箱落盘（W110 批1，六面「真值源层」的 core-data 实现）。
  *
- * 用同步 IO 而非 `JsonFileStore`：本端口在工具执行线程 / 首次快照被调，无挂起点，而
- * `JsonFileStore` 的 read/write 是 suspend（非挂起上下文只能 `runBlocking` 再生一层事件循环）。
- * 文件很小（≤12 条 × ~150 字符），`readText/writeText` 足够，并发用 `@Synchronized`。
- *
- * `load()`：无文件 / 解析失败 ⇒ null（按空计划起）；**不覆盖**损坏文件（保留现场）。
- * `persist()`：写同目录 `.tmp` 再 rename（Windows 目标已存在时退化直写）；失败静默但
- * **清理 tmp**（不留半截残留，W112）。
+ * 同步 IO 而非 `JsonFileStore`：本端口在工具执行线程 / 首次快照被调、无挂起点，而其
+ * read/write 是 suspend（非挂起上下文只能 `runBlocking`）。文件很小（≤12 条 × ~150 字符），
+ * `readText/writeText` 足够，并发用 `@Synchronized`。`load()`：无文件 / 解析失败 ⇒ null（按空
+ * 计划起），不覆盖损坏文件；`persist()`：写 `.tmp` 再 rename（目标已存在退化直写），失败静默但清理 tmp（W112）。
  */
 class PlanFileStore(private val file: File) : PlanPersister {
 
@@ -36,8 +33,7 @@ class PlanFileStore(private val file: File) : PlanPersister {
             val parent = file.parentFile
             if (parent != null && !parent.exists()) parent.mkdirs()
             val payload = AgentJson.json.encodeToString(ListSerializer(PlanStep.serializer()), steps)
-            // 唯一 tmp 名（照 JsonFileStore）：LRU 双建时两份 store 可能并存，共享 tmp 会交错
-            // 写出半截 JSON 再被 rename 成正式文件（计划静默清空）。
+            // 唯一 tmp 名（照 JsonFileStore）：共享 tmp 会在 LRU 双建时交错写出半截 JSON 再被 rename（计划静默清空）。
             tmp = File(parent, file.name + ".tmp." + System.nanoTime())
             tmp.writeText(payload)
             if (!tmp.renameTo(file)) {
@@ -45,9 +41,8 @@ class PlanFileStore(private val file: File) : PlanPersister {
                 tmp.delete()
             }
         } catch (_: Exception) {
-            // best-effort：计划落盘失败不该让工具调用失败（见 PlanPersister 契约）。
-            // 失败路径也清 tmp（W112，外审 P3④）：目标路径被目录占用时每次 persist 都会
-            // 积一个 tmp；rename 成功后 tmp 已不存在，delete() 幂等无害。
+            // best-effort：落盘失败不该让工具调用失败（见 PlanPersister 契约）；失败路径也清 tmp
+            //（W112，外审 P3④）：目标被目录占用时每次 persist 积一个 tmp；rename 成功后 tmp 已不存在，delete() 幂等无害。
             tmp?.delete()
         }
     }

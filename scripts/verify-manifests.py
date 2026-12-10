@@ -64,6 +64,11 @@ PAPER_HEAD = re.compile(r"^head\s*=\s*([0-9a-fA-F]{40})\s*$")
 PAPER_DECLARED_TOTAL = re.compile(r"CASES\s*\+\s*\d+\s*条循环外独立控制\s*=\s*(\d+)")
 PAPER_TOTAL_FALLBACK = re.compile(r"=\s*(\d+)\s*[；;]")
 PAPER_PASS_LINE = re.compile(r"^PASS\s")
+# W113（外审 P1）：PASS 行条目形态 —— `PASS  <id>  <描述>`（pass_case 的 printf 口径）。
+PAPER_PASS_ENTRY = re.compile(r"^PASS\s{2}(\S+)\s+(.*)$")
+# W113：arch-guard-selftest.sh 的 CASES 数组条目（首两字段 = 守卫 ID | 描述）。
+# 描述字段可含 `\"` 转义引号（G19），故字符类只排 `|`。
+SELFTEST_CASE_LINE = re.compile(r'\s*"([^|]+)\|([^|]+)\|')
 
 
 def display_path(root: str, path: str) -> str:
@@ -74,12 +79,46 @@ def display_path(root: str, path: str) -> str:
         return "<path>"
 
 
-def check_selftest_paper(path: str, root: str):
-    """W104（ⓒ）：selftest 证据纸三件自洽对账，返回 faults（空 = 全绿）。
+def parse_selftest_cases(root: str):
+    """W113（外审 P1）：从 scripts/arch-guard-selftest.sh 解析 CASES 清单。
 
-    ① 抬头 head = <40位hex> 合法；② 抬头声明总数 T 存在；③ 正文 `PASS ` 行数 == T。
-    任一缺失或不符 ⇒ FAULT，由 main 合并成 rc≠0（判红），不得 vacuous 绿。
-    只读这一个文件；不传 --selftest-paper 时本函数不被调用，老波口径零变化。
+    返回 [(id, desc)]；脚本缺失 / 数组为空 ⇒ None（调用方 fail-closed 判 FAULT）。
+    CASES 描述里 shell 双引号内的 `\\"` 转义在此还原为 `"`（与 selftest 实际
+    print 出的 PASS 行同形，否则 G19 等含引号证据串永远对不上）。
+    """
+    path = os.path.join(root, "scripts", "arch-guard-selftest.sh")
+    if not os.path.isfile(path):
+        return None
+    try:
+        text = read_bytes(path).decode("utf-8", "replace")
+    except OSError:
+        return None
+    cases = []
+    in_arr = False
+    for line in text.splitlines():
+        if line.startswith("CASES=("):
+            in_arr = True
+            continue
+        if not in_arr:
+            continue
+        if line.startswith(")"):
+            break
+        m = SELFTEST_CASE_LINE.match(line)
+        if m:
+            cases.append((m.group(1), m.group(2).replace('\\"', '"')))
+    return cases or None
+
+
+def check_selftest_paper(path: str, root: str):
+    """W104（ⓒ）+ W113（外审 P1）：selftest 证据纸自洽对账，返回 faults（空 = 全绿）。
+
+    ① 抬头 head = <40位hex> 合法；② 抬头声明总数 T 存在；③ 正文 `PASS ` 行数 == T；
+    ④ **PASS 行 (id, 描述) 去重**（同条目出现两次 = 凑数，W112 g6 实锤：缺 G1、重复 G9
+    仍凑够 52 条放行）；⑤ **与 arch-guard-selftest.sh 的 CASES 清单对账** —— 每条
+    CASES 的 (id, 描述) 必须在纸内有对应 PASS 行（循环外独立控制是合法额外行，由
+    ②③ 的总数对账约束）。任一缺失或不符 ⇒ FAULT，由 main 合并成 rc≠0（判红），
+    不得 vacuous 绿。只读这一个文件 + CASES 源；不传 --selftest-paper 时本函数不被
+    调用，老波口径零变化。
     """
     faults = []
     abs_path = path if os.path.isabs(path) else os.path.join(root, path)
@@ -118,9 +157,33 @@ def check_selftest_paper(path: str, root: str):
     if declared is not None and pass_lines != declared:
         faults.append(f"正文 PASS 行数 {pass_lines} != 抬头声明总数 {declared}")
 
+    # W113（外审 P1）④：PASS 行条目去重。
+    pass_entries = []
+    for line in lines:
+        m = PAPER_PASS_ENTRY.match(line)
+        if m:
+            pass_entries.append((m.group(1), m.group(2).rstrip()))
+    seen = {}
+    for entry in pass_entries:
+        seen[entry] = seen.get(entry, 0) + 1
+    for entry, count in seen.items():
+        if count > 1:
+            faults.append(
+                "PASS 行重复（凑数嫌疑）×%d：PASS  %s  %s" % (count, entry[0], entry[1]))
+
+    # W113（外审 P1）⑤：与 CASES 清单对账（fail-closed：解析不出清单即 FAULT）。
+    cases = parse_selftest_cases(root)
+    if cases is None:
+        faults.append("无法解析 scripts/arch-guard-selftest.sh 的 CASES 清单（fail-closed）")
+    else:
+        paper_set = set(pass_entries)
+        missing = [c for c in cases if c not in paper_set]
+        for c in missing:
+            faults.append("CASES 缺 PASS 行：PASS  %s  %s" % c)
+
     if not faults:
         print(f"selftest-paper: {disp}  head={head[:12]}…  "
-              f"total={declared}  pass={pass_lines}  自洽 OK")
+              f"total={declared}  pass={pass_lines}  cases={len(cases)}  自洽 OK")
     return faults
 
 

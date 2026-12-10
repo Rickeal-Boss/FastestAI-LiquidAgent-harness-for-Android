@@ -47,7 +47,7 @@
 | w46 | 三路 0 / scanned=1843（W112 订正，g7 实纸值）/ rc=0 | `g7_secretgate_w111.txt` |
 | 真机 | journal **426→436**（5 对 0 孤儿）；注入正控 + 唯一性 + 分支回归 | `g5_device_w111.txt` |
 | verify-manifests | **53/681 rc=0** | `verify_manifests_w111_final.txt` |
-| 契约㉒ | W110 三 run + W109 双 run 补入权威面；正控 rc=0 / 负控 rc=1；本波主批 tip 双 run 双 success + 收尾批 Build failure（结构性红因，见 §六）+ Secret success，四 run 同波补登记（契约㉒ 第三分支） | `g0_ci_runs_w111.txt` |
+| 契约㉒ | W110 三 run + W109 双 run 补入权威面；正控 rc=0 / 负控 rc=1；本波主批 tip 双 run 双 success + 收尾批 Build failure（结构性红因，见 §六）+ Secret success，四 run 同波补登记（契约㉒ 第三分支）；【W113 注】本波修复批 `4934a46` 双 run + 收尾补记真 tip `3891502` Secret `48489883403` 的补登记见 `docs/w105-dispatch.md` §五【W112 补登 + 用户裁决】 | `g0_ci_runs_w111.txt` |
 
 ## 四、外审问题收口（逐条）
 

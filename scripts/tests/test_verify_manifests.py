@@ -153,5 +153,84 @@ class RealManifestTests(unittest.TestCase):
                        len(result["bad"]), result["selfref"]))
 
 
+class SelftestPaperGuardTests(unittest.TestCase):
+    """W113（外审 P1）：--selftest-paper 的 PASS 去重 + CASES 对账判据。
+
+    W112 g6 纸实锤：缺 G1、末尾重复 G9 仍凑够 52 条，旧判据只数 PASS 行数放行。
+    新判据必须：① CASES 解析 48 条（含 `\\"` 转义还原）；② 真缺陷纸必红（正控）；
+    ③ 补齐后的纸放行（不误伤）。
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.root = str(MODULE_PATH.parents[1])
+        cls.real_paper = os.path.join(
+            cls.root, "evidence", "raw", "w112", "g6_selftest_w112.txt")
+
+    def _write_tmp_paper(self, lines):
+        tmp = Path(tempfile.mkdtemp(prefix="vm-w113-"))
+        wave = tmp / "evidence" / "raw" / "w112"
+        wave.mkdir(parents=True)
+        paper = wave / "g6_selftest_w112.txt"
+        paper.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        return str(paper)
+
+    def test_cases_parse_yields_48_with_unescaped_quotes(self):
+        cases = VM.parse_selftest_cases(self.root)
+        self.assertIsNotNone(cases)
+        self.assertEqual(48, len(cases))
+        g19 = [c for c in cases if c[0] == "G19"]
+        self.assertEqual(1, len(g19))
+        # shell 双引号内的 \" 已还原，与 selftest 实际 print 的 PASS 行同形
+        self.assertIn('log("Authorization=" + secret)', g19[0][1])
+
+    def test_cases_source_missing_is_fail_closed(self):
+        tmp = Path(tempfile.mkdtemp(prefix="vm-w113-"))
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.assertIsNone(VM.parse_selftest_cases(str(tmp)))
+
+    def test_w112_defective_paper_is_fault(self):
+        faults = VM.check_selftest_paper(self.real_paper, self.root)
+        self.assertTrue(any("重复" in f for f in faults), faults)
+        self.assertTrue(
+            any("CASES 缺 PASS 行" in f and " G1  " in f for f in faults), faults)
+
+    def test_repaired_paper_passes(self):
+        with open(self.real_paper, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        cases = VM.parse_selftest_cases(self.root)
+        g1 = [c for c in cases if c[0] == "G1"][0]
+        out = []
+        seen_caps = False
+        g1_done = False
+        for line in lines:
+            if line.startswith("PASS  G9  ") and "caps 审阅基线缺失" in line:
+                if seen_caps:
+                    continue  # 丢掉重复的末条 G9
+                seen_caps = True
+            if not g1_done and line.startswith("PASS  G1b"):
+                out.append("PASS  %-5s %s" % g1)  # 补回丢失的 G1
+                g1_done = True
+            out.append(line)
+        self.assertTrue(g1_done and seen_caps)
+        paper = self._write_tmp_paper(out)
+        self.assertEqual([], VM.check_selftest_paper(paper, self.root))
+
+    def test_synthetic_duplicate_is_fault(self):
+        cases = VM.parse_selftest_cases(self.root)
+        first = cases[0]
+        lines = [
+            "head = " + "a" * 40,
+            "cmd  = bash scripts/arch-guard-selftest.sh（48 条 CASES + 0 条循环外独立控制 = 2）",
+            "-------------------------------------------------------------------",
+            "PASS  %-5s %s" % first,
+            "PASS  %-5s %s" % first,
+        ]
+        paper = self._write_tmp_paper(lines)
+        faults = VM.check_selftest_paper(paper, self.root)
+        self.assertTrue(any("重复" in f for f in faults), faults)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
