@@ -1845,8 +1845,48 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **批4 拓扑（分支）**：`ChatViewModel.branchConversation()`（复用抽出的 `resetForNewContext()`，身份走 `branch()`：新 conversationId + 同 sandboxId + 模板沿用）+ 溢出菜单「从当前对话分支」+ AppNavHost 接线；分支落盘后立即 `syncPlanMirror`（共享沙箱 ⇒ 共享计划，UI 不出现「计划凭空消失」）。A5「分支间计划是否隔离」仍待字面：按现状语义落地、**不代裁**；分支单向门（无会话列表，回不到父对话）如实登记 ⚠️。
 
-> **判据（机器输出，证据件 `evidence/raw/w110/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43491/43500**；`fulltest` **1091/0/0/0**（= build.yml `EXPECTED_TESTS` 同笔）；`:app:assembleDebug` BUILD SUCCESSFUL（APK 70110468 字节）；selftest 全套 **52/52**（48 CASES + 4 独立控制，1557s 独占）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0（scanned=1816 rc=0）。真机（Android 13，有线 adb）：六面四批逐面正控 —— `plan.json` 8 条落盘；重启后首 run `plan_mirror=drift ui=0 tool=8`（负控：紧随再发一条计数不增）；计划块恢复；「展开另有 2 条」→ 8 行 +「收起」；分支后 conversationId 换新 / sandboxId 沿用 / 计划块保留；`current` 后缀节点数 == 1。journal **416→424**（4 对 started/settled、0 孤儿、tools=1/1/0/1、cancelled=false）。不截图、deviceLogTail 3 行过脱敏门、整段 logcat 未回灌。
+> **判据（机器输出，证据件 `evidence/raw/w110/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43491/43500**；`fulltest` **1091/0/0/0**（= build.yml `EXPECTED_TESTS` 同笔）；`:app:assembleDebug` BUILD SUCCESSFUL（APK 70110468 字节）；selftest 全套 **52/52**（48 CASES + 4 独立控制，1557s 独占，【W111 订正】纸已补 cmd/at/note 抬头 ⇒ `--selftest-paper` total=52 pass=52 自洽 OK）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0（scanned=1830 rc=0，【W111 订正】原稿写 1816，按 g7 实纸统一）。真机（Android 13，有线 adb）：六面四批逐面正控 —— `plan.json` 8 条落盘；重启后首 run `plan_mirror=drift ui=0 tool=8`（负控：紧随再发一条计数不增）；计划块恢复；「展开另有 2 条」→ 8 行 +「收起」；分支后 conversationId 换新 / sandboxId 沿用 / 计划块保留；`current` 后缀节点数 == 1。journal **416→424**（4 对 started/settled、0 孤儿、tools=1/1/0/1、cancelled=false）。不截图、deviceLogTail 2 行过脱敏门（【W111 订正】原稿写 3 行，按 g5 实纸统一为 2 行）、整段 logcat 未回灌。
 
-> **契约㉒**：W109 tip `8140b57` 双 run `48331472320`（Build）/ `48331472298`（Secret scan）公开 API 四字段实取（completed/success/push）并补入 `docs/w105-dispatch.md` §五；本波 tip 双 run 由 W111 首笔补登记。
+> **契约㉒**：W109 tip `8140b57` 双 run `48331472320`（Build）/ `48331472298`（Secret scan）公开 API 四字段实取（completed/success/push）并补入 `docs/w105-dispatch.md` §五。【W111 订正】本波为两次 push：主批 `d805b51` 双 run `48359758767`（Build，五 job 全 success）/ `48359758887`（Secret scan）+ 收尾批 `100c3ec9` 纯 docs 仅 Secret 单行 `48360401385` —— 原稿误把主批称「本波 tip」且本段无任何 run id（外审 P1），三 run 已由 W111 首笔按「主批分支① + 收尾批分支②」补入权威登记面；W111 自身 tip run 由 W112 首笔补登记。
 
 > **未行使（如实）**：MCP 端到端 ⛔vacuous（用户明示不测）；`skill_create` 模型侧 / `toolsGraph` per-session / RunnerCache BUSY ⛔；冷启首帧窗口 / 等待窗口内 stop ⚠️（毫秒窗口 adb 不可构造）；A5 分支隔离新语义 / CPM 真关键路径 / 会话列表 UI ⛔ 待用户字面；`PlanFileStore.persist` 失败路径无注入判据 ⚠️（契约有文档、无测试）；分支单向门 ⚠️。
+
+> **【W111 订正】常驻八件表表化**（外审 P2 收口：本段原无表，与派单卡 §〇 / 验收物 §二.1 / 交接 §五 的「四处一致」名实不符；此处补成同一张表，上方 prose 保留为历史形态）：
+
+| # | 事项 | 终态 | W110 处置 |
+|---|---|---|---|
+| 1 | 行数 43500 冻结 | 用户明示不解冻 | 批0 腾行后全仓 **43491/43500**（终态）；余 9 不结转 |
+| 2 | tip run 递归死结 | 呈用户字面、不代裁 | 三选项仍待；本波按分支①补 W109 tip 双 run（`48331472320`/`48331472298`） |
+| 3 | 销账三件套（到点预设 / 真机构造 / 销账权） | 呈用户字面、不代裁 | 维持挂账（W16-03 等行状态列零动） |
+| 4 | 隐私历史重写 | 三选项待裁 | 不动、不 force-push；备份在仓外 |
+| 5 | 分支隔离新语义（A5：分支间计划是否隔离） | 呈用户字面、不代裁 | 按**现状语义**（共享沙箱 ⇒ 共享计划）落批4；隔离属新语义，不发明 |
+| 6 | g6 head↔树绑定截止波 | 呈用户字面给波号 | 无截止波；本波纸 52/52 自洽 |
+| 7 | 方向2 剩余口径（cap 微调 / 425 行用途） | 呈用户排期输入、不代裁 | 本波行位由批0 收编解决（未调 cap）；425 行用途未定，挂账不销 |
+| 8 | UI 大改放行门禁 | 用户已给方向字面 | A–E 清单 **本波大幅推进**（B1–B4 落地、E1 前置解除），但「全类核销」未齐 ⇒ UI 大改仍 ⛔ 不得先于核销 |
+
+### W111 段（2026-12-10）— W110 外审修补波（判据链修复 + 六面语义补全 + 契约㉒ 两批口径收口）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff 交接文档……读审查报告（W110 四份）……不要为了 KPI 仓促导致出问题，仔细一步步处理；六面生产代码批1–4 开工；MCP 暂不测试；改完本地编译后进行本地功能 adb 调试（工作空间里编译工具），真机测试没问题老规矩推仓库及 CI 构建；收尾契约验收物老规矩，交外部审查团队的制品清单；本次任务停于此，交由外部团队审查」。本波是**修补波**：六面批1–4 已于 W110 落地（四审共识「可收不返工」），本波按四份外审报告修补——判据链修复（g6 抬头 / g0 正负控 / 契约㉒ 两批三 run / 台账八件表 / ⓒ 栏恢复 / E1·E3·scanned·deviceLogTail 订正）+ 六面语义补全（关键路径唯一性写点 / 注入面设备正控 / persist 失败判据 / 分支 isCurrent 代次门）。状态列零动；段号 85 → **86**；模块 22；`@Test` 1091 → **1093**（EXPECTED_TESTS 同笔）。
+
+> **判据链修补（外审 P1/P2 收口）**：g6 纸补 cmd/at/note 抬头 ⇒ `--selftest-paper` total=52 pass=52 自洽 OK（52 条 PASS 行与数字一字未动）；g0 纸补 W110 两批三 run 观测 + `--check-runs` 正控 rc=0 / 负控 rc=1（仓外副本，假 id 不入纸）；`w105-dispatch` §五 表内补 5 行（W109 tip 双行 + W110 主批 `d805b51` 双行 + 收尾批 `100c3ec9` Secret 单行，契约㉒ 分支①②）并四处统一契约㉒ 句（原稿误把主批称「本波 tip」且全无收尾批待办，外审 P1 第十一次循环）；台账 W110 段补八件表；验收物 ⓒ 栏恢复 W109 同型口径（删 G24/`sensor_scan` 模板残留）；backlog E1 497/500、E3 426/212；scanned 1830、deviceLogTail 2 行统一；勘误索引 §五 补六条（批0 实删 27 行清单 / 第三锚自签名已知余量 / g5 时序 / build.yml 929 历史注释 / g6·g0 订正 / 注入口径）。W110 锁件 g0/g5/g6 按「重出纸 + 重生成 MANIFEST」订正，W105–W109 锁件一字未动。
+
+> **六面语义补全（生产代码）**：① 关键路径唯一性 —— `PlanStateHolder.update()` 置 in_progress 时写点把其他 IN_PROGRESS 降回 pending（「唯一 IN_PROGRESS = 当前节点」由代码保证；JVM 判据变异必红 + 真机 ` current` 恰 1 节点 + two 回 PENDING）；② 分支代次门 —— `branchConversation()` 的 `syncPlanMirror` 传 `runGate.isCurrent(generation)`（**首版误用 isActive**：`newConversation()` 置 accepting=false ⇒ isActive 恒假，分支后计划块消失——真机抓出，改 isCurrent 修复，两次分支 + 进程重启后分支均正控，过程如实记录 g5 §4）；③ `planTruth ?: _state.value.plan` 补「镜像兜底被段门控遮蔽不生效」注释；④ `PlanFileStoreTest` +persist 失败注入判据（目标被目录占用 ⇒ 静默不抛）。KDoc 收编 5 行保行位（43491 + 9 − 5 = **43495**）。
+
+> **判据（机器输出，证据件 `evidence/raw/w111/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43495/43500**；`fulltest` **1093/0/0/0**（= build.yml `EXPECTED_TESTS '1093'` 同笔）；`:app:assembleDebug` BUILD SUCCESSFUL（APK 70111056 字节）；selftest 全套 **52/52**（48 CASES + 4 独立控制，1617s 独占，`--selftest-paper` 自洽 OK）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0（scanned=1837 rc=0）；`verify-manifests` **53/681 rc=0**。真机（Android 13，有线 adb）：`plan.json` 8 条回归；**注入面端到端正控**（prompt「mark the step titled six as done」⇒ 模型 plan_update index=6、six=DONE，依赖 system 计划段，偶然率 1/8）；关键路径唯一性（index=1 in_progress 后 two 回 PENDING、`current` 节点恰 1）；分支回归 ×3（conversationId 换新 / sandboxId 沿用 / 计划块恢复 + `plan_mirror=drift ui=0 tool=8` 账）。journal **426→436**（5 对 started/settled、0 孤儿、tools=1/0/1/2/1、cancelled=false）。不截图、deviceLogTail 2 行过脱敏门、整段 logcat 未回灌。
+
+> **契约㉒**：W110 主批 `d805b51` 双 run `48359758767`（Build，五 job 全 success）/ `48359758887`（Secret scan）+ 收尾批 `100c3ec9` 单行 `48360401385`（Secret）+ W109 tip 双行 `48331472320`/`48331472298`，由 W111 首笔补入 `docs/w105-dispatch.md` §五 权威登记面（公开 API 四字段实取 completed/success/push）；差集正控 rc=0 / 负控 rc=1 见 `evidence/raw/w111/g0_ci_runs_w111.txt`。本波 tip run 由 W112 首笔补登记。
+
+> **未行使（如实）**：MCP 端到端 ⛔vacuous（用户明示不测）；`skill_create` 模型侧 / `toolsGraph` per-session / RunnerCache BUSY ⛔；冷启首帧窗口 / 等待窗口内 stop ⚠️（毫秒窗口 adb 不可构造）；A5 分支隔离新语义 / CPM 真关键路径 / 会话列表 UI ⛔ 待用户字面；`PlanStateHolder` 并发窗 JVM 多线程判据 ⚠️；分支单向门 ⚠️；注入面正控偶然率 1/8、复述通道回复正文不在 dump 树未作判据 ⚠️。
+
+> **常驻八件表**（对齐派单卡 §〇 / 验收物 §二.1 / 交接 §五）：
+
+| # | 事项 | 终态 | W111 处置 |
+|---|---|---|---|
+| 1 | 行数 43500 冻结 | 用户明示不解冻 | **43495/43500**（+9 行为 −5 收编）；余 5 不结转 |
+| 2 | tip run 递归死结 | 呈用户字面、不代裁 | 三选项仍待；本波按「主批①+收尾②」补 W110 三 run |
+| 3 | 销账三件套（到点预设 / 真机构造 / 销账权） | 呈用户字面、不代裁 | 维持挂账 |
+| 4 | 隐私历史重写 | 三选项待裁 | 不动、不 force-push；备份在仓外 |
+| 5 | 分支隔离新语义（A5：分支间计划是否隔离） | 呈用户字面、不代裁 | 现状语义维持；isCurrent 门不改隔离语义 |
+| 6 | g6 head↔树绑定截止波 | 呈用户字面给波号 | 无截止波；本波纸 52/52 自洽 |
+| 7 | 方向2 剩余口径（cap 微调 / 425 行用途） | 呈用户排期输入、不代裁 | 425 行用途未定，挂账不销；第三锚自签名登记为已知余量 |
+| 8 | UI 大改放行门禁 | 用户已给方向字面 | A–E 全类核销未齐 ⇒ UI 大改仍 ⛔ 不得先于核销 |

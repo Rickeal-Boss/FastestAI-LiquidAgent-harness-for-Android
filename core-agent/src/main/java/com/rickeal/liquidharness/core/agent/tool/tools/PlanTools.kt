@@ -20,17 +20,15 @@ import com.rickeal.liquidharness.core.model.ToolSpec
  *
  * ## 持久化（W110 批1，六面「真值源层」）
  *
- * 通过 [PlanPersister] 落盘到 `sandboxes/<sid>/plan.json`（与 workspace **同级** —— 模型经
- * canonical jail 读不到它，真值源不会被篡改）。三条边界：best-effort（失败不影响工具结果）、
- * **懒加载**（首次 [snapshot] 才读盘；装配在同步路径、可能在主线程）、重启与 LRU 逐出重建
- * 均从盘恢复（规则值③「逐出即消失」句作废）。
+ * 通过 [PlanPersister] 落盘到 `sandboxes/<sid>/plan.json`（与 workspace **同级**，模型经
+ * canonical jail 读不到它）。三条边界：best-effort（失败不影响工具结果）、**懒加载**（首次
+ * [snapshot] 才读盘；可能在主线程）、重启与 LRU 逐出重建均从盘恢复（规则值③作废）。
  */
 class PlanStateHolder(private val persister: PlanPersister? = null) {
 
     /**
-     * 懒加载与写入的互斥锁（W110 方案席 P1）：先置 `loaded = true` 再读盘的写法会让并发读者
-     * 看到「已加载但 steps 仍空」⇒ 主线程读到空计划（注入空转 / 镜像误判）。
-     * `loaded` 只在**填完 steps 之后**置位，且整个「检查-填-置位」在锁内完成。
+     * 懒加载与写入的互斥锁（W110 方案席 P1）：先置 `loaded = true` 再读盘会让并发读者看到
+     * 「已加载但 steps 仍空」⇒ 空计划注入。`loaded` 只在**填完 steps 之后**置位（锁内完成）。
      */
     private val lock = Any()
 
@@ -66,6 +64,14 @@ class PlanStateHolder(private val persister: PlanPersister? = null) {
             if (index !in snapshot().indices) return false
             val current = steps[index]
             steps = steps.toMutableList().also {
+                // W111 唯一当前节点：置 in_progress 时把其他 IN_PROGRESS 降回 pending（多值会亮两行 current）。
+                if (status == PlanStepStatus.IN_PROGRESS) {
+                    for (j in it.indices) {
+                        if (j != index && it[j].status == PlanStepStatus.IN_PROGRESS) {
+                            it[j] = it[j].copy(status = PlanStepStatus.PENDING)
+                        }
+                    }
+                }
                 it[index] = current.copy(
                     title = title?.let(::oneLineTitle)?.ifEmpty { null } ?: current.title,
                     status = status,
@@ -107,9 +113,8 @@ interface PlanEmittingTool {
 /**
  * `plan_set`：把计划整体摆出来（全量替换）。
  *
- * 参数用「一行一步」文本而不是数组：`ToolParameter` 的线上 schema 没有 `items`，
- * 发 `{"type":"array"}` 会被部分端点拒绝。审批：`plan_set` 弹卡（一次性承诺），
- * `plan_update` 不弹（见其 KDoc）。
+ * 参数用「一行一步」文本（线上 schema 无 `items`，发 `{"type":"array"}` 会被部分端点拒绝）。
+ * 审批：`plan_set` 弹卡（一次性承诺），`plan_update` 不弹（见其 KDoc）。
  */
 class PlanSetTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTool {
 
@@ -256,15 +261,13 @@ fun planMirrorNeedsRefresh(mirror: List<PlanStep>, truth: List<PlanStep>?): Bool
 /**
  * 注入 system 的**计划段**（W110 批2，六面「注入层」+ 宿主核验）。
  *
- * 为什么由宿主渲染：计划真值在工具侧；模型跨 run 看不到上一轮工具结果（历史重建只回灌
- * 气泡的 toolCalls/results，`plan_update` 的输出可能在被压段里）。宿主每 run 注入当前快照，
- * 是「计划进入上下文」的唯一可靠通道。
+ * 为什么由宿主渲染：计划真值在工具侧，模型跨 run 看不到上一轮工具结果（历史重建只回灌气泡
+ * 的 toolCalls/results，`plan_update` 输出可能在被压段里）⇒ 宿主每 run 注入是唯一可靠通道。
  *
  * ## 宿主核验（本函数即判据）
  *
  * 注入前核验快照**可无损回读**：步骤非空、行数 == 步骤数、每行 `<i>. [<wire>] ` 开头
- * （标题已在写点单行化）。不过 ⇒ 返回 null，调用方**不注入**（fail-closed），绝不给模型
- * 一段行号错位的计划。
+ * （标题已在写点单行化）；不过 ⇒ 返回 null 不注入（fail-closed），绝不给行号错位的计划。
  *
  * ⚠️ 代价：计划在 run 间变化 ⇒ 本段变化 ⇒ 段**之后**的内容（STOP_CONDITIONS + 整段 history）
  * 本 run 不再命中前缀缓存，段之前仍命中 —— 这是把本段排在靠尾部的唯一理由。
@@ -290,8 +293,7 @@ fun planTools(holder: PlanStateHolder): List<Tool> = listOf(
 /**
  * 单步标题的字符上限（W102 从 [PlanSetTool] 的 companion 提到文件级）。
  *
- * `plan_set` 一直截断到 120；`plan_update` 的 `title` 此前**没有上限**——同一条计划块里的
- * 两行可能一行 120、另一行上万字符（工具结果与回灌文本同比例膨胀）。两处共用同一常量，
- * 语义与 `plan_set` 对齐：超长截断而不是拒绝（模型给长标题不是错误，是啰嗦）。
+ * `plan_set` 一直截断到 120；`plan_update` 的 `title` 此前无上限 —— 同块两行可能一行 120、
+ * 另一行上万字符。两处共用同一常量，超长截断而不是拒绝（长标题不是错误，是啰嗦）。
  */
 private const val MAX_TITLE_CHARS = 120

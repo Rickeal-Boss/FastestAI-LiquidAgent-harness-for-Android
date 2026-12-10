@@ -1,5 +1,8 @@
 head = 8140b578c839f5cd41ad7b59618109f54d6dcc23
 dirty = yes
+cmd  = bash scripts/arch-guard-selftest.sh（48 条 CASES + 4 条循环外独立控制 = 52）
+at   = 2026-12-09T16:40Z
+note = 全套 52/52 PASS（W109 同为 48 CASES + 4 独立控制，本波 CASES 不变；纸内 PASS 行 52 与抬头总数 52 自洽）。1557s 为本机环境值，判据看 PASS 数。【W111 格式订正】本纸原组纸时漏 cmd/at/note 抬头 ⇒ `--selftest-paper` FAULT「抬头缺少总数声明」（W110 外审 P1/P2）；52 条 PASS 行与数字一字未动，仅补抬头三行。
 arch-guard-selftest: head = 8140b578c839f5cd41ad7b59618109f54d6dcc23  at = 2026-12-09T16:40:17Z
 ================ arch-guard-selftest（48 个变异自证 case） ================
 repo = <workspace>

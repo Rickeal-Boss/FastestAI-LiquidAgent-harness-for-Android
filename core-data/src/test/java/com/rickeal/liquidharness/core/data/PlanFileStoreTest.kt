@@ -68,4 +68,22 @@ class PlanFileStoreTest {
 
         assertEquals(listOf("new-one", "new-two"), store.load()?.map { it.title })
     }
+
+    /**
+     * persist 失败路径注入判据（W111，外审指「契约有文档、无测试」）：目标路径被目录占用时
+     * tmp rename 与直写都会失败 ⇒ 按契约**静默吞掉**（不向工具调用传播异常），且原目录不被
+     * 破坏。变异：把 catch 改成 rethrow ⇒ 本测试必红。
+     */
+    @Test
+    fun persistFailureIntoOccupiedPathIsSilent() {
+        val dir = File.createTempFile("plan-store-occupied", "").let { it.delete(); it }
+        val occupied = File(dir, "plan.json")
+        assertTrue(occupied.mkdirs(), "test premise: occupied path must be a directory")
+        val store = PlanFileStore(occupied)
+
+        store.persist(listOf(step("x")))
+
+        assertTrue(occupied.isDirectory)
+        assertNull(store.load())
+    }
 }

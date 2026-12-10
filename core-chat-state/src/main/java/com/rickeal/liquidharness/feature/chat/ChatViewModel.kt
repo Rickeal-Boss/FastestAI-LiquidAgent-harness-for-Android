@@ -174,16 +174,18 @@ class ChatViewModel(
 
     /**
      * 从当前对话**分支**（W110 批4）：新 conversationId + 沿用父 sandboxId（共享文件工作区与
-     * 计划状态，见 `w105-acceptance` 规则值①②③）+ 全新上下文。复用 [resetForNewContext]；
+     * 计划状态，见 `w105-acceptance` 规则值①②③）+ 全新上下文；复用 [resetForNewContext]，
      * 身份走 `branch()` 而不是 `rotate()`。
      */
     fun branchConversation() {
         resetForNewContext()
+        val generation = runGate.currentGeneration()
         viewModelScope.launch {
             if (session.branch(::onIdentitySaveFailed)) {
                 syncMcpTools(session.identity.sandboxId)
                 // 共享沙箱 ⇒ 共享计划：分支后立刻把工具侧真值刷进镜像（否则 UI 像「计划丢了」）。
-                ops.syncPlanMirror(session.identity.sandboxId)
+                // W111：isCurrent 代次门（isActive 含 accepting，分支态恒假会误杀刷新）防连点串台。
+                ops.syncPlanMirror(session.identity.sandboxId) { runGate.isCurrent(generation) }
             }
         }
     }
@@ -237,9 +239,8 @@ class ChatViewModel(
         if (text.isEmpty() && attachments.isEmpty()) return
 
         // 历史取**发送前**的气泡（不含本条输入：本次输入走 AgentRequest.userInput，
-        // 内核自己追加到工作副本尾部，见 AgentRequest.userInput 的 KDoc）。
-        // 手动压缩的压缩区在这里生效：压缩区气泡不再进 history（气泡仍在列表里，
-        // 头部头锚保序 ⇒ 前缀缓存命中延续）。
+        // 内核自己追加到工作副本尾部，见 AgentRequest.userInput 的 KDoc）。手动压缩的
+        // 压缩区在这里生效：压缩区气泡不再进 history（头部头锚保序 ⇒ 前缀缓存命中延续）。
         val history = snapshot.bubbles.toHistoryMessages(snapshot.compression)
 
         // 发送侧装饰（/name 行首归一 + 白名单过滤，见 ChatSkillInput）：气泡与 wire 用**同一份**
@@ -348,6 +349,7 @@ class ChatViewModel(
                     memoryText = promptContext.memoryText.ifBlank { null },
                     skillsSection = promptContext.skillsSection,
                     // W110 批2：注入源 = 工具侧真值（不可无损回读 ⇒ 空串，不注入）。
+                    // W111：truth=null ⇔ 沙箱无计划工具 ⇒ 段门控必 false，镜像兜底不生效（防空值保留）。
                     planSection = renderPlanSection(planTruth ?: _state.value.plan).orEmpty(),
                     mode = _state.value.mode,
                     // 模板用**建会话时的快照**：system 段在 run 内必须字节稳定（中途改模板会

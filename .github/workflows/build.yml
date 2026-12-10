@@ -256,7 +256,10 @@ env:
   # W110：+15 = 六面批1–4 判据（PlanToolsTest 追加持久化/注入段/镜像规则 8 条 ⇒ 16 条、
   #   PlanFileStoreTest 5、PlanProgressTest 追加关键路径 1 ⇒ 2、AgentPromptComposerTest
   #   追加计划段门控 1）⇒ 1076 + 15 = 1091。
-  EXPECTED_TESTS: '1091'
+  # W111：+2 = 唯一 IN_PROGRESS 写点判据 1（PlanToolsTest，W111 外审「唯一 IN_PROGRESS
+  #   未约束」收口）+ persist 失败路径注入判据 1（PlanFileStoreTest，外审「契约有文档、
+  #   无测试」收口）⇒ 1091 + 2 = 1093。
+  EXPECTED_TESTS: '1093'
 
 jobs:
   # ===========================================================================

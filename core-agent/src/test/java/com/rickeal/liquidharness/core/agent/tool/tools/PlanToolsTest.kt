@@ -95,6 +95,26 @@ class PlanToolsTest {
         assertTrue(result.output.contains("2. [in_progress] b"))
     }
 
+    /**
+     * W111 唯一当前节点（写点判据）：置新 in_progress 时，写点把**其他** IN_PROGRESS 降回
+     * pending —— 「唯一 IN_PROGRESS = 当前节点」由代码保证而非模型自律（多值时 UI 会亮两行
+     * ` current`，与文档措辞不符）。变异：删 update 里的降级循环 ⇒ 本测试必红。
+     */
+    @Test
+    fun planUpdateDemotesOtherInProgressToKeepSingleCurrent() {
+        val holder = PlanStateHolder()
+        set(holder, "a\nb\nc")
+        assertTrue(update(holder, 2, "in_progress").ok)
+
+        assertTrue(update(holder, 1, "in_progress").ok)
+
+        assertEquals(
+            listOf(PlanStepStatus.IN_PROGRESS, PlanStepStatus.PENDING, PlanStepStatus.PENDING),
+            holder.snapshot().map { it.status },
+        )
+        assertEquals(1, holder.snapshot().count { it.status == PlanStepStatus.IN_PROGRESS })
+    }
+
     /** 五格全部可解析（大小写与连字符宽容），未知值必须被拒而不是静默落成 PENDING。 */
     @Test
     fun planUpdateAcceptsFiveStatusesAndRejectsUnknown() {

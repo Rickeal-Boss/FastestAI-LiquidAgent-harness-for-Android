@@ -93,9 +93,9 @@
 
 | # | 项 | 现态 | 完成判据 |
 |---|---|---|---|
-| E1 | `ChatViewModel.kt` 500/500 单文件顶格 | ✅ **W110 已解**：`resetForNewContext` 抽取 + 分支/核验逻辑落 `ConversationOps` ⇒ **496/500**（余 4）；未抬 cap | 按职责拆（六面逻辑落 ConversationOps，ChatViewModel 薄接线）；**不抬 cap** |
+| E1 | `ChatViewModel.kt` 500/500 单文件顶格 | ✅ **W110 已解**：`resetForNewContext` 抽取 + 分支/核验逻辑落 `ConversationOps` ⇒ **497/500**（余 3；【W111 订正】原写 496/余 4，按 G10 口径实算 497 行）；未抬 cap | 按职责拆（六面逻辑落 ConversationOps，ChatViewModel 薄接线）；**不抬 cap** |
 | E2 | 全仓余 37（43500 冻结、不结转） | 【W110】批0 收编后 **43491/43500**（余 9）；未调 cap | 任何新增 `.kt` 先腾行 |
-| E3 | `core-chat-state` 余 425 / `core-chat-history` 余 176 | 拆分后实余 | 六面批可装入，按波排不塞满 |
+| E3 | `core-chat-state` 余 426 / `core-chat-history` 余 212 | 拆分后实余（【W111 订正】原写 425/176 为 W107 拆分旧值；按 W110 g1 纸实占 1074/1500 与 388/600 重算） | 六面批可装入，按波排不塞满 |
 
 ---
 

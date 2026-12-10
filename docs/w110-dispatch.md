@@ -54,7 +54,7 @@
 | 六面 | 批 | 判定 | 依据 |
 |---|---|---|---|
 | 持久化 | 1 | ✅ | 沙箱 `plan.json` 写盘；重启后 holder 懒加载恢复；真机 `plan.json` 8 条 + 重启后 UI 计划块恢复 |
-| 注入（system / 压缩摘要） | 2 | ✅（system 路径） | 第 6 段 + 段门控；不选压缩摘要路径的硬理由：`ContextBudget` 运行中压缩会丢弃 `Role.SYSTEM` 消息 ⇒ 计划会随压缩蒸发 |
+| 注入（system / 压缩摘要） | 2 | ✅（system 路径） | 第 6 段 + 段门控；不选压缩摘要路径的硬理由：`ContextBudget` 运行中压缩会丢弃 `Role.SYSTEM` 消息 ⇒ 计划会随压缩蒸发。证据口径（【W111 订正】外审 P3）：宿主核验面 = 真机 `plan_mirror` 正控；**注入面 = JVM 段门控判据**（设备正控 W111 补：模型复述计划首步） |
 | host 核验 | 2 | ✅ | 注入源 = 工具侧真值；`planMirrorNeedsRefresh` JVM 判据；真机正控 `plan_mirror=drift ui=0 tool=8` 一次、负控不重复 |
 | 可展开 | 3 | ✅ | 真机「展开另有 2 条」→ 8 行 +「收起」；`remember(plan.size)` 防 plan_update 复位 |
 | 关键路径 | 3 | ✅（最小语义） | 唯一 IN_PROGRESS + ` current` 后缀；真机 dump 恰 1 节点。**CPM 式真关键路径 ⛔ 待字面** |
@@ -69,7 +69,7 @@
 | 本地编译 | BUILD SUCCESSFUL；APK **70110468** 字节 | `g4_build_w110.txt` |
 | selftest 全套 | **52/52 PASS**（48 CASES + 4 独立控制，1557s 独占） | `g6_selftest_w110.txt` |
 | w55 | rc=0（23 认领 / 14 样本 / 11 哨兵） | `g2_w55_w110.txt` |
-| w46 隐私门禁 | 三路 0 rc=0（scanned=1816） | `g7_secretgate_w110.txt` |
+| w46 隐私门禁 | 三路 0 rc=0（scanned=1830；【W111 订正】本表曾写 1816，按 g7 实纸统一） | `g7_secretgate_w110.txt` |
 | 真机 | 六面四批逐面正控；journal 416→424（4 对 0 孤儿）；脱敏尾 2 行；不截图 | `g5_device_w110.txt` |
 | CI 四字段 | W109 tip 双 run 补登（公开 API 实取） | `g0_ci_runs_w110.txt` |
 | 勘误索引 | 规则值③ 取代 / 行号指针漂移 / 批0 口径 / 证据件计数 | `g0_errata_index_w110.txt` |
@@ -84,7 +84,7 @@
 | `48331472320` | Build | `8140b57` | W109 tip（W110 首笔补登记；分支① 双行） |
 | `48331472298` | Secret scan | `8140b57` | W109 tip（同上） |
 
-本波自身 tip `d805b51` 双 run **观测**：`48359758767`（Build，completed/success）+ `48359758887`（Secret scan，completed/success），`created` 2026-12-09T17:17:19Z —— 按契约㉒ 由 W111 首笔补登记，本波不硬写本波 tip。
+本波为**两次 push**：主批 `d805b51`（含 evidence ⇒ Build+Secret 双 run）+ 收尾批 `100c3ec9`（纯 docs ⇒ 仅 Secret 单行）。三 run 观测：`48359758767`（Build，五 job 全 success）+ `48359758887`（Secret scan，均 completed/success/push@`d805b51`，`created` 2026-12-09T17:17:19Z）+ `48360401385`（Secret scan，completed/success/push@`100c3ec9`，`created` 2026-12-09T17:20:27Z）。【W111 订正】原稿把主批称「本波 tip」且四处全无收尾批 run 待办（外审 P1：真 tip = 收尾批 `100c3ec9`）；三 run 已由 W111 首笔按「主批分支① 双行 + 收尾批分支② 单行」补入 `docs/w105-dispatch.md` §五 权威登记面，差集实测见 `evidence/raw/w111/g0_ci_runs_w111.txt`。本波（W111）自身 tip run 由 W112 首笔补登记。
 
 ## 六、边界与守恒
 

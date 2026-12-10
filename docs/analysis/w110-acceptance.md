@@ -20,7 +20,7 @@
 |---|---|---|
 | ⓐ 永久边界 | 1M 满窗真压 / MCP vacuous / 43500 不解冻 | 维持 |
 | ⓑ 已结案 | W102–W109 判据基建（G9 十面 = 五方一致 + 三载体防篡改） | 维持 |
-| ⓒ 条件钩子 | G6 禁边 selftest / G7 结构变异 / G24·G20 触发式 / `sensor_scan` 统一 | 维持 |
+| ⓒ 条件钩子 | g6 纸内三件自洽（52/52 完整纸 + `--selftest-paper` 自洽 OK）+ head↔树绑定仍无截止波；cap 第三锚落地 | 维持（【W111 订正】本栏 W110 组稿时被误换成「G24·G20 触发式 / `sensor_scan` 统一」模板残留 —— G24 仓内不存在、`sensor_scan` 全树无此物；恢复 W109 同型口径。g6 纸格式回退已订正：`--selftest-paper` total=52 pass=52 自洽 OK） |
 | ⓓ 待字面 | A5 分支隔离新语义 / CPM 真关键路径 / 会话列表 UI / 冷启窗口 / g6 绑定 / tip 死结 / 销账三件套 / 隐私重写 | 不代裁；本波按现状语义落地并登记 |
 
 ## 二.1 常驻八件表（权威面 = 派单卡 §〇 = 交接 §五 = 台账 W110 段）
@@ -45,9 +45,10 @@
 | selftest | **52/52 PASS**（1557s，60 s 级独立树正控含 G9 caps 锚两条） | `g6_selftest_w110.txt` |
 | 编译 | BUILD SUCCESSFUL；APK **70110468** 字节 | `g4_build_w110.txt` |
 | w55 | 23 认领 / 14 样本 / 11 哨兵 rc=0 | `g2_w55_w110.txt` |
-| w46 | 三路 0 / scanned=1816 / rc=0 | `g7_secretgate_w110.txt` |
+| w46 | 三路 0 / scanned=1830 / rc=0（【W111 订正】四处曾写 1816，按 g7 实纸统一为 1830） | `g7_secretgate_w110.txt` |
 | 真机 | journal **416→424**；四批逐面正控；`plan_mirror` 正控 1 / 负控 0 | `g5_device_w110.txt` |
 | verify-manifests | **52/673/672 rc=0**（绿纸 late arrival，不入锁） | `verify_manifests_w110_final.txt` |
+| 契约㉒ | W110 两批三 run（主批 `d805b51` 双 run + 收尾批 `100c3ec9` Secret 单行）由 W111 首笔补入 `w105-dispatch.md` §五 权威登记面；g0 纸正控 rc=0 / 负控 rc=1（仓外副本） | `g0_ci_runs_w110.txt` |
 
 ## 四、审查席与方案席问题收口（逐条）
 
