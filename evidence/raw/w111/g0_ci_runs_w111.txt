@@ -19,13 +19,19 @@ docs/w105-dispatch.md §五 表追加五行（W109 tip 双行 + W110 主批双�
 四处契约㉒ 句同步统一（外审 P1 收口）。
 
 ## 三、差集实测（本波首笔，实跑）
-正控：python scripts/register_late_anchor.py --check-runs evidence/raw/w111/g0_ci_runs_w111.txt
+正控（tip 观测补入前）：python scripts/register_late_anchor.py --check-runs evidence/raw/w111/g0_ci_runs_w111.txt
   ⇒ summary: run_ids=5 unregistered=0 rc=0
 负控（仓外临时副本流程）：本纸复制到仓外临时文件，末尾追加一行
   「<未登记假 id> | Build | 负控专用」，再跑同一命令
   ⇒ UNREGISTERED_RUN <假 id> / summary: run_ids=6 unregistered=1 rc=1
   （未登记即红，不放行）。**本纸不保留假 id 字面**（W109 流程：假 id 入正文会让
   「按纸内命令复跑正控」必红 —— W107/W108 同型自伤已立规）。
+正控（§四 tip 观测补入后复跑）：run_ids=7 unregistered=2 rc=1 —— **设计内待登记态**
+  （W111 tip 双 run `48487429788`/`48487429868` 归 W112 首笔补登记，与本波主批三 run
+  已登记不冲突；W110 g0 同型：unregistered=2 rc=1 待下一波）。
 
 ## 四、本波 tip
-W111 自身 tip run 由 W112 首笔按契约㉒ 分支补登记（本波不硬写本波 tip）。
+W111 自身 tip `5fab0c3` 双 run **观测**（公开 API 四字段实取，completed/success/push@`5fab0c3`，
+`created` 2026-12-10T06:27:00Z）：`48487429788`（Build，五 job 全 success：Arch guard /
+Unit tests / Secret scan / Lint / Assemble Debug）+ `48487429868`（Secret scan）。
+按契约㉒ 由 W112 首笔补登记，本波不硬写本波 tip。
