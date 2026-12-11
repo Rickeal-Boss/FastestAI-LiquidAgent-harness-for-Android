@@ -108,7 +108,7 @@ W114 = **解冻批0 + 判据机器化批1 + B/D 功能面批2/批3 + 治理收�
 
 ## 六、CI 四字段
 
-**§六 终态**（push 后回填 run 四字段）：主批 push 后本波 run 由 W115 首笔按契约㉒ 补登记（本波 g0 记录的是 W113 tip 双 run 补登 + 差集实测，正控 rc=0 / 负控 rc=1）。**push 结构注**（EXT-C P1-2 收口 + 契约㉒ 第三分支）：主批单笔 push（含全部代码 + 证据 + 文档，`head = 25b0ba0`）→ 收尾批纯文档 push（证据纸补 `commit = <主批 sha>` 独立行 + MANIFEST_w114 重生成 + 主批 tip 双 run 补登 w105 §五）。收尾批含 evidence（.txt）⇒ Build 触发 ⇒ 主批 tip run 须同波登记（run 完成后事实补录）——W112 用户裁决口径覆盖结构性红，红 run 如实登记即可按通过处置。
+**§六 终态**（实取）：主批 `f2b7b1a0bd07f9f51be0b5038e89ed43af0679bd` 双 run **`48761012225`**（Build，五 job 全 success，2026-12-11T10:09:55Z 起跑）/ **`48761012278`**（Secret scan）**双 success、首推即绿**（公开 API 四字段实取；CI verify step 首次行使 `--selftest-paper-latest` 判据）。主批 tip 双 run 已由本波收尾批**同波补录**入 w105/w111-dispatch §五（契约㉒ 第三分支）；收尾批 tip run 由 W115 首笔补登记。本波 g0 记录的是 W113 tip 双 run 补登 + 差集实测（正控 rc=0 / 负控 rc=1）。**push 结构注**（EXT-C P1-2 收口 + 契约㉒ 第三分支）：主批单笔 push（含全部代码 + 证据 + 文档，`head = 25b0ba0`）→ 收尾批纯文档 push（证据纸补 `commit = <主批 sha>` 独立行 + MANIFEST_w114 重生成 + 主批 tip 双 run 补登 w105 §五）。收尾批含 evidence（.txt）⇒ Build 触发 ⇒ 主批 tip run 须同波登记（run 完成后事实补录）——W112 用户裁决口径覆盖结构性红，红 run 如实登记即可按通过处置。
 
 ## 七、未行使 / 如实
 

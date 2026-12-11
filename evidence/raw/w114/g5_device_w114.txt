@@ -1,5 +1,6 @@
 # g5 — 真机取证（Android 13 / 有线 adb；工作空间绝对路径 adb；不截图）
 head = 25b0ba0b72a8c39e5fc6d05bba3b355b4e47aa92
+commit = f2b7b1a0bd07f9f51be0b5038e89ed43af0679bd（主批交付树，收尾批补录；外审 API 可达）
 dirty = yes（W114 取证于工作树；APK = 本波编译产物 70111164 字节）
 pkg = com.rickeal.liquidharness.debug
 设备型号 / 序列号 / 端点标识（模型名、URL、provider 名）：隐私边界，不复述。整段 logcat 未回灌。

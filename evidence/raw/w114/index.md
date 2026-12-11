@@ -10,7 +10,7 @@
 |---|---|
 | 上次呈递 ID | W113（`W113_外审制品清单.md`，旧形态；基线 `25b0ba0b72a8c39e5fc6d05bba3b355b4e47aa92`） |
 | 本批基线 commit | `25b0ba0b72a8c39e5fc6d05bba3b355b4e47aa92`（W113 tip，Build `48603194239` + Secret `48603193594` 双 success，2026-12-10T17:22:19Z） |
-| 主批树 | `commit = <主批 sha>`（收尾批回填；主批证据纸 `head = 25b0ba0b` + `tree = <write-tree>` 工作树绑定） |
+| 主批树 | `commit = f2b7b1a0bd07f9f51be0b5038e89ed43af0679bd`（W114 主批，收尾批回填；主批证据纸 `head = 25b0ba0b` + `tree = f4d96b8b` 工作树绑定） |
 | 来源数 | 3（EXT-A / EXT-B / EXT-C，三份 W113 回执全读） |
 | 档位 / 水位 | E-POOL：S1=2 键 / S2=7 键 / S3=5 键（去重后）⇒ S1≥2 ⇒ **全幅执行批** |
 | policy 版本 | v1（本批首用；载体 = 本件 ③ + `docs/w114-dispatch.md` §E-POOL；独立 policy.yaml 待用户字面定格式，AWAITING） |
@@ -71,7 +71,7 @@
 
 **MANIFEST + verify 终态**：`MANIFEST_w114.txt` 11 行（g0–g9 + index；自身与绿纸按 W84 口径排除）；verify 终态 **56 manifests / 710 rows / ok=709 / faults=0 / rc=0**（绿纸生成后再跑一次确认终态一致）。
 **allowlist 声明**：w46 三路 0（本机路径 / 设备标识 / PAT / 端点名）；假密钥在 `.gitleaks.toml` 精确放行（既有）。
-**边界声明**：批次 = W114 单批（五波功能面合并）；回执截止 = 外审团队返回本批回执时（下一批 E-POOL 输入）；AWAITING = ① 独立 policy.yaml 格式（待用户字面）② 主批 sha 回填（收尾批）③ 本批 tip 双 run 登记（W115 首笔）。
+**边界声明**：批次 = W114 单批（五波功能面合并）；回执截止 = 外审团队返回本批回执时（下一批 E-POOL 输入）；AWAITING = ① 独立 policy.yaml 格式（待用户字面）② ~~主批 sha 回填（收尾批）~~ 已回填（f2b7b1a0bd07）③ 本批收尾批 tip 双 run 登记（W115 首笔）。
 
 ## ⑤ 外审意见回执（按行填写；可写「本批无意见」）
 

@@ -1,10 +1,11 @@
 # verify-manifests 终态（W114 绿纸；late arrival 不入锁，生成后再跑一次 verify 确认终态）
 head = 25b0ba0b72a8c39e5fc6d05bba3b355b4e47aa92
+commit = f2b7b1a0bd07f9f51be0b5038e89ed43af0679bd（主批交付树，收尾批补录；外审 API 可达）
 dirty = yes（W114 工作树；tree = f4d96b8b5d1dae71a987267a59d9103d68321e67 为暂存源码树，与提交树差异 = 证据件与清单）
 cmd = python scripts/verify-manifests.py
-at = 2026-12-11T10:02Z
+at = 2026-12-11T10:19Z
 -------------------------------------------------------------------
-verify-manifests: head = 25b0ba0b72a8c39e5fc6d05bba3b355b4e47aa92  ts = 2026-12-11T10:07:46Z
+verify-manifests: head = f2b7b1a0bd07f9f51be0b5038e89ed43af0679bd  ts = 2026-12-11T10:17:15Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

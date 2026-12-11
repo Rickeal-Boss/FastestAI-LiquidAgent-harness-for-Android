@@ -1,5 +1,6 @@
 # g1 — arch-guard 全量（.kt 终态守卫，证据件落盘前）
 head = 25b0ba0b72a8c39e5fc6d05bba3b355b4e47aa92
+commit = f2b7b1a0bd07f9f51be0b5038e89ed43af0679bd（主批交付树，收尾批补录；外审 API 可达）
 dirty = yes（W114 取证于工作树：25b0ba0 + 未提交 W114 改动；tree = f4d96b8b5d1dae71a987267a59d9103d68321e67 为暂存源码树，与提交树差异 = 其余证据件与清单）
 cmd = bash scripts/arch-guard.sh
 at = 2026-12-11T06:17Z
