@@ -1986,6 +1986,8 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **未行使（如实）**：MCP 端到端 ⛔vacuous（用户明示不测）；B7 skill_create 模型侧真机结果见 g5（端点方差如实登记）；B10 真机毫秒窗口 ⚠️；注入面排他性 ⚠️；`PlanStateHolder` 并发窗 ⚠️；分支单向门 ⚠️；冷启窗口 ⚠️；D3 消费者 / D4 终点对账 ⚠️ 骨架已落另批；≥70% 累计核算周期 / policy.yaml 格式 / A5 / CPM / 会话列表 UI / 隐私重写 / 锁件回改追认 / tip 三选项终局 / 销账三件套 / UI 大改具名波号 ⛔/⚠️ 待字面（UI 大改仍 ⛔）。
 
+> **CI 四字段（公开 API 实取）**：W116 主批 `19bf7b0` 双 run `48807559801`（Build，五 job 全 success：Arch guard / Lint / Assemble Debug / Unit tests / Secret scan，**首推即绿**）/ `48807559852`（Secret scan）；本波收尾批同波补录（契约㉒ 第三分支标准动作）。**新判据在 CI 首次行使即通过**：`number-reconcile --wave latest`（5 指标）与判据 ⑨⑩⑪⑫ 均由 `unit-tests` job 的 Verify 段实跑。W115 收尾批真 tip `2d686cc` 双 run `48791357815`/`48791357728` 由本波首笔补登。
+
 > **常驻八件表**（对齐派单卡 §〇 / 验收物 §二 / 交接 §五）：
 
 | # | 事项 | 终态 | 本波处置 |

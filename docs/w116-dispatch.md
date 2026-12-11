@@ -118,7 +118,7 @@
 | 编译 | BUILD SUCCESSFUL + APK sha256 | `g4_build_w116.txt` |
 | w55 / w46 | rc=0（23 认领 / 14 样本 / 11 哨兵）/ 三路 0（scanned=1928） | `g2` / `g7` |
 | 真机 | B8 区分度正控 + plan/分支回归 + journal + tmp 0 + deviceLogTail 脱敏 | `g5_device_w116.txt` |
-| CI 四字段 | W115 收尾批双 run 补登 + 正控 rc=0 / 负控 rc=1 | `g0_ci_runs_w116.txt` |
+| CI 四字段 | W115 收尾批双 run 补登 + 正控 rc=0 / 负控 rc=1；W116 主批 `19bf7b0` 双 run `48807559801`（Build 五 job 全 success / 首推即绿）/ `48807559852`（Secret） | `g0_ci_runs_w116.txt` |
 | selftest-paper | W116 纸零 FAULT（⑨⑩⑪⑫ + 目录/MANIFEST 对齐在链） | `g8_selftest_paper_w116.txt` |
 | 数字对账 | 5 指标 0 mismatch；W115 拷贝树负控 RED | `g10_number_reconcile_w116.txt` |
 | 功能占比 | 本波 0/0（零 Kotlin）；累计 35/119 = 29% ⚠️ | `g9_funcshare_w116.txt` |

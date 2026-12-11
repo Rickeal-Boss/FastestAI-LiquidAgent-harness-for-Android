@@ -1,6 +1,7 @@
 # g0 — CI 四字段（公开 API 实取）+ 契约㉒ run 登记差集（正控 / 负控）
 wave = w116
 head = 2d686cc005af47a6f937ade1015f51f875104d04
+commit = 19bf7b04a54fd374035b61ba15a12eea6222ab38（W116 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（取证于工作树）
 cmd  = python3 scripts/gen-ci-runs.py --sha <BASE> --out <仓外临时文件> && python3 scripts/register_late_anchor.py --check-runs <同上>
 at   = 2026-12-11T14:42Z
@@ -23,3 +24,12 @@ generated_at = 2026-12-11T14:41:42Z
 -------------------------------------------------------------------
 [正控] python3 scripts/register_late_anchor.py --check-runs <公开 API 列表>  =>  summary: run_ids=2 unregistered=0 rc=0
 [负控] 同上 + 仓外副本追加一条 4 字头 11 位假 id  =>  UNREGISTERED_RUN <redacted> / summary: run_ids=3 unregistered=1 rc=1
+
+## 附：W116 主批 tip 双 run（本波收尾批同波补录，契约㉒ 第三分支）
+
+| run id | workflow | head | status / conclusion | 备注 |
+|---|---|---|---|---|
+| 48807559801 | Build | `19bf7b0` | completed / success | 五 job 全 success：Arch guard / Lint / Assemble Debug / Unit tests / Secret scan；**首推即绿** |
+| 48807559852 | Secret scan | `19bf7b0` | completed / success | 同 head 双绿 |
+
+**CI 首次行使本波新判据**：`unit-tests` job 的 Verify 段按序执行 `unittest discover`（103 条）→ `verify-manifests.py --selftest-paper-latest`（本波 ⑨⑩⑪⑫ 全链）→ `register_late_anchor --verify-all` → run 差集 → `register_late_anchor --check-runs` → `number-reconcile.py --wave latest`（5 指标），**全部通过**。这是「新判据只在本地跑过、进 CI 就红」这一类风险的正面反证。登记行见 `docs/w105-dispatch.md` §五 本波两行。

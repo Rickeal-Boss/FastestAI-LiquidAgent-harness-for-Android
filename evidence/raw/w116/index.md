@@ -8,7 +8,7 @@
 ## ① 基线
 
 base = 2d686cc005af47a6f937ade1015f51f875104d04
-code_tree = pending
+code_tree = 19bf7b04a54fd374035b61ba15a12eea6222ab38
 final_evidence_tree = pending
 prev_final_evidence_tree = 2d686cc005af47a6f937ade1015f51f875104d04
 
@@ -77,7 +77,7 @@ prev_final_evidence_tree = 2d686cc005af47a6f937ade1015f51f875104d04
 | 数字对账 | 5 指标 0 mismatch；W115 拷贝树负控 RED | `g10_number_reconcile_w116.txt` |
 | 功能占比 | 本波 0/0（零 Kotlin，不适用）；累计 35/119 = 29% ⚠️ | `g9_funcshare_w116.txt` |
 | verify | 见本波绿纸 | `verify_manifests_w116_final.txt` |
-| 契约㉒ | 补登 2 行；正控 / 负控见纸 | `g0_ci_runs_w116.txt` |
+| 契约㉒ | W115 收尾批双 run 补登 2 行；W116 主批 `19bf7b0` 双 run `48807559801`（Build 五 job 全 success、首推即绿）/ `48807559852`（Secret）同波补录 2 行；正控 rc=0 / 负控 rc=1 | `g0_ci_runs_w116.txt` |
 
 **证据 ↔ 代码状态映射**：所有证据纸 `head = 2d686cc`（BASE，判据锚）+ `wave = w116`；`commit` 由收尾批回填为主批 sha（代码树）。`final_evidence_tree = pending` 属设计（自指悖论），由下一批 `prev_final_evidence_tree` 承接。
 
@@ -88,7 +88,7 @@ prev_final_evidence_tree = 2d686cc005af47a6f937ade1015f51f875104d04
 
 **MANIFEST + verify 终态**：`MANIFEST_w116.txt`（g0–g10 + index + numbers.json；自身与绿纸按既有口径排除）；verify 终态见 `verify_manifests_w116_final.txt`。
 **allowlist 声明**：w46 三路 0（本机路径 / 设备标识 / PAT / 端点名）；假密钥在 `.gitleaks.toml` 精确放行（既有）。
-**边界声明**：批次 = W116 单批（五份回执合并）；回执截止 = 外审团队返回本批回执时（下一批 E-POOL 输入）；AWAITING = ① 独立 policy.yaml 格式（待用户字面）② `code_tree` 回填（收尾批）③ ≥70% 累计口径字面。
+**边界声明**：批次 = W116 单批（五份回执合并）；回执截止 = 外审团队返回本批回执时（下一批 E-POOL 输入）；AWAITING = ① 独立 policy.yaml 格式（待用户字面）② ~~`code_tree` 回填~~ 已回填（收尾批：`19bf7b04a54fd374035b61ba15a12eea6222ab38`）③ ≥70% 累计口径字面。
 
 ## ⑤ 外审意见回执（按行填写；可写「本批无意见」）
 

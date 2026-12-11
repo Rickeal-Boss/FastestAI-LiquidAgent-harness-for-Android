@@ -1,12 +1,13 @@
 # verify — 证据清单复算终态（scripts/verify-manifests.py --selftest-paper-latest）
 wave = w116
 head = 2d686cc005af47a6f937ade1015f51f875104d04
-dirty = yes（取证于工作树；MANIFEST_w116 终态重生成后实跑）
+commit = 19bf7b04a54fd374035b61ba15a12eea6222ab38
+dirty = yes（取证于工作树；MANIFEST_w116 收尾批终态重生成后实跑）
 cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest
-at   = 2026-12-11T14:52Z
-note = **rc=0**：manifests=58 / rows=734 / ok=733 / bad=0 / selfref=1 / faults=0 / backslash=31；`selftest-paper` 链（①–⑧ + ⑨⑩⑪⑫）全通过。本纸为**绿纸**（按既有口径不入 MANIFEST），故其自身字节变更不影响清单复算；「两次同值」由 W116 连跑两次实测（本纸即第二次输出，与第一次逐字相同）。
+at   = 2026-12-11T15:06Z
+note = **rc=0**：manifests=58 / rows=734 / ok=733 / bad=0 / selfref=1 / faults=0 / backslash=31；`selftest-paper` 链（①–⑧ + **⑨⑩⑪⑫**）全通过。本纸为**绿纸**（按既有口径不入 MANIFEST），故其自身字节变更不影响清单复算。收尾批两跑同值（本纸为第二跑输出）。
 -------------------------------------------------------------------
-verify-manifests: head = 2d686cc005af47a6f937ade1015f51f875104d04  ts = 2026-12-11T14:48:03Z
+verify-manifests: head = 19bf7b04a54fd374035b61ba15a12eea6222ab38  ts = 2026-12-11T14:59:20Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

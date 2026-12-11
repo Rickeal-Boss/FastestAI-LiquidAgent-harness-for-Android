@@ -1,6 +1,7 @@
 # g5 — 真机行使（有线 adb，Android 13 / SDK 33）
 wave = w116
 head = 2d686cc005af47a6f937ade1015f51f875104d04
+commit = 19bf7b04a54fd374035b61ba15a12eea6222ab38（W116 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（取证于工作树；装机包与 g4 同一产物，拉回比对见 §2）
 cmd  = adb（工作空间绝对路径 platform-tools）；uiautomator dump 读文本面 + run-as 读私有目录；MSYS_NO_PATHCONV=1 前置
 at   = 2026-12-11T14:28Z–14:33Z

@@ -1,6 +1,7 @@
 # g1 — arch-guard 架构守卫全套
 wave = w116
 head = 2d686cc005af47a6f937ade1015f51f875104d04
+commit = 19bf7b04a54fd374035b61ba15a12eea6222ab38（W116 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：本波证据件生成中；Kotlin 面零改动，src/main 与 W115 终态逐字相同）
 cmd  = bash scripts/arch-guard.sh（仓库根执行）
 at   = 2026-12-11T14:10Z

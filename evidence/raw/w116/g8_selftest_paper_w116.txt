@@ -1,6 +1,7 @@
 # g8 — selftest-paper 判据链（scripts/verify-manifests.py --selftest-paper-latest）
 wave = w116
 head = 2d686cc005af47a6f937ade1015f51f875104d04
+commit = 19bf7b04a54fd374035b61ba15a12eea6222ab38（W116 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（取证于工作树；MANIFEST_w116 重生成后实跑）
 cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest
 at   = 2026-12-11T14:50Z
@@ -67,3 +68,14 @@ verify-manifests: head = 2d686cc005af47a6f937ade1015f51f875104d04  ts = 2026-12-
   evidence/raw/w99/MANIFEST_w99.txt  rows=8  verified=8  selfref=0  backslash=0  OK
 summary: manifests=58 rows=734 ok=733 bad=0 selfref=1 faults=0 backslash=31  rc=0
 selftest-paper: evidence/raw/w116/g6_selftest_w116.txt  head=2d686cc005af…  total=52  pass=52  cases=48  自洽 OK
+
+## 2. 变异复现（判据非空转；本波收尾批实测）
+
+| 变异 | 结果 |
+|---|---|
+| 把 index `code_tree` 改一位（`19bf7b04` → `19bf7b05`） | `FAULT  paper-binding: 纸 commit 与 index code_tree 不一致：纸=19bf7b04a54f… index=19bf7b05a54f…`；`bad=1 rc=1` |
+| 还原后复跑 | `bad=0 faults=0 rc=0` |
+| **M10 旧纸复制**（单测 + 临时树端到端）：W114 真纸复制成 `<最新波>/g6_selftest_w<最新波>.txt` | 判据 ⑩ 报「纸内缺少 wave 自指行」+「同目录 index.md 缺失」双红（`test_copied_old_paper_is_fault`） |
+| **M8 同源削弱**（单测）：CASES 数组与纸同步删一条、抬头 52→51 | 判据 ⑨ 报 `CASES 条数 47 != 独立锚常量 EXPECTED_SELFTEST_CASES=48`（原实现全绿；`test_synced_cases_deletion_is_fault_by_anchor`） |
+| **M9 假目录**（单测）：造更大波号目录放合规复制纸、该目录无 `MANIFEST_w<N>.txt` | `latest_selftest_paper` 返回 None（fail-closed；`test_latest_requires_manifest_in_selected_wave`） |
+| **⑪ 外部锚收紧**（单测）：解释性文字里的 40hex / run id 前 7 位当 `prev` 前缀 | 均必 FAULT（`test_index_prev_anchor_only_uses_table_head_column`） |

@@ -1,6 +1,7 @@
 # g9 — 功能代码占比清点（解冻 ≥70% 口径，W116 续登记）
 wave = w116
 head = 2d686cc005af47a6f937ade1015f51f875104d04
+commit = 19bf7b04a54fd374035b61ba15a12eea6222ab38（W116 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（清点对象 = 本波工作树 src/main 改动；本波为口径与判据收口波）
 cmd = python3（git status --short 过滤 `\.kt$` + git diff --numstat 汇总）
 at = 2026-12-11T14:20Z

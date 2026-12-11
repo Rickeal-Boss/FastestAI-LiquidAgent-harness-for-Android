@@ -1,6 +1,7 @@
 # g4 — 本地编译（scripts/localbuild.sh，默认 :app:assembleDebug）
 wave = w116
 head = 2d686cc005af47a6f937ade1015f51f875104d04
+commit = 19bf7b04a54fd374035b61ba15a12eea6222ab38（W116 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（取证于工作树）
 cmd  = bash scripts/localbuild.sh
 at   = 2026-12-11T14:42Z

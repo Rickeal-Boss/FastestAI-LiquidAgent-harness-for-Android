@@ -1,6 +1,7 @@
 # g10 — 数字对账机器化（scripts/number-reconcile.py，W116 新建）
 wave = w116
 head = 2d686cc005af47a6f937ade1015f51f875104d04
+commit = 19bf7b04a54fd374035b61ba15a12eea6222ab38（W116 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（取证于工作树）
 cmd  = python3 scripts/number-reconcile.py --wave 116（正控）／ --wave 115 --root <仓外拷贝树>（负控）
 at   = 2026-12-11T14:50Z

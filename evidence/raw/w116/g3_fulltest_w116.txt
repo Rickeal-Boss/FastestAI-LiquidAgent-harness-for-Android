@@ -1,6 +1,7 @@
 # g3 — 全量单元测试（scripts/fulltest.sh，20 模块）
 wave = w116
 head = 2d686cc005af47a6f937ade1015f51f875104d04
+commit = 19bf7b04a54fd374035b61ba15a12eea6222ab38（W116 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（取证于工作树；与 selftest 绝不并发，本波先 fulltest 后 selftest 串行）
 cmd  = eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
 at   = 2026-12-11T14:12Z
