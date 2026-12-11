@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 1 | 判据链修补（外审 P1/P2） | ✅ | g6 `--selftest-paper` 自洽 OK；g0 正控 rc=0/负控 rc=1；契约㉒ 三 run 补齐 + 四处统一；台账八件表；ⓒ 栏恢复 |
 | 2 | 关键路径唯一性（写点保证） | ✅ 代码 + JVM + 真机 | two 降回 PENDING；` current` 节点恰 1 |
-| 3 | 注入面端到端正控 | ✅ 真机 | 模型按标题 six 定位 index=6（six=DONE，偶然率 1/8） |
+| 3 | 注入面端到端正控 | ⚠️ 非排他（【W114 订正】原 ✅） | 模型按标题 six 定位 index=6（six=DONE，偶然率 1/8）；模型可能从 plan_set 工具结果（历史通道）推导，正控未隔离历史通道（W113 四处统一口径） |
 | 4 | persist 失败路径判据 | ✅ JVM | 目录占用 ⇒ 静默不抛 |
 | 5 | 分支代次门（isCurrent） | ✅ 代码 + 真机 | 分支回归 ×3；首版 isActive 回归真机抓出并修复 |
 | 6 | MCP | ⛔vacuous | 用户明示不测 |
@@ -62,7 +62,7 @@
 | 7 | C-P2⑦ | 第三锚自签名顺延未登记 | 勘误索引 §五.2 登记为已知余量（属方向2 排期输入） | ✅（登记） |
 | 8 | A-P3① / D-P2-5 | E1 496 vs 实测 497；E3 旧值 425/176 | backlog 改 497/500（余 3）、426/212 | ✅ |
 | 9 | A-P3② | g5 时间早于 g4 未注明 | g5 抬头补时序口径（更早一轮构建同字节产物；设备时钟实测同步）；勘误 §五.3 | ✅ |
-| 10 | A-P3③ / B-建议1 | 注入面缺设备可证正控；persist 失败无判据 | 真机 six→index=6 正控 + PlanFileStoreTest 注入判据 | ✅ |
+| 10 | A-P3③ / B-建议1 | 注入面缺设备可证正控；persist 失败无判据 | 真机 six→index=6 正控 + PlanFileStoreTest 注入判据 | ⚠️（【W114 订正】正控属实但非排他，见 §三 #3；persist 判据 ✅） |
 | 11 | A-P3④ / D-P3 | 「唯一 IN_PROGRESS」未约束未测；deviceLogTail 3 vs 2 行 | 写点降级 + JVM 变异判据 + 真机；台账统一 2 行 | ✅ |
 | 12 | C-P3② | `planTruth ?: mirror` 回退形态与「不取镜像」字面冲突 | 注释澄清「段门控遮蔽、兜底不生效」 | ✅ |
 | 13 | C-P3③ / D-P3③ | `branchConversation` 的 syncPlanMirror 无代次门 | 传 isCurrent 门；**首版 isActive 恒假误杀刷新被真机抓出，修复重验** | ✅ |
@@ -73,7 +73,7 @@
 | # | 项 | 判定 | 观测 |
 |---|---|---|---|
 | 1 | plan_set 回归 | ✅ | 审批卡「允许一次」→ plan.json 8 条 PENDING |
-| 2 | 注入面端到端 | ✅ | `mark the step titled six as done` ⇒ six=DONE，其余 PENDING（index 命中依赖 system 计划段） |
+| 2 | 注入面端到端 | ⚠️ 非排他（【W114 订正】原 ✅） | `mark the step titled six as done` ⇒ six=DONE，其余 PENDING（index 命中依赖 system 计划段；历史通道未隔离，W113 四处统一口径） |
 | 3 | 关键路径唯一性 | ✅ | index=2 后 `two current`；index=1 后 `one current` 恰 1 节点、two 回 PENDING |
 | 4 | 分支回归（isCurrent） | ✅ | conversationId 换新 / sandboxId 沿用 / 计划块恢复 + `plan_mirror=drift ui=0 tool=8` 账；含进程重启后分支 |
 

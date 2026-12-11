@@ -42,6 +42,8 @@
 | arch-guard | PASS ok=27 vacuous=1 violation=0 fault=0；G9 十面一致；G10 **43500/43500**（余 0 恰用满） | `g1_archguard_w112.txt` |
 | fulltest | tests=**1093** failures=0 errors=0 skipped=0（20 模块 + 2 豁免；分账恢复） | `g3_fulltest_w112.txt` |
 | selftest | **52/52 PASS**（1762s，`--selftest-paper` 52/52 自洽 OK） | `g6_selftest_w112.txt` |
+
+> 【W114 注】本波 g6 纸后经 W113 新判据判 **2 FAULT**（缺 G1 + 重复 G9 凑数），锁件不重出；缺陷登记见 `docs/w113-dispatch.md` §八 #3、判据实证见 `evidence/raw/w113/g8_selftest_paper_w113.txt`；52/52 实跑结论由 W113 复跑同脚本佐证。
 | 编译 | BUILD SUCCESSFUL（4m 5s）；APK **70111056** 字节 | `g4_build_w112.txt` |
 | w55 | 23 认领 / 14 样本 / 11 哨兵 rc=0 | `g2_w55_w112.txt` |
 | w46 | 三路 0 / scanned=1857 / rc=0 | `g7_secretgate_w112.txt` |

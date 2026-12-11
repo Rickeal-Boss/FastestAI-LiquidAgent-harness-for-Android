@@ -158,9 +158,16 @@ class AppContainer(context: Context) {
         )
     }
 
-    /** 当前会话选中的沙箱（工具页 / 设置页 MCP 同步的无参入口读它）。 */
-    @Volatile
-    private var activeSandboxId: String = "default"
+    /**
+     * B8：「当前会话」指针 + 严格解析（见 [ActiveSessionRegistry]）。会话层在身份切换的
+     * 同一单线程时刻经 [activateSession] 拨指针；工具页 / 文件页 / run 侧都经它解析。
+     * 指针拨动零 IO，建表推迟到真正取用 ⇒ 「切完会话先开工具页」读不到旧会话的表。
+     */
+    private val activeSession: ActiveSessionRegistry<ToolRegistry> =
+        ActiveSessionRegistry(resolve = { sandboxId -> sessionRegistry.forSession(sandboxId) })
+
+    /** 会话层拨指针的唯一写口（同步、非阻塞；白名单在解析侧 fail-closed）。 */
+    fun activateSession(sandboxId: String) = activeSession.activate(sandboxId)
 
     /**
      * 已为哪个沙箱下发过 MCP 工具（W101/D7）：「工具表实例 + 打标」成对成立 —— LRU 逐出后
@@ -183,7 +190,7 @@ class AppContainer(context: Context) {
      * 当前会话的沙箱文件根（`sandboxes/<sid>/workspace`）—— 文件页与分享的**唯一**根。与
      * [buildTools] 同一装配点（W101/P1-1：两处指不同根会让新沙箱写的文件在文件页看不到）。
      */
-    fun activeSandboxRoot(): File = sandboxFiles(activeSandboxId).file("workspace")
+    fun activeSandboxRoot(): File = sandboxFiles(activeSession.activeSandboxId).file("workspace")
 
     /** per-session 工具根缓存：同 sid 复用、异 sid 隔离、sid 白名单 fail-closed。 */
     private val sessionRegistry = SessionRegistry(builder = { sandboxId -> buildTools(sandboxId) })
@@ -259,17 +266,17 @@ class AppContainer(context: Context) {
      * 取 [sandboxId] 的工具注册表（**切会话即换根**，canonical #4）。
      *
      * 无参重载留给工具页与设置页的 MCP 同步（那两处的入参类型是 `() -> ToolRegistry`）：
-     * 返回「最近一次会话层选中的根」，会话层首次调用前是 `sandboxes/default`。
+     * 返回「当前会话身份层拨定的根」（B8 严格 per-session：拨指针与身份切换同刻、零 IO，
+     * 见 [ActiveSessionRegistry]），会话层首次拨指针前是 `sandboxes/default`。
      *
      * 首次求值某 sid 会做 `mkdirs()` + `getSystemService()`（阻塞），调用方应在 IO 线程 ——
      * 会话层的 MCP 同步发生在 `viewModelScope` 首帧，这是已知的冷启动抖动点
      * （登记在 `docs/notes/w3-provider-matrix.md`）。
      */
-    fun toolRegistry(sandboxId: String): ToolRegistry =
-        sessionRegistry.forSession(sandboxId).also { activeSandboxId = sandboxId }
+    fun toolRegistry(sandboxId: String): ToolRegistry = activeSession.forSession(sandboxId)
 
     /** 见上一条：无参 = 「当前会话」的那个根（工具页 / 设置页用）。 */
-    fun toolRegistry(): ToolRegistry = toolRegistry(activeSandboxId)
+    fun toolRegistry(): ToolRegistry = activeSession.current()
 
     /**
      * 内核门面：按 endpointId + sandboxId 缓存，配置指纹变了就重建（[RunnerCache]）。

@@ -180,19 +180,56 @@ class ContextBudgetTest {
         assertEquals(before, after)
     }
 
-    /** 判据 A11：指纹变化必须 WARN，且指名哪一段变了。 */
+    /**
+     * W114·D2 必红判据：run 内**非 HISTORY** 前缀段（SYSTEM / SKILLS / TOOLS_SCHEMA）一旦变化，
+     * `prepare` 必须以 [PrefixDriftException] 显式失败，不再只打 WARN。
+     * 构造：同 run 内换 systemText（生产侧 `TurnLoop.systemTextFor` 每 run 缓存 + 工具面快照 +
+     * request 不可变 ⇒ 正常路径不可能发生，发生即不变量已被破坏）。
+     * 注入「改回只打日志不抛」⇒ 本用例 RED。
+     */
     @Test
-    fun prefixChangeIsWarnedWithTheSegmentName() {
+    fun prefixDriftWithinRunFailsLoudly() {
         val ctx = context(history(4))
         val budget = ContextBudget()
         AgentLogStore.clear()
 
-        runBlocking { budget.prepare(ctx, "first system") }
-        runBlocking { budget.prepare(ctx, "second system") }
+        val error = runBlocking {
+            budget.prepare(ctx, "first system")
+            try {
+                budget.prepare(ctx, "second system")
+                null
+            } catch (e: PrefixDriftException) {
+                e
+            }
+        }
+
+        assertTrue(error != null, "prefix drift must fail loudly, not just warn")
+        assertTrue(
+            error.message.orEmpty().contains("SYSTEM"),
+            "exception must name the drifted segment: " + error.message,
+        )
+    }
+
+    /**
+     * W114·D2 判据的另一面：**只有 HISTORY 段变化**（正常追加 / 压缩改写头部）必须照常放行，
+     * 且仍走 WARN 账行 —— 断言不得误伤合法的尾部增长（判据 A3/A5 的反向保护）。
+     */
+    @Test
+    fun historyOnlyChangeStillWarnsAndDoesNotFail() {
+        val ctx = context(history(6))
+        val budget = ContextBudget()
+        AgentLogStore.clear()
+
+        runBlocking { budget.prepare(ctx, "sys") }
+        // 条数不变、改写首条内容 ⇒ HISTORY 段变，非 HISTORY 段逐字节不变。
+        ctx.state.replaceWorking(
+            listOf(ChatMessage(id = "m0", role = Role.USER, text = "changed head")) + history(6).drop(1)
+        )
+        runBlocking { budget.prepare(ctx, "sys") }
 
         val warns = AgentLogStore.recent().filter { it.level == AgentLogStore.Level.WARN }
         assertTrue(
-            warns.any { it.message.contains("prefix changed") && it.message.contains("SYSTEM") },
+            warns.any { it.message.contains("prefix changed") && it.message.contains("HISTORY") },
             AgentLogStore.recent().joinToString("\n") { it.level.name + " " + it.message },
         )
     }

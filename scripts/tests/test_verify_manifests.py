@@ -197,24 +197,19 @@ class SelftestPaperGuardTests(unittest.TestCase):
             any("CASES 缺 PASS 行" in f and " G1  " in f for f in faults), faults)
 
     def test_repaired_paper_passes(self):
-        with open(self.real_paper, encoding="utf-8") as f:
-            lines = f.read().splitlines()
+        # W114 订正：原版修补 W112 真纸（补 G1 / 去重复 G9）——其 G10 cap 行描述是
+        # W112 时点值，W114 改 CASES 描述后真纸修补形态不再可复用。改从**当前**
+        # CASES ∪ 循环外控制白名单合成完整纸，验证「补齐纸放行（不误伤）」语义不变。
         cases = VM.parse_selftest_cases(self.root)
-        g1 = [c for c in cases if c[0] == "G1"][0]
-        out = []
-        seen_caps = False
-        g1_done = False
-        for line in lines:
-            if line.startswith("PASS  G9  ") and "caps 审阅基线缺失" in line:
-                if seen_caps:
-                    continue  # 丢掉重复的末条 G9
-                seen_caps = True
-            if not g1_done and line.startswith("PASS  G1b"):
-                out.append("PASS  %-5s %s" % g1)  # 补回丢失的 G1
-                g1_done = True
-            out.append(line)
-        self.assertTrue(g1_done and seen_caps)
-        paper = self._write_tmp_paper(out)
+        self.assertIsNotNone(cases)
+        entries = list(cases) + list(VM.SELFTEST_CONTROL_ENTRIES)
+        lines = [
+            "head = " + "a" * 40,
+            "cmd  = bash scripts/arch-guard-selftest.sh（%d 条 CASES + %d 条循环外独立控制 = %d）"
+            % (len(cases), len(VM.SELFTEST_CONTROL_ENTRIES), len(entries)),
+            "-------------------------------------------------------------------",
+        ] + ["PASS  %-5s %s" % e for e in entries]
+        paper = self._write_tmp_paper(lines)
         self.assertEqual([], VM.check_selftest_paper(paper, self.root))
 
     def test_synthetic_duplicate_is_fault(self):
@@ -230,6 +225,44 @@ class SelftestPaperGuardTests(unittest.TestCase):
         paper = self._write_tmp_paper(lines)
         faults = VM.check_selftest_paper(paper, self.root)
         self.assertTrue(any("重复" in f for f in faults), faults)
+
+    def test_forged_extra_pass_is_fault(self):
+        """W114（外审 P2，M3 反向绕过堵口）：伪造 `PASS ZZZ` + 抬头总数同步 +1，
+        ①-⑤ 全过（行数自洽、无重复、CASES 全在），必须由 ⑥ 出处断言判红。"""
+        cases = VM.parse_selftest_cases(self.root)
+        entries = list(cases) + list(VM.SELFTEST_CONTROL_ENTRIES)
+        forged = ("ZZZ", "伪造条目：不在 CASES 也不在控制白名单")
+        all_entries = entries + [forged]
+        lines = [
+            "head = " + "a" * 40,
+            "cmd  = bash scripts/arch-guard-selftest.sh（%d 条 CASES + %d 条循环外独立控制 = %d）"
+            % (len(cases), len(VM.SELFTEST_CONTROL_ENTRIES) + 1, len(all_entries)),
+            "-------------------------------------------------------------------",
+        ] + ["PASS  %-5s %s" % e for e in all_entries]
+        paper = self._write_tmp_paper(lines)
+        faults = VM.check_selftest_paper(paper, self.root)
+        self.assertTrue(any("无出处" in f and " ZZZ  " in f for f in faults), faults)
+
+    def test_latest_selftest_paper_discovers_max_wave(self):
+        import re as _re
+        found = VM.latest_selftest_paper(self.root)
+        self.assertIsNotNone(found)
+        name = os.path.basename(found)
+        m = _re.fullmatch(r"g6_selftest_w(\d+)\.txt", name)
+        self.assertIsNotNone(m, name)
+        # 必须是「有 g6 纸的最大波号」，不能被更大的空目录或更小的波遮蔽
+        raw = os.path.join(self.root, "evidence", "raw")
+        max_n = 0
+        for d in os.listdir(raw):
+            dm = _re.fullmatch(r"w(\d+)", d)
+            if dm and os.path.isfile(os.path.join(raw, d, f"g6_selftest_w{dm.group(1)}.txt")):
+                max_n = max(max_n, int(dm.group(1)))
+        self.assertEqual(max_n, int(m.group(1)))
+
+    def test_latest_selftest_paper_missing_is_none(self):
+        tmp = Path(tempfile.mkdtemp(prefix="vm-w114-"))
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.assertIsNone(VM.latest_selftest_paper(str(tmp)))
 
 
 if __name__ == "__main__":

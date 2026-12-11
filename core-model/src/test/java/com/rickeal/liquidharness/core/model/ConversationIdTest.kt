@@ -90,4 +90,73 @@ class ConversationIdTest {
         assertEquals(candidate, switchConversationIdentity(saved = true, candidate, current))
         assertEquals(current, switchConversationIdentity(saved = false, candidate, current))
     }
+
+    /**
+     * D3：capabilityMode 会话级不可变 —— newConversation 指定 ⇒ 保持，默认 ⇒ standard。
+     * 必红变异：`newConversation` 忽略 `capabilityMode` 参数（硬编码 "standard"）⇒
+     * 第一段断言红；删掉字段默认值 ⇒ 反序列化用例与编译双红。
+     */
+    @Test
+    fun capabilityModeFollowsNewConversationAndDefaultsToStandard() {
+        assertEquals("standard", newConversation { 1L }.capabilityMode, "默认档 = standard")
+
+        val id = newConversation(capabilityMode = "lightweight", nowMillis = { 1L })
+        assertEquals("lightweight", id.capabilityMode, "建会话指定的能力面必须保持")
+    }
+
+    /**
+     * D3：branch ⇒ 沿用父会话能力面（能力面属「会话参数」，分支不换）。
+     * 必红变异：`branch` 不拷 `from.capabilityMode`（落默认 "standard"）⇒ 第一段断言红。
+     */
+    @Test
+    fun branchInheritsCapabilityModeFromParent() {
+        val parent = newConversation(capabilityMode = "lightweight", nowMillis = { 1L })
+        val child = branch(parent) { 2L }
+
+        assertEquals("lightweight", child.capabilityMode, "分支必须沿用父会话能力面")
+        assertEquals("standard", branch(newConversation { 1L }) { 2L }.capabilityMode)
+    }
+
+    /**
+     * D3：switch 换 identity ⇒ capabilityMode 不被改写 —— 决策点只做「整体返回
+     * candidate 或 current」，两个入参对象都不可变（val、无 setter）。
+     * 必红变异：`switchConversationIdentity` 里对返回值做 copy 改写 capabilityMode
+     * ⇒ 对应断言红（两个入参对象自身被改写在 data class 上本就不可能，编译期钉死）。
+     */
+    @Test
+    fun switchIdentityNeverRewritesCapabilityMode() {
+        val current = newConversation(capabilityMode = "lightweight", nowMillis = { 1L })
+        val candidate = newConversation(capabilityMode = "standard", nowMillis = { 2L })
+
+        val switched = switchConversationIdentity(saved = true, candidate, current)
+        assertEquals("standard", switched.capabilityMode, "换新身份 = 整体返回 candidate")
+        assertEquals("lightweight", current.capabilityMode, "旧身份的能力面不得被改写")
+        assertEquals(
+            "lightweight",
+            switchConversationIdentity(saved = false, candidate, current).capabilityMode,
+            "落盘失败保留旧身份，能力面随旧身份整体保留",
+        )
+    }
+
+    /**
+     * D3：旧 `conversation.json` 没有 capabilityMode 字段 ⇒ 反序列化取默认 standard
+     * （与 promptTemplate 同款兼容，不丢会话）；新字段随持久化面正常往返。
+     * 必红变异：把字段默认值删掉（改为必填）⇒ 本用例反序列化抛 SerializationException 红。
+     */
+    @Test
+    fun legacyConversationJsonWithoutCapabilityModeDeserializesToStandard() {
+        val legacy = """{"conversationId":"a","sandboxId":"b","createdAtMillis":1,"promptTemplate":""}"""
+        val identity = AgentJson.json.decodeFromString(ConversationIdentity.serializer(), legacy)
+        assertEquals("standard", identity.capabilityMode, "旧 JSON 缺字段必须取默认，不能丢会话")
+
+        // 持久化面往返：encodeDefaults=true 会把档位写进 conversation.json，读回不丢。
+        val roundTrip = AgentJson.json.decodeFromString(
+            ConversationIdentity.serializer(),
+            AgentJson.json.encodeToString(
+                ConversationIdentity.serializer(),
+                newConversation(capabilityMode = "lightweight", nowMillis = { 1L }),
+            ),
+        )
+        assertEquals("lightweight", roundTrip.capabilityMode)
+    }
 }

@@ -259,7 +259,10 @@ env:
   # W111：+2 = 唯一 IN_PROGRESS 写点判据 1（PlanToolsTest，W111 外审「唯一 IN_PROGRESS
   #   未约束」收口）+ persist 失败路径注入判据 1（PlanFileStoreTest，外审「契约有文档、
   #   无测试」收口）⇒ 1091 + 2 = 1093。
-  EXPECTED_TESTS: '1093'
+  # W114：+18 = B8 ActiveSessionRegistryTest 5 + B9 RunnerCacheTest 3 + B10
+  #   ApprovalWaitStopTest 1 + D2 ContextBudgetTest 1 + D3 ConversationIdTest 4 +
+  #   D4 ToolRegistryTest 1 + D5 AgentRunJournalTest 3 ⇒ 1093 + 18 = 1111。
+  EXPECTED_TESTS: '1111'
 
 jobs:
   # ===========================================================================
@@ -606,7 +609,11 @@ jobs:
         run: |
           set -uo pipefail
           python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
-          python3 scripts/verify-manifests.py
+          # W114（外审 P1，判据机器化）：--selftest-paper-latest 自动发现最新波 g6 纸
+          # 并跑同一自洽判据 —— 把「每波纸是否被判据检查」从人工动作变成推送门禁
+          # （W112 凑数纸入链的根因正是 CI 不查；判据逻辑 W113 已修，本行修「谁在跑它」）。
+          # 老波零变化：flag 是 opt-in，显式路径形态保留给 g8 纸正/负控。
+          python3 scripts/verify-manifests.py --selftest-paper-latest
           python3 scripts/register_late_anchor.py --verify-all
           # 差集检查的是「**已声明应登记**的历史 run」，不是「本波刚触发、还没登记的 run」。
           # 契约⑥：最后一批提交自身 tip run 由下一波声明；因此这里检查

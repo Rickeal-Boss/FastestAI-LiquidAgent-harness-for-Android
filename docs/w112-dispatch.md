@@ -64,6 +64,8 @@ W111 四份外审共识「代码可收、1 P1 在契约㉒ 记录面」——本
 | fulltest | **1093/0/0/0**（= `EXPECTED_TESTS '1093'` 同笔；20 模块分账恢复，外审 P3③ 收口） | `g3_fulltest_w112.txt` |
 | 本地编译 | BUILD SUCCESSFUL（4m 5s）；APK **70111056** 字节（mtime 本波新编） | `g4_build_w112.txt` |
 | selftest 全套 | **52/52 PASS**（1762s 独占；`--selftest-paper` total=52 pass=52 自洽 OK） | `g6_selftest_w112.txt` |
+
+> 【W114 注】本波 g6 纸后经 W113 新判据（PASS 去重 + CASES 对账）判 **2 FAULT**（缺 G1 + 重复 G9 凑数），锁件不重出、缺陷登记见 `docs/w113-dispatch.md` §八 #3、判据实证见 `evidence/raw/w113/g8_selftest_paper_w113.txt`；52/52 实跑结论由 W113 复跑同脚本佐证（守卫脚本未改、CASES 不变）。
 | w55 | rc=0（23 认领 / 14 样本 / 11 哨兵） | `g2_w55_w112.txt` |
 | w46 隐私门禁 | 三路 0 rc=0（scanned=1857） | `g7_secretgate_w112.txt` |
 | 真机 | plan_set 8 步新 sandbox 正控 + tmp 残留 0 + 唯一 IN_PROGRESS + 分支回归；journal **436→442**（3 对 0 孤儿）；deviceLogTail 2 行脱敏；不截图 | `g5_device_w112.txt` |

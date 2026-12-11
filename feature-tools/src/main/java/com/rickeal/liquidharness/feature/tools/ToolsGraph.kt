@@ -44,7 +44,8 @@ object SandboxFilesRoute {
  * 外壳负责把 core-data 的东西翻译成两个最小输入：
  *  - [registryProvider]：延迟求值，因为 `AppContainer.toolRegistry()` 首次调用会
  *    `mkdirs()` + `getSystemService()`（阻塞），必须在 ViewModel 的 IO 段内触发，
- *    不能在组装导航时触发；
+ *    不能在组装导航时触发；B8 起它读的是「当前会话」指针（会话层在身份切换同刻拨定，
+ *    见 `core-data` 的 `ActiveSessionRegistry`），切完会话先开工具页也不会读到旧工具面；
  *  - [sandboxRoot]：**按当前会话**取沙箱根（`filesDir/harness/sandboxes/<sid>/workspace`）。
  *    必须是 provider 而不是 `File`：W99 把工具根换成 per-session 之后，文件页仍拿旧全局根，
  *    新沙箱写的文件在页面上看不到（W101 修 P1-1）。provider 在**目的地的组合期**求值，

@@ -1,8 +1,13 @@
 package com.rickeal.liquidharness.core.data
 
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -182,5 +187,152 @@ class RunnerCacheTest {
             keepWhile = { it == "busy-runner" },
         ) { "rebuilt-busy" }
         assertTrue(busy === again, "in-flight runner must not be evicted")
+    }
+
+    // =========================================================================
+    // B9：并发构造判据。稳定性口径：latch 把并发点对齐，断言全部落在**最终状态**
+    // （全员返回值的引用同一性 / 缓存条目数 / build 计数），不依赖线程先后时序。
+    // =========================================================================
+
+    /**
+     * ① 同槽并发首建：所有调用方必须拿到**同一个**赢家实例（见 [RunnerCache] 类头
+     * 「并发」：构造在锁外 ⇒ 并发首建可能多建，但只有一个赢家，全员一致）。
+     *
+     * 稳定性：8 个调用方在 latch 上对齐后同时放行，builder 内 sleep 150ms 把「快路径
+     * 读空」窗口拉宽到全部调用方都已越过 ⇒ 谁先谁后不再影响断言（最终状态同一性）。
+     * **如实登记**：KDoc 的「可能构造两次」只对两个调用方成立；N 方并发首建的上界是
+     * N（每方至多 build 一次），对 8 方断「≤2」本质依赖时序 ⇒ 不作断言，只记 build 数。
+     *
+     * 变异必红：把 [RunnerCache.getOrBuild] compute 里的
+     * `if (old != null && (old.key == key || keepWhile(old.value))) old else fresh`
+     * 改成恒 `fresh` ⇒ 每个调用方都返回自己的 fresh ⇒ 全员同一性断言红。还原后绿。
+     */
+    @Test
+    fun concurrentFirstBuildOnTheSameSlotAgreesOnASingleWinner() {
+        val cache = RunnerCache<String>()
+        val builds = AtomicInteger(0)
+        val callers = 8
+        val ready = CountDownLatch(callers)
+        val start = CountDownLatch(1)
+        val done = CountDownLatch(callers)
+        val results = arrayOfNulls<String>(callers)
+        repeat(callers) { i ->
+            thread {
+                ready.countDown()
+                start.await()
+                results[i] = cache.getOrBuild(key(32_000)) {
+                    builds.incrementAndGet()
+                    Thread.sleep(150)
+                    "runner-" + builds.get()
+                }
+                done.countDown()
+            }
+        }
+        assertTrue(ready.await(5, TimeUnit.SECONDS), "调用方线程必须全部就位")
+        start.countDown()
+        assertTrue(done.await(10, TimeUnit.SECONDS), "并发取用必须全部返回")
+        val winner = checkNotNull(results[0]) { "每个调用方都必须拿到实例" }
+        for (i in 1 until callers) {
+            assertSame(winner, results[i], "全员必须拿到同一赢家实例（第 $i 位拿到 ${results[i]}）")
+        }
+        assertEquals(1, cache.size, "同槽并发首建后缓存里只能有一个条目")
+    }
+
+    /**
+     * ② 忙槽（isBusy=true）在并发 evictIdle 下绝不被逐出。
+     *
+     * 形态：busy 槽 + 4 线程风暴式新建槽位（每次取用都触发一次 evictIdle，busy 槽始终是
+     * 候选且 protect 从不指向它）；风暴**全部结束**后再单线程补一次新槽取用，确定性触发
+     * 一趟覆盖全部条目的逐出扫描（含 busy 槽）；最后断言 busy 实例仍可原样取回（引用同一）。
+     * 断言全部落在最终状态，不依赖时序。
+     *
+     * 变异必红：注释掉 [RunnerCache.evictIdle] 里的 `if (isBusy(entry.value)) continue`
+     * ⇒ busy 槽被逐出 ⇒ 末次取回变成重建实例 ⇒ assertSame 红。还原后绿。
+     */
+    @Test
+    fun aBusySlotIsNeverEvictedUnderConcurrentEvictionPressure() {
+        val cache = RunnerCache<String>(isBusy = { it == "busy-runner" })
+        val busy = cache.getOrBuild(RunnerKey(endpoint, 32_000, sandboxId = "s-busy")) { "busy-runner" }
+
+        val stormThreads = 4
+        val ready = CountDownLatch(stormThreads)
+        val done = CountDownLatch(stormThreads)
+        repeat(stormThreads) { t ->
+            thread {
+                ready.countDown()
+                for (i in 0 until 8) {
+                    cache.getOrBuild(RunnerKey(endpoint, 32_000, sandboxId = "w$t-$i")) { "w$t-$i" }
+                }
+                done.countDown()
+            }
+        }
+        assertTrue(ready.await(5, TimeUnit.SECONDS), "风暴线程必须全部就位")
+        assertTrue(done.await(10, TimeUnit.SECONDS), "风暴必须全部完成")
+        // 风暴结束后单线程补一刀：条目数 5 > 4 ⇒ 逐出扫描必然跑且覆盖 busy 槽（确定性）。
+        cache.getOrBuild(RunnerKey(endpoint, 32_000, sandboxId = "s-final")) { "final" }
+
+        val again = cache.getOrBuild(
+            RunnerKey(endpoint, 32_000, sandboxId = "s-busy"),
+            keepWhile = { it == "busy-runner" },
+        ) { "rebuilt-busy" }
+        assertSame(busy, again, "忙槽在并发 evictIdle 下绝不能被逐出")
+    }
+
+    /**
+     * ③ 不同槽并发首建互不阻塞、互不串号。
+     *
+     * 构造：两个槽的 builder **交叉等待**对方进入（A 等 B 的 latch、B 等 A 的 latch）——
+     * 若构造被任何全局锁串行化，交叉等待必然有一边超时 ⇒ 判红；两边都进入后各拿各的
+     * 标记（不得串号）；随后单线程重取必须命中同一实例。
+     *
+     * 稳定性：两线程先在 ready/start latch 上对齐（fulltest 全量并行时线程启动延迟可
+     * 吃满 builder 互等窗口 ⇒ 必须「都已就位」再同时放行进 getOrBuild），builder 内
+     * 互等超时放宽到 10s；断言全部落在最终状态。
+     *
+     * 变异必红：把 [RunnerCache.getOrBuild] 整体包进 `synchronized(this)`（构造进全局锁）
+     * ⇒ A 的 builder 等不到 B 进入（10s 超时）⇒ sawB=false ⇒ 红。还原后绿。
+     */
+    @Test
+    fun concurrentFirstBuildsOnDifferentSlotsNeitherBlockNorCrossContaminate() {
+        val cache = RunnerCache<String>()
+        val aInBuilder = CountDownLatch(1)
+        val bInBuilder = CountDownLatch(1)
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val done = CountDownLatch(2)
+        var sawB = false
+        var sawA = false
+        var resultA: String? = null
+        var resultB: String? = null
+        thread {
+            ready.countDown()
+            start.await()
+            resultA = cache.getOrBuild(RunnerKey(endpoint, 32_000, sandboxId = "s-a")) {
+                aInBuilder.countDown()
+                sawB = bInBuilder.await(10, TimeUnit.SECONDS)
+                "runner-a"
+            }
+            done.countDown()
+        }
+        thread {
+            ready.countDown()
+            start.await()
+            resultB = cache.getOrBuild(RunnerKey(endpoint, 32_000, sandboxId = "s-b")) {
+                bInBuilder.countDown()
+                sawA = aInBuilder.await(10, TimeUnit.SECONDS)
+                "runner-b"
+            }
+            done.countDown()
+        }
+        assertTrue(ready.await(5, TimeUnit.SECONDS), "两个调用方线程必须全部就位")
+        start.countDown()
+        assertTrue(done.await(15, TimeUnit.SECONDS), "并发首建必须能完成")
+        assertTrue(sawB, "A 的 builder 等待期间 B 必须也能进入 builder（不同槽互不阻塞）")
+        assertTrue(sawA, "B 的 builder 等待期间 A 必须也能进入 builder（不同槽互不阻塞）")
+        assertEquals("runner-a", resultA, "s-a 必须拿到自己的实例（不得串号）")
+        assertEquals("runner-b", resultB, "s-b 必须拿到自己的实例（不得串号）")
+        assertEquals(2, cache.size)
+        assertSame(resultA, cache.getOrBuild(RunnerKey(endpoint, 32_000, sandboxId = "s-a")) { "dup-a" })
+        assertSame(resultB, cache.getOrBuild(RunnerKey(endpoint, 32_000, sandboxId = "s-b")) { "dup-b" })
     }
 }

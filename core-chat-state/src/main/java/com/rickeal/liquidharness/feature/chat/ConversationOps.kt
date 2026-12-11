@@ -401,6 +401,8 @@ internal class SessionIdentityState(private val container: AppContainer) {
                 // 首启没有旧值可回退：写失败只能留痕（不静默），内存态照常可用。
                 if (!container.sessionStore.save(it)) onSaveFailed()
             }
+            // B8：恢复/新建的 sid 必须在首帧挂起点之前成为「当前会话」指针（零 IO）。
+            container.activateSession(identity.sandboxId)
         } finally {
             ready.complete(Unit)
         }
@@ -416,6 +418,8 @@ internal class SessionIdentityState(private val container: AppContainer) {
         val candidate = newConversationIdentity(promptTemplate = defaultTemplate)
         val saved = container.sessionStore.save(candidate)
         identity = switchConversationIdentity(saved, candidate, previous)
+        // B8：拨「当前会话」指针与身份切换同刻（零 IO）——工具页此后不可能读到旧会话的表。
+        container.activateSession(identity.sandboxId)
         if (!saved) onSaveFailed()
         return saved
     }
@@ -436,6 +440,8 @@ internal class SessionIdentityState(private val container: AppContainer) {
         val candidate = branchIdentity(previous)
         val saved = container.sessionStore.save(candidate)
         identity = switchConversationIdentity(saved, candidate, previous)
+        // B8：分支同样在身份切换同刻拨指针（沿父 sid，拨指针幂等）。
+        container.activateSession(identity.sandboxId)
         if (!saved) onSaveFailed()
         return saved
     }

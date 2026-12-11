@@ -28,6 +28,15 @@ data class ConversationIdentity(
      * 旧 `conversation.json` 没有这个字段 ⇒ 反序列化取默认空串，不丢会话。
      */
     val promptTemplate: String = "",
+    /**
+     * 能力面档位（D3）：`standard` / `lightweight`。**会话级不可变**。
+     *
+     * 属「会话参数」而不是「对话历史」：建会话那一刻定死，之后只读（`val`、无 setter）；
+     * [branch] 沿用父会话（分支不换能力面），[switchConversationIdentity] 返回
+     * candidate 或 current 整体、不改写字段。旧 `conversation.json` 没有这个字段
+     * ⇒ 反序列化取默认 `"standard"`（与 [promptTemplate] 同款兼容，不丢会话）。
+     */
+    val capabilityMode: String = "standard",
 )
 
 /**
@@ -35,11 +44,13 @@ data class ConversationIdentity(
  *
  * [nowMillis] 可注入，便于 JVM 单测断言时间戳。
  * [promptTemplate] 是调用方在**建会话这一刻**从设置里取的快照（见 [ConversationIdentity]）。
+ * [capabilityMode] 是同一刻定死的能力面档位（见 [ConversationIdentity]）。
  */
 fun newConversation(
     // 顺序有意：尾随 lambda 绑定**最后一个参数**，所以函数类型参数必须放最后 ——
     // 全仓既有调用是 `newConversation { 1L }`（尾随 lambda 传时间戳）。
     promptTemplate: String = "",
+    capabilityMode: String = "standard",
     nowMillis: () -> Long = { System.currentTimeMillis() },
 ): ConversationIdentity =
     ConversationIdentity(
@@ -47,6 +58,7 @@ fun newConversation(
         sandboxId = newId(),
         createdAtMillis = nowMillis(),
         promptTemplate = promptTemplate,
+        capabilityMode = capabilityMode,
     )
 
 /**
@@ -55,6 +67,7 @@ fun newConversation(
  * 语义 = 派单卡原文「新 conversationId + 同 sandboxId + 全新上下文」：
  * 分支对话与父对话共享沙箱文件，但对话历史独立、上下文全新。
  * 模板快照沿用父会话：它属于「会话参数」，不是「对话历史」，分支不该换掉它。
+ * 能力面同样沿用（D3）：capabilityMode 属会话参数，分支不换。
  */
 fun branch(
     from: ConversationIdentity,
@@ -65,6 +78,7 @@ fun branch(
         sandboxId = from.sandboxId,
         createdAtMillis = nowMillis(),
         promptTemplate = from.promptTemplate,
+        capabilityMode = from.capabilityMode,
     )
 
 /**

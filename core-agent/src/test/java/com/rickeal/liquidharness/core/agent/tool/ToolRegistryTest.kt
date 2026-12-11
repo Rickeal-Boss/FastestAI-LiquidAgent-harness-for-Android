@@ -90,6 +90,32 @@ class ToolRegistryTest {
         assertNull(registry.get("not_registered"))
     }
 
+    /**
+     * W114·D4 判据：四个变更入口（register / registerContributed / unregister / setEnabled）
+     * 每次调用都使 [ToolRegistry.revision] 前进，初始 0。
+     * 注入「某入口忘记递增」⇒ 本用例 RED。
+     */
+    @Test
+    fun mutatingCallsAdvanceRevision() {
+        val registry = ToolRegistry()
+        assertEquals(0, registry.revision, "初始 revision 必须是 0")
+
+        registry.register(tool("a"))
+        val afterRegister = registry.revision
+        assertTrue(afterRegister > 0, "register 必须递增 revision")
+
+        registry.setEnabled("a", false)
+        val afterDisable = registry.revision
+        assertTrue(afterDisable > afterRegister, "setEnabled 必须递增 revision")
+
+        registry.unregister("a")
+        val afterUnregister = registry.revision
+        assertTrue(afterUnregister > afterDisable, "unregister 必须递增 revision")
+
+        registry.registerContributed(tool("mcp_echo", ToolSourceKind.MCP))
+        assertTrue(registry.revision > afterUnregister, "registerContributed 必须递增 revision")
+    }
+
     private class FakeTool(override val spec: ToolSpec) : Tool {
         override suspend fun invoke(argumentsJson: String): ToolResult =
             ToolResult(callId = "call", name = spec.name, ok = true, output = "ok")

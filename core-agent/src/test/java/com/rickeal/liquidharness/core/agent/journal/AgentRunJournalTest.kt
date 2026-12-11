@@ -252,4 +252,49 @@ class AgentRunJournalTest {
             "started 行对 settled 判定必须不合格",
         )
     }
+
+    // ---- W114·D4/D5：run_started 行形态 rev= 与相邻去重 ----
+
+    /** rev= 出现且等于注入值；其余形态不变（field 可读、wellFormed 仍合格 ⇒ 解析器不破）。 */
+    @Test
+    fun runStartedRecordsRevisionAndKeepsLineShape() {
+        val journal = AgentRunJournal()
+
+        journal.runStarted(runA, inputChars = 12, rev = 7)
+
+        val line = journal.recent().single()
+        assertEquals("7", AgentRunJournal.field(line, "rev"), "rev= 必须等于注入的 revision")
+        assertEquals(runA, AgentRunJournal.field(line, "runId"))
+        assertEquals("12", AgentRunJournal.field(line, "inputChars"))
+        assertTrue(
+            AgentRunJournal.wellFormed(line, "run_started"),
+            "加 rev= 字段后行形态必须仍合格（findUnsettledIn / 落盘侧解析不受影响）",
+        )
+    }
+
+    /** 同 runId 的相邻重复 run_started 只记一次（幂等）；不同 runId 不误伤。 */
+    @Test
+    fun duplicateAdjacentRunStartedIsIgnoredButDifferentRunIdIsNot() {
+        val journal = AgentRunJournal()
+
+        assertTrue(journal.runStarted(runA, 12, 0), "首次必须记录")
+        assertFalse(journal.runStarted(runA, 12, 0), "相邻重复必须被忽略（operation identity 幂等）")
+        assertEquals(1, journal.recent().count { AgentRunJournal.field(it, "runId") == runA })
+        assertEquals(1, journal.size())
+
+        assertTrue(journal.runStarted(runB, 12, 0), "不同 runId 不得误伤")
+        assertEquals(2, journal.size())
+    }
+
+    /** settled 重置相邻判据：settled 之后的同 runId started 不是相邻重复。 */
+    @Test
+    fun settledResetsAdjacentDedup() {
+        val journal = AgentRunJournal()
+
+        journal.runStarted(runA, 12, 0)
+        journal.runSettled(runA, activeMillis = 1, tools = 0, cancelled = false)
+        assertTrue(journal.runStarted(runA, 12, 0), "settled 之后的同 runId started 不是相邻重复")
+
+        assertEquals(2, journal.recent().count { it.startsWith("run_started ") })
+    }
 }

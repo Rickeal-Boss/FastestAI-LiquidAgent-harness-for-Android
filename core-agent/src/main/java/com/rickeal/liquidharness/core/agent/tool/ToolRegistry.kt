@@ -4,6 +4,7 @@ import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.model.ToolSpec
 import com.rickeal.liquidharness.core.model.ToolSourceKind
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 工具注册中心。用 `ConcurrentHashMap`，允许在生成过程中动态开关（模型跑到一半
@@ -25,12 +26,24 @@ class ToolRegistry {
 
     private val tools = ConcurrentHashMap<String, Tool>()
     private val disabled = ConcurrentHashMap.newKeySet<String>()
+    private val revisionCounter = AtomicInteger(0)
+
+    /**
+     * 能力视图租约（W114·D4）：run 开始时租下当前 revision（随 `run_started rev=R` 落 journal），
+     * run 内任何变更调用都使 revision 前进 ⇒ 「面变了」可观测（租约 R ≠ 结束时的值即发生过变更调用）。
+     * 语义：revision = 变更入口（[register] / [registerContributed] / [unregister] / [setEnabled]）
+     * 的**调用次数**，含被拒绝的注册与无效果的开关，只增不减、初始 0。
+     * 判据方向：revision 不变 ⇒ 本 run 内没有任何变更调用 ⇒ 工具面逐字节不变；
+     * revision 前进只是「可能有变更」的警报（误报安全、漏报致命），不是内容指纹。
+     */
+    val revision: Int get() = revisionCounter.get()
 
     /**
      * 注册内置工具。**允许覆盖**（同一工具热更新 / 重复装配是合法场景）。
      * 覆盖只在同名且**来源相同**时静默；跨来源覆盖会被 [registerContributed] 拒绝。
      */
     fun register(tool: Tool): RegisterResult {
+        revisionCounter.incrementAndGet()
         val name = tool.spec.name
         val previous = tools.put(name, tool)
         if (previous != null && previous.spec.source != tool.spec.source) {
@@ -50,6 +63,7 @@ class ToolRegistry {
      *   拒绝比覆盖安全，且「拒绝」可被调用方感知（返回值），不像 warn 只能事后翻日志。
      */
     fun registerContributed(tool: Tool): RegisterResult {
+        revisionCounter.incrementAndGet()
         val name = tool.spec.name
         val existing = tools[name]
         if (existing != null) {
@@ -73,11 +87,13 @@ class ToolRegistry {
 
     /** 注销。同时清掉启停标记 —— 否则同名工具重新注册后会「继承」上一次的禁用状态。 */
     fun unregister(name: String) {
+        revisionCounter.incrementAndGet()
         tools.remove(name)
         disabled.remove(name)
     }
 
     fun setEnabled(name: String, enabled: Boolean) {
+        revisionCounter.incrementAndGet()
         if (enabled) disabled.remove(name) else disabled.add(name)
     }
 

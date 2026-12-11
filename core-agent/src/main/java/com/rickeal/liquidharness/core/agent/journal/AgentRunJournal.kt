@@ -35,9 +35,26 @@ class AgentRunJournal(
     private val lock = Any()
     private val buffer = ArrayDeque<String>()
 
-    /** run 开始。判据起点：`run_started` 出现即进入「未结算」集合。 */
-    fun runStarted(runId: String, inputChars: Int) {
-        record("run_started", "runId=$runId inputChars=$inputChars")
+    /** 最近一条已记录的 `run_started` 的 runId（相邻去重判据，见 [runStarted]）。 */
+    private var lastStartedRunId: String? = null
+
+    /**
+     * run 开始。判据起点：`run_started` 出现即进入「未结算」集合。
+     *
+     * [rev] = 开 run 时租下的 `ToolRegistry.revision`（能力视图租约，W114·D4）；
+     * 本类只把它固定进行形态，不解释语义。
+     *
+     * @return false = 同 runId 的**相邻重复** `run_started` 被忽略（上一条已记录事件就是
+     * 同 runId 的 run_started）—— operation identity 幂等，重复调用不产生第二条未结算记录；
+     * true = 已记录。[runSettled] 会重置判据：settled 之后的同 runId started 不是相邻重复。
+     */
+    fun runStarted(runId: String, inputChars: Int, rev: Int): Boolean {
+        synchronized(lock) {
+            if (lastStartedRunId == runId) return false
+            lastStartedRunId = runId
+        }
+        record("run_started", "runId=$runId inputChars=$inputChars rev=$rev")
+        return true
     }
 
     /**
@@ -48,6 +65,7 @@ class AgentRunJournal(
      * [tools] 是本 run 已执行工具数。全部是数字 / 布尔，无自由文本。
      */
     fun runSettled(runId: String, activeMillis: Long, tools: Int, cancelled: Boolean, frozenMillis: Long = 0L) {
+        synchronized(lock) { lastStartedRunId = null }
         record("run_settled", "runId=$runId activeMs=$activeMillis frozenMs=$frozenMillis tools=$tools cancelled=$cancelled")
     }
 

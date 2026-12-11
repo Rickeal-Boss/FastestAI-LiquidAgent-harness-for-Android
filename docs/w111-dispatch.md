@@ -94,6 +94,8 @@ W110 四份外审的共识是「功能可收、判据链有静默降级」：本
 | `48489883403` | Secret scan | `3891502` | W111 收尾补记 tip（W112 首笔补登记；纯 docs ⇒ 仅 Secret 单行；**真 tip**，原「最终 tip」误指 `4934a46`） |
 | `48557363523` | Build | `3ca5c92` | W112 tip（W113 首笔补登记；单笔含 evidence ⇒ Build+Secret 双行；五 job 全 success） |
 | `48557363153` | Secret scan | `3ca5c92` | W112 tip（同上） |
+| `48603194239` | Build | `25b0ba0` | W113 tip（W114 首笔补登记；单笔含 evidence/raw/w113 ⇒ Build+Secret 双行；五 job 全 success） |
+| `48603193594` | Secret scan | `25b0ba0` | W113 tip（同上） |
 
 **§五注（契约㉒ 第三分支）**：W111 为两批结构且收尾批含 evidence（.txt）⇒ Build 触发，verify step 查 BASE_SHA（= 主批 tip `5fab0c3`）的 run 登记 ⇒ 按旧口径「本波 tip 归下一波」必红（收尾批 Build 实红，红因为结构性坑非代码缺陷）。处置：主批 tip 双 run 与收尾批双 run 在修复提交内同波补登记（run 已完成、四字段公开 API 实取，事实补录）；契约㉒ 自 W112 起按三分支口径执行——**末批含 evidence ⇒ 主批 tip 双行 + 收尾批双行（主批 tip 须同波登记）；末批纯 docs ⇒ 收尾批 Secret 单行**。【W112 补登 + 用户裁决】W111 实为四批结构（主批 → 收尾 → 修复 → 收尾补记）：修复批 `4934a46` 双 run 与收尾补记真 tip `3891502` 的 Secret 单行（原交付件误称 `4934a46` 为「最终 tip」，外审 P1 第十二次循环）已由 W112 首笔补入 `docs/w105-dispatch.md` §五；**用户字面（W112）**：收尾批一含 evidence 就红「以简要的方式直接不管（即此批红也可以算通过）」——收尾批结构性红不要求当波修复闭环，红 run 如实登记即可。【W113 补登】W112 单笔 `3ca5c92` 双 run `48557363523`（Build，五 job 全 success）/ `48557363153`（Secret scan）已由 W113 首笔补入 `docs/w105-dispatch.md` §五（公开 API 实取 completed/success/push@`3ca5c922`，`created` 2026-12-10T13:32:10Z）；本波（W113）自身 tip run 由 W114 首笔补登记。
 

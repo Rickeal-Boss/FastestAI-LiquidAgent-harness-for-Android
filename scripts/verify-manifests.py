@@ -69,6 +69,16 @@ PAPER_PASS_ENTRY = re.compile(r"^PASS\s{2}(\S+)\s+(.*)$")
 # W113：arch-guard-selftest.sh 的 CASES 数组条目（首两字段 = 守卫 ID | 描述）。
 # 描述字段可含 `\"` 转义引号（G19），故字符类只排 `|`。
 SELFTEST_CASE_LINE = re.compile(r'\s*"([^|]+)\|([^|]+)\|')
+# W114（外审 P2，M3 反向绕过堵口）：循环外独立控制的 (id, 描述) 白名单 ——
+# 这些 PASS 行不来自 CASES 数组，来自 arch-guard-selftest.sh 的循环外控制函数
+# （run_g11_exprbody_control 两条 + VAC-G1b / VAC-G21 两条）。静态登记 + 漂移即红：
+# selftest 侧改了控制描述而这里没同步 ⇒ 纸内新描述不在 CASES ∪ 本表 ⇒ FAULT（fail-closed）。
+SELFTEST_CONTROL_ENTRIES = [
+    ("G11", "表达式体正控①：同文件块体孪生 180 行必红（守卫未空转）"),
+    ("G11", "表达式体正控②：150 行表达式体不误报"),
+    ("VAC-G1b", "清空扫描目标 ⇒ G1b 报 VACUOUS（不是 OK）"),
+    ("VAC-G21", "空转条数超基线 ⇒ G21 棘轮判红"),
+]
 
 
 def display_path(root: str, path: str) -> str:
@@ -110,15 +120,16 @@ def parse_selftest_cases(root: str):
 
 
 def check_selftest_paper(path: str, root: str):
-    """W104（ⓒ）+ W113（外审 P1）：selftest 证据纸自洽对账，返回 faults（空 = 全绿）。
+    """W104（ⓒ）+ W113（外审 P1）+ W114（外审 P1/P2）：selftest 证据纸自洽对账。
 
     ① 抬头 head = <40位hex> 合法；② 抬头声明总数 T 存在；③ 正文 `PASS ` 行数 == T；
     ④ **PASS 行 (id, 描述) 去重**（同条目出现两次 = 凑数，W112 g6 实锤：缺 G1、重复 G9
     仍凑够 52 条放行）；⑤ **与 arch-guard-selftest.sh 的 CASES 清单对账** —— 每条
-    CASES 的 (id, 描述) 必须在纸内有对应 PASS 行（循环外独立控制是合法额外行，由
-    ②③ 的总数对账约束）。任一缺失或不符 ⇒ FAULT，由 main 合并成 rc≠0（判红），
-    不得 vacuous 绿。只读这一个文件 + CASES 源；不传 --selftest-paper 时本函数不被
-    调用，老波口径零变化。
+    CASES 的 (id, 描述) 必须在纸内有对应 PASS 行；⑥ **反向出处对账（W114，M3 堵口）**——
+    纸内每条 PASS 必须属于 CASES ∪ 循环外控制白名单（W113 实测：伪造 `PASS ZZZ` +
+    抬头 52→53 可绕过 ①-⑤）。任一缺失或不符 ⇒ FAULT，由 main 合并成 rc≠0（判红），
+    不得 vacuous 绿。只读这一个文件 + CASES 源；不传 --selftest-paper /
+    --selftest-paper-latest 时本函数不被调用，老波口径零变化。
     """
     faults = []
     abs_path = path if os.path.isabs(path) else os.path.join(root, path)
@@ -180,6 +191,15 @@ def check_selftest_paper(path: str, root: str):
         missing = [c for c in cases if c not in paper_set]
         for c in missing:
             faults.append("CASES 缺 PASS 行：PASS  %s  %s" % c)
+        # W114（外审 P2，M3 堵口）⑥：反向对账 —— 纸内每条 PASS 必须有出处
+        # （CASES ∪ 循环外控制白名单）。W113 实测：追加一条伪造 `PASS ZZZ` 并把
+        # 抬头 52→53，旧判据全部通过（总数自洽 + 去重不命中 + CASES 全在）。
+        # 本断言堵死「多写一行」方向：无出处的 PASS 行一律 FAULT。
+        allowed = set(cases) | set(SELFTEST_CONTROL_ENTRIES)
+        for entry in paper_set:
+            if entry not in allowed:
+                faults.append(
+                    "PASS 行无出处（不在 CASES ∪ 循环外控制白名单）：PASS  %s  %s" % entry)
 
     if not faults:
         print(f"selftest-paper: {disp}  head={head[:12]}…  "
@@ -385,9 +405,34 @@ def verify_manifest(manifest_path: str, root: str):
     }
 
 
+def latest_selftest_paper(root: str):
+    """W114（外审 P1，判据机器化）：自动发现**最新波**的 g6 纸。
+
+    扫 `evidence/raw/w<N>/g6_selftest_w<N>.txt`，取波号 N 最大的一份；证据目录
+    不存在 / 无任何 g6 纸 ⇒ None（调用方 fail-closed 判 FAULT —— 判据机器化后
+    「最新波纸必须被判据查过」是推送门禁，缺纸 = 链条断，不得静默绿）。
+    """
+    raw_dir = os.path.join(root, "evidence", "raw")
+    if not os.path.isdir(raw_dir):
+        return None
+    best = None
+    best_n = -1
+    for name in os.listdir(raw_dir):
+        m = re.fullmatch(r"w(\d+)", name)
+        if not m:
+            continue
+        n = int(m.group(1))
+        cand = os.path.join(raw_dir, name, f"g6_selftest_w{n}.txt")
+        if n > best_n and os.path.isfile(cand):
+            best = cand
+            best_n = n
+    return best
+
+
 def main() -> int:
     wave = None
     selftest_paper = None
+    paper_latest = False
     args = sys.argv[1:]
     i = 0
     while i < len(args):
@@ -404,9 +449,12 @@ def main() -> int:
         elif a.startswith("--selftest-paper="):
             selftest_paper = a.split("=", 1)[1]
             i += 1
+        elif a == "--selftest-paper-latest":
+            paper_latest = True
+            i += 1
         else:
             print("usage: python scripts/verify-manifests.py [--wave N] "
-                  "[--selftest-paper PATH]", file=sys.stderr)
+                  "[--selftest-paper PATH] [--selftest-paper-latest]", file=sys.stderr)
             return 2
 
     root = repo_root()
@@ -464,6 +512,16 @@ def main() -> int:
         f"backslash={total_backslash}  rc={rc}"
     )
     # W104（ⓒ）：附加纸内自洽校验。不传参数时此段不执行 ⇒ 老波 26 份差集口径零变化。
+    # W114（外审 P1，判据机器化）：`--selftest-paper-latest` 由 CI 调用 —— 自动发现
+    # 最新波 g6 纸并跑同一判据，把「每波纸是否被判据检查」从人工动作变成推送门禁；
+    # 显式路径形态保留（g8 纸正/负控、单纸复核用），老波零变化。
+    if paper_latest:
+        discovered = latest_selftest_paper(root)
+        if discovered is None:
+            print("FAULT  selftest-paper-latest: 证据目录无任何 g6 纸（fail-closed）")
+            rc = 2 if rc == 0 else rc
+        else:
+            selftest_paper = discovered
     if selftest_paper is not None:
         paper_faults = check_selftest_paper(selftest_paper, root)
         for fault in paper_faults:

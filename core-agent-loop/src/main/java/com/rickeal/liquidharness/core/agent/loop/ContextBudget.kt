@@ -197,17 +197,11 @@ class ContextBudget(
                 if (shrunk.shrunk > 0) {
                     ctx.state.replaceWorking(shrunk.messages)
                     ctx.state.invalidatePromptAnchor()
-                    AgentLogStore.warn(
-                        "overflow_shrink_inplace messages=" + body.size + " shrunk=" + shrunk.shrunk +
-                            " chars=" + shrunk.chars + " cap=" + shrinkCharCap
-                    )
+                    AgentLogStore.warn("overflow_shrink_inplace messages=" + body.size + " shrunk=" + shrunk.shrunk + " chars=" + shrunk.chars + " cap=" + shrinkCharCap)
                     return sanitizeForProvider(listOf(system) + shrunk.messages)
                 }
             }
-            AgentLogStore.warn(
-                "compress_skipped=not_compressible prompt=" + estimated + " budget=" + budget +
-                    " messages=" + body.size
-            )
+            AgentLogStore.warn("compress_skipped=not_compressible prompt=" + estimated + " budget=" + budget + " messages=" + body.size)
             return full
         }
         ctx.state.replaceWorking(keptBody)
@@ -305,6 +299,9 @@ class ContextBudget(
     ) {
         val fingerprint = fingerprintFor(ctx, systemText, full, specs)
         val changed = fingerprint.changedLabel(lastFingerprint)
+        // W114·D2：run 内非 HISTORY 段变化 = 前缀字节被改写（prompt cache 不变量破坏）⇒ 必红：
+        // 显式异常，由 `AgentRunner.executeLoop` 转为固定 evidenceTag 的 Failed 事件，不再只打日志。
+        if (fingerprint.changedFrom(lastFingerprint).any { it != PrefixSegmentKind.HISTORY }) throw PrefixDriftException(changed)
         if (changed != "none") warnPrefixChanged(ctx, changed, fingerprint, if (logInfo) "request" else "compress")
         lastFingerprint = fingerprint
         if (!logInfo) return
@@ -396,3 +393,6 @@ class ContextBudget(
         const val FP_LOG_CHARS = 8
     }
 }
+
+/** run 内非 HISTORY 前缀段变化（前缀字节被改写）；必红判据见 `ContextBudgetTest` 的 drift 用例。 */
+class PrefixDriftException(changed: String) : IllegalStateException("prefix drift within run: " + changed)

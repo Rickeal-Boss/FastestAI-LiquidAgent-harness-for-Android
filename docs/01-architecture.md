@@ -151,7 +151,7 @@ app          ← 全部
 >
 > **W107 追加：可见性放宽 6 处（结构专波移入 `:core-chat-history`）**：`HEAD_ANCHOR_BUBBLES`、`ManualCompressOutcome`、`compressBubbles`、`List<ChatBubble>.toHistoryMessages(compression)`、`List<ChatMessage>.toChatBubbles()`、`StreamFlushBuffer`（六处均在 `:core-chat-history`，被 `:core-chat-state` 消费；`MANUAL_COMPRESS_NOOP` 早已 public，仅**模块归属**由 `:core-chat-state` 迁到 `:core-chat-history`）。**最小放宽集实为 6 处（不是 W106 机器纸推的 8 处）**：`SUMMARY_TOKENS_RESERVE`（全仓 0 外部引用）与 `ChatBubble.toHistoryMessages()`（仅模块内 + 随迁测试）**保持 `internal`**。同样只登记、零新增 G 编号。
 
-**合计上限 ≈ 43 500 行**（W101 一次性扩容；W102 起冻结。W5 拆出 `:core-kernel` 时**未调高**：那 1557 行是从 `:core-agent`
+**合计上限 ≈ 46 000 行**（W101 一次性扩容 42500→43500；【W114 第三次扩容】用户字面「一次性到底」批准按 W101 形态拓至 46000，绝对硬顶、第 3 次也是最后一次总量扩容、此后触顶只拆不拓；不结转按原义保留。W5 拆出 `:core-kernel` 时**未调高**：那 1557 行是从 `:core-agent`
 搬过来的，全仓实际总量不变。给新模块加预算同时抬高总量上限，等于把「拆分」当「扩容」用。）
 （旧仓 main 源集 54 138 行，报告 §基线）。差额主要来自：端侧引擎 4200 + 端侧 model 2600 + 模型管理/下载/预设 UI ~2500 + 文本协议/热保护/history ~660 + 后台保活/OEM ~800。
 

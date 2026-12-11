@@ -171,15 +171,15 @@ CASES=(
   #    因此两条 case 的证据串都在本表静态登记，m_g10 也不再调 `ev`（否则 EV_DIR/G10
   #    会被后注入的形态覆盖，两条 case 互相污染 —— 见 m_g10 上方注释）。
   "G10|行数闸门：缺尾换行的末行必须计入（301 行内容；旧 wc -l 数成 300）|m_g10b|__SelftestG10b.kt = 301 行 > 单文件上限 300"
-  # W102：冻结值对账 —— 主值 43500 不动、只把裁决件终态句改回 43300。
+  # W102：冻结值对账 —— 主值 46000 不动、只把裁决件终态句改回旧值 43500。
   # 证据串取新判据 detail 的前半（与主值无关），避免将来上限再变时该串过期。
-  "G10|冻结值对账：护栏条文写回 43300 必红（主值仍是 43500）|m_g10_cap|冻结值对账：「冻结在 43300」≠ 主值"
+  "G10|冻结值对账：护栏条文写回 43500 必红（主值仍是 46000）|m_g10_cap|冻结值对账：「冻结在 43500」≠ 主值"
   # W102：护栏 2 是**另一种句式**（「实测若 < N」）。W101 的真实缺陷同时落在这两行里，
   # 只覆盖「冻结在」会漏掉一半 —— 本 case 把它变成回归项。
-  "G10|冻结值对账：不结转护栏写回 43300 必红（第二种句式）|m_g10_cap2|冻结值对账：「实测若 < 43300」≠ 主值"
+  "G10|冻结值对账：不结转护栏写回 43500 必红（第二种句式）|m_g10_cap2|冻结值对账：「实测若 < 43500」≠ 主值"
   # W103（外审 P3-1）：第三种句式「合计上限 ≈ N」落点 = 架构主表（docs/01-architecture.md，
   # 全仓唯一处）。前两条 case 只钉「冻结在」「实测若 <」—— 有人改坏第三句式正则时它们不会红。
-  "G10|冻结值对账：架构主表写回 43300 必红（第三种句式）|m_g10_cap3|冻结值对账：「合计上限 ≈ 43 300」≠ 主值"
+  "G10|冻结值对账：架构主表写回 43 500 必红（第三种句式）|m_g10_cap3|冻结值对账：「合计上限 ≈ 43 500」≠ 主值"
   # W104（P2①）：第四种形态 —— 终态句式**整行删除**（文件仍在）。与 cap3 同落点，
   # batch 同树会互相抹掉证据，故本 case 走独立树（见 run_cap4_control），此处登记计数与证据串。
   "G10|冻结值对账：架构主表终态句式整行删除必红（载体缺失，文件仍在）|m_g10_cap4|冻结值对账：载体「docs/01-architecture.md」缺失终态句式"
@@ -570,19 +570,20 @@ m_g10b() {
 }
 
 # W102：冻结值对账（护栏条文 / 架构主表 / TOTAL_LINE_CAP 三者同值）。
-# 变异 = 把裁决件的终态句「冻结在 43500」改回旧值 43300；主值 43500 不动 ⇒
+# 变异 = 把裁决件的终态句「冻结在 46000」改回旧值 43500；主值 46000 不动 ⇒
 # 只有新增的对账判据能抓（旧守卫全绿）—— 这正是 W101 实际发生的形态：
 # 主值改了、说主值的条文没跟，下一波照文档执行会一开工就判红。
+# 【W114】主值 43500→46000：变异目标串与断言同步改 46000，写回旧值 43500。
 m_g10_cap() {
   local f="docs/notes/w101-line-budget-ruling.md"
   local abs="$1/$f"
   [ -f "$abs" ] || return 1
-  sed -i '0,/冻结在 43500/s//冻结在 43300/' "$abs" || return 1
-  # 变异三重自检：① 目标句已改成 43300；② 主值常量未动（仍是 43500）；
+  sed -i '0,/冻结在 46000/s//冻结在 43500/' "$abs" || return 1
+  # 变异三重自检：① 目标句已改成 43500；② 主值常量未动（仍是 46000）；
   # ③ 文件里确实只剩一处被改（旧句已消失）。
-  grep -qF '冻结在 43300' "$abs" || return 1
-  grep -qE '^TOTAL_LINE_CAP=43500$' "$1/scripts/arch-guard.sh" || return 1
-  [ "$(grep -cF '冻结在 43500' "$abs")" -eq 1 ] || return 1
+  grep -qF '冻结在 43500' "$abs" || return 1
+  grep -qE '^TOTAL_LINE_CAP=46000$' "$1/scripts/arch-guard.sh" || return 1
+  [ "$(grep -cF '冻结在 46000' "$abs")" -eq 1 ] || return 1
   return 0
 }
 
@@ -592,9 +593,9 @@ m_g10_cap2() {
   local f="docs/notes/w101-line-budget-ruling.md"
   local abs="$1/$f"
   [ -f "$abs" ] || return 1
-  sed -i '0,/实测若 < 43500/s//实测若 < 43300/' "$abs" || return 1
-  grep -qF '实测若 < 43300' "$abs" || return 1
-  [ "$(grep -cF '实测若 < 43500' "$abs")" -eq 0 ] || return 1
+  sed -i '0,/实测若 < 46000/s//实测若 < 43500/' "$abs" || return 1
+  grep -qF '实测若 < 43500' "$abs" || return 1
+  [ "$(grep -cF '实测若 < 46000' "$abs")" -eq 0 ] || return 1
   return 0
 }
 
@@ -604,9 +605,9 @@ m_g10_cap3() {
   local f="docs/01-architecture.md"
   local abs="$1/$f"
   [ -f "$abs" ] || return 1
-  sed -i '0,/合计上限 ≈ 43 500/s//合计上限 ≈ 43 300/' "$abs" || return 1
-  grep -qF '合计上限 ≈ 43 300' "$abs" || return 1
-  [ "$(grep -cF '合计上限 ≈ 43 500' "$abs")" -eq 0 ] || return 1
+  sed -i '0,/合计上限 ≈ 46 000/s//合计上限 ≈ 43 500/' "$abs" || return 1
+  grep -qF '合计上限 ≈ 43 500' "$abs" || return 1
+  [ "$(grep -cF '合计上限 ≈ 46 000' "$abs")" -eq 0 ] || return 1
   return 0
 }
 
@@ -617,11 +618,11 @@ m_g10_cap4() {
   local f="docs/01-architecture.md"
   local abs="$1/$f"
   [ -f "$abs" ] || return 1
-  sed -i '/合计上限 ≈ 43 500/d' "$abs" || return 1
+  sed -i '/合计上限 ≈ 46 000/d' "$abs" || return 1
   # 前置自检：① 目标句式已消失；② 文件仍在（不是删文件）；③ 主值常量未动
-  grep -qF '合计上限 ≈ 43 500' "$abs" && return 1
+  grep -qF '合计上限 ≈ 46 000' "$abs" && return 1
   [ -f "$abs" ] || return 1
-  grep -qE '^TOTAL_LINE_CAP=43500$' "$1/scripts/arch-guard.sh" || return 1
+  grep -qE '^TOTAL_LINE_CAP=46000$' "$1/scripts/arch-guard.sh" || return 1
   return 0
 }
 

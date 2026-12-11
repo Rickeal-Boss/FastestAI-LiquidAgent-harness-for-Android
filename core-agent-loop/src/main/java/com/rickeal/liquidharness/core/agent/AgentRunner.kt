@@ -6,6 +6,7 @@ import com.rickeal.liquidharness.core.agent.engine.LlmEngine
 import com.rickeal.liquidharness.core.agent.journal.AgentRunJournal
 import com.rickeal.liquidharness.core.agent.journal.FreezeClock
 import com.rickeal.liquidharness.core.agent.loop.ActiveRun
+import com.rickeal.liquidharness.core.agent.loop.PrefixDriftException
 import com.rickeal.liquidharness.core.agent.loop.RunState
 import com.rickeal.liquidharness.core.agent.loop.RunTermination
 import com.rickeal.liquidharness.core.agent.loop.Step
@@ -107,7 +108,7 @@ class AgentRunner(
         // 抛出都要经过 finally，否则 `runMutex` 永锁 + 留下永久未结算 run（W63 在 finally 内兜底）。
         try {
             state = RunState.forRequest(request, freezeClock = newFreezeClock?.invoke())
-            journal?.runStarted(state.runId, request.userInput.length)
+            journal?.runStarted(state.runId, request.userInput.length, tools.revision)
             val ctx = TurnContext(
                 request = request,
                 policy = policy,
@@ -167,7 +168,8 @@ class AgentRunner(
         } catch (c: CancellationException) {
             ctx.state.markCancelled()
             throw c
-        } catch (t: Throwable) {
+        } catch (c: PrefixDriftException) { termination.emitFailed(ctx, c.message ?: "prefix drift", c, "context:prefix-drift") }
+        catch (t: Throwable) {
             // 兜底：异常正文只进 ring，落盘固定摘要 + 固定标签（W49）。
             termination.emitFailed(ctx, AgentRunnerCancel.describe(t), t, "engine:uncaught", "uncaught failure")
         }

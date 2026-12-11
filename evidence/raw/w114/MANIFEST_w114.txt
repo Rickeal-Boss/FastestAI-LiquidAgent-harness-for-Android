@@ -1,0 +1,15 @@
+# MANIFEST W114 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+43360985f7a0c982ee1058d8da0c02cbd704b58d184396715d38a0c5e9640228  3262  evidence/raw/w114/g0_ci_runs_w114.txt
+a4c488a73407c2d993672dc50038e5971101aad23d45cded12a5965f4b47c38c  5138  evidence/raw/w114/g1_archguard_w114.txt
+2acaaedad555f8be4c3b481ea672a3628b237130940035a95984dd57605067b3  672  evidence/raw/w114/g2_w55_w114.txt
+984edd627f49f54460bb4d9bcc1c7638a885c64acff091abff60cdbbc3fbb72e  33909  evidence/raw/w114/g3_fulltest_w114.txt
+34cd5dbde6dded739314ce60c3756c7af11512d1e80a71b3c836dce8fab09a28  985  evidence/raw/w114/g4_build_w114.txt
+66eb28ed4e7ea7cd895bcf440c872dcab68fc89248240aaf8395ea92aa01f090  4072  evidence/raw/w114/g5_device_w114.txt
+1c0ae54425630ea1d22388cd65bcfd664aad56e42809dfc52eb43363ebe613e7  6095  evidence/raw/w114/g6_selftest_w114.txt
+ef7a1a85b53aa16750ba047c58c600802a72244bf96bcf75d45c2284adbf05d1  1187  evidence/raw/w114/g7_secretgate_w114.txt
+d82b1f717c1fac7e2061172ea56faa58ff04ead8a944025978cf69183794f93a  4849  evidence/raw/w114/g8_selftest_paper_w114.txt
+e70aa83d2443b402b7d9ef7adcef041666b8971423fdd544fcd5c0def319ec29  2446  evidence/raw/w114/g9_funcshare_w114.txt
+8cbf8adad096b20df5dc7833a667714b909b73553bf5b7561cea97987e62f1a4  8676  evidence/raw/w114/index.md
