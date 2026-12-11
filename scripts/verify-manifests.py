@@ -200,6 +200,21 @@ def check_selftest_paper(path: str, root: str):
             if entry not in allowed:
                 faults.append(
                     "PASS 行无出处（不在 CASES ∪ 循环外控制白名单）：PASS  %s  %s" % entry)
+        # W115（外审 EXT-C P1-3，M6 堵口）⑦：正向对账 —— 循环外控制白名单 ⊆ 纸内 PASS。
+        # EXT-C 实测（变异 M6）：删掉一条控制 PASS（VAC-G1b）+ 抬头 52→51 ⇒ ①-⑥ 全绿
+        # ——「少写一行真实守卫正控」与「多写一行伪造」是同级的门禁绕过方向。静态登记 +
+        # 漂移即红：selftest 侧控制清单若与本表漂移，⑥（新描述无出处）或⑦（旧条目缺行）
+        # 必有一边红。
+        missing_controls = [c for c in SELFTEST_CONTROL_ENTRIES if c not in paper_set]
+        for c in missing_controls:
+            faults.append(
+                "循环外控制缺 PASS 行（控制白名单 ⊄ 纸）：PASS  %s  %s" % c)
+        # W115（同上）⑧：声明总数 == len(CASES) + len(控制) —— 抬头与两份源清单同时
+        # 对账，杜绝「删控制 + 同步改抬头」的凑数形态（M6 的完整链）。
+        if declared is not None and declared != len(cases) + len(SELFTEST_CONTROL_ENTRIES):
+            faults.append(
+                "抬头声明总数 %d != CASES %d + 循环外控制 %d（删控制凑数嫌疑）"
+                % (declared, len(cases), len(SELFTEST_CONTROL_ENTRIES)))
 
     if not faults:
         print(f"selftest-paper: {disp}  head={head[:12]}…  "
@@ -406,26 +421,40 @@ def verify_manifest(manifest_path: str, root: str):
 
 
 def latest_selftest_paper(root: str):
-    """W114（外审 P1，判据机器化）：自动发现**最新波**的 g6 纸。
+    """W114（外审 P1，判据机器化）+ W115（外审 EXT-B P3-2 / EXT-C P2-2，M7 堵口）。
 
-    扫 `evidence/raw/w<N>/g6_selftest_w<N>.txt`，取波号 N 最大的一份；证据目录
-    不存在 / 无任何 g6 纸 ⇒ None（调用方 fail-closed 判 FAULT —— 判据机器化后
-    「最新波纸必须被判据查过」是推送门禁，缺纸 = 链条断，不得静默绿）。
+    自动发现**最新波**的 g6 纸：扫 `evidence/raw/w<N>/g6_selftest_w<N>.txt`。
+    fail-closed 三态（任一命中 ⇒ None，调用方判 FAULT，不得静默回退旧纸）：
+      ① 证据目录不存在 / 无任何 g6 纸；
+      ② **目录号对齐（W115 新增）**：`evidence/raw/` 下最大波号目录 W 里没有
+         `g6_selftest_W.txt` —— 新批建了证据目录却没放 g6 纸（EXT-C 变异 M7 实测：
+         旧版回退上一波纸并全绿，新批纸静默漏检）；
+      ③ 批粒度跳跃（W115 新增）：新波目录名跳号（如 w114 → w120）时同样按最大
+         目录号对齐 —— 「最新批目录必须有自己的 g6 纸」与波号连续性无关。
     """
     raw_dir = os.path.join(root, "evidence", "raw")
     if not os.path.isdir(raw_dir):
         return None
     best = None
     best_n = -1
+    max_dir_n = -1
     for name in os.listdir(raw_dir):
         m = re.fullmatch(r"w(\d+)", name)
         if not m:
             continue
         n = int(m.group(1))
+        if n > max_dir_n:
+            max_dir_n = n
         cand = os.path.join(raw_dir, name, f"g6_selftest_w{n}.txt")
         if n > best_n and os.path.isfile(cand):
             best = cand
             best_n = n
+    if best is None:
+        return None
+    # M7 堵口：最新批目录（最大 wN）必须有自己的 g6 纸；best 只认「有纸的最大号」，
+    # 若它小于最大目录号 ⇒ 新批目录缺纸 ⇒ fail-closed（不回退旧纸静默绿）。
+    if best_n < max_dir_n:
+        return None
     return best
 
 

@@ -286,6 +286,23 @@ class AgentRunJournalTest {
         assertEquals(2, journal.size())
     }
 
+    /**
+     * W115（外审 EXT-D §四）：[clear] 必须同时重置去重记忆——缓冲与 [AgentRunJournal]
+     * 的相邻判据状态同生命周期。若不重置，将来 runId 确定性派生时 `discard()` 后的首次
+     * `runStarted` 会被静默忽略且不落盘。变异：删掉 `clear()` 内 `lastStartedRunId = null`
+     * ⇒ 本测红。
+     */
+    @Test
+    fun clearResetsAdjacentDedup() {
+        val journal = AgentRunJournal()
+
+        assertTrue(journal.runStarted(runA, 12, 0))
+        journal.clear()
+        // clear 后同 runId 的 run_started 是新生命周期首条，必须记录（不得被旧记忆吞掉）
+        assertTrue(journal.runStarted(runA, 12, 0), "clear 后去重记忆必须重置——首条不得被静默忽略")
+        assertEquals(1, journal.size())
+    }
+
     /** settled 重置相邻判据：settled 之后的同 runId started 不是相邻重复。 */
     @Test
     fun settledResetsAdjacentDedup() {

@@ -15,6 +15,11 @@ package com.rickeal.liquidharness.core.data
  * 当前身份，旧会话的表不会泄漏。sid 白名单在解析侧 fail-closed（`SessionRegistry.forSession`），
  * 指针本身不校验 —— 写坏只会在读时抛，不落目录。
  *
+ * W115（外审 EXT-A P2-1 + EXT-C P1-1 收口）：[forSession] **只解析、不拨指针** —— 指针唯一
+ * 写口是 [activate]（会话层身份切换同刻调用）。带旧 sid 的在途 IO 回调（runner 构建 / 计划
+ * 镜像刷新 / MCP 同步）恢复执行时，不得把指针拨回旧会话；它们解析旧 sid 得到旧表是**期望
+ * 行为**（run 侧本就操作发起时的沙箱），但不得污染「当前会话」指针。
+ *
  * 泛型只为 JVM 判据（字符串替身）；生产装配只认 `ToolRegistry`。
  */
 internal class ActiveSessionRegistry<T>(private val resolve: (sandboxId: String) -> T) {
@@ -26,8 +31,8 @@ internal class ActiveSessionRegistry<T>(private val resolve: (sandboxId: String)
         active = sandboxId
     }
 
-    /** 带 sid 取用（run / MCP 同步路径，既有语义）：解析并顺手把指针拨到该 sid。 */
-    fun forSession(sandboxId: String): T = resolve(sandboxId).also { active = sandboxId }
+    /** 带 sid 取用（run / MCP 同步路径）：**只解析、不拨指针**（W115：旧 sid 在途回调不得污染指针）。 */
+    fun forSession(sandboxId: String): T = resolve(sandboxId)
 
     /** 工具页读口：按当前指针**现取**，不缓存解析结果。 */
     fun current(): T = resolve(active)

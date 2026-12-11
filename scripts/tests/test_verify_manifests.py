@@ -212,6 +212,54 @@ class SelftestPaperGuardTests(unittest.TestCase):
         paper = self._write_tmp_paper(lines)
         self.assertEqual([], VM.check_selftest_paper(paper, self.root))
 
+    def test_missing_control_entry_is_fault(self):
+        # W115（外审 EXT-C P1-3，M6 堵口）⑦：删掉一条循环外控制 PASS（VAC-G1b）+
+        # 抬头同步 52→51 ⇒ EXT-C 实测旧判据全绿。⑦⑧ 必须红。
+        cases = VM.parse_selftest_cases(self.root)
+        self.assertIsNotNone(cases)
+        controls = list(VM.SELFTEST_CONTROL_ENTRIES)
+        kept = [c for c in controls if c[0] != "VAC-G1b"]
+        entries = list(cases) + kept
+        lines = [
+            "head = " + "a" * 40,
+            "cmd  = bash scripts/arch-guard-selftest.sh（%d 条 CASES + %d 条循环外独立控制 = %d）"
+            % (len(cases), len(kept), len(entries)),
+            "-------------------------------------------------------------------",
+        ] + ["PASS  %-5s %s" % e for e in entries]
+        paper = self._write_tmp_paper(lines)
+        faults = VM.check_selftest_paper(paper, self.root)
+        self.assertTrue(any("控制缺 PASS 行" in f and "VAC-G1b" in f for f in faults), faults)
+        self.assertTrue(any("!= CASES" in f for f in faults), faults)
+
+    def test_latest_paper_rejects_incomplete_new_wave_dir(self):
+        # W115（外审 EXT-B P3-2 / EXT-C P2-2，M7 堵口）：新批目录（最大 wN）无
+        # g6 纸 ⇒ latest 必须 None（不得回退旧波纸静默绿）。
+        tmp = Path(tempfile.mkdtemp(prefix="vm-w115-m7-"))
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        raw = tmp / "evidence" / "raw"
+        (raw / "w114").mkdir(parents=True)
+        (raw / "w119").mkdir(parents=True)
+        cases = VM.parse_selftest_cases(self.root)
+        entries = list(cases) + list(VM.SELFTEST_CONTROL_ENTRIES)
+        lines = ["head = " + "a" * 40] + ["PASS  %-5s %s" % e for e in entries]
+        (raw / "w114" / "g6_selftest_w114.txt").write_text(
+            "\n".join(lines) + "\n", encoding="utf-8")
+        self.assertIsNone(VM.latest_selftest_paper(str(tmp)))
+        # 最大目录补齐 g6 纸后必须返回它（正控）
+        (raw / "w119" / "g6_selftest_w119.txt").write_text(
+            "\n".join(lines) + "\n", encoding="utf-8")
+        found = VM.latest_selftest_paper(str(tmp))
+        self.assertIsNotNone(found)
+        self.assertTrue(found.replace("\\", "/").endswith("w119/g6_selftest_w119.txt"), found)
+
+    def test_real_w114_paper_passes_full_chain(self):
+        # W115（外审 EXT-A P3-9 收口）：保留一条**真实纸**放行用例 —— W114 g6 纸
+        # 是当前 CASES ∪ 控制白名单下的真实产物，⑦⑧ 双向断言下必须零 FAULT。
+        # 注意 self.real_paper 指向 w112 缺陷纸（另有用例钉它必红），本用例专取 w114。
+        real_114 = os.path.join(self.root, "evidence", "raw", "w114", "g6_selftest_w114.txt")
+        faults = VM.check_selftest_paper(real_114, self.root)
+        self.assertEqual([], faults)
+
     def test_synthetic_duplicate_is_fault(self):
         cases = VM.parse_selftest_cases(self.root)
         first = cases[0]
@@ -245,19 +293,26 @@ class SelftestPaperGuardTests(unittest.TestCase):
 
     def test_latest_selftest_paper_discovers_max_wave(self):
         import re as _re
-        found = VM.latest_selftest_paper(self.root)
+        # W115 口径：最大**目录**必须有自己的 g6 纸（M7 堵口）。本用例改为 tmp 构造，
+        # 不依赖真实仓库当前是否已落本波 g6 纸——避免「W115 主批未跑 selftest 前」的
+        # 时点假红；真实仓库发现器由本波 g8 纸覆盖。
+        tmp = Path(tempfile.mkdtemp(prefix="vm-w115-maxwave-"))
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        raw = tmp / "evidence" / "raw"
+        cases = VM.parse_selftest_cases(self.root)
+        entries = list(cases) + list(VM.SELFTEST_CONTROL_ENTRIES)
+        lines = ["head = " + "a" * 40] + ["PASS  %-5s %s" % e for e in entries]
+        for n in (112, 114, 119):
+            d = raw / ("w%d" % n)
+            d.mkdir(parents=True)
+            (d / ("g6_selftest_w%d.txt" % n)).write_text(
+                "\n".join(lines) + "\n", encoding="utf-8")
+        found = VM.latest_selftest_paper(str(tmp))
         self.assertIsNotNone(found)
         name = os.path.basename(found)
         m = _re.fullmatch(r"g6_selftest_w(\d+)\.txt", name)
         self.assertIsNotNone(m, name)
-        # 必须是「有 g6 纸的最大波号」，不能被更大的空目录或更小的波遮蔽
-        raw = os.path.join(self.root, "evidence", "raw")
-        max_n = 0
-        for d in os.listdir(raw):
-            dm = _re.fullmatch(r"w(\d+)", d)
-            if dm and os.path.isfile(os.path.join(raw, d, f"g6_selftest_w{dm.group(1)}.txt")):
-                max_n = max(max_n, int(dm.group(1)))
-        self.assertEqual(max_n, int(m.group(1)))
+        self.assertEqual(119, int(m.group(1)))
 
     def test_latest_selftest_paper_missing_is_none(self):
         tmp = Path(tempfile.mkdtemp(prefix="vm-w114-"))

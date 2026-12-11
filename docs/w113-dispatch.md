@@ -41,7 +41,7 @@ W112 四份外审共识「代码可收、不返工」——本波三 P1 一次�
 | 批2 | 契约㉒ 补登 | `docs/w105-dispatch.md` §五、`docs/w111-dispatch.md` §五 | +2 run 行（W112 tip `3ca5c92` 双行）+【W113 补登】段 |
 | 批2 | 注入面降级 | `docs/w111-dispatch.md` §三、`docs/w112-dispatch.md` §三 | ✅ → **⚠️ 非排他**（历史正控，模型可能从 plan_set 工具结果推导 six=6），四处统一 |
 | 批2 | 裁决射程收拢 | `docs/analysis/w112-acceptance.md` #10 | 「不再要求每批登记时序闭环」→ 权威口径（红 run 如实登记即可按通过处置；**tip run 登记义务不变**；仅限收尾批结构性红） |
-| 批2 | P3 措辞收口 | w112-dispatch / handoff-w112 / handoff-w111 / w111-acceptance / 台账 W112 段 | 未触顶→已触顶未超限；四处→五处；scanned「W111 订正 1843（本波 1857）」；并发纪律按证据时点改序（arch-guard → fulltest → selftest）；W111 验收物补真 tip 注 |
+| 批2 | P3 措辞收口 | w112-dispatch / handoff-w112 / handoff-w111 / w111-acceptance / 台账 W112 段 | 未触顶→已触顶未超限；四处→五处；scanned「W111 订正 1843 → 本波 1871（【W115 订正】原表内另写 1857 为 W112 时点值，见勘误 #2）」；并发纪律按证据时点改序（arch-guard → fulltest → selftest）；W111 验收物补真 tip 注 |
 | 批2 | E2 回填 | `docs/analysis/w109-functional-backlog.md` | E2 → 43495/43500（余 5）+ W110/W112/W113 三段演进 |
 
 ## 三、六面语义 × 四态判定（本波无新面，全部回归维持）

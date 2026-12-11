@@ -221,7 +221,7 @@ LINE_CAPS=(
   #    core-chat-state 1499/1500 触顶、ChatViewModel 500/500）。
   #   **拆的是行数不是上限**：core-chat-state 上限 500/1500 一字不动；本模块 400/600
   #   （与 core-log 同档）—— 实占 424、单文件最大 238，余量由拆出实占行 + 真实余量给出。
-  #   TOTAL_LINE_CAP 43500 不动；**包名保留 ⇒ 拆分开销 0**。
+  #   TOTAL_LINE_CAP 不动（W107 时点 43500 → W114 起 46000；拆模块不动总量）；**包名保留 ⇒ 拆分开销 0**。
   "core-chat-history|400|600"
   # W87 结构专波（C1）：liquid/（33 文件 4079 行）+ motion/（3 文件 242 行）=
   #   4321 行从 :core-design 拆出为 :core-design-liquid（core-design 12600/12600 顶格）。

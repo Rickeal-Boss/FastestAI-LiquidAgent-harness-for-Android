@@ -88,8 +88,16 @@ class AgentRunJournal(
     /** 当前保留条数（上限 [capacity]）。 */
     fun size(): Int = synchronized(lock) { buffer.size }
 
-    /** 清空（供「丢弃恢复卡」与单测使用）。清空即放弃所有未结算 run。 */
-    fun clear() = synchronized(lock) { buffer.clear() }
+    /**
+     * 清空（供「丢弃恢复卡」与单测使用）。清空即放弃所有未结算 run。
+     * W115（外审 EXT-D §四）：**去重记忆与缓冲同生命周期**——[lastStartedRunId] 一并重置。
+     * 当前生产不可达（runId 每 run 随机），但若将来 runId 改为确定性派生或 [RunState] 被复用，
+     * 不重置会让 `discard()` 后首次 `runStarted` 被静默忽略且不落盘。
+     */
+    fun clear() = synchronized(lock) {
+        buffer.clear()
+        lastStartedRunId = null
+    }
 
     private fun record(kind: String, detail: String) {
         val line = "$kind $detail at=${nowMillis()}"

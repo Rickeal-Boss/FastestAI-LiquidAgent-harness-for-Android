@@ -262,7 +262,7 @@ env:
   # W114：+18 = B8 ActiveSessionRegistryTest 5 + B9 RunnerCacheTest 3 + B10
   #   ApprovalWaitStopTest 1 + D2 ContextBudgetTest 1 + D3 ConversationIdTest 4 +
   #   D4 ToolRegistryTest 1 + D5 AgentRunJournalTest 3 ⇒ 1093 + 18 = 1111。
-  EXPECTED_TESTS: '1111'
+  EXPECTED_TESTS: '1112'
 
 jobs:
   # ===========================================================================

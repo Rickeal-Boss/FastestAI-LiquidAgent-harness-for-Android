@@ -46,14 +46,21 @@ class ActiveSessionRegistryTest {
         assertEquals("s2", f.gate.activeSandboxId)
     }
 
-    /** 带 sid 取用（run / MCP 同步路径）之后，无参读口必须指向同一会话（既有语义不回退）。 */
+    /**
+     * 带 sid 取用（run / MCP 同步路径）**只解析、不拨指针**（W115 语义，外审 EXT-A P2-1 /
+     * EXT-C P1-1）：指针唯一写口是 [ActiveSessionRegistry.activate]。旧 sid 在途回调不得把
+     * 无参读口污染回旧会话。
+     */
     @Test
-    fun forSessionKeepsTheNoArgReadOnTheSameSession() {
+    fun forSessionDoesNotMoveTheActivePointer() {
         val f = FakeRegistries()
-        val viaSid = f.gate.forSession("s9")
-        assertSame(f.served["s9"], viaSid)
-        assertEquals("s9", f.gate.activeSandboxId)
-        assertSame(viaSid, f.gate.current(), "带 sid 取用后，无参读口必须指向同一会话")
+        f.gate.activate("s-current")
+        val currentRegistry = f.gate.current()   // 先解析当前会话（FakeRegistries 是懒建表）
+        // 在途 run 带旧 sid 解析（挂起恢复后仍操作发起时沙箱——期望），指针不得被拨回旧 sid
+        val staleSandboxRegistry = f.gate.forSession("s-stale")
+        assertSame(f.served["s-stale"], staleSandboxRegistry)
+        assertEquals("s-current", f.gate.activeSandboxId, "带旧 sid 取用不得拨动指针（严格 per-session 的残余窗口已关闭）")
+        assertSame(currentRegistry, f.gate.current(), "工具页无参读口仍读当前会话")
     }
 
     /** 读口必须**现取**：解析结果变化立即可见（不得缓存解析结果）。 */

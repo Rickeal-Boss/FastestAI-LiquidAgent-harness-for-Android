@@ -15,11 +15,13 @@
 | 7 | B9 RunnerCache 并发 BUSY | ✅ | 并发判据 ×3（同槽赢家一致 / 忙槽不逐出 / 异槽互不阻塞），latch 对齐 + 最终状态断言；负载加固（ready/start） |
 | 8 | B10 三窗口判据 | ✅ JVM+结构 / ⚠️ 真机窗口 | 审批等待 stop 判据新增（latch 排死 + 迟到裁决不生效）；冷启/退避窗口既有判据钉住；结构判据表见派单卡 §三 |
 | 9 | D2 WindowFreeze 必红断言 | ✅ | run 内非 HISTORY 前缀变化 ⇒ `PrefixDriftException` → `context:prefix-drift` Failed；首轮不误伤 |
-| 10 | D3 capabilityMode 会话级不可变 | ✅ | `ConversationIdentity.capabilityMode`（默认 standard、分支沿用、旧 JSON 兼容）；4 @Test |
-| 11 | D4 ToolRegistry.revision + journal rev | ✅ | revision = 变更入口调用计数；journal `run_started … rev=R`（行形态全仓解析点已核） |
+| 10 | D3 capabilityMode 会话级不可变（骨架） | ✅骨架 | `ConversationIdentity.capabilityMode`（默认 standard、分支沿用、旧 JSON 兼容）；4 @Test |
+| 11 | D4 ToolRegistry.revision + journal rev（记录面） | ✅骨架 | revision = 变更入口调用计数；journal `run_started … rev=R`（行形态全仓解析点已核） |
 | 12 | D5 operationId 去重 + branch 规则值 | ✅ | journal 相邻重复 run_started 忽略；fromCommittedBoundary 规则值落纸 |
 | 13 | D6/D7/D8 治理落纸 | ✅ | CompactHistory 保留规则值 / 配置分层设计注（不 force-push 收敛路）/ AGENTS.md 三段任务契约；D 类出处标注（审查报告转述、PDF 未随件） |
 | 14 | MCP | ⛔vacuous | 用户明示不测 |
+
+> 【W115 降级注记（外审 EXT-C P2-1 / EXT-A P3-10 收口）】D3 `capabilityMode` 当前**无生产消费者**（全仓 40 命中里零生产读取、无调用点传 lightweight）——语义为「模型面预留」，非「功能面已行使」；D4 `revision` 只在 `run_started` 落 `rev=R` 起点，**无 run 终点对账**（`run_settled rev_end=` 断言属后续批）。两者按 backlog 窄口径（字段 + journal 行）判「骨架已落，消费者另批」。
 
 ## 二、边界四栏（ⓐ/ⓑ/ⓒ/ⓓ）
 
@@ -27,7 +29,7 @@
 |---|---|---|
 | ⓐ 永久边界 | 1M 满窗真压 / MCP vacuous / **46000 硬顶（W114 第 3 次也是最后一次扩容，触顶只拆不拓）** | 维持 + 更新 |
 | ⓑ 已结案 | W102–W109 判据基建；W110 六面批1–4；W111–W113 修补链；**W114 解冻 + 判据机器化 + B/D 功能面** | 新增 |
-| ⓒ 条件钩子 | g6 纸内三件自洽 + head↔树绑定（本波起双行语义：工作树 + 提交树）；cap 第三锚自签名已知余量（W111 勘误 §五.2 延续）；功能占比累计口径（本波 31% 严格值，累计待后续波） | 维持 + 登记 |
+| ⓒ 条件钩子 | g6 纸内三件自洽 + head↔树绑定（本波起双行语义：工作树 + 提交树）；cap 第三锚自签名已知余量（W111 勘误 §五.2 延续）；功能占比累计口径（本波 30% 严格值【W115 订正：原写 31%，机器纸 g9 = 32/106 = 30%】，累计待后续波） | 维持 + 登记 |
 | ⓓ 待字面 | A5 分支隔离 / CPM / 会话列表 UI / 冷启窗口真机面 / g6 绑定截止波 / tip 死结三选项终局 / 销账三件套 / 隐私重写 / 锁件回改治理口径追认 / **契约㉒ 结构解（API 四字段）** / **UI 大改具名波号（A–E 核销后另给）** | 不代裁 |
 
 ## 二.1 常驻八件表（权威面 = 派单卡 §〇 = 交接 §五 = 台账 W114 段）
@@ -63,7 +65,7 @@
 - MCP ⛔vacuous；B7 skill_create 模型侧真机结果见 g5（模型不调工具 ⇒ 端点方差如实登记）。
 - B10 真机毫秒窗口 ⚠️ 保留（JVM + 结构判据已落；D1 冷启正控随真机批行使）。
 - 注入面排他性 ⚠️（负控=模型盲测对照，列挂账不扩面）；`PlanStateHolder` 并发窗 ⚠️；分支单向门 ⚠️。
-- 功能占比严格口径 31% ⚠️（见 §三 g9 行）——不删 KDoc 凑数，累计口径后续波核算。
+- 功能占比严格口径 30% ⚠️（见 §三 g9 行；【W115 订正】原写 31%，以机器纸 g9 为准）——不删 KDoc 凑数，累计口径后续波核算。
 - 契约㉒ 三选项终局 / A5 / CPM / 会话列表 UI / 隐私重写 / 锁件回改追认 ⛔/⚠️ 待字面。
 
 ## 七、守恒

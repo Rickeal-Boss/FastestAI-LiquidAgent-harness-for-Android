@@ -1955,7 +1955,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **批2/批3 五波功能面（A 区三轨并行 + 主理席治理）**：**B8** `toolsGraph` 严格 per-session——读码证实缺口 = 会话切换后的 `syncMcpTools` 刷新跑在 `sessionStore.save`（挂起点）之后，「切完会话先开工具页」读旧工具面；修复 = `ActiveSessionRegistry`（core-data 新纯类 42 行：`@Volatile` 指针 + activate 零 IO 拨动 + forSession/current 取用时解析），会话层 bootstrap/rotate/branch 身份切换同刻拨指针（ConversationOps +6），工具页读口 `current()`；判据 +5 @Test（变异：注释 activate 赋值行 ⇒ 3 红，还原绿）。**B9** RunnerCache 并发 BUSY 判据 ×3（同槽 8 线程并发首建全员同一赢家 / 忙槽并发 evictIdle 不逐出 / 异槽 builder 交叉等待互不阻塞），latch 对齐 + 最终状态断言；fulltest 并行负载偶发（线程启动延迟吃满互等窗口）⇒ ready/start latch 加固（+12 行），连跑两遍绿。**B10** 三窗口判据：冷启首帧（RemoteLlmEnginePreHeaderCancelTest 既有）/ 退避等待内 stop（BackoffStopTest 既有）/ **门闩 stop 静默吞消息（新增 ApprovalWaitStopTest**：卡已弹 → cancel → Cancelled → 迟到 AllowOnce 不执行，tool.invocations==0；M1 变异红；M2 单点变异不红由三层纵深钉住，如实登记）；真机毫秒窗口 ⚠️ 保留。**D2** WindowFreeze：`ContextBudget` run 内非 HISTORY 前缀段变化 ⇒ `PrefixDriftException` → `context:prefix-drift` Failed（首轮 changedFrom(null) 空不误伤；core-agent-loop 净 +2，3046/3100 余 54）。**D3** `ConversationIdentity.capabilityMode`（默认 standard、分支沿用、switch 不改写、旧 JSON 兼容；4 @Test，变异 2 条实测红）。**D4** `ToolRegistry.revision`（变更入口调用计数）+ journal `run_started … rev=R`（行形态变更，全仓解析点已核）。**D5** journal operationId 相邻去重（同 runId 连续 run_started 忽略）+ branch fromCommittedBoundary 规则值落纸。**D6/D7/D8**（0 Kotlin）：CompactHistory 保留「已验证命令/已排除路径」规则值 / 配置分层设计注（不 force-push 收敛路）/ AGENTS.md §十 三段任务契约；D 类机制名出处标注（审查报告转述、PDF 未随件）。
 
-> **判据（机器输出，证据件 `evidence/raw/w114/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43601/46000（余 2399）**；`fulltest` **1111/0/0/0**（= build.yml `EXPECTED_TESTS '1111'` 同笔）；selftest 全套 **52/52**（独占；G10 变异函数 46000 同笔）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0；`verify-manifests` 见绿纸；`--selftest-paper` W114 纸自洽 OK（cases=48 + ⑥ 出处断言）。功能占比：新额度消耗 106 行 src/main，严格代码口径 33/106 = **31%** ⚠️（D 类机制面 KDoc 纪律，不删 KDoc 凑数；机制归属 106/106；70% 下限按扩容生命周期累计核算，后续波登记）。
+> **判据（机器输出，证据件 `evidence/raw/w114/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43601/46000（余 2399）**；`fulltest` **1111/0/0/0**（= build.yml `EXPECTED_TESTS '1111'` 同笔）；selftest 全套 **52/52**（独占；G10 变异函数 46000 同笔）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0；`verify-manifests` 见绿纸；`--selftest-paper` W114 纸自洽 OK（cases=48 + ⑥ 出处断言）。功能占比：新额度消耗 106 行 src/main，严格代码口径 32/106 = **30%** ⚠️（D 类机制面 KDoc 纪律，不删 KDoc 凑数；机制归属 106/106；70% 下限按扩容生命周期累计核算，后续波登记）。【W115 订正】本行原写 33/106 = 31%（分子无来源），外审独立分类 = 32 功能 / 74 注释 / 106 总，以机器纸 g9 为准统一 30%。
 
 > **未行使（如实）**：MCP 端到端 ⛔vacuous（用户明示不测）；B7 skill_create 模型侧真机结果见 g5（端点方差如实登记）；B10 真机毫秒窗口 ⚠️ 保留；注入面排他性 ⚠️（模型盲测对照列挂账不扩面）；`PlanStateHolder` 并发窗 ⚠️；分支单向门 ⚠️；A5 / CPM / 会话列表 UI / 契约㉒ 三选项终局 / 销账三件套 / 隐私重写 / 锁件回改追认 / UI 大改具名波号 ⛔/⚠️ 待字面（UI 大改仍 ⛔：A–E 未核销，行位覆盖 ≠ 放行）。
 
@@ -1963,7 +1963,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 | # | 事项 | 终态 | 本波处置 |
 |---|---|---|---|
-| 1 | 行数 46000 冻结（原 43500） | 用户 W114 字面「一次性到底」：第 3 次也是最后一次总量扩容 | **43601/46000（余 2399）**；LINE_CAPS/caps 基线未调；功能占比严格 31% ⚠️ 如实登记 |
+| 1 | 行数 46000 冻结（原 43500） | 用户 W114 字面「一次性到底」：第 3 次也是最后一次总量扩容 | **43601/46000（余 2399）**；LINE_CAPS/caps 基线未调；功能占比严格 30% ⚠️ 如实登记（【W115 订正】原写 31%，以 g9 为准） |
 | 2 | tip run 递归死结 | 执行口径维持（收尾批红直接不管；tip 义务不变）；三选项终局待字面 | W113 tip 双 run 本波首笔补登（正控 rc=0）；本波 tip 由 W115 首笔补登记 |
 | 3 | 销账三件套 | 呈字面、不代裁 | 维持挂账 |
 | 4 | 隐私历史重写 | 三选项待裁 | 不动、不 force-push；D7 设计注落纸（数据根迁移收敛路，供裁决） |
@@ -1971,3 +1971,30 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 | 6 | g6 head↔树绑定截止波 | 呈字面给波号 | 本波起双行语义（主批工作树绑定 + 收尾批 `commit =` 提交树绑定） |
 | 7 | 方向2 剩余口径 | 呈排期输入、不代裁 | 46000 已定值；UI 模块 cap 白名单本批未动（按需另批两表同笔） |
 | 8 | UI 大改放行门禁 | W108 方向 + 解冻字面「行位覆盖 ≠ 放行」 | A–E 未核销 ⇒ 仍 ⛔；本批 B/D 为功能面非 UI 大改 |
+
+### W115 段（2026-12-11）— 成批修补波（五份回执聚合 + B8 残余收口 + 判据堵口）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff 交接文档……继续以 new.md 新方式进行；老规矩外审报告（五份）；MCP暂不测试；老规矩进行本地功能 adb 调试（工作空间里编译工具），老规矩推仓库及 CI 构建……收尾契约验收物按照新方式」。本波为**成批修补波**：五份 W114 回执一次读 → E-POOL 去重聚合（原始 14 → 11 键，S1=4 / S2=5 / S3=2，来源 5/5），S1≥2 ⇒ 全幅批；一批 = 一套证据链（`evidence/raw/w115/`）+ 一个台账段（本段）+ 一次外审（`index.md` 五段形态）。三区分区（A 轨 Δ 上报 / C 区主理席单点串行）；CONFLICT 一处（B8 修法）主理席裁决：两源方向一致（去拨指针副作用），「严格 per-session」本就是 W114 已验收声明面 ⇒ 修 overclaim 非新增行为变更。状态列零动；段 89 → **90**；模块 22；`@Test` 1111 → **1112**（+1，EXPECTED_TESTS 同笔）。
+
+> **批0 契约㉒ + 口径统一（S1 四键收口）**：① W114 收尾批**真 tip** `09212c5` 双 run `48762681051`（Build，五 job 全 success）/`48762680781`（Secret scan）首笔补登 w105/w111-dispatch §五（公开 API 实取 completed/success/push@`09212c542`，created 2026-12-11T10:20:22Z）；`--check-runs` 登记前 rc=1 unregistered=2 → 登记后 rc=0 unregistered=0 —— 外审四源共识（EXT-A §六.1 / EXT-B 第0车 / EXT-C P2-5 / EXT-E）预判「首笔不补必红」实证闭合。② index 交付锚两行制（代码树 / 最终证据树）——EXT-B P1 + EXT-C P2-3 收口。③ 功能占比 8 处统一 32/106 = **30%**（W114 g9 机器纸为准）；≥70% 累计口径**呈字面不代裁**（本波 g9：功能 3/净 13 = 23%、累计 35/119 = 29% ⚠️）。④ backlog A1/E2 演进句 43495 → 43601（余 2399）；W113 dispatch 1857 → 1871；D3/D4 验收物降级「骨架已落，消费者另批」。
+
+> **批1a B8 残余 + clear 卫生（S1 + S2）**：B8 `ActiveSessionRegistry.forSession` 去 `.also{active=sid}` —— 带 sid 取用只解析、不拨指针；指针唯一写口 = `activate`（会话层身份切换同刻、零 IO）；在途 IO 回调带旧 sid 解析旧表是期望行为，但不得污染「当前会话」指针。测试语义改 `forSessionDoesNotMoveTheActivePointer`（构造时先解析当前会话，避免懒建表取值时序误判——fulltest 首跑 1 failure 已实证并修正，重跑绿）。clear()：`AgentRunJournal.clear()` 一并重置 `lastStartedRunId`（两份状态同生命周期；当前生产不可达但防将来 runId 确定性派生时首次 started 被静默吞）；`clearResetsAdjacentDedup` 变异必红。
+
+> **批1b 判据堵口（S2）**：① M6（EXT-C P1-3 实跑）`check_selftest_paper` 增 ⑦ 控制白名单 ⊆ 纸内 PASS + ⑧ declared == len(CASES)+len(控制) —— 删 VAC-G1b + 抬头 52→51 实测 rc=2（原 rc=0 全绿），堵「少写一行真实守卫正控」方向（W112 凑数纸的方向反转）。② M7（EXT-B P3-2 + EXT-C P2-2 实跑）`latest_selftest_paper` 目录号对齐：最大 `wN` 目录缺 `g6_selftest_wN.txt` ⇒ None fail-closed（旧版回退上一波纸静默绿），批号跳跃同判。③ 单测 +3（20 → 23）：删控制必红 / 目录不齐必红 / W114 真实纸放行（EXT-A P3-9 收口）。④ `arch-guard.sh:224` 过时 43500 注释订正。
+
+> **判据（机器输出，证据件 `evidence/raw/w115/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43614/46000（余 2386）**；`fulltest` **1112/0/0/0**（= build.yml `EXPECTED_TESTS '1112'` 同笔；首跑 1 failure 为测试构造时序误判、修正后独占重跑绿）；selftest 全套 **52/52**（独占）；`w55` rc=0；`w46` 三路 0（scanned=1899）；`verify-manifests` 见绿纸；`--selftest-paper` W115 纸零 FAULT（⑦⑧ + 目录对齐在链）。功能占比：本波净 +13（功能 +3 / 语义 KDoc +10），严格口径 3/13 = **23%** ⚠️；累计 35/119 = **29%** ⚠️；不删 KDoc 凑数。
+
+> **未行使（如实）**：MCP 端到端 ⛔vacuous（用户明示不测）；B7 skill_create 模型侧真机结果见 g5（端点方差如实登记）；B10 真机毫秒窗口 ⚠️；注入面排他性 ⚠️；`PlanStateHolder` 并发窗 ⚠️；分支单向门 ⚠️；冷启窗口 ⚠️；D3 消费者 / D4 终点对账 ⚠️ 骨架已落另批；≥70% 累计核算周期 / policy.yaml 格式 / A5 / CPM / 会话列表 UI / 隐私重写 / 锁件回改追认 / tip 三选项终局 / 销账三件套 / UI 大改具名波号 ⛔/⚠️ 待字面（UI 大改仍 ⛔）。
+
+> **常驻八件表**（对齐派单卡 §〇 / 验收物 §二 / 交接 §五）：
+
+| # | 事项 | 终态 | 本波处置 |
+|---|---|---|---|
+| 1 | 行数 46000 冻结（第 3 次也是最后一次扩容） | 绝对硬顶、不结转、触顶只拆不拓 | **43614/46000（余 2386）**；LINE_CAPS/caps 基线未调；功能占比本波 23% / 累计 29% ⚠️ 如实登记 |
+| 2 | tip run 递归死结 | 执行口径维持（收尾批红登记即可；tip 义务不变）；三选项终局待字面 | W114 真 tip `09212c5` 双 run 本波首笔补登（正控 rc=0）；本波 tip 由 W116 首笔补登记 |
+| 3 | 销账三件套 | 呈字面、不代裁 | 维持挂账、零销账 |
+| 4 | 隐私历史重写 | 三选项待裁 | 不动、不 force-push；本波零新增设备标识 |
+| 5 | 分支隔离新语义（A5） | 呈字面、不代裁 | 现状语义维持 |
+| 6 | g6 head↔树绑定截止波 | tree 行退役（悬空不可解析）；head + commit 两行为权威 | 本波新纸不带 tree 行；index 两行制（代码树 / 最终证据树）；呈字面截止波 |
+| 7 | 方向2 剩余口径 | 呈字面、不代裁 | ≥70% 累计核算周期 / 截止波 / 未达标补救 + 本波 23% 是否违约 —— 四源 S1 共识已呈，不代裁 |
+| 8 | UI 大改放行门禁 | W108 方向 + 解冻字面「行位覆盖 ≠ 放行」 | A–E 未核销 ⇒ 仍 ⛔ |
