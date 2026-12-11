@@ -245,9 +245,11 @@ class SelftestPaperGuardTests(unittest.TestCase):
         (raw / "w114" / "g6_selftest_w114.txt").write_text(
             "\n".join(lines) + "\n", encoding="utf-8")
         self.assertIsNone(VM.latest_selftest_paper(str(tmp)))
-        # 最大目录补齐 g6 纸后必须返回它（正控）
+        # 最大目录补齐 g6 纸 + MANIFEST（W116 判据 ⑫ 前提：证据目录必须成形）
+        # 后必须返回它（正控）
         (raw / "w119" / "g6_selftest_w119.txt").write_text(
             "\n".join(lines) + "\n", encoding="utf-8")
+        (raw / "w119" / "MANIFEST_w119.txt").write_text("占位\n", encoding="utf-8")
         found = VM.latest_selftest_paper(str(tmp))
         self.assertIsNotNone(found)
         self.assertTrue(found.replace("\\", "/").endswith("w119/g6_selftest_w119.txt"), found)
@@ -307,6 +309,8 @@ class SelftestPaperGuardTests(unittest.TestCase):
             d.mkdir(parents=True)
             (d / ("g6_selftest_w%d.txt" % n)).write_text(
                 "\n".join(lines) + "\n", encoding="utf-8")
+        # W116 判据 ⑫：被选中的波目录必须同时有 MANIFEST（M9 堵口）。
+        (raw / "w119" / "MANIFEST_w119.txt").write_text("占位\n", encoding="utf-8")
         found = VM.latest_selftest_paper(str(tmp))
         self.assertIsNotNone(found)
         name = os.path.basename(found)
@@ -318,6 +322,225 @@ class SelftestPaperGuardTests(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp(prefix="vm-w114-"))
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         self.assertIsNone(VM.latest_selftest_paper(str(tmp)))
+
+
+class PaperBindingAndAnchorTests(unittest.TestCase):
+    """W116：判据 ⑨（第三独立锚）/ ⑩（纸 ↔ 代码树绑定）/ ⑪（交付锚承接链）/ ⑫（M9）。
+
+    每条都是外审实测变异的堵口用例（M8 同源削弱 / M10 旧纸复制 / M9 更大波号
+    空目录 / P1 承接链手抄），正负控都放在 tmp 构造树上，不依赖仓内 W116 文件。
+    """
+
+    SHA_A40 = "a" * 40
+    SHA_B40 = "b" * 40
+    SHA_C40 = "c" * 40
+    REPO_ROOT = str(MODULE_PATH.parents[1])
+
+    def _mk_root(self, prefix):
+        tmp = tempfile.mkdtemp(prefix=prefix)
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        return Path(tmp)
+
+    def _binding_tree(self, code_tree, paper_commit, head, base, wave=116):
+        """造一套最小「纸 + index」树，返回 (root, paper_path)。"""
+        tmp = self._mk_root("vm-w116-bind-")
+        wd = tmp / "evidence" / "raw" / ("w%d" % wave)
+        wd.mkdir(parents=True)
+        lines = ["# g6 合成纸", "wave = w%d" % wave, "head = " + head]
+        if paper_commit is not None:
+            lines.append("commit = " + paper_commit + "（合成代码树）")
+        paper = wd / ("g6_selftest_w%d.txt" % wave)
+        paper.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        index = [
+            "# index 合成",
+            "base = " + base,
+            "code_tree = " + code_tree,
+            "final_evidence_tree = pending",
+            "prev_final_evidence_tree = " + self.SHA_C40,
+        ]
+        (wd / "index.md").write_text("\n".join(index) + "\n", encoding="utf-8")
+        return tmp, paper
+
+    # 判据 ⑩ 正控：三处互证一致时必须零 FAULT（防「永远判红」的空转）。
+    def test_consistent_binding_passes(self):
+        tmp, paper = self._binding_tree(self.SHA_B40, self.SHA_B40,
+                                        self.SHA_A40, self.SHA_A40)
+        self.assertEqual([], VM.check_paper_binding(str(paper), str(tmp)))
+
+    # 判据 ⑩ 负控（M10 堵口）：W114 真纸原样复制成 w116 纸 ⇒ 必须 FAULT。
+    def test_copied_old_paper_is_fault(self):
+        tmp = self._mk_root("vm-w116-m10-")
+        raw = tmp / "evidence" / "raw"
+        real_114 = (Path(self.REPO_ROOT) / "evidence" / "raw" / "w114"
+                    / "g6_selftest_w114.txt")
+        content = real_114.read_text(encoding="utf-8")
+        (raw / "w116").mkdir(parents=True)
+        (raw / "w116" / "g6_selftest_w116.txt").write_text(content, encoding="utf-8")
+        (raw / "w116" / "MANIFEST_w116.txt").write_text("占位\n", encoding="utf-8")
+        found = VM.latest_selftest_paper(str(tmp))
+        self.assertIsNotNone(found)
+        self.assertTrue(found.replace("\\", "/").endswith("w116/g6_selftest_w116.txt"),
+                        found)
+        faults = VM.check_paper_binding(found, str(tmp))
+        self.assertTrue(any("wave 自指" in f for f in faults), faults)
+        self.assertTrue(any("index.md 缺失" in f for f in faults), faults)
+
+    # 判据 ⑩ 负控：index code_tree 与纸 commit 不一致 ⇒ FAULT。
+    def test_commit_mismatch_with_code_tree_is_fault(self):
+        tmp, paper = self._binding_tree(self.SHA_B40, self.SHA_C40,
+                                        self.SHA_A40, self.SHA_A40)
+        faults = VM.check_paper_binding(str(paper), str(tmp))
+        self.assertTrue(any("code_tree 不一致" in f for f in faults), faults)
+
+    # 判据 ⑩ 负控：纸 head != index base ⇒ FAULT（BASE 绑定）。
+    def test_head_not_equal_index_base_is_fault(self):
+        tmp, paper = self._binding_tree(self.SHA_B40, self.SHA_B40,
+                                        self.SHA_A40, self.SHA_C40)
+        faults = VM.check_paper_binding(str(paper), str(tmp))
+        self.assertTrue(any("BASE 绑定不符" in f for f in faults), faults)
+
+    # 判据 ⑩ 负控：index pending 但纸写了具体 commit ⇒ FAULT。
+    def test_paper_commit_while_index_pending_is_fault(self):
+        tmp, paper = self._binding_tree("pending", self.SHA_B40,
+                                        self.SHA_A40, self.SHA_A40)
+        faults = VM.check_paper_binding(str(paper), str(tmp))
+        self.assertTrue(any("index 仍 pending" in f for f in faults), faults)
+
+    # 判据 ⑨ 负控（M8 堵口）：CASES 与纸同步删一条 + 抬头 -1 ⇒ 独立锚必红。
+    def test_synced_cases_deletion_is_fault_by_anchor(self):
+        tmp = self._mk_root("vm-w116-m8-")
+        (tmp / "scripts").mkdir(parents=True)
+        entries = [("G%d" % i, "合成用例 %d" % i) for i in range(47)]
+        script_lines = ["CASES=("]
+        for cid, desc in entries:
+            script_lines.append('  "%s|%s|" \\' % (cid, desc))
+        script_lines.append(")")
+        (tmp / "scripts" / "arch-guard-selftest.sh").write_text(
+            "\n".join(script_lines) + "\n", encoding="utf-8")
+        controls = list(VM.SELFTEST_CONTROL_ENTRIES)
+        all_entries = entries + controls
+        wave_dir = tmp / "evidence" / "raw" / "w116"
+        wave_dir.mkdir(parents=True)
+        paper = wave_dir / "g6_selftest_w116.txt"
+        lines = [
+            "head = " + self.SHA_A40,
+            "cmd  = bash scripts/arch-guard-selftest.sh（%d 条 CASES + %d 条循环外独立控制 = %d）"
+            % (len(entries), len(controls), len(all_entries)),
+        ] + ["PASS  %-5s %s" % e for e in all_entries]
+        paper.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        faults = VM.check_selftest_paper(str(paper), str(tmp))
+        self.assertTrue(any("独立锚" in f and "CASES 条数" in f for f in faults), faults)
+        self.assertTrue(any("独立锚" in f and "抬头声明总数" in f for f in faults), faults)
+
+    # 判据 ⑫ 负控（M9 堵口）：最大波目录有合规纸但没有 MANIFEST ⇒ latest 返回 None。
+    def test_latest_requires_manifest_in_selected_wave(self):
+        tmp = self._mk_root("vm-w116-m9-")
+        raw = tmp / "evidence" / "raw"
+        for n in (115, 116):
+            d = raw / ("w%d" % n)
+            d.mkdir(parents=True)
+            (d / ("g6_selftest_w%d.txt" % n)).write_text("占位\n", encoding="utf-8")
+        self.assertIsNone(VM.latest_selftest_paper(str(tmp)))
+        (raw / "w116" / "MANIFEST_w116.txt").write_text("占位\n", encoding="utf-8")
+        found = VM.latest_selftest_paper(str(tmp))
+        self.assertIsNotNone(found)
+        self.assertTrue(found.replace("\\", "/").endswith("w116/g6_selftest_w116.txt"),
+                        found)
+
+    def _index_anchor_tree(self, prev):
+        tmp = self._mk_root("vm-w116-idx-")
+        wd = tmp / "evidence" / "raw" / "w116"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text("\n".join([
+            "# index 合成",
+            "base = " + self.SHA_A40,
+            "code_tree = pending",
+            "final_evidence_tree = pending",
+            "prev_final_evidence_tree = " + prev,
+        ]) + "\n", encoding="utf-8")
+        (tmp / "docs").mkdir()
+        (tmp / "docs" / "w105-dispatch.md").write_text("\n".join([
+            "## 五、CI 四字段（权威登记面）",
+            "",
+            "| run id | 类型 | head | 说明 |",
+            "|---|---|---|---|",
+            "| `48791357815` | Build | `2d686cc` | W115 收尾批真 tip |",
+            "",
+            "## 六、边界与守恒",
+            "| `deadbeef` | 段外记号不得计入 |",
+        ]) + "\n", encoding="utf-8")
+        return tmp
+
+    # 判据 ⑪ 正控：prev 前 7 位在 §五 命中 ⇒ 零 FAULT。
+    def test_index_prev_anchor_hit_passes(self):
+        tmp = self._index_anchor_tree("2d686cc" + "0" * 33)
+        self.assertEqual([], VM.check_index_anchors(str(tmp)))
+
+    # 判据 ⑪ 负控：prev 不在 §五 ⇒ FAULT；§六 段内的 hex 不得当外部锚。
+    def test_index_prev_anchor_miss_is_fault(self):
+        tmp = self._index_anchor_tree("f" * 40)
+        faults = VM.check_index_anchors(str(tmp))
+        self.assertTrue(any("承接链未在契约㉒ 登记表命中" in f for f in faults), faults)
+        tmp2 = self._index_anchor_tree("deadbeef" + "0" * 32)
+        faults2 = VM.check_index_anchors(str(tmp2))
+        self.assertTrue(any("承接链未在契约㉒ 登记表命中" in f for f in faults2), faults2)
+
+    # 判据 ⑪ 外部锚（W116 收紧）：只认 §五 表行第三列（head 列）；
+    # run id 列与说明文字里的 hex 都不得当外部真值（run id 也是合法 hex）。
+    def test_index_prev_anchor_only_uses_table_head_column(self):
+        tmp = self._mk_root("vm-w116-idxcol-")
+        wd = tmp / "evidence" / "raw" / "w116"
+        wd.mkdir(parents=True)
+        (tmp / "docs").mkdir()
+        note_sha = "abcdef123456" + "0" * 28  # 说明文字里的 40hex，不是登记项
+        (tmp / "docs" / "w105-dispatch.md").write_text("\n".join([
+            "## 五、CI 四字段（权威登记面）",
+            "",
+            "| run id | 类型 | head | 说明 |",
+            "|---|---|---|---|",
+            "| `49999999999` | Build | `deadbeef` | 注记 |",
+            "",
+            "说明文字：上一批真 tip 为 `%s`（40hex），不是登记项。" % note_sha,
+            "",
+            "## 六、边界与守恒",
+        ]) + "\n", encoding="utf-8")
+
+        def write_index(prev):
+            (wd / "index.md").write_text("\n".join([
+                "# index 合成",
+                "base = " + self.SHA_A40,
+                "code_tree = pending",
+                "final_evidence_tree = pending",
+                "prev_final_evidence_tree = " + prev,
+            ]) + "\n", encoding="utf-8")
+
+        # ① 表行第三列命中 ⇒ 放行
+        write_index("deadbeef" + "0" * 32)
+        self.assertEqual([], VM.check_index_anchors(str(tmp)))
+        # ② 说明文字里的 40hex ⇒ 必 FAULT
+        write_index(note_sha)
+        faults = VM.check_index_anchors(str(tmp))
+        self.assertTrue(any("承接链未在契约㉒ 登记表命中" in f for f in faults), faults)
+        # ③ run id 前 7 位当 sha 前缀（全数字也是合法 hex）⇒ 必 FAULT
+        write_index("4999999" + "0" * 33)
+        faults = VM.check_index_anchors(str(tmp))
+        self.assertTrue(any("承接链未在契约㉒ 登记表命中" in f for f in faults), faults)
+
+    # 判据 ⑪ 负控：最大波 index.md 缺机器字段 ⇒ 逐字段 FAULT（散文不算锚）。
+    def test_index_prose_only_is_fault(self):
+        tmp = self._mk_root("vm-w116-prose-")
+        wd = tmp / "evidence" / "raw" / "w116"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text(
+            "# index\n| 最终证据树 | 本收尾批提交 sha（外审按 HEAD 取） |\n",
+            encoding="utf-8")
+        (tmp / "docs").mkdir()
+        (tmp / "docs" / "w105-dispatch.md").write_text(
+            "## 五、CI 四字段\n\n| `48791357815` | Build | `2d686cc` |\n",
+            encoding="utf-8")
+        faults = VM.check_index_anchors(str(tmp))
+        for key in ("base", "code_tree", "final_evidence_tree", "prev_final_evidence_tree"):
+            self.assertTrue(any(key in f for f in faults), (key, faults))
 
 
 if __name__ == "__main__":

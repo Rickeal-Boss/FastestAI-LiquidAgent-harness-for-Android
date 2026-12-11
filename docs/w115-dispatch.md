@@ -15,7 +15,7 @@
 | 4 | 隐私重写 | 待字面（W104 复扫三选项） | 本波零新增设备标识，w46 三路需复扫 |
 | 5 | 分支隔离新语义 | ⚠️（A5 待字面） | 未动 |
 | 6 | g6 纸 head↔树 | tree 行 W115 起**退役**（悬空不可解析，外审 EXT-A P2-3/EXT-B P2-4）；head + commit 两行为权威 | 本波纸不带 tree 行，index 两行制（代码树 / 最终证据树） |
-| 7 | 方向 2 剩余口径 | 待字面（≥70% 累计核算周期/截止波/未达标补救） | 40% 本波，呈字面不代裁（见 §三） |
+| 7 | 方向 2 剩余口径 | 待字面（≥70% 累计核算周期/截止波/未达标补救） | 本波 **3/13 = 23%**（累计 35/119 = 29%），呈字面不代裁（W116 订正：原写「40% 本波」无来源，与 g9 机器纸冲突） |
 | 8 | UI 大改放行门禁 | ⛔（A–E 未核销；行位覆盖 ≠ 放行） | 未动 |
 
 ## §E-POOL —— 五份 W114 回执 → 去重聚合 → 水位 → 档位 → 裁决
@@ -39,7 +39,7 @@
 | E-115-B-04 | EXT-A P2-2 | backlog A1/E2 停 43495/46000（余 2505）≠ 终态 2399 | S2 | 演进句 43495→43601 | 仍写 2505 时失效 | 是 | ✅ 批0：演进句订正 |
 | E-115-B-05 | EXT-A P3-10 + EXT-C P2-1（2 源） | D3 无生产消费者、D4 无 run 终点对账，验收物写 ✅ | S2 | 降级「骨架已落，消费者另批」 | 仍写成能力面已行使时失效 | 是 | ✅ 批0：验收物降级注记 |
 | E-115-C-01 | EXT-A P2-3 + EXT-B P2-4 | `tree = f4d96b8b` 悬空 API 404；g5/g9 无 tree 行 | S3 | 纸只带 head + commit 两可解析身份 | 仍写悬空 tree 为「绑定」时失效 | 是（tree 退役） | ✅ 本波纸不带 tree；index 两行制 |
-| E-115-C-02 | 锁件勘误 ×7（EXT-A P3-2/3/4/5/9/11 + EXT-B P2-3） | index「22 文件」实 9、g8 `07:4xZ`、绿纸 head、E-POOL 计数 14/11/12、③「0 项待字面」矛盾、w113 1857、test_repaired_paper 变弱 | S3 | 勘误登记 + 锁件不重出 | 改锁件字节时失效 | 是（勘误制） | ✅ index §四勘误登记；真实纸放行测试补回 |
+| E-115-C-02 | 锁件勘误 ×7（EXT-A P3-2/3/4/5/9/11 + EXT-B P2-3） | index「22 文件」实 9、g8 `07:4xZ`、绿纸 head、E-POOL 计数 14/11/12、③「0 项待字面」矛盾、w113 1857、test_repaired_paper 变弱 | S3 | 勘误登记 + 锁件不重出 | 改锁件字节时失效 | 是（勘误制） | ✅ 勘误登记（W116 订正引用位：实为 index §② + 本卡 §八，非 index §四）；真实纸放行测试补回 |
 
 **CONFLICT 裁决**（1 处）：B8 修法 —— EXT-A 主张「直接删 `.also{active=sid}`、指针唯一写口 = activateSession」，EXT-C 主张「属行为变更须专用字面（加代次令牌 / 走不拨指针解析口）」。主理席裁决：**两源方向一致（都去掉带 sid 取用的拨指针副作用），且「严格 per-session」本就是 W114 B8 已验收的声明面——修 overclaim 使实现符合声明，不是新增行为变更**；采用 EXT-A 最小修法 + 改测试语义 + 真机 rotate 正控。EXT-C 的「专用字面」顾虑以本表 CONFLICT 留痕，不代用户裁。
 
@@ -62,11 +62,11 @@
 | fulltest | tests=1112 failures=0 errors=0 skipped=0（= EXPECTED_TESTS '1112' 同笔） | `g3_fulltest_w115.txt` |
 | selftest | 52/52 PASS（独占） | `g6_selftest_w115.txt` |
 | 编译 | BUILD SUCCESSFUL；APK 见 g4 | `g4_build_w115.txt` |
-| w55 / w46 | rc=0 / 三路 0（scanned=1910） | `g2` / `g7` |
+| w55 / w46 | rc=0 / 三路 0（scanned=1908；W116 订正，原写 1910 无证据支撑） | `g2` / `g7` |
 | 真机 | B8 rotate 正控 + B7 复测 + plan/分支回归 + journal + tmp 0 + deviceLogTail 脱敏 | `g5_device_w115.txt` |
 | CI 四字段 | W114 收尾批双 run 补登 + 正控 rc=0 / 负控 rc=1 | `g0_ci_runs_w115.txt` |
 | selftest-paper | W115 纸零 FAULT（⑦⑧ 双向断言 + 目录对齐在链） | `g8_selftest_paper_w115.txt` |
-| 功能占比 | g9 清点（本波净 +5 的功能/注释分类） | `g9_funcshare_w115.txt` |
+| 功能占比 | g9 清点（本波净 **+13**：功能 +3 / 注释 KDoc +10；W116 订正，原写「净 +5」为未扣删行的新增数） | `g9_funcshare_w115.txt` |
 | verify-manifests | 57 manifests / 721 rows / ok=720 / bad=0 / faults=0 / rc=0 | `verify_manifests_w115_final.txt` |
 
 ## 五、真机行使（详见 g5）
@@ -85,7 +85,7 @@
 
 ## 八、勘误登记（锁件不重出）
 
-① W114 g8 纸 `at = 2026-12-11T07:4xZ` 非法 ISO（锁件不改，本波新纸用真实时间）；② W114 绿纸抬头 `head = 25b0ba0b`（基线）与工具输出 `head = f2b7b1a`（交付树）——本波起绿纸抬头注明「head = BASE，工具输出 = 交付树」；③ W114 index ②「22 文件 src/main」实为 9（本波 index 写实）；④ W114 E-POOL 原始 14 → 合并 11（本波 index 写实）；⑤ W114 index ③「新增待字面 0 项」与 AWAITING ① 矛盾（本波写实「1 项：70% 口径」）；⑥ W113 dispatch:44 1857 → 1871（本波已订正）；⑦ W114 test_repaired_paper_passes 合成纸变弱（本波补真实纸放行用例）。
+① W114 g8 纸 `at = 2026-12-11T07:4xZ` 非法 ISO（锁件不改，本波新纸用真实时间）；② W114 绿纸抬头 `head = 25b0ba0b`（基线）与工具输出 `head = f2b7b1a`（交付树）——本波承诺「绿纸抬头注明『head = BASE，工具输出 = 交付树』」**未落地**（W116 订正：W115 实际只把绿纸 `head` 改成 `bcd4745`，未加注记；W116 起绿纸抬头强制带 `head = <BASE>` + `tree = <交付树>` 注记行）；③ W114 index ②「22 文件 src/main」实为 9（本波 index 写实）；④ W114 E-POOL 原始 14 → 合并 11（本波 index 写实）；⑤ W114 index ③「新增待字面 0 项」与 AWAITING ① 矛盾（本波写实「1 项：70% 口径」）；⑥ W113 dispatch:44 1857 → 1871（本波已订正）；⑦ W114 test_repaired_paper_passes 合成纸变弱（本波补真实纸放行用例）。
 
 ## 九、边界与守恒
 

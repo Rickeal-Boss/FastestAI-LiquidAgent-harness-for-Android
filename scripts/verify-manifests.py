@@ -37,6 +37,10 @@
   python scripts/verify-manifests.py --selftest-paper evidence/raw/w104/g6_selftest_w104.txt
       # W104（ⓒ）：附加 selftest 证据纸「抬头 head / 声明总数 T / 正文 PASS 行数」自洽校验。
       # 不传该参数时完全走老口径（26 份 manifest 差集校验），老波纸格式差异不判红。
+  python scripts/verify-manifests.py --selftest-paper-latest
+      # W114（ⓖ）自动发现最新波 g6 纸并跑 ①–⑨；W116 起同一路径追加判据
+      # ⑩（纸 ↔ 代码树绑定：wave 自指 + head/base + commit/code_tree）与
+      # ⑪（交付锚四字段 + 承接链在契约㉒ 登记表的外部对账）。
 """
 
 import glob
@@ -79,6 +83,43 @@ SELFTEST_CONTROL_ENTRIES = [
     ("VAC-G1b", "清空扫描目标 ⇒ G1b 报 VACUOUS（不是 OK）"),
     ("VAC-G21", "空转条数超基线 ⇒ G21 棘轮判红"),
 ]
+
+# W116（外审 EXT 四源 P1，判据 ⑨，M8 堵口）：CASES 条数 / 纸抬头总数的**第三独立锚**。
+# ⑤⑥⑦⑧ 四条断言全部以「解析出来的 CASES」为参照系 ⇒ 把 arch-guard-selftest.sh 的
+# CASES 数组与 g6 纸**同步删同一条**、抬头 52→51 时，四条全绿、零 FAULT（外审实测 M8：
+# `cases=47 total=51 pass=51 自洽 OK`）。根因是缺一个不随解析结果漂移的固定参照点。
+# 本常量把「条数」与「总数」各钉一个代码侧常量：
+#   改 selftest 条数 ⇒ 必须同步 ① CASES 数组 ② 本常量 ③ 纸抬头 —— 三处对账，
+#   任一处理单独改动（删一条只改两处）必红。
+EXPECTED_SELFTEST_CASES = 48
+EXPECTED_SELFTEST_TOTAL = 52
+
+# W116（判据 ⑩）：纸 ↔ 代码树绑定的路径形态与机器字段（全部行首锚定）。
+# 波号必须由**路径**独立推出，再与纸内 `wave = w<N>` 自指行互证 ——
+# 只信纸内自述会让「旧纸复制成新波名」自证成立（M10 根因）。
+PAPER_WAVE_DIR = re.compile(r"^w(\d+)$")
+PAPER_FILE = re.compile(r"^g6_selftest_w(\d+)\.txt$")
+PAPER_WAVE_SELF = re.compile(r"^wave\s*=\s*w(\d+)\s*$")
+PAPER_COMMIT = re.compile(r"^commit\s*=\s*([0-9a-fA-F]{40})\b")
+
+# W116（判据 ⑪）：index.md 交付锚四字段。值域由解析正则 + 调用方二次校验共同把住：
+# base / prev_final_evidence_tree 只认 40 位 hex；code_tree / final_evidence_tree
+# 允许 `pending`（提交不能包含自己的 sha ⇒ 本批终态由下一批承接）。
+INDEX_BASE = re.compile(r"^\s*base\s*=\s*([0-9a-fA-F]{40})\s*$")
+INDEX_CODE_TREE = re.compile(r"^\s*code_tree\s*=\s*(\S+)\s*$")
+INDEX_FINAL_TREE = re.compile(r"^\s*final_evidence_tree\s*=\s*(\S+)\s*$")
+INDEX_PREV_FINAL = re.compile(r"^\s*prev_final_evidence_tree\s*=\s*([0-9a-fA-F]{40})\s*$")
+HEX40 = re.compile(r"^[0-9a-fA-F]{40}$")
+
+# W116（判据 ⑪ 外部锚）：契约㉒ 登记表（w105 §五）的**表格行第三列**（head 列）
+# 才是外部真值。表行形态 `| \`48791357815\` | Build | \`2d686cc\` | … |`。
+# 只收 head 列（7–40 位 hex）：run id 列是 10–11 位纯数字、同样是合法 hex ——
+# 若连它一起收，一个手抄错的 sha 只要前 7 位恰好全为数字（≈(10/16)^7 ≈ 3.7%）
+# 就会假绿；说明文字里的 sha 不在登记列，同样不得当外部锚。
+CI_SECTION_FIVE = re.compile(r"^##\s*五[、.]")
+MD_SECTION = re.compile(r"^##\s")
+TABLE_HEX_CELL = re.compile(r"^[0-9a-fA-F]{7,40}$")
+DISPATCH_CONTRACT = "docs/w105-dispatch.md"
 
 
 def display_path(root: str, path: str) -> str:
@@ -127,9 +168,12 @@ def check_selftest_paper(path: str, root: str):
     仍凑够 52 条放行）；⑤ **与 arch-guard-selftest.sh 的 CASES 清单对账** —— 每条
     CASES 的 (id, 描述) 必须在纸内有对应 PASS 行；⑥ **反向出处对账（W114，M3 堵口）**——
     纸内每条 PASS 必须属于 CASES ∪ 循环外控制白名单（W113 实测：伪造 `PASS ZZZ` +
-    抬头 52→53 可绕过 ①-⑤）。任一缺失或不符 ⇒ FAULT，由 main 合并成 rc≠0（判红），
-    不得 vacuous 绿。只读这一个文件 + CASES 源；不传 --selftest-paper /
-    --selftest-paper-latest 时本函数不被调用，老波口径零变化。
+    抬头 52→53 可绕过 ①-⑤）。⑧ declared == len(CASES) + len(控制)；⑨（W116，M8 堵口）
+    **第三独立锚**：len(CASES) == EXPECTED_SELFTEST_CASES 且 declared ==
+    EXPECTED_SELFTEST_TOTAL —— ⑤–⑧ 都是「解析值互证」，把 CASES 数组与纸内条目同步
+    删一条、抬头 -1 时全绿；⑨ 只比固定常量，堵住这一同源削弱方向。任一缺失或不符 ⇒
+    FAULT，由 main 合并成 rc≠0（判红），不得 vacuous 绿。只读这一个文件 + CASES 源；
+    不传 --selftest-paper / --selftest-paper-latest 时本函数不被调用，老波口径零变化。
     """
     faults = []
     abs_path = path if os.path.isabs(path) else os.path.join(root, path)
@@ -215,10 +259,290 @@ def check_selftest_paper(path: str, root: str):
             faults.append(
                 "抬头声明总数 %d != CASES %d + 循环外控制 %d（删控制凑数嫌疑）"
                 % (declared, len(cases), len(SELFTEST_CONTROL_ENTRIES)))
+        # W116（外审 P1，判据 ⑨，M8 堵口）：第三独立锚 —— 上面的 ⑤–⑧ 全以解析出的
+        # CASES 为参照系，同步删「CASES 一条 + 纸内一条 + 抬头 -1」时四者自洽全绿。
+        # 这两条断言只比常量，不与任何解析结果互证 ⇒ 单处理改动必红。
+        # 显式路径模式（--selftest-paper）同样生效：历史纸的条数口径也被钉住。
+        if len(cases) != EXPECTED_SELFTEST_CASES:
+            faults.append(
+                "CASES 条数 %d != 独立锚常量 EXPECTED_SELFTEST_CASES=%d"
+                "（改 selftest 必须同步 CASES / 本常量 / 纸抬头三处）"
+                % (len(cases), EXPECTED_SELFTEST_CASES))
+        if declared is not None and declared != EXPECTED_SELFTEST_TOTAL:
+            faults.append(
+                "抬头声明总数 %d != 独立锚常量 EXPECTED_SELFTEST_TOTAL=%d"
+                "（同步删 CASES 与抬头的凑数形态）"
+                % (declared, EXPECTED_SELFTEST_TOTAL))
 
     if not faults:
         print(f"selftest-paper: {disp}  head={head[:12]}…  "
               f"total={declared}  pass={pass_lines}  cases={len(cases)}  自洽 OK")
+    return faults
+
+
+def _paper_wave(abs_path: str):
+    """W116（判据 ⑩）：从纸路径反推波号。返回 (wave, why)。
+
+    波号必须由**路径**独立给出（父目录 `w<N>` ⊕ 文件名 `g6_selftest_w<N>.txt` 同号），
+    再与纸内 `wave = w<N>` 自指行互证。任一处缺失 / 不同号 ⇒ (None, 原因)。
+    """
+    parent = os.path.basename(os.path.dirname(abs_path))
+    name = os.path.basename(abs_path)
+    md = PAPER_WAVE_DIR.match(parent)
+    mf = PAPER_FILE.match(name)
+    if md is None or mf is None:
+        return None, "父目录须为 w<N>、文件名须为 g6_selftest_w<N>.txt（实际 %s/%s）" % (
+            parent, name)
+    if md.group(1) != mf.group(1):
+        return None, "目录波号 w%s 与文件名波号 w%s 不一致" % (md.group(1), mf.group(1))
+    return int(md.group(1)), None
+
+
+def _parse_index_anchors(lines):
+    """W116（判据 ⑩/⑪）：解析 index.md 交付锚机器字段（行首锚定、容忍首尾空白）。
+
+    返回 dict，缺失字段值为 None。**解析与值域判定分离**：这里只取原文，
+    值域（40 位 hex / pending）由调用方判红，避免「解析出怪值当合法」。
+    """
+    patterns = {
+        "base": INDEX_BASE,
+        "code_tree": INDEX_CODE_TREE,
+        "final_evidence_tree": INDEX_FINAL_TREE,
+        "prev_final_evidence_tree": INDEX_PREV_FINAL,
+    }
+    fields = {key: None for key in patterns}
+    for line in lines:
+        for key, pat in patterns.items():
+            if fields[key] is None:
+                m = pat.match(line)
+                if m:
+                    fields[key] = m.group(1).strip()
+    return fields
+
+
+def check_paper_binding(paper_path: str, root: str):
+    """W116（外审 P1，判据 ⑩）：证据纸 ↔ 代码树绑定，堵 M10「旧纸复制成新波」。
+
+    外审实测 M10：把 `evidence/raw/w114/g6_selftest_w114.txt` 原样复制成
+    `evidence/raw/w116/g6_selftest_w116.txt` 后，`latest_selftest_paper` 选中它、
+    `check_selftest_paper` 返回 0 FAULT —— W114/W115 的 CASES 相同，⑦⑧ 无法区分
+    「本波真产物」与「上一波复制件」。根因：旧判据只看「最大编号目录里有一份内容
+    自洽的文本」，不核**来源身份**。本函数把身份钉成三条互证：
+
+      ① 路径波号：父目录 `w<N>` 与文件名 `g6_selftest_w<N>.txt` 必须同号；
+      ② 纸内自指：`^wave\\s*=\\s*w(\\d+)\\s*$` 必须存在且 == 路径波号；
+      ③ 树绑定：纸 `head`（= 判据锚） == 同目录 index.md 的 `base`；
+         纸 `commit`（代码树）↔ index.md 的 `code_tree`（pending ⇒ 纸不得有 commit；
+         40hex ⇒ 纸必须载同值 commit）。
+
+    任一不符 ⇒ FAULT（fail-closed）。只读纸 + 同目录 index.md；**只在
+    `--selftest-paper-latest` 路径调用** —— 显式 `--selftest-paper` 保留老语义
+    （历史纸无这些字段，单纸复核 / 负控用，不得因此判红）。
+    """
+    faults = []
+    abs_path = paper_path if os.path.isabs(paper_path) else os.path.join(root, paper_path)
+    disp = display_path(root, abs_path)
+    if not os.path.isfile(abs_path):
+        return [f"selftest-paper 文件不存在：{disp}"]
+
+    wave, why = _paper_wave(abs_path)
+    if why is not None:
+        # 路径定位不了波号 ⇒ 后面所有互证都无参照系，直接 fail-closed 收口。
+        return [f"纸路径无法定位波号（fail-closed）：{disp} —— {why}"]
+    lines = read_bytes(abs_path).decode("utf-8", "replace").splitlines()
+
+    # ② 纸内 wave 自指（M10：复制件带的是旧波的 CASES，自指行是它唯一自曝点）。
+    paper_wave = None
+    for line in lines:
+        m = PAPER_WAVE_SELF.match(line)
+        if m:
+            paper_wave = int(m.group(1))
+            break
+    if paper_wave is None:
+        faults.append("纸内缺少 wave 自指行（形如 `wave = w<N>`）：%s" % disp)
+    elif paper_wave != wave:
+        faults.append("wave 自指不符：纸内 w%d != 目录 w%d" % (paper_wave, wave))
+
+    head = None
+    for line in lines:
+        m = PAPER_HEAD.match(line)
+        if m:
+            head = m.group(1)
+            break
+    if head is None:
+        faults.append("抬头缺少合法 head = <40位hex> 行（BASE 绑定无法核）")
+
+    paper_commit = None
+    for line in lines:
+        m = PAPER_COMMIT.match(line)
+        if m:
+            paper_commit = m.group(1).lower()
+            break
+
+    # ① 同目录 index.md 必须存在（没有 index 就没有 BASE / 代码树可比对）。
+    index_path = os.path.join(os.path.dirname(abs_path), "index.md")
+    if not os.path.isfile(index_path):
+        faults.append("同目录 index.md 缺失（纸 ↔ 代码树无法绑定）：%s"
+                      % display_path(root, index_path))
+        return faults
+    idx = _parse_index_anchors(
+        read_bytes(index_path).decode("utf-8", "replace").splitlines())
+    if idx["base"] is None:
+        faults.append("index 缺机器字段 `base = <40位hex>`（或值域不符）：%s"
+                      % display_path(root, index_path))
+    if idx["code_tree"] is None:
+        faults.append("index 缺机器字段 `code_tree = <40位hex | pending>`（或值域不符）：%s"
+                      % display_path(root, index_path))
+
+    # ③ 纸 head == index base（同一批的判据锚必须同指一棵树）。
+    if head is not None and idx["base"] is not None and head.lower() != idx["base"].lower():
+        faults.append("BASE 绑定不符：纸 head=%s… != index base=%s…"
+                      % (head[:12], idx["base"][:12]))
+
+    # ③ 纸 commit ↔ index code_tree（pending 与具体 sha 是两个互斥状态）。
+    code_tree = idx["code_tree"]
+    if code_tree == "pending":
+        if paper_commit is not None:
+            faults.append(
+                "纸声明了具体代码树而 index 仍 pending：纸 commit=%s…" % paper_commit[:12])
+    elif code_tree is not None:
+        if HEX40.match(code_tree):
+            if paper_commit is None:
+                faults.append(
+                    "index code_tree=%s… 但纸内缺 `commit = <40位hex>` 行" % code_tree[:12])
+            elif paper_commit != code_tree.lower():
+                faults.append(
+                    "纸 commit 与 index code_tree 不一致：纸=%s… index=%s…"
+                    % (paper_commit[:12], code_tree[:12]))
+        else:
+            faults.append(
+                "index `code_tree` 值域不符（须 40 位 hex 或 pending）：%r" % code_tree)
+    return faults
+
+
+def _latest_wave_dir(root: str):
+    """W116（判据 ⑪）：返回 evidence/raw 下最大波号目录名（如 `w115`）；无则 None。"""
+    raw_dir = os.path.join(root, "evidence", "raw")
+    if not os.path.isdir(raw_dir):
+        return None
+    best = None
+    best_n = -1
+    for name in os.listdir(raw_dir):
+        m = re.fullmatch(r"w(\d+)", name)
+        if not m or not os.path.isdir(os.path.join(raw_dir, name)):
+            continue
+        n = int(m.group(1))
+        if n > best_n:
+            best_n, best = n, name
+    return best
+
+
+def _section_five_hex(root: str):
+    """W116（判据 ⑪ 外部锚）：收集 docs/w105-dispatch.md §五 表行**第三列**的 hex 记号。
+
+    口径（W116 收紧，堵「run id 也是 hex」的假绿面）：
+      - 只认以 `|` 起首的表格行（容忍前导空白）；按 `|` 分割，去掉首尾 `|` 后取
+        **第 3 个单元格**（索引 2 = head 列）；
+      - 单元格整体须为 7–40 位 hex（`^[0-9a-f]{7,40}$`，忽略大小写），
+        去首尾空白 + 反引号 + 加粗标记后再判；
+      - run id 列（第 1 格）、说明文字里的 sha 一律不进集合；
+      - 表头 / 分隔行（`|---`）的第三格不是 hex，自然落空。
+
+    返回小写字符串集合；契约文件缺失 ⇒ None（调用方 fail-closed）。
+    只取 §五 段（`^## 五、` 起、下一个 `^## ` 止），避免把全文散落的 sha 当外部真值。
+    """
+    path = os.path.join(root, DISPATCH_CONTRACT)
+    if not os.path.isfile(path):
+        return None
+    lines = read_bytes(path).decode("utf-8", "replace").splitlines()
+    in_section = False
+    found = set()
+    for line in lines:
+        if not in_section:
+            if CI_SECTION_FIVE.match(line):
+                in_section = True
+            continue
+        if MD_SECTION.match(line):  # 下一个二级标题 ⇒ §五 结束
+            break
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = line.strip().strip("|").split("|")
+        if len(cells) < 3:
+            continue
+        cell = cells[2].strip().strip("*").strip("`").strip()
+        if TABLE_HEX_CELL.match(cell):
+            found.add(cell.lower())
+    return found
+
+
+def check_index_anchors(root: str):
+    """W116（外审 P1，判据 ⑪）：交付锚三术语 + 承接链外部对账。
+
+    背景（外审 P1）：W115 index ① 的「最终证据树」写的是散文「本收尾批提交 sha
+    （外审按 HEAD 取…）」，**没有具体 sha** —— 一推送，「按 HEAD 取」就取到下一批；
+    且「交付锚」一词在树内有四种含义，同一术语不同判据面。
+
+    本判据把交付锚收敛成四个**机器字段**（行首锚定、容忍首尾空白），只作用于
+    evidence/raw 下**最大波号**目录的 index.md：
+
+      `base = <40hex>`                    本批基线（与 g6 纸 head 互证，见 ⑩）
+      `code_tree = <40hex | pending>`     代码树（外审按此取改动 diff）
+      `final_evidence_tree = <40hex | pending>`  本批证据终态（自指悖论 ⇒ pending）
+      `prev_final_evidence_tree = <40hex>`        **上一批**的最终证据树（链式承接）
+
+    链式闭包：提交不能包含自己的 sha，故每批终态由**下一批**承接 —— 每批必须把
+    上一批的收尾批 commit 钉成具体 sha，永不自指、永不回改锁件。
+
+    外部锚（把「手抄 sha」变成「机器对账」）：`prev_final_evidence_tree` 前 7 位必须
+    在 `docs/w105-dispatch.md` §五 登记表内命中 —— 该表的值是**公开 CI API 实取**的
+    run head_sha，是仓外真值；index 里手抄错一位 ⇒ 必红。
+
+    只读 index.md + 契约登记表，不读 git（副本树 / 无 git 环境同样可判）。
+    """
+    faults = []
+    wave_dir = _latest_wave_dir(root)
+    if wave_dir is None:
+        return ["evidence/raw 下无 w<N> 证据目录（交付锚无法核，fail-closed）"]
+    index_path = os.path.join(root, "evidence", "raw", wave_dir, "index.md")
+    disp = display_path(root, index_path)
+    if not os.path.isfile(index_path):
+        return ["最大波目录 %s 缺 index.md（交付锚无法核，fail-closed）" % wave_dir]
+    idx = _parse_index_anchors(
+        read_bytes(index_path).decode("utf-8", "replace").splitlines())
+
+    for key in ("base", "code_tree", "final_evidence_tree", "prev_final_evidence_tree"):
+        if idx[key] is None:
+            allowed = ("40 位 hex" if key in ("base", "prev_final_evidence_tree")
+                       else "40 位 hex 或 pending")
+            faults.append(
+                "交付锚缺机器字段 `%s`（行首锚定，值须 %s）：%s" % (key, allowed, disp))
+
+    # 值域：两个「树」字段允许 pending；base / prev 的 40hex 已由解析正则把住。
+    for key in ("code_tree", "final_evidence_tree"):
+        value = idx[key]
+        if value is not None and value != "pending" and not HEX40.match(value):
+            faults.append("交付锚 `%s` 值域不符（须 40 位 hex 或 pending）：%r" % (key, value))
+
+    # 链式闭包：本批终态 pending ⇒ 上一批终态必须是具体 sha（承接不断链）。
+    prev_tree = idx["prev_final_evidence_tree"]
+    if idx["final_evidence_tree"] == "pending" and prev_tree is None:
+        faults.append(
+            "final_evidence_tree=pending 但 prev_final_evidence_tree 缺失/非 40hex"
+            "（承接链断：每批必须钉住上一批的最终证据树）")
+
+    # 外部锚：prev 前 7 位必须在契约㉒ 登记表（w105 §五）命中。
+    if prev_tree is not None and HEX40.match(prev_tree):
+        registry = _section_five_hex(root)
+        if registry is None:
+            faults.append(
+                "契约登记表缺失（%s）⇒ 承接链无外部真值（fail-closed）" % DISPATCH_CONTRACT)
+        else:
+            prefixes = {h[:7] for h in registry}
+            if prev_tree[:7].lower() not in prefixes:
+                faults.append(
+                    "承接链未在契约㉒ 登记表命中：prev_final_evidence_tree=%s…"
+                    "（前 7 位 %s 不在 %s §五；表值 = 公开 API 实取 run head_sha）"
+                    % (prev_tree[:12], prev_tree[:7].lower(), DISPATCH_CONTRACT))
     return faults
 
 
@@ -421,16 +745,20 @@ def verify_manifest(manifest_path: str, root: str):
 
 
 def latest_selftest_paper(root: str):
-    """W114（外审 P1，判据机器化）+ W115（外审 EXT-B P3-2 / EXT-C P2-2，M7 堵口）。
+    """W114（外审 P1，判据机器化）+ W115（EXT-B P3-2 / EXT-C P2-2，M7）+ W116（M9）。
 
     自动发现**最新波**的 g6 纸：扫 `evidence/raw/w<N>/g6_selftest_w<N>.txt`。
-    fail-closed 三态（任一命中 ⇒ None，调用方判 FAULT，不得静默回退旧纸）：
+    fail-closed 四态（任一命中 ⇒ None，调用方判 FAULT，不得静默回退旧纸）：
       ① 证据目录不存在 / 无任何 g6 纸；
       ② **目录号对齐（W115 新增）**：`evidence/raw/` 下最大波号目录 W 里没有
          `g6_selftest_W.txt` —— 新批建了证据目录却没放 g6 纸（EXT-C 变异 M7 实测：
          旧版回退上一波纸并全绿，新批纸静默漏检）；
       ③ 批粒度跳跃（W115 新增）：新波目录名跳号（如 w114 → w120）时同样按最大
-         目录号对齐 —— 「最新批目录必须有自己的 g6 纸」与波号连续性无关。
+         目录号对齐 —— 「最新批目录必须有自己的 g6 纸」与波号连续性无关；
+      ④ **证据目录完整性（W116 新增，M9 堵口）**：被选中的波目录里必须同时有
+         `MANIFEST_w<N>.txt`。EXT 实测 M9：在 `evidence/raw/` 建一个**更大波号**
+         目录、只放一份合规复制纸 ⇒ 本波真缺陷纸漏检。证据目录没有清单 ⇒
+         该批未成形，按无纸处理（fail-closed）。
     """
     raw_dir = os.path.join(root, "evidence", "raw")
     if not os.path.isdir(raw_dir):
@@ -454,6 +782,9 @@ def latest_selftest_paper(root: str):
     # M7 堵口：最新批目录（最大 wN）必须有自己的 g6 纸；best 只认「有纸的最大号」，
     # 若它小于最大目录号 ⇒ 新批目录缺纸 ⇒ fail-closed（不回退旧纸静默绿）。
     if best_n < max_dir_n:
+        return None
+    # M9 堵口：被选中的波目录必须同时有 MANIFEST（证据目录成形的前提）。
+    if not os.path.isfile(os.path.join(raw_dir, f"w{best_n}", f"MANIFEST_w{best_n}.txt")):
         return None
     return best
 
@@ -547,7 +878,8 @@ def main() -> int:
     if paper_latest:
         discovered = latest_selftest_paper(root)
         if discovered is None:
-            print("FAULT  selftest-paper-latest: 证据目录无任何 g6 纸（fail-closed）")
+            print("FAULT  selftest-paper-latest: 未找到合规 g6 纸"
+                  "（最大波目录缺 g6 纸 / 缺 MANIFEST_w<N>.txt，fail-closed）")
             rc = 2 if rc == 0 else rc
         else:
             selftest_paper = discovered
@@ -557,6 +889,20 @@ def main() -> int:
             print(f"FAULT  selftest-paper: {fault}")
         if paper_faults:
             rc = 2 if rc == 0 else rc
+        # W116（判据 ⑩ ⑪）只在**自动发现**路径生效：显式 --selftest-paper 是
+        # 「单纸复核 / 负控」形态（历史纸没有 wave / index 机器字段），
+        # 若一并判红会把老波纸全部误伤 ⇒ 显式路径保留老语义（判据 ①–⑨）。
+        if paper_latest:
+            binding_faults = check_paper_binding(selftest_paper, root)
+            for fault in binding_faults:
+                print(f"FAULT  paper-binding: {fault}")
+            if binding_faults:
+                rc = 2 if rc == 0 else rc
+            anchor_faults = check_index_anchors(root)
+            for fault in anchor_faults:
+                print(f"FAULT  index-anchors: {fault}")
+            if anchor_faults:
+                rc = 2 if rc == 0 else rc
     return rc
 
 

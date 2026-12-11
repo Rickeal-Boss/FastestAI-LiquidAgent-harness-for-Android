@@ -262,6 +262,9 @@ env:
   # W114：+18 = B8 ActiveSessionRegistryTest 5 + B9 RunnerCacheTest 3 + B10
   #   ApprovalWaitStopTest 1 + D2 ContextBudgetTest 1 + D3 ConversationIdTest 4 +
   #   D4 ToolRegistryTest 1 + D5 AgentRunJournalTest 3 ⇒ 1093 + 18 = 1111。
+  # W115：+1 = AgentRunJournalTest.clearResetsAdjacentDedup（clear() 重置 lastStartedRunId
+  #   的相邻去重基准）⇒ 1111 + 1 = 1112。值已由 W115 同步，本注释补齐来源（外审 W115 P3）。
+  # W116：0 新增 —— 口径与判据收口波，零 Kotlin 生产/测试改动 ⇒ 1112 不变。
   EXPECTED_TESTS: '1112'
 
 jobs:
@@ -638,6 +641,18 @@ jobs:
           python3 scripts/gen-ci-runs.py "${shas[@]}" \
             --exclude-run-id "$GITHUB_RUN_ID" --out _ci_runs_w93.txt
           python3 scripts/register_late_anchor.py --check-runs _ci_runs_w93.txt
+          # W116（外审「四处数字没有机器判据」）：数字对账接入 —— 「四处数字相等」此前
+          # 全靠人给值：W115 的 scanned 在证据纸 1908 / 四处交付件 1910 / 台账 1899 三值
+          # 并存，功能占比在派单卡 40% 与机器纸 23% 并存，人给错一次就无人发现。
+          #   ① 做法：`numbers.json` 逐格声明「源 = 证据纸、目标 = 各交付件」，脚本从
+          #      **证据纸实取**值集合 S，要求每个目标的命中值集合 T ⊆ S；不一致 rc=1，
+          #      spec/文件缺失或目标漏登 rc=2。
+          #   ② fail-closed：`--wave latest` 取 `evidence/raw/` 下最大 `wN` 目录；该目录
+          #      无 `numbers.json` ⇒ rc=2（新波必须带 spec，不许静默跳过）。
+          #   ③ 零新增 job：并入本 job（与 W114 `--selftest-paper-latest` 同一接法），
+          #      不新增权限、不新增触发器。
+          # 置于 run 块末位：前置失败会因 -e 遮蔽本步前段的 run 四字段差集检查（契约㉒ 优先）。
+          python3 scripts/number-reconcile.py --wave latest
 
       - name: Reconcile EXPECTED_TESTS with real @Test count
         # 【双向对账】roadmap §5.1 的「基线同步」判据，落在 CI 里而不是文档里。
