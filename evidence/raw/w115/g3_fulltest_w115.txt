@@ -1,4 +1,5 @@
 [fulltest] head = 09212c54202e0c2efd9216032d9fa348521d76a3  at = 2026-12-11T12:25:55Z
+commit = bcd4745ecace8d9bb58e90ecd3a9abb45b9dfb45（W115 主批交付树，收尾批补录；外审 API 可达）
 [fulltest] launcher=./gradlew  task=test  （固定带 --continue，禁用 fail-fast 残缺口径）
 [fulltest] 期望模块数（settings include 条目）= 22
 (note: 上行 xargs 噪音来自调用方 eval 注入环境变量过大，非 fulltest.sh 内部步骤；下方 20 模块 TEST-*.xml 汇总完整、tests=1112 口径有效)

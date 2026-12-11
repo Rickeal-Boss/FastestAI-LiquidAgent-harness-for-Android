@@ -62,7 +62,7 @@
 | fulltest | tests=1112 failures=0 errors=0 skipped=0（= EXPECTED_TESTS '1112' 同笔） | `g3_fulltest_w115.txt` |
 | selftest | 52/52 PASS（独占） | `g6_selftest_w115.txt` |
 | 编译 | BUILD SUCCESSFUL；APK 见 g4 | `g4_build_w115.txt` |
-| w55 / w46 | rc=0 / 三路 0 | `g2` / `g7` |
+| w55 / w46 | rc=0 / 三路 0（scanned=1910） | `g2` / `g7` |
 | 真机 | B8 rotate 正控 + B7 复测 + plan/分支回归 + journal + tmp 0 + deviceLogTail 脱敏 | `g5_device_w115.txt` |
 | CI 四字段 | W114 收尾批双 run 补登 + 正控 rc=0 / 负控 rc=1 | `g0_ci_runs_w115.txt` |
 | selftest-paper | W115 纸零 FAULT（⑦⑧ 双向断言 + 目录对齐在链） | `g8_selftest_paper_w115.txt` |

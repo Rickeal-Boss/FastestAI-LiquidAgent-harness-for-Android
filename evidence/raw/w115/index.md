@@ -10,8 +10,8 @@
 |---|---|
 | 上次呈递 ID | W114（`evidence/raw/w114/index.md`，五段形态；基线 `09212c54202e0c2efd9216032d9fa348521d76a3`） |
 | 本批基线 commit | `09212c54202e0c2efd9216032d9fa348521d76a3`（W114 收尾批真 tip = **交付锚**，Build `48762681051` + Secret `48762680781` 双 success，2026-12-11T10:20:22Z；本波首笔已补登 w105 §五） |
-| 代码树 | `commit = <W115 主批 sha>`（收尾批回填；主批证据纸 `head = 09212c5` + `commit = <主批 sha>` 双行身份；**tree 行自 W115 起退役**——悬空不可解析，外审 EXT-A P2-3 / EXT-B P2-4） |
-| 最终证据树 | `commit = <W115 收尾批 sha>`（收尾批回填；含本件终态 + MANIFEST_w115 重生成 + 主批 tip 双 run 同波补录——**两行制**：代码树判「改动 diff 取哪棵树」，最终证据树判「外审取终态证据取哪棵树」） |
+| 代码树 | `commit = bcd4745ecace8d9bb58e90ecd3a9abb45b9dfb45`（收尾批回填，Build `48789750663` + Secret `48789750464` 双 success 五 job 全绿；主批证据纸 `head = 09212c5` + `commit = <主批 sha>` 双行身份；**tree 行自 W115 起退役**——悬空不可解析，外审 EXT-A P2-3 / EXT-B P2-4） |
+| 最终证据树 | 本收尾批提交 sha（外审按 HEAD 取本件终态；含本件终态 + MANIFEST_w115 重生成 + 主批 tip 双 run 同波补录——**两行制**：代码树判「改动 diff 取哪棵树」，最终证据树判「外审取终态证据取哪棵树」） |
 | 来源数 | 5（EXT-A / EXT-B / EXT-C / EXT-D / EXT-E，五份 W114 回执全读） |
 | 档位 / 水位 | E-POOL：原始 14 键 → 去重 11 键（S1=4 / S2=5 / S3=2；来源 5/5）⇒ S1≥2 ⇒ **全幅执行批** |
 | policy 版本 | v1（载体 = 本件 ③ + `docs/w115-dispatch.md` §E-POOL；用户字面可核转述位 `docs/notes/w115-user-literal-digest.md`（带 sha256）；独立 policy.yaml 格式仍待用户字面，AWAITING） |
@@ -61,7 +61,7 @@
 | fulltest | tests=1112 failures=0 errors=0 skipped=0 | `g3_fulltest_w115.txt` |
 | selftest | 52/52 PASS（独占） | `g6_selftest_w115.txt` |
 | 编译 | BUILD SUCCESSFUL；APK 见 g4 | `g4_build_w115.txt` |
-| w55 / w46 | rc=0 / 三路 0（scanned=1908） | `g2` / `g7` |
+| w55 / w46 | rc=0 / 三路 0（scanned=1910） | `g2` / `g7` |
 | 真机 | journal 见 g5；tmp 0；B7 ⚠️ 端点方差；deviceLogTail 2 行脱敏 | `g5_device_w115.txt` |
 | selftest-paper | W115 纸零 FAULT（⑦⑧ + 目录对齐在链）；W114 真纸放行 | `g8_selftest_paper_w115.txt` |
 | 功能占比 | 本波 3/13 = 23% ⚠️；累计 35/119 = 29% ⚠️ | `g9_funcshare_w115.txt` |

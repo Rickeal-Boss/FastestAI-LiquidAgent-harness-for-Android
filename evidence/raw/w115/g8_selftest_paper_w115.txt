@@ -1,5 +1,6 @@
 # g8 — selftest-paper 判据机器化（W115：⑦⑧ 双向断言 + 目录对齐；M6/M7 堵口）
 head = 09212c54202e0c2efd9216032d9fa348521d76a3
+commit = bcd4745ecace8d9bb58e90ecd3a9abb45b9dfb45（W115 主批交付树，收尾批补录；外审 API 可达）
 dirty = yes（判据输出取证于工作树；tree 行自 W115 退役）
 cmd = python scripts/verify-manifests.py --selftest-paper-latest；--selftest-paper <w114 真纸 / 伪造变异纸>（正负控）
 at = 2026-12-11T12:56Z

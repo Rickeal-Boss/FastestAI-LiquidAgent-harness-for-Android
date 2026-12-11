@@ -1,6 +1,6 @@
 # W115 验收物 — 成批修补波（五份 W114 回执聚合 + B8 残余收口 + 判据堵口）
 
-> 交付口径：本件 + `docs/w115-dispatch.md` + `docs/handoff-20261211-wave115.md` + 台账 W115 段 = **四处数字相等**：arch-guard PASS ok=27 vacuous=1 violation=0 fault=0、G10 **43614/46000（余 2386）**、fulltest **1112/0/0/0** = EXPECTED_TESTS '1112'、selftest **52/52**、verify 57 manifests / 721 rows / ok=720 / bad=0 / faults=0 / rc=0、scanned=1908、journal 456→458（见 g5）。
+> 交付口径：本件 + `docs/w115-dispatch.md` + `docs/handoff-20261211-wave115.md` + 台账 W115 段 = **四处数字相等**：arch-guard PASS ok=27 vacuous=1 violation=0 fault=0、G10 **43614/46000（余 2386）**、fulltest **1112/0/0/0** = EXPECTED_TESTS '1112'、selftest **52/52**、verify 57 manifests / 721 rows / ok=720 / bad=0 / faults=0 / rc=0、scanned=1910、journal 456→458（见 g5）。
 
 ## 一、交付摘要
 
@@ -52,7 +52,7 @@
 | fulltest | tests=1112 failures=0 errors=0 skipped=0 | `g3_fulltest_w115.txt` |
 | selftest | 52/52 PASS（独占） | `g6_selftest_w115.txt` |
 | 编译 | BUILD SUCCESSFUL；APK 见 g4 | `g4_build_w115.txt` |
-| w55 / w46 | rc=0 / 三路 0（scanned=1908） | `g2` / `g7` |
+| w55 / w46 | rc=0 / 三路 0（scanned=1910） | `g2` / `g7` |
 | 真机 | journal 见 g5；tmp 0；B7 ⚠️；deviceLogTail 2 行脱敏 | `g5_device_w115.txt` |
 | selftest-paper | W115 纸零 FAULT（⑦⑧ + 目录对齐在链）；真实纸放行 | `g8_selftest_paper_w115.txt` |
 | 功能占比 | g9 清点 | `g9_funcshare_w115.txt` |

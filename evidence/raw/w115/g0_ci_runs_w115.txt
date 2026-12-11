@@ -1,5 +1,6 @@
 # g0 — 契约㉒：W114 收尾批（真 tip）双 run 补登记（W115 首笔）+ 差集实测
 head = 09212c54202e0c2efd9216032d9fa348521d76a3
+commit = bcd4745ecace8d9bb58e90ecd3a9abb45b9dfb45（W115 主批交付树，收尾批补录；外审 API 可达）
 dirty = no（补登记为纯 docs 动作，取证于已提交基线；本波主批/收尾批结构见 w115-dispatch §六）
 cmd = python scripts/gen-ci-runs.py --sha 09212c5 --out <系统临时目录>/w115_g0_runs.txt；python scripts/register_late_anchor.py --check-runs <同文件>（登记前后两态 + 负控）
 at = 2026-12-11T12:02:07Z

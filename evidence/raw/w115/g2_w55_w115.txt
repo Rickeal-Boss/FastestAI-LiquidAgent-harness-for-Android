@@ -1,5 +1,6 @@
 # g2 — w55 写点形态自检（W115）
 head = 09212c54202e0c2efd9216032d9fa348521d76a3
+commit = bcd4745ecace8d9bb58e90ecd3a9abb45b9dfb45（W115 主批交付树，收尾批补录；外审 API 可达）
 dirty = yes（取证于工作树；tree 行自 W115 退役）
 cmd = bash scripts/w55-probe-form-sync.sh
 at = 2026-12-11T12:27Z

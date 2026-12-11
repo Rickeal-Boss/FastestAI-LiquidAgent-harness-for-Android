@@ -1,5 +1,6 @@
 # g5 — 真机行使（W115：B8 rotate 正控 + B7 skill_create 第三次复测 + 分支回归）
 head = 09212c54202e0c2efd9216032d9fa348521d76a3
+commit = bcd4745ecace8d9bb58e90ecd3a9abb45b9dfb45（W115 主批交付树，收尾批补录；外审 API 可达）
 dirty = yes（APK 由本波工作树编译；真机取证于安装后会话）
 cmd = 有线 adb（工作空间绝对路径 _j2env/sdk/platform-tools/adb.exe）；journal + uiautomator dump + deviceLogTail（过脱敏门，不截图、不回灌整段 logcat）
 at = 2026-12-11T13:03Z

@@ -1,5 +1,6 @@
 # g9 — 功能代码占比清点（解冻 ≥70% 口径，W115 续登记）
 head = 09212c54202e0c2efd9216032d9fa348521d76a3
+commit = bcd4745ecace8d9bb58e90ecd3a9abb45b9dfb45（W115 主批交付树，收尾批补录；外审 API 可达）
 dirty = yes（清点对象 = src/main 相对 HEAD 的净增行；本波主批提交树相差证据件与治理物）
 cmd = python3（git diff HEAD -- src/main/*.kt + 逐行分类：非空且非 //、*、/* 前缀 = 功能代码）
 at = 2026-12-11T12:40Z

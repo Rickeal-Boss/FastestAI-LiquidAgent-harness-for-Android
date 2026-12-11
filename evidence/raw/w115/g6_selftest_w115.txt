@@ -1,5 +1,6 @@
 # g6 — 守卫自测全套（scripts/arch-guard-selftest.sh，独占）
 head = 09212c54202e0c2efd9216032d9fa348521d76a3
+commit = bcd4745ecace8d9bb58e90ecd3a9abb45b9dfb45（W115 主批交付树，收尾批补录；外审 API 可达）
 dirty = yes（W115 取证于工作树；全套 selftest 独占串行，与 fulltest 绝不并发；tree 行自 W115 退役——悬空不可解析）
 cmd  = bash scripts/arch-guard-selftest.sh（48 条 CASES + 4 条循环外独立控制 = 52）
 at   = 2026-12-11T12:29Z（20:29 +0800 起跑）
