@@ -1,6 +1,7 @@
 # g6 — 守卫自测全套（scripts/arch-guard-selftest.sh，独占）
 wave = w118
 head = c645a9a0c009a20caec58082c12264f7db3d37fe
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：全套 selftest 独占串行，与 fulltest 绝不并发）
 cmd  = bash scripts/arch-guard-selftest.sh（48 条 CASES + 4 条循环外独立控制 = 52；g10-exc 静默独立控制）
 at   = 2026-12-12T08:49Z（最后修改时刻；工具输出 ts 2026-12-12T08:17:20Z，1488s 完成）

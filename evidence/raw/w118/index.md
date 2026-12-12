@@ -8,7 +8,7 @@
 ## ① 基线
 
 base = c645a9a0c009a20caec58082c12264f7db3d37fe
-code_tree = pending
+code_tree = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249
 final_evidence_tree = pending
 prev_final_evidence_tree = c645a9a0c009a20caec58082c12264f7db3d37fe
 
@@ -19,7 +19,7 @@ prev_final_evidence_tree = c645a9a0c009a20caec58082c12264f7db3d37fe
 |---|---|
 | 上次呈递 ID | W117（`evidence/raw/w117/index.md`，五段形态；基线 `fda365dc3c97c22357c2d1a26c82a0a0adf6f691`） |
 | 本批基线 commit | `c645a9a0c009a20caec58082c12264f7db3d37fe`（W117 收尾批**最终证据树**，Build `48935124022` + Secret `48935123970` 双 success，2026-12-12T05:14:31Z；本波首笔已补登 w105 §五，40 位 hex） |
-| 代码树 | pending（主批交付树，收尾批回填）；主批各证据纸 `head = c645a9a0` + `wave = w118` 两行身份，`commit` 由收尾批回填同值 |
+| 代码树 | `4a657ce3da6ae5a1f3cbd6636a4a81d977938249`（主批交付树，收尾批回填）；主批各证据纸 `head = c645a9a0` + `wave = w118` 两行身份，`commit` 由收尾批回填同值 |
 | 来源数 | 4（EXT-I / EXT-I-2 / EXT-J / EXT-K，四份 W117 回执全读） |
 | 档位 / 水位 | E-POOL：原始 29 条 → 去重 9 键（S1=4 / S2=3 / P3=2；来源 4/4）⇒ S1≥2 ⇒ **全幅执行批** |
 | policy 版本 | v1（载体 = 本件 ③ + `docs/w118-dispatch.md` §E-POOL）；独立 policy.yaml 格式仍待用户字面，AWAITING |

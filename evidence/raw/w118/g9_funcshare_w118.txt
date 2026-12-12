@@ -1,6 +1,7 @@
 # g9 — 功能占比（方向 2：新额度功能代码占比 ≥70% 逐波登记）
 wave = w118
 head = c645a9a0c009a20caec58082c12264f7db3d37fe
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：numstat 实跑）
 cmd  = git diff --numstat -- '*/src/main/*.kt'（+53/−12）+ 逐行分类（行为 / KDoc / 空行）
 at   = 2026-12-12T08:20Z

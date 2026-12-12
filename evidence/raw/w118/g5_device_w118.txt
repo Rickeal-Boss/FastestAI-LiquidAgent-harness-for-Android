@@ -1,6 +1,7 @@
 # g5 — 真机行使（冷启沙箱文件页区分度正控 + rotate / 分支 / 工具页 / journal）
 wave = w118
 head = c645a9a0c009a20caec58082c12264f7db3d37fe
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：真机有线 adb，工作空间绝对路径）
 cmd  = 冷启 → 立刻进沙箱文件页（default 探针判别）；rotate → 文件页；分支 → 文件页；Agent 工具页；journal；装机 sha256
 at   = 2026-12-12T08:47Z

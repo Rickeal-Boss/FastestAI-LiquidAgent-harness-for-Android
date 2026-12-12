@@ -1,6 +1,7 @@
 # g1 — 架构守卫（arch-guard，仓库根执行）
 wave = w118
 head = c645a9a0c009a20caec58082c12264f7db3d37fe
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：本波证据件生成中；src/main 与 W117 终态差 = 冷启沙箱文件页门闩）
 cmd  = bash scripts/arch-guard.sh（仓库根）
 at   = 2026-12-12T08:20Z
@@ -9,6 +10,7 @@ note = PASS ok=27 vacuous=1 violation=0 fault=0；22 模块；G9 十面一致（
 ================ arch-guard（28 条） ================
 root = <workspace>（本机路径已由生成器脱敏；相对路径 = 仓库根）
 head = c645a9a0c009a20caec58082c12264f7db3d37fe  at = 2026-12-12T07:57:37Z
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
 -------------------------------------------------------------------
 [G1] 网络栈收口        OK  (命中仅在 core-net/ 与注释内)
 [G1b] 传输层不认识供应商 OK

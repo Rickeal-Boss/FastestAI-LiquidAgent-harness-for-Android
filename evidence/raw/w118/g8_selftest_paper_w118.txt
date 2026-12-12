@@ -1,6 +1,7 @@
 # g8 — selftest-paper 判据（⑨–⑫ + ⑦层：⑩″ at 时间线/⑬ 静默控制纸面锚/expect-wave 钉 index 锚/⑭ 占位符扫描）
 wave = w118
 head = c645a9a0c009a20caec58082c12264f7db3d37fe
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：全部证据件 + MANIFEST 落盘后终跑）
 cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave 118
 at   = 2026-12-12T09:11Z（最后修改时刻；工具输出 ts 2026-12-12T09:07:57Z）

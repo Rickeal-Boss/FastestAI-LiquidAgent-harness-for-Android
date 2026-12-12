@@ -1,12 +1,13 @@
 # verify-manifests 终态绿纸（W118 收尾批）
 wave = w118
 head = c645a9a0c009a20caec58082c12264f7db3d37fe
-dirty = yes（工作树取证：全部证据件 + MANIFEST 落盘后终跑）
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证：全部证据件 + MANIFEST + 收尾批补录落盘后终跑）
 cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave 118
-at   = 2026-12-12T09:08Z（最后修改时刻；工具输出 ts 2026-12-12T09:07:57Z）
-note = **rc=0**；60 manifests / **760 rows** / ok=759 / bad=0 / selfref=1 / faults=0；W118 g6 纸 `head=c645a9a0c009… total=52 pass=52 cases=48 自洽 OK`；⑨–⑫ + ⑦层判据（⑩″ at 时间线 / ⑬ 静默控制纸面锚 / expect-wave 钉 index 锚 / ⑭ 占位符扫描）全链零 FAULT（git 可用条件射程：⑩′⑪″ 在 CI 行使，离线副本树 NOTE 降级 2 条如实登记）。绿纸自身不入 MANIFEST（W84 口径：清单先于绿纸生成）。
+at   = 2026-12-12T09:22Z（最后修改时刻；工具输出 ts 2026-12-12T09:22:08Z）
+note = **rc=0**；60 manifests / **760 rows** / ok=759 / bad=0 / selfref=1 / faults=0；W118 g6 纸 `head=c645a9a0c009… total=52 pass=52 cases=48 自洽 OK`；⑨–⑫ + ⑦层判据（⑩″ at 时间线 / ⑬ 静默控制纸面锚 / expect-wave 钉 index 锚 / ⑭ 占位符扫描）全链零 FAULT（git 可用条件射程：⑩′⑪″ 在 CI 行使，离线副本树 NOTE 降级 2 条如实登记）。本件 at = 最后修改时刻（≥ 纸内工具 ts，⑩″ 自洽）；绿纸自身不入 MANIFEST（W84 口径）。
 -------------------------------------------------------------------
-verify-manifests: head = c645a9a0c009a20caec58082c12264f7db3d37fe  ts = 2026-12-12T09:07:57Z
+verify-manifests: head = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249  ts = 2026-12-12T09:22:08Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK
