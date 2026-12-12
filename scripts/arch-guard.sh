@@ -1987,9 +1987,38 @@ g23() {
 #   ② 唯一实现体内必须仍有挂起等待，且**排除注释行**（注成 `// awaitSettled()`
 #      子串仍在 ⇒ 旧形态假绿；语义删除由 :core-data JVM 用例承担）；
 #   ③ AppNavHost 文件页绑 WhenReady 门面；③′ AppNavHost 工具页绑 WhenReady 门面。
+# W121（外审 D 报告 P1 + B 报告「读取入口取错范围」同根）：①/①′ 取体修复。
+# `toolRegistryWhenReady` / `activeSandboxRootWhenReady` 是**单行表达式体函数**，
+# 没有独立的 `^    }` 闭合行 —— 旧 `sed -n '/^    suspend fun fn(/,/^    }/p'`
+# 区间会一路吞到后续某个函数的闭合行（实测 ①′ 吞到 agentRunnerFor 尾部，把
+# 文件页门面的 readWhenSettled 一并罩进来）⇒ 工具页门面改回直读仍 OK（假绿）。
+# 修法：定义行命中即判（剥行尾注释后看 readWhenSettled）；定义行没有时只兼容
+# **块体形态**（定义行以 { 结尾），且区间末行必须是本函数自己的 `^    }`
+# （防区间跑飞再次吞到后续函数）。
+_g24_whenready_walks_gate() {
+  local f="$1" fn="$2" defline body
+  defline=$(grep -m1 "^    suspend fun $fn(" "$f" 2>/dev/null)
+  [ -z "$defline" ] && return 1
+  defline=$(printf '%s\n' "$defline" | sed 's|//.*||')
+  if printf '%s\n' "$defline" | grep -qE 'readWhenSettled[[:space:]]*[{(]'; then
+    return 0
+  fi
+  if printf '%s\n' "$defline" | grep -qE '[{][[:space:]]*$'; then
+    body=$(sed -n "/^    suspend fun $fn(/,/^    }/p" "$f" 2>/dev/null)
+    [ -z "$body" ] && return 1
+    if [ "$(printf '%s\n' "$body" | tail -n 1)" != "    }" ]; then
+      return 1
+    fi
+    if printf '%s\n' "$body" | sed 's|//.*||' | grep -qE 'readWhenSettled[[:space:]]*[{(]'; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
 g24() {
   local id="G24" desc="冷启门闩生产唯一实现 + 接线锚（readWhenSettled，五锚）"
-  local container registry navhost body1 body1t body2 body2nc missing detail
+  local container registry navhost body2 body2nc missing detail
   container=core-data/src/main/java/com/rickeal/liquidharness/core/data/AppContainer.kt
   registry=core-data/src/main/java/com/rickeal/liquidharness/core/data/ActiveSessionRegistry.kt
   navhost=app/src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt
@@ -2002,13 +2031,13 @@ g24() {
   fi
   # ① 沙箱根门面必须经生产唯一实现（Kotlin 尾随 lambda：`readWhenSettled { ... }`，
   #   不是 `readWhenSettled(` —— W119 首跑即因正则少这一个形态而误红，记录在此）。
-  body1=$(sed -n '/^    suspend fun activeSandboxRootWhenReady(/,/^    }/p' "$container" 2>/dev/null)
-  if ! printf '%s\n' "$body1" | grep -qE 'readWhenSettled[[:space:]]*[{(]'; then
+  #   W121 起走 _g24_whenready_walks_gate（单行表达式体 / 块体两形态，见上）。
+  if ! _g24_whenready_walks_gate "$container" "activeSandboxRootWhenReady"; then
     missing=1; detail="$detail activeSandboxRootWhenReady 未走 readWhenSettled；"
   fi
-  # ①′ 工具页门面必须经生产唯一实现（W120：外审 M3 实测旧三锚不保护工具页）。
-  body1t=$(sed -n '/^    suspend fun toolRegistryWhenReady(/,/^    }/p' "$container" 2>/dev/null)
-  if ! printf '%s\n' "$body1t" | grep -qE 'readWhenSettled[[:space:]]*[{(]'; then
+  # ①′ 工具页门面必须经生产唯一实现（W120：外审 M3 实测旧三锚不保护工具页；
+  #   W121 修单行表达式体取体假绿 —— D 报告 P1 实测改直读仍 OK）。
+  if ! _g24_whenready_walks_gate "$container" "toolRegistryWhenReady"; then
     missing=1; detail="$detail toolRegistryWhenReady 未走 readWhenSettled（工具页门闩被绕）；"
   fi
   # ② 唯一实现体内必须仍有挂起等待（删 awaitSettled 是本守卫的靶心）。
@@ -2023,7 +2052,9 @@ g24() {
     # W120（S2-2 堵口）：排除注释行后再找 awaitSettled() —— 注成 `// awaitSettled()`
     # 时子串仍在函数体里，旧形态假绿（外审实测 G24 仍 OK）。语义删除（连注释一起删）
     # 由 :core-data 的 3 个 JVM 用例承担（双面分工）。
-    body2nc=$(printf '%s\n' "$body2" | grep -vE '^[[:space:]]*(//|\*|/\*)' || true)
+    # W121（E 报告 P2-2）：再剥**行尾注释** —— `return read() // awaitSettled()`
+    # 行首不属注释、子串在行尾注释里，W120 的 grep -vE 只排行首 ⇒ 仍假绿（M2 实测）。
+    body2nc=$(printf '%s\n' "$body2" | grep -vE '^[[:space:]]*(//|\*|/\*)' | sed 's|//.*||' || true)
     if ! printf '%s\n' "$body2nc" | grep -q 'awaitSettled()'; then
       missing=1; detail="$detail readWhenSettled 缺非注释 awaitSettled()（门闩被删/被注释）；"
     fi

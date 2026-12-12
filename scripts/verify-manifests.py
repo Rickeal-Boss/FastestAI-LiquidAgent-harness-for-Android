@@ -778,6 +778,16 @@ def check_paper_content_stability(root: str, wave=None):
         print("NOTE  paper-stability: git 不可用（副本树/无 .git）—— "
               "⑯-d 收尾批内容稳定锚跳过（离线口径，⑩″ / ⑯-b 仍在）")
         return []
+    # W121（M 报告 P2-1 堵口）：code_tree 必须是**真实 git 提交对象**。实测：把 index
+    # code_tree 与所有纸 commit 同步改成 40hex 假 sha ⇒ _git_run("show", "<fake>:…")
+    # 对每张纸都失败、逐纸走「收尾批新建纸」NOTE + continue ⇒ ⑯-d 整体空转仍 rc=0。
+    # 区分「整 sha 不存在」（= 伪造，FAULT）与「单张纸在 code_tree 不存在」（= 收尾批
+    # 新建纸，NOTE）—— 前者 fail-closed，后者保留白名单通道。
+    rc_obj, _ = _git_run(root, ["cat-file", "-e", code_tree + "^{commit}"])
+    if rc_obj != 0:
+        return ["⑯-d 内容稳定锚：index code_tree=%s… 不是当前仓库的 git 提交对象"
+                "（伪造 sha / 手抄错位必红，fail-closed；假 sha 会让每张纸走"
+                "「新建纸」NOTE 从而整锚空转）" % code_tree[:12]]
     wave_dir = os.path.join(root, "evidence", "raw", "w%d" % n)
     papers = sorted(
         p for p in glob.glob(os.path.join(wave_dir, "*.txt"))
@@ -852,12 +862,19 @@ def check_silent_control_script(root: str):
             if line.startswith("}"):
                 break
             body_lines.append(line)
-    body_text = "\n".join(body_lines)
+    # W121（E 报告 P2-1 堵口）：token 只认**非注释行**。R1 实测：把体内两条实质调用
+    # `if ! m_g10_exc "$T"` / `run_guard "$T" "$OUT"` 注成 `# …`（定义行 / 顶层调用 /
+    # 纸面 OK 行全不动）⇒ 旧实现 body_text 子串仍在、三面全绿而静默控制已空转 ——
+    # 与 W120 刚修的 G24 ② 注释形态同型。Bash 注释 = 首个非空白字符是 `#`；
+    # 行尾注释（`run_guard x # y`）仍算代码（与 G24 ② 的行首/行尾双剥口径一致）。
+    body_nc = [ln for ln in body_lines if not ln.lstrip().startswith("#")]
+    body_nc_text = "\n".join(body_nc)
     for token in ("run_guard", "m_g10_exc"):
-        if token not in body_text:
+        if token not in body_nc_text:
             faults.append(
-                "run_g10_exc_control 函数体缺实质调用 `%s`（空实现 / no-op 化，"
-                "⑬ 脚本锚 S2-1 堵口，判据 ⑬ 函数体锚）" % token)
+                "run_g10_exc_control 函数体**非注释行**缺实质调用 `%s`"
+                "（空实现 / no-op 化 / 实质调用被注释化，⑬ 脚本锚 S2-1 + W121 注释过滤堵口，"
+                "判据 ⑬ 函数体锚）" % token)
     return faults
 
 
@@ -1220,6 +1237,28 @@ def check_index_anchors(root: str, expect_wave=None):
                     elif rc2 != 0:
                         faults.append(
                             "git merge-base 执行失败（rc=%s）⇒ 承接链无法核验（fail-closed）" % rc2)
+
+    # W121（M 报告 P2-1 同源堵口）：code_tree 为 40hex 时必须是真实 git 对象且为
+    # HEAD 祖先 —— check_index_anchors 此前只验 prev，不验 code_tree（M 报告 P1 事实链
+    # 第 1 条：假 sha 让 ⑯-d 逐纸 NOTE 跳过，本锚与 ⑯-d 双面堵）。主批阶段 pending ⇒ 跳过；
+    # 收尾批回填主批 sha ⇒ 主批必是收尾批祖先。
+    code_tree = idx["code_tree"]
+    if (code_tree is not None and code_tree != "pending"
+            and HEX40.match(code_tree) and _git_available(root)):
+        rc_ct, _ = _git_run(root, ["cat-file", "-e", code_tree + "^{commit}"])
+        if rc_ct != 0:
+            faults.append(
+                "交付锚 code_tree=%s… 不在 git 对象库（伪造 / 手抄错位必红，fail-closed）"
+                % code_tree[:12])
+        else:
+            rc_ca, _ = _git_run(root, ["merge-base", "--is-ancestor", code_tree, "HEAD"])
+            if rc_ca == 1:
+                faults.append(
+                    "交付锚 code_tree=%s… 不是当前 HEAD 祖先（代码树漂移 / 指向无关提交）"
+                    % code_tree[:12])
+            elif rc_ca != 0:
+                faults.append(
+                    "git merge-base 执行失败（rc=%s）⇒ code_tree 无法核验（fail-closed）" % rc_ca)
     return faults
 
 

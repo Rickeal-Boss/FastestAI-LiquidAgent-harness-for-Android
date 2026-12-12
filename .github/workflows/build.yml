@@ -283,7 +283,7 @@ env:
   #  verify-manifests 用 --expect-wave 断言发现纸的波号（W118 起 check_index_anchors /
   #  ⑭ 占位符扫描 / ⑩″ 证据纸时间线 / ⑮ 措辞锚同样按此波号取目录）。每波随
   #  EXPECTED_TESTS 一起维护；忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
-  CURRENT_WAVE: '120'
+  CURRENT_WAVE: '121'
   # 【数字对账覆盖锚】W117（外审 E-117-04，M12 堵口）：spec 被静默删 check /
   #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w120 numbers.json 维护
   #  （8 check × 5 target = 40；W119 新增 apk_bytes / py_unittests 两键——W118 权威面
@@ -296,7 +296,7 @@ env:
   #  （每条 check 的源 pattern + 每个 target 的 file / pattern / expect_hits，
   #  去空白规范化后排序拼接取 sha256，算法见 number-reconcile.py _spec_fingerprint
   #  docstring）。换靶 / 增删 target / 收窄 pattern / 改命中数声明 ⇒ 指纹变 ⇒ rc=2。
-  RECONCILE_SPEC_SHA: '21e79f67cf0fde9289e81ae0e14f475e70881fc8b9aa65b8adb474a13fb8b3e2'
+  RECONCILE_SPEC_SHA: '52ff44f9041c3f5a197bf9e14ff65c618d95e72097d4f7e2fdd9c157fa9969b3'
 
 jobs:
   # ===========================================================================
@@ -691,6 +691,19 @@ jobs:
           python3 scripts/number-reconcile.py --wave "$CURRENT_WAVE" \
             --expect-checks "$RECONCILE_CHECKS" --expect-targets "$RECONCILE_TARGETS" \
             --expect-spec-sha "$RECONCILE_SPEC_SHA"
+          # W121（用户裁决 1 ①，⑩ 执行来源认证 · 轻量形态）：收尾批阶段（index
+          # code_tree 已回填）对本波主批 Build run 做机器对账 —— run completed/success
+          # + Arch guard job 与 Mutation selftest step 均 success + job 日志
+          # `selftest: <p>/<t> PASS` 汇总行 == g6 纸 + code_tree 在 w105 §五 登记。
+          # 主批阶段 code_tree=pending ⇒ NOTE 跳过（与 ⑯-d 同口径）；单提交波当前
+          # run 不可自证 ⇒ NOTE 跳过（契约㉒「tip 由下一波声明」同款）。零新增 job：
+          # 并入本 step；权限沿用本 job 既有 actions: read；失败 rc=1/2 fail-closed。
+          python3 scripts/attest-selftest.py --wave "$CURRENT_WAVE"
+          # W121（用户裁决 2，数值/覆盖层）：仓外只读真值源 —— release `spec-w<N>`
+          # asset 的 current_wave / RECONCILE_SPEC_SHA / numbers_sha256 / index 四字段
+          # 与仓内逐项对账，处置 E-120-02「完全自洽收窄」残余（同笔改写仓内 spec 必须
+          # 追加一次仓外 API 写动作才可能闭合）。asset 缺失 / 不符 ⇒ rc=1/2 fail-closed。
+          python3 scripts/verify_spec_truth.py --wave "$CURRENT_WAVE"
 
       - name: Reconcile EXPECTED_TESTS with real @Test count
         # 【双向对账】roadmap §5.1 的「基线同步」判据，落在 CI 里而不是文档里。
@@ -924,7 +937,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # Job 3：架构守卫（26 条判据）+ 守卫自证（变异注入）
+  # Job 3：架构守卫（29 条判据）+ 守卫自证（变异注入）
   #
   # 为什么必须是独立 job 而不是塞进 lint / unit-tests：
   #   · 它是**纯 bash**（grep/awk/find/sed/tar），不需要 JDK / Gradle / Android SDK。
@@ -983,7 +996,7 @@ jobs:
           echo "::endgroup::"
           [ "$missing" -eq 0 ]
 
-      - name: Run arch guards (26 条判据)
+      - name: Run arch guards (29 条判据)
         run: |
           if [ ! -f scripts/arch-guard.sh ]; then
             echo "::error::scripts/arch-guard.sh 缺失 —— 架构守卫从未落地，拒绝把本 job 判绿"
@@ -993,11 +1006,34 @@ jobs:
 
       - name: Mutation selftest (守卫自证)
         run: |
+          set -eo pipefail
           if [ ! -f scripts/arch-guard-selftest.sh ]; then
             echo "::error::scripts/arch-guard-selftest.sh 缺失 —— 守卫的变异自证从未落地，无法证明守卫还会红"
             exit 1
           fi
-          bash scripts/arch-guard-selftest.sh
+          # W121（⑩ 轻量形态）：tee 留存输出，供下方 attestation 块取汇总行。
+          # pipefail 保证脚本失败仍判红（tee 不吞退出码）。
+          bash scripts/arch-guard-selftest.sh 2>&1 | tee _selftest_attest.txt
+
+      - name: Emit selftest attestation block (⑩ 轻量形态)
+        if: success()
+        # W121（用户裁决 1 ①）：把 run_id / head_sha / selftest 汇总行落 job summary
+        # —— 与 g6 纸内嵌执行头、w105 §五 登记表的机器对账由 unit-tests job 的
+        # attest-selftest.py 在**收尾批**行使（同 run 并行 job 不可自证，避免竞态）。
+        # 零新增 job / 权限 / CI 分钟：写 step summary 不需要任何额外权限。
+        run: |
+          summary="$(grep -E '^selftest: [0-9]+/[0-9]+ PASS' _selftest_attest.txt | tail -n 1)"
+          if [ -z "$summary" ]; then
+            echo "::error::selftest 汇总行缺失（⑩ attestation 块无值可落）—— fail-closed"
+            exit 1
+          fi
+          {
+            echo "### selftest attestation（⑩ 轻量形态）"
+            echo "- run_id: $GITHUB_RUN_ID"
+            echo "- head_sha: $GITHUB_SHA"
+            echo "- selftest: $summary"
+            echo "- 对账：unit-tests job attest-selftest.py（收尾批行使；run 结论 + step 结论 + 日志汇总行 + g6 纸 + 登记表）"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
   # Job 4：密钥扫描（gitleaks + trufflehog 双引擎）

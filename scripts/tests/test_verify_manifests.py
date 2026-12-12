@@ -1264,7 +1264,7 @@ class Wave120RangeTests(unittest.TestCase):
         # EXT-M S2-1：定义/调用各 1 但函数体 no-op 化 ⇒ 旧判据全绿，函数体锚必红。
         root = self._selftest_script(["  : # no-op"])
         faults = VM.check_silent_control_script(str(root))
-        self.assertTrue(any("函数体缺实质调用" in f for f in faults), faults)
+        self.assertTrue(any("非注释行" in f and "`run_guard`" in f for f in faults), faults)
         self.assertTrue(any("`run_guard`" in f for f in faults), faults)
 
     def test_silent_control_substantive_body_passes(self):
@@ -1298,6 +1298,102 @@ class Wave120RangeTests(unittest.TestCase):
             "# index\n③ 本波 零 FAULT（声明绑定 + 条件成立时必红）\n")
         self.assertEqual([], VM.check_claim_wording(str(root), 120))
 
+class Wave121RangeTests(unittest.TestCase):
+    """W121（裁决落地波）：⑬ 注释过滤 / ⑯-d 假 sha fail-closed 的行为用例。
+
+    对应 E 报告 P2-1（⑬ 函数体锚 token 仅在注释 ⇒ 必红）与 M 报告 P2-1
+    （code_tree 假 sha ⇒ ⑯-d 整锚空转，须 FAULT 而非逐纸 NOTE）。
+    ⑯-d 用例需要真实 git 历史（复用 Wave120RangeTests 的构造法）。
+    """
+
+    def _root(self, prefix):
+        root = Path(tempfile.mkdtemp(prefix=prefix))
+        self.addCleanup(shutil.rmtree, str(root), True)
+        return root
+
+    def _git(self, root, *args):
+        import subprocess
+        env = dict(os.environ)
+        env.pop("GIT_DIR", None)
+        return subprocess.run(
+            ["git", "-C", str(root)] + list(args), capture_output=True,
+            text=True, env=env, cwd=str(root))
+
+    def _git_commit_all(self, root, msg):
+        env_note = ["-c", "user.name=t", "-c", "user.email=t@example",
+                    "-c", "commit.gpgsign=false"]
+        self._git(root, "add", "-A")
+        r = self._git(root, *env_note, "commit", "-q", "-m", msg)
+        self.assertEqual(0, r.returncode, r.stderr)
+        return self._git(root, "rev-parse", "HEAD").stdout.strip()
+
+    # ---- ⑬ 函数体锚 · 注释过滤（E 报告 P2-1 / R1 实测形态） ----
+
+    def _selftest_script(self, body_lines):
+        root = self._root("vm-w121-sc-")
+        (root / "scripts").mkdir()
+        (root / "scripts" / "arch-guard-selftest.sh").write_text(
+            "run_g10_exc_control() {\n%s\n}\nmain() {\n  run_g10_exc_control\n}\n"
+            % "\n".join(body_lines), encoding="utf-8")
+        return root
+
+    def test_silent_control_tokens_only_in_comments_is_fault(self):
+        # R1 实测：两条实质调用注成注释（定义行 / 顶层调用 / 纸面 OK 行全不动）
+        # ⇒ 旧实现 body_text 子串仍在、三面全绿而静默控制已空转。W121 起必红。
+        root = self._selftest_script([
+            '  local T="$WORK/tree-g10-exc"',
+            '  # m_g10_exc "$T"',
+            '  # run_guard "$T" "$OUT" > /dev/null',
+        ])
+        faults = VM.check_silent_control_script(str(root))
+        self.assertTrue(any("非注释行" in f and "`run_guard`" in f for f in faults),
+                        faults)
+        self.assertTrue(any("非注释行" in f and "`m_g10_exc`" in f for f in faults),
+                        faults)
+
+    def test_silent_control_trailing_comment_still_counts(self):
+        # 行尾注释不算注释化：`run_guard x # note` 仍是实质调用（与 G24 ② 口径一致）。
+        root = self._selftest_script([
+            '  local T="$WORK/tree-g10-exc"',
+            '  m_g10_exc "$T" # 注入变异',
+            '  run_guard "$T" "$OUT" > /dev/null # 执行守卫',
+        ])
+        self.assertEqual([], VM.check_silent_control_script(str(root)))
+
+    # ---- ⑯-d · code_tree 假 sha fail-closed（M 报告 P2-1 / P1 事实链 1） ----
+
+    def test_stability_fake_code_tree_is_fault_not_note(self):
+        # 实测：index code_tree 与纸 commit 同步改成 40hex 假 sha ⇒ 旧实现逐纸走
+        # 「收尾批新建纸」NOTE，⑯-d 整体空转仍 rc=0。W121 起整 sha 不存在 ⇒ FAULT。
+        root = self._root("vm-w121-ps-fake-")
+        self._git(root, "init", "-q")
+        wd = root / "evidence" / "raw" / "w121"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text(
+            "# index\ncode_tree = %s\n" % ("a" * 40), encoding="utf-8")
+        (wd / "g7_secretgate_w121.txt").write_text(
+            "# g7\nwave = w121\nhead = %s\n" % ("a" * 40), encoding="utf-8")
+        self._git_commit_all(root, "W121 主批")
+        faults = VM.check_paper_content_stability(str(root), 121)
+        self.assertTrue(any("不是当前仓库的 git 提交对象" in f for f in faults),
+                        faults)
+
+    def test_stability_real_code_tree_single_new_paper_still_notes(self):
+        # 真 sha + 收尾批新建纸 ⇒ 保留 NOTE 通道（白名单），不误伤。
+        root = self._root("vm-w121-ps-new-")
+        self._git(root, "init", "-q")
+        wd = root / "evidence" / "raw" / "w121"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text("# index\ncode_tree = pending\n", encoding="utf-8")
+        (wd / "g7_secretgate_w121.txt").write_text("# g7\n", encoding="utf-8")
+        code_tree = self._git_commit_all(root, "W121 主批")
+        (wd / "index.md").write_text(
+            "# index\ncode_tree = %s\n" % code_tree, encoding="utf-8")
+        (wd / "g9_new_in_closing.txt").write_text("# g9 新建纸\n", encoding="utf-8")
+        faults = VM.check_paper_content_stability(str(root), 121)
+        self.assertEqual([], faults)
+
 
 if __name__ == "__main__":
+
     unittest.main(verbosity=2)

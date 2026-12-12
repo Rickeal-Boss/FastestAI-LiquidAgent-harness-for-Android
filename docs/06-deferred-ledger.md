@@ -2140,3 +2140,41 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **批2 闸门与证据链**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（43703/46000 余 2297；29 条 G24 五锚）；fulltest **1117/0/0/0**；selftest **52/52 PASS**（独占；g10-exc OK 行在链 = ⑬ 纸面锚正控）；build APK **70487560** B sha256 `d8115928…43fa9`（零 Kotlin ⇒ 与 W119 逐字节一致，预期形态）；w55 rc=0（23/14/11）；w46 三路 0（scanned=2003）；verify rows=788（manifests 62 份）；number-reconcile 8/40/0/0 + `--selftest` 十形态；Python 单测 **163** 条。真机（零 Kotlin ⇒ 回归六项）：冷启 ✅ / 工具页 14 ✅ / 沙箱文件页加载 ✅ / journal 229/229 成对 0 孤儿 ✅ / 装机 sha256 逐字节一致 ✅ / deviceLogTail 2 行脱敏（pre_send_gate PASS）✅；不截图、整段 logcat 未回灌。
 
 > **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w120/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条（G24 五锚）、22 模块、G9 十面一致（caps锚=294e1578）、**43703/46000（余 2297）**；`fulltest` **1117/0/0/0**（= EXPECTED_TESTS '1117' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（23/14/11）；`w46` 三路 0（scanned=2003）；verify rows=788；APK **70487560** B；Python 单测 **163** 条；功能占比：本波 0/0（不适用），累计 **61/200 = 30.5%** ⚠️。
+
+### W121 段（2026-12-13）— 裁决落地波（⑩ 轻量 attestation + 仓外真值源 + 判据收口 + W122 起功能波）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff 交接文档……现在继续；老规矩外审报告（五份 W120 报告）。
+> 我对这连续呈请的裁决 @回功能.txt；MCP 暂不测试；老规矩进行本地功能 adb 调试（工作空间里编译工具），
+> 老规矩推仓库及 CI 构建……收尾契约验收物」。**三条裁决一次性落地**：裁决 1 ⑩ 轻量 attestation
+> （复用 Arch guard job run 机器对账，零新增 job / 权限 / CI 分钟）+ 裁决 2 仓外只读真值源
+> （release asset 四类真值）+ 裁决 3 治理收口（ⓒ 逐波呈请终止、E-120-14 转功能波排期 **W122 起功能波**）；
+> 同波收口五份 W120 回执波内 P1/P2（G24 ①′ 单行函数锚 / ⑬ 注释过滤 / G24 ② 行尾注释 /
+> ⑯-d 假 sha fail-closed / CI step 名）。src/main 净增 **0 行**（零 Kotlin），`@Test` **1117** 不变，
+> Python 判据单测 163 → 196。
+
+> **批0 契约㉒ + 勘误**：① W120 收尾批**真 tip** `baba574f` 双 run `48986759188`（Build，五 job 全 success）
+> /`48986759285`（Secret scan）首笔补登 w105 §五（公开 API 实取 completed/success/push，
+> `created` 2026-12-12T14:40:17Z）。② 勘误四件（派单卡 §九）：+26min 口径更正（1632s 本地独占串行实测；
+> CI 既有 job 已跑同一套，实测 step 38s；绑定 ≈0 新增分钟）；「⑩ 只覆盖第 1 层」口径（撤回过度承诺）；
+> 0/0 分母冻结随裁决 3 写明；CI step 名 26 → 29。W120 证据锁件一字未动。
+
+> **批1 三裁决落地 + 判据收口（S1 两键 + 治理一键 + P1/P2 五键）**：⑩ **轻量 attestation**
+> （`scripts/attest-selftest.py` 新增 + CI unit-tests 接线 + arch-guard job attestation 块：run/step 结论 +
+> 日志汇总行 + 纸 commit/内嵌执行头 + 登记表五点链；对 W120 真实 run 正控 rc=0 + 七类负控 rc=1；
+> 主批阶段 pending ⇒ NOTE，单提交波当前 run 不可自证 ⇒ NOTE）；**仓外真值源**（`scripts/verify_spec_truth.py`
+> 新增 + release `spec-w<N>` asset：current_wave / RECONCILE_SPEC_SHA / numbers_sha256 / index 四字段，
+> 主批推送前上传、CI 对账 fail-closed；正控 rc=0 + 五类负控 rc=1；残余 = asset 与仓内同持写权限者需两次
+> 动作，如实登记 ⚠️）；**治理**（ⓒ 逐波呈请机制终止，本波为最后一次；E-120-14 转功能波排期 W122 起）；
+> G24 ①′ 取体修复（`_g24_whenready_walks_gate`：定义行判定 + 块体兼容 + 区间末行防吞；六态变异全红）+
+> ② 剥行尾注释；⑬ 函数体 token 只认非注释行；⑯-d code_tree 假 sha fail-closed（+ check_index_anchors
+> 对象库/祖先锚）；CI step 名 29。verify 单测 84 → 88；attest 19（新增）；spec_truth 10（新增）；全套 196。
+
+> **批2 闸门与证据链**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（43703/46000 余 2297；29 条）；
+> fulltest **1117/0/0/0**；selftest **52/52 PASS**（独占；g10-exc OK 行在链 = ⑬ 纸面锚正控）；
+> build APK **70487560** B sha256 `d8115928…43fa9`（零 Kotlin ⇒ 与 W119/W120 逐字节一致，预期形态）；
+> w55 rc=0（23/14/11）；w46 三路 0（scanned=2026）；verify rows=802（manifests 63 份）；
+> number-reconcile 8/40/0/0 + `--selftest` 十形态；Python 单测 196 条。真机（零 Kotlin ⇒ 回归六项）：
+> 冷启 ✅ / 工具页 14 ✅ / 沙箱文件页加载 ✅ / journal 229/229 成对 0 孤儿 ✅ / 装机 sha256 逐字节一致 ✅ /
+> deviceLogTail 脱敏（pre_send_gate PASS）✅；不截图、整段 logcat 未回灌。
+
+> **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w121/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条、22 模块、G9 十面一致（caps锚=294e1578）、**43703/46000（余 2297）**；`fulltest` **1117/0/0/0**（= EXPECTED_TESTS '1117' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（23/14/11）；`w46` 三路 0（scanned=2026）；verify rows=802；APK **70487560** B；Python 单测 **196** 条；功能占比：本波 0/0（不适用），累计 **61/200 = 30.5%** ⚠️。
