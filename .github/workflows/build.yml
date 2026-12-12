@@ -283,19 +283,20 @@ env:
   #  verify-manifests 用 --expect-wave 断言发现纸的波号（W118 起 check_index_anchors /
   #  ⑭ 占位符扫描 / ⑩″ 证据纸时间线 / ⑮ 措辞锚同样按此波号取目录）。每波随
   #  EXPECTED_TESTS 一起维护；忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
-  CURRENT_WAVE: '119'
+  CURRENT_WAVE: '120'
   # 【数字对账覆盖锚】W117（外审 E-117-04，M12 堵口）：spec 被静默删 check /
-  #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w119 numbers.json 维护
-  #  （8 check × 5 target = 40；W119 新增 apk_bytes / py_tests 两键——W118 权威面
+  #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w120 numbers.json 维护
+  #  （8 check × 5 target = 40；W119 新增 apk_bytes / py_unittests 两键——W118 权威面
   #  APK 字节与 Python 单测条数分裂恰在 6 指标盲区，外审 S2-6）。
   RECONCILE_CHECKS: '8'
   RECONCILE_TARGETS: '40'
-  # 【覆盖面指纹锚】W118（外审 E-118-01，M12′ 堵口）+ W119（E-119-05，S1-3 堵口）：
-  #  数量锚只钉「几个 target」不钉「覆盖哪些位置」；W119 起指纹**纳入 pattern**
-  #  （每条 check 的源 pattern + 每个 target 的 file 与 pattern，去空白规范化后
-  #  排序拼接取 sha256，算法见 number-reconcile.py _spec_fingerprint docstring）。
-  #  换靶 / 增删 target / **收窄 pattern** ⇒ 指纹变 ⇒ rc=2。
-  RECONCILE_SPEC_SHA: '20f8cc16782fabcd3874c7d6a1c876c95382f6a35bf759c10ef3c9df5905b3b1'
+  # 【覆盖面指纹锚】W118（外审 E-118-01，M12′ 堵口）+ W119（E-119-05，S1-3 堵口）
+  #  + W120（E-120-02，命中数锚）：数量锚只钉「几个 target」不钉「覆盖哪些位置」；
+  #  W119 起指纹**纳入 pattern**；W120 起纳入每个 target 的 **expect_hits 声明**
+  #  （每条 check 的源 pattern + 每个 target 的 file / pattern / expect_hits，
+  #  去空白规范化后排序拼接取 sha256，算法见 number-reconcile.py _spec_fingerprint
+  #  docstring）。换靶 / 增删 target / 收窄 pattern / 改命中数声明 ⇒ 指纹变 ⇒ rc=2。
+  RECONCILE_SPEC_SHA: '21e79f67cf0fde9289e81ae0e14f475e70881fc8b9aa65b8adb474a13fb8b3e2'
 
 jobs:
   # ===========================================================================
@@ -946,7 +947,7 @@ jobs:
   #    「守卫悄悄跳过 = 守卫不存在」。
   # ===========================================================================
   arch-guard:
-    name: Arch guard (28 guards + mutation selftest)
+    name: Arch guard (29 guards + mutation selftest)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

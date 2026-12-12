@@ -50,11 +50,12 @@ class NumberReconcileTests(unittest.TestCase):
             capture_output=True, text=True, encoding="utf-8", errors="replace")
 
     def _base(self, source_text="scanned=1908\n", target_text="scanned=1908\n",
-              optional=False, wave=116):
+              optional=False, wave=116, expect_hits=1):
         self._write("evidence/raw/w%d/g7_secretgate_w%d.txt" % (wave, wave),
                     source_text)
         self._write("docs/w%d-dispatch.md" % wave, target_text)
-        target = {"file": "docs/w%d-dispatch.md" % wave, "pattern": r"scanned=(\d+)"}
+        target = {"file": "docs/w%d-dispatch.md" % wave, "pattern": r"scanned=(\d+)",
+                  "expect_hits": expect_hits}
         if optional:
             target["optional"] = True
         self._spec(wave=wave, checks=[{
@@ -110,7 +111,8 @@ class NumberReconcileTests(unittest.TestCase):
             "key": "scanned",
             "source": "evidence/raw/w116/g7_secretgate_w116.txt",
             "pattern": r"scanned=(\d+)",
-            "targets": [{"file": rel_escape, "pattern": r"scanned=(\d+)"}],
+            "targets": [{"file": rel_escape, "pattern": r"scanned=(\d+)",
+                         "expect_hits": 1}],
         }])
         result = self._run("--wave", "116", "--root", str(self.root))
         self.assertEqual(2, result.returncode, result.stdout + result.stderr)
@@ -155,7 +157,8 @@ class NumberReconcileTests(unittest.TestCase):
             "source": "evidence/raw/w116/g7_secretgate_w116.txt",
             "pattern": r"累计 (\d+)/(\d+) = (\d+)",
             "targets": [{"file": "docs/w116-dispatch.md",
-                         "pattern": r"累计 (\d+)/(\d+) = (\d+)"}],
+                         "pattern": r"累计 (\d+)/(\d+) = (\d+)",
+                         "expect_hits": 1}],
         }])
         result = self._run("--wave", "116", "--root", str(self.root))
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
@@ -188,7 +191,72 @@ class NumberReconcileTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         # W118：六形态 → 八形态（增覆盖指纹正控 / 换靶必红负控）。
         # W119：八形态 → 九形态（增「收窄 pattern 必红」——pattern 已纳入指纹）。
-        self.assertIn("selftest: 9/9 形态符合预期", result.stdout)
+        # W120：九形态 → 十形态（增「收窄+bump 漏改命中数必红」——命中数锚）。
+        self.assertIn("selftest: 10/10 形态符合预期", result.stdout)
+
+    # ---- W120 命中数锚（E-120-02 / 呈主理人 P1-2 堵口） ----
+
+    def test_target_without_expect_hits_is_fault(self):
+        self._base()
+        self._spec(checks=[{
+            "key": "scanned",
+            "source": "evidence/raw/w116/g7_secretgate_w116.txt",
+            "pattern": r"scanned=(\d+)",
+            "targets": [{"file": "docs/w116-dispatch.md",
+                         "pattern": r"scanned=(\d+)"}],
+        }])
+        result = self._run("--wave", "116", "--root", str(self.root))
+        self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+        self.assertIn("缺 `expect_hits`", result.stdout)
+
+    def test_expect_hits_mismatch_is_fault(self):
+        # 收窄 pattern（只命中正确值）+ 声明仍记宽口径命中数 2 ⇒ 实际 1 != 2 必红。
+        self._write("evidence/raw/w116/g7_secretgate_w116.txt", "scanned=1908\n")
+        self._write("docs/w116-dispatch.md",
+                    "三路 0（scanned=1908）\nscanned=9999\n")
+        self._spec(checks=[{
+            "key": "scanned",
+            "source": "evidence/raw/w116/g7_secretgate_w116.txt",
+            "pattern": r"scanned=(\d+)",
+            "targets": [{"file": "docs/w116-dispatch.md",
+                         "pattern": r"三路 0（scanned=(\d+)）",
+                         "expect_hits": 2}],
+        }])
+        result = self._run("--wave", "116", "--root", str(self.root))
+        self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+        self.assertIn("目标命中数不符", result.stdout)
+        self.assertIn("实际 1 != 声明 2", result.stdout)
+
+    def test_expect_hits_match_passes(self):
+        self._write("evidence/raw/w116/g7_secretgate_w116.txt", "scanned=1908\n")
+        self._write("docs/w116-dispatch.md",
+                    "三路 0（scanned=1908）\nscanned=9999\n")
+        self._spec(checks=[{
+            "key": "scanned",
+            "source": "evidence/raw/w116/g7_secretgate_w116.txt",
+            "pattern": r"scanned=(\d+)",
+            "targets": [{"file": "docs/w116-dispatch.md",
+                         "pattern": r"三路 0（scanned=(\d+)）",
+                         "expect_hits": 1}],
+        }])
+        result = self._run("--wave", "116", "--root", str(self.root))
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    def test_fingerprint_covers_expect_hits(self):
+        # 命中数声明进指纹：同 file/pattern、不同 expect_hits ⇒ 指纹不同。
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "nr_w120", SCRIPT)
+        nr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(nr)
+        check_a = {"key": "scanned", "pattern": r"scanned=(\d+)",
+                   "targets": [{"file": "docs/w116-dispatch.md",
+                                "pattern": r"scanned=(\d+)", "expect_hits": 1}]}
+        check_b = {"key": "scanned", "pattern": r"scanned=(\d+)",
+                   "targets": [{"file": "docs/w116-dispatch.md",
+                                "pattern": r"scanned=(\d+)", "expect_hits": 2}]}
+        self.assertNotEqual(nr._spec_fingerprint([check_a]),
+                            nr._spec_fingerprint([check_b]))
 
 
 if __name__ == "__main__":

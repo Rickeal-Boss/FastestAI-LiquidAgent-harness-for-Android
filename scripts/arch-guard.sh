@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
-# arch-guard.sh — LiquidAgent harness-v2 架构守卫（28 条判据，表驱动）
+# arch-guard.sh — LiquidAgent harness-v2 架构守卫（29 条判据，表驱动）
 #
 # 用法：
-#   bash scripts/arch-guard.sh            # 跑全部 28 条判据
+#   bash scripts/arch-guard.sh            # 跑全部 29 条判据
 #   bash scripts/arch-guard.sh --verbose  # 额外回显每条扫了多少文件
 #   bash scripts/arch-guard.sh --help
 #
@@ -1975,15 +1975,21 @@ g23() {
   fi
 }
 
-# G24：冷启门闩「生产唯一实现 + 接线」静态锚（W119，外审 P1-1 收口）。
+# G24：冷启门闩「生产唯一实现 + 接线」静态锚（W119，外审 P1-1 收口；W120 五锚扩面）。
 # W118 的 SandboxGateTest 测的是测试内私有纯函数（生产 *.kt 零引用）—— 删掉
 # `AppContainer.activeSandboxRootWhenReady` 里的 `awaitSettled()` 后 JVM 用例仍全绿
 # （外审变异实测 BUILD SUCCESSFUL）。W119 把「等门闩再一次读值」下沉为
 # `ActiveSessionRegistry.readWhenSettled`（生产唯一实现，JVM 判据直接行使），
-# 本锚再钉住**接线不被绕过**：三处必须同时成立，否则绕过共用实现即红。
+# 本锚再钉住**接线不被绕过**。W120（外审 M3/M4 + S2-2 实测堵口）扩为**五锚**：
+#   ① 沙箱文件页门面走 readWhenSettled；①′ 工具页门面走 readWhenSettled
+#     （旧三锚只保护文件页 —— 工具页 `toolRegistryWhenReady` 改回不等闸直接读
+#      不报错，冷启读到默认会话的旧缺陷会从工具页复发）；
+#   ② 唯一实现体内必须仍有挂起等待，且**排除注释行**（注成 `// awaitSettled()`
+#      子串仍在 ⇒ 旧形态假绿；语义删除由 :core-data JVM 用例承担）；
+#   ③ AppNavHost 文件页绑 WhenReady 门面；③′ AppNavHost 工具页绑 WhenReady 门面。
 g24() {
-  local id="G24" desc="冷启门闩生产唯一实现 + 接线锚（readWhenSettled）"
-  local container registry navhost body1 body2 missing detail
+  local id="G24" desc="冷启门闩生产唯一实现 + 接线锚（readWhenSettled，五锚）"
+  local container registry navhost body1 body1t body2 body2nc missing detail
   container=core-data/src/main/java/com/rickeal/liquidharness/core/data/AppContainer.kt
   registry=core-data/src/main/java/com/rickeal/liquidharness/core/data/ActiveSessionRegistry.kt
   navhost=app/src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt
@@ -2000,6 +2006,11 @@ g24() {
   if ! printf '%s\n' "$body1" | grep -qE 'readWhenSettled[[:space:]]*[{(]'; then
     missing=1; detail="$detail activeSandboxRootWhenReady 未走 readWhenSettled；"
   fi
+  # ①′ 工具页门面必须经生产唯一实现（W120：外审 M3 实测旧三锚不保护工具页）。
+  body1t=$(sed -n '/^    suspend fun toolRegistryWhenReady(/,/^    }/p' "$container" 2>/dev/null)
+  if ! printf '%s\n' "$body1t" | grep -qE 'readWhenSettled[[:space:]]*[{(]'; then
+    missing=1; detail="$detail toolRegistryWhenReady 未走 readWhenSettled（工具页门闩被绕）；"
+  fi
   # ② 唯一实现体内必须仍有挂起等待（删 awaitSettled 是本守卫的靶心）。
   #   起点锚定 `^    suspend fun <R> readWhenSettled(`：不锚定会先命中 KDoc / 调用点。
   body2=$(sed -n '/^    suspend fun <R> readWhenSettled(/,/^    }/p' "$registry" 2>/dev/null)
@@ -2008,20 +2019,32 @@ g24() {
   if [ "${body2_lines:-0}" -lt 2 ]; then
     # 取体为空/残片时 grep 可能匹配到别处 ⇒ 假绿；先断言行数（W119 外审席补口）。
     missing=1; detail="$detail readWhenSettled 取体行数 $body2_lines < 2（函数被删/形态漂移）；"
-  elif ! printf '%s\n' "$body2" | grep -q 'awaitSettled()'; then
-    missing=1; detail="$detail readWhenSettled 缺 awaitSettled()（门闩被删）；"
+  else
+    # W120（S2-2 堵口）：排除注释行后再找 awaitSettled() —— 注成 `// awaitSettled()`
+    # 时子串仍在函数体里，旧形态假绿（外审实测 G24 仍 OK）。语义删除（连注释一起删）
+    # 由 :core-data 的 3 个 JVM 用例承担（双面分工）。
+    body2nc=$(printf '%s\n' "$body2" | grep -vE '^[[:space:]]*(//|\*|/\*)' || true)
+    if ! printf '%s\n' "$body2nc" | grep -q 'awaitSettled()'; then
+      missing=1; detail="$detail readWhenSettled 缺非注释 awaitSettled()（门闩被删/被注释）；"
+    fi
   fi
   # ③ 文件页接线必须绑 WhenReady 门面（绑裸 activeSandboxRoot 是旧缺陷形态）。
   if ! grep -q 'container::activeSandboxRootWhenReady' "$navhost" 2>/dev/null; then
     missing=1; detail="$detail AppNavHost 未绑定 activeSandboxRootWhenReady；"
   fi
-  scan_declare 3   # 目标集 = 三个锚点（文件缺失已在上方判 FAULT）
+  # ③′ 工具页接线必须绑 WhenReady 门面（W120：外审 M4 实测旧三锚不保护工具页接线）。
+  if ! grep -q 'container::toolRegistryWhenReady' "$navhost" 2>/dev/null; then
+    missing=1; detail="$detail AppNavHost 未绑定 toolRegistryWhenReady（工具页接线被绕）；"
+  fi
+  scan_declare 5   # 目标集 = 五个锚点（文件缺失已在上方判 FAULT）
   if [ "$missing" -eq 0 ]; then
-    guard_ok "$id" "$desc" "readWhenSettled 唯一实现 + awaitSettled + AppNavHost 接线 三锚齐"
+    guard_ok "$id" "$desc" "readWhenSettled 唯一实现 + awaitSettled（非注释）+ 双门面 + AppNavHost 双接线 五锚齐"
   else
     guard_violation "$id" "$desc" "$detail" \
-      "⇒ 冷启门闩可能被「简化」掉而全链仍绿（W118 外审 P1-1 实证：删生产 awaitSettled 后 JVM 用例 BUILD SUCCESSFUL）。" \
-      "⇒ 处置：门闩读口只走 ActiveSessionRegistry.readWhenSettled；AppNavHost 绑 container::activeSandboxRootWhenReady。"
+      "⇒ 冷启门闩可能被「简化」掉而全链仍绿（W118 外审 P1-1 实证：删生产 awaitSettled 后 JVM 用例 BUILD SUCCESSFUL；" \
+      "   W120 外审 M3/M4 实证：工具页两接线点改坏，旧三锚全绿）。" \
+      "⇒ 处置：门闩读口只走 ActiveSessionRegistry.readWhenSettled；AppNavHost 绑" \
+      "   container::activeSandboxRootWhenReady 与 container::toolRegistryWhenReady。"
   fi
 }
 

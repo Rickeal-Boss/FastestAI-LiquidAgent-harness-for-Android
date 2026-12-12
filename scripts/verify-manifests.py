@@ -45,6 +45,14 @@
       # （存在性 + HEAD 祖先，git 不可用降级 NOTE）；⑩ 追加 at 内容锚
       # （纸 at ≥ BASE 提交时间，堵 M10′ 旧纸改标签）；`--expect-wave N` 把
       # 「当前应查哪个波号」钉死（CI 传 CURRENT_WAVE，堵 M13 latest 浮动）。
+      # 注意：`--expect-wave` 是**纸波号断言**（发现的 g6 纸波号必须等于它），
+      # 不占位置参数 `--wave`（后者限定 MANIFEST 扫描范围）——两名易混，W120 注记。
+      # W119（判据第八层）：⑩″ 纸时间线（下界 + 上界）/ ⑬ 脚本锚 / ⑭ 扩面 /
+      # ⑫ 钉波 / ⑮ 措辞 / ⑯-b 内嵌执行头 / ⑯-c 承接幂等。
+      # W120（判据第九层 · 伪造成本抬升层）：⑯-d 收尾批内容稳定锚
+      # （证据纸在 code_tree 与工作树之间只许 commit/at 行变化与追加新行，
+      # 堵「at 与纸内工具 ts 同改即双绿」）；⑬ 增函数体实质锚（no-op 化必红）；
+      # ⑮ 扩语义族（「零 FAULT」「全链 0 FAULT」等改写形同判）。
 """
 
 import glob
@@ -160,10 +168,23 @@ AT_UPPER_TOLERANCE_SEC = 900
 # ⑫ 全仓钉波（W119，E-119-06）：CURRENT_WAVE 常量是唯一期望波来源；
 # 无 flag 的全仓扫描若发现更大波号目录 ⇒ 假链（M13″ 同型）⇒ FAULT。
 CI_CURRENT_WAVE = re.compile(r"CURRENT_WAVE:\s*'(\d+)'")
-# ⑮ 措辞锚（W119，E-119-08）：宣称强度不得高于场景强度。
-# 「全链零 FAULT」只在同行带限定语时才允许出现（离线副本树有两条 git NOTE）。
-UNBOUNDED_CLAIM = "全链零 FAULT"
+# ⑮ 措辞锚（W119，E-119-08；W120 扩语义族，E-120-07 / EXT-M S2-4 堵口）：
+# 宣称强度不得高于场景强度。「全链零 FAULT」的近义改写（「零 FAULT」「全链 0 FAULT」
+# 「全链零FAULT」）与原串同强度 —— 精确字符串锚会被改写 / 断词 / 换词绕过（外审实测
+# 三变体全放行）。本正则收录语义族：可选「全链」前缀 + 零/0 + 可省空格 + FAULT；
+# 命中行必须同行带限定语（BOUNDED_MARKERS）。
+UNBOUNDED_CLAIM_RE = re.compile(r"(?:全链)?\s*[零0]\s*FAULT")
 BOUNDED_MARKERS = ("声明绑定", "条件成立")
+
+# W120（判据 ⑯-d，E-120-03 / 呈主理人 P1-1 堵口）：收尾批证据纸内容稳定锚。
+# W119 实锤：收尾批把 13 张纸 `at` 统一钉值（合法、已登记）之外，还把 g7 纸内嵌
+# 工具输出时间戳从 11:32:41Z 改写成 11:23:37Z（未登记）—— ⑩″ 下界的两个比较端
+# （纸抬头 at 与纸内工具 ts）同处一个可写文件，同改即双绿。本判据把「收尾批允许
+# 改写的字段」钉成白名单：对每张在 code_tree 提交时已存在的证据纸，其 code_tree
+# 版本中除身份行外的每一行，必须按原顺序出现在工作树版本中（允许追加新行，
+# 不允许改写 / 删除 / 重排既有行）。身份行 = `commit =`（收尾批回填）与 `at =`
+# （收尾批更新）；`created` / 登记表行等追加形态走「新行」通道，不受影响。
+PAPER_IDENTITY_LINE = re.compile(r"^\s*(?:commit|at)\s*=")
 
 # W116（判据 ⑪）：index.md 交付锚四字段。值域由解析正则 + 调用方二次校验共同把住：
 # base / prev_final_evidence_tree 只认 40 位 hex；code_tree / final_evidence_tree
@@ -722,14 +743,87 @@ def check_paper_timeline(root: str, wave=None):
     return faults
 
 
+def check_paper_content_stability(root: str, wave=None):
+    """W120（判据 ⑯-d 收尾批内容稳定锚，E-120-03 / 呈主理人 P1-1 堵口）。
+
+    W119 实锤（收尾批自证）：收尾批把 13 张证据纸的 `at` 统一钉值（合法、已登记）
+    之外，还把 `g7_secretgate_w119.txt` 的**纸内工具输出时间戳**从
+    `w46-local-secret-gate: … at = 2026-12-12T11:32:41Z` 改写成 `…11:23:37Z`，
+    且未登记 —— ⑩″ 下界的两个比较端（纸抬头 `at` 与纸内工具 `ts`）同处一个
+    仓内可写文件，同改即双绿（外审 C1 实证：同改 + 重算 MANIFEST 后 rc=0）。
+
+    本判据把「收尾批允许改写的字段」钉成白名单：对本波每张在 `code_tree` 提交时
+    已存在的证据纸，其 code_tree 版本中除身份行（`commit =` / `at =`）外的每一行，
+    必须按原顺序出现在工作树版本中 —— 允许**追加**新行（g0 登记表行 / note 追加、
+    `created` 行），不允许**改写 / 删除 / 重排**既有行。g7 型工具 ts 改写 = 改写
+    既有行 ⇒ FAULT。**终态绿纸不在本锚面**（`verify_manifests_w<N>_final.txt` 按
+    设计在每波收尾批重生成终态数字 —— W119 流程明文「绿纸终态重生成」；其完整性由
+    MANIFEST 哈希链 / ⑩″ 时间线 / number-reconcile verify 键行使）。收尾批新建纸
+    （code_tree 不存在）⇒ NOTE 跳过。git 不可用 ⇒ NOTE（离线口径，同 ⑩′/⑪″）。
+    """
+    n = _wave_number(root, wave)
+    if n is None:
+        return ["证据纸内容稳定锚无对象（evidence/raw 下无 w<N> 目录，fail-closed）"]
+    index_path = os.path.join(root, "evidence", "raw", "w%d" % n, "index.md")
+    if not os.path.isfile(index_path):
+        return ["同波 index.md 缺失（⑯-d 内容稳定锚 fail-closed）"]
+    idx = _parse_index_anchors(
+        read_bytes(index_path).decode("utf-8", "replace").splitlines())
+    code_tree = idx["code_tree"]
+    if code_tree is None or not HEX40.match(code_tree):
+        print("NOTE  paper-stability: code_tree 为 pending / 缺失（主批阶段），"
+              "⑯-d 收尾批内容稳定锚待收尾批回填后行使")
+        return []
+    if not _git_available(root):
+        print("NOTE  paper-stability: git 不可用（副本树/无 .git）—— "
+              "⑯-d 收尾批内容稳定锚跳过（离线口径，⑩″ / ⑯-b 仍在）")
+        return []
+    wave_dir = os.path.join(root, "evidence", "raw", "w%d" % n)
+    papers = sorted(
+        p for p in glob.glob(os.path.join(wave_dir, "*.txt"))
+        if EVIDENCE_PAPER.match(os.path.basename(p))
+        and not re.fullmatch(r"verify_manifests_w\d+_final\.txt",
+                             os.path.basename(p)))
+    faults = []
+    for path in papers:
+        disp = display_path(root, path)
+        rel = os.path.relpath(path, root).replace("\\", "/")
+        rc, base_text = _git_run(root, ["show", "%s:%s" % (code_tree, rel)])
+        if rc != 0:
+            print("NOTE  paper-stability: %s 在 code_tree 提交时不存在"
+                  "（收尾批新建纸，⑯-d 跳过；身份锚 ⑩ / ⑯-b 仍行使）" % disp)
+            continue
+        base_lines = [ln for ln in base_text.splitlines()
+                      if not PAPER_IDENTITY_LINE.match(ln)]
+        head_lines = [ln for ln in read_bytes(path).decode("utf-8", "replace").splitlines()
+                      if not PAPER_IDENTITY_LINE.match(ln)]
+        missing = None
+        it = iter(head_lines)
+        for need in base_lines:
+            if not any(h == need for h in it):
+                missing = need
+                break
+        if missing is not None:
+            faults.append(
+                "证据纸在收尾批被改写（⑯-d 内容稳定锚，P1-1 堵口）：%s —— "
+                "code_tree 版本行「%s」在工作树中丢失 / 被改写 / 重排；"
+                "收尾批只允许回填 commit 行、更新 at 行与追加新行" % (disp, missing[:80]))
+    return faults
+
+
 def check_silent_control_script(root: str):
-    """W119（判据 ⑬ 升级为脚本锚，E-119-03 / V1 堵口）：静默控制必须仍在脚本里被调用。
+    """W119（判据 ⑬ 升级为脚本锚，E-119-03 / V1 堵口）；W120 函数体锚（E-120-06 / S2-1）。
 
     W118 的 ⑬ 只要求 g6 纸含 `OK G10` 行 —— 纸是仓内可写文件，手抄一行即可让
     「删掉 run_g10_exc_control 调用」全绿（外审 V1 实证）。本函数把锚下沉到**脚本本体**：
     `scripts/arch-guard-selftest.sh` 必须恰有 1 处定义 + 恰有 1 处顶层调用
     （定义行 `run_g10_exc_control() {` 不计入调用）；删调用 / 注释调用 ⇒ FAULT。
     纸面锚（⑬）保留：两者互为独立面（脚本被删调用 ⇒ 本锚红；纸漏 OK 行 ⇒ 纸锚红）。
+
+    W120（EXT-M S2-1 实测堵口）：只数定义/调用行时，把函数体整段换成 `: # no-op`
+    （保留定义行 + 顶层调用行各 1）仍 rc=0 —— 定义/调用计数不验证控制真的跑了守卫。
+    本函数追加**函数体实质锚**：定义行到第一个顶格 `}` 之间的函数体必须仍含
+    `run_guard`（守卫执行）与 `m_g10_exc`（变异注入）调用；体被掏空 / no-op 化 ⇒ FAULT。
     """
     path = os.path.join(root, "scripts", "arch-guard-selftest.sh")
     if not os.path.isfile(path):
@@ -747,6 +841,23 @@ def check_silent_control_script(root: str):
         faults.append(
             "run_g10_exc_control 调用数 %d != 1（静默控制被删/被注释，V9/V1 堵口，"
             "判据 ⑬ 脚本锚）" % calls)
+    # W120（E-120-06 / EXT-M S2-1 堵口）：函数体实质锚。
+    body_lines = []
+    in_body = False
+    for line in lines:
+        if def_line.match(line):
+            in_body = True
+            continue
+        if in_body:
+            if line.startswith("}"):
+                break
+            body_lines.append(line)
+    body_text = "\n".join(body_lines)
+    for token in ("run_guard", "m_g10_exc"):
+        if token not in body_text:
+            faults.append(
+                "run_g10_exc_control 函数体缺实质调用 `%s`（空实现 / no-op 化，"
+                "⑬ 脚本锚 S2-1 堵口，判据 ⑬ 函数体锚）" % token)
     return faults
 
 
@@ -763,12 +874,15 @@ def _delivery_files(root: str, wave: int):
 
 
 def check_claim_wording(root: str, wave=None):
-    """W119（判据 ⑮，E-119-08 / S2-5 堵口）：宣称强度不得高于场景强度。
+    """W119（判据 ⑮，E-119-08 / S2-5 堵口）；W120 扩语义族（E-120-07 / S2-4 堵口）。
 
     离线副本树实跑固定输出两条 git NOTE（⑩′ / ⑪″ 跳过），但 W118 交付件仍写
-    「全链零 FAULT」。本判据：指定波交付件里每处 `全链零 FAULT` 所在行必须同时带
-    限定语（`声明绑定` 或 `条件成立`），否则 FAULT —— 把裁决文本里的降级写进
-    交付件本体，并由机器守。
+    「全链零 FAULT」。本判据：指定波交付件里每处宣称强度高于场景强度的措辞
+    （`UNBOUNDED_CLAIM_RE` 语义族：全链零 FAULT / 零 FAULT / 全链 0 FAULT /
+    全链零FAULT 等）所在行必须同时带限定语（`声明绑定` 或 `条件成立`），
+    否则 FAULT —— 把裁决文本里的降级写进交付件本体，并由机器守。
+    W119 的精确字符串锚被外审实测以三种改写绕过（「全链 0 FAULT」「零 FAULT」
+    「全链零FAULT」均 rc=0），W120 起改语义族正则。
     """
     n = _wave_number(root, wave)
     if n is None:
@@ -778,13 +892,15 @@ def check_claim_wording(root: str, wave=None):
         disp = display_path(root, path)
         for lineno, line in enumerate(
                 read_bytes(path).decode("utf-8", "replace").splitlines(), 1):
-            if UNBOUNDED_CLAIM not in line:
+            m = UNBOUNDED_CLAIM_RE.search(line)
+            if m is None:
                 continue
             if any(marker in line for marker in BOUNDED_MARKERS):
                 continue
             faults.append(
                 "宣称强度未限定：%s（%s:%d）—— 「%s」必须同行带「声明绑定」或"
-                "「条件成立」限定（⑮，E-119-08）" % (disp, disp, lineno, UNBOUNDED_CLAIM))
+                "「条件成立」限定（⑮，E-119-08 / E-120-07）"
+                % (disp, disp, lineno, m.group(0)))
     return faults
 
 
@@ -1503,6 +1619,14 @@ def main() -> int:
             for fault in timeline_faults:
                 print(f"FAULT  paper-timeline: {fault}")
             if timeline_faults:
+                rc = 2 if rc == 0 else rc
+            # W120（⑯-d 收尾批内容稳定锚，E-120-03）：收尾批不得改写证据纸既有内容
+            # （白名单 = commit 行回填 / at 行更新 / 追加新行）；g7 工具 ts 同改型必红。
+            stability_faults = check_paper_content_stability(
+                root, int(expect_wave) if expect_wave is not None else None)
+            for fault in stability_faults:
+                print(f"FAULT  paper-stability: {fault}")
+            if stability_faults:
                 rc = 2 if rc == 0 else rc
             # W119（⑬ 脚本锚，E-119-03）：静默控制必须在脚本里仍被调用（纸面锚之外
             # 的第二独立面 —— 手抄 OK 行不再能单独放行 V9/V1 形态）。

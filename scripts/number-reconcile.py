@@ -49,9 +49,19 @@ spec 文件：`<root>/evidence/raw/w<N>/numbers.json`
     指纹 = `"\n".join(sorted(f"{key}\t{file}"))` 的 sha256（pattern 不进指纹 ——
     微调正则不算覆盖漂移，换靶才是打的形态）。CI 侧常量 `RECONCILE_SPEC_SHA`
     随波维护（W118 spec 定稿后计算登记）；`--selftest` 增换靶负控形态；
+  - **命中数锚（W120，E-120-02 / 呈主理人 P1-2 堵口）**：W119 指纹 v2 把 pattern
+    纳入指纹后，「收窄 pattern 但忘重算常量」必红；但「收窄 + 同笔重算常量」
+    （deliberate bump，设计允许的合法动作）仍可让收窄后的 pattern 只捕获正确值、
+    另一处写坏的数字脱离检查（外审 C2 实测全链 rc=0）。本锚要求每个 target 声明
+    `expect_hits`（≥1 整数，进指纹），实际命中数 != 声明 ⇒ FAULT —— 收窄 pattern
+    会改变命中数，漏改声明即红。**边界（如实登记）**：连 `expect_hits` 一起同笔
+    自洽修改的完全收窄仍属 ⑩ attestation ⓒ 根（全部锚共用仓内可写真值），
+    本锚不宣称闭合该形态；`--selftest` 第 10 形态演示「收窄 + bump 常量但漏改
+    命中数」必红；
   - `--selftest`：仓内可复现的正/负控（W117，外审 E-117-09：旧负控依赖仓外
     拷贝树、外审无法按纸复跑）—— 临时树构造「同值重复 / 异值源 / 比例篡改 /
-    漏登 target / 覆盖锚不符 / 覆盖指纹正控 / 换靶必红」七形态并断言退出码；
+    漏登 target / 覆盖锚不符 / 覆盖指纹正控 / 换靶必红 / 收窄必红 / 收窄+bump
+    漏改命中数必红」十形态并断言退出码；
   - 只读文件、不写盘；UTF-8 `errors="replace"`；输出按 key / 文件名排序（确定性）；
   - 末行定式：`summary: wave=<N> checks=<c> targets=<t> mismatches=<m> faults=<f> rc=<r>`。
 
@@ -179,10 +189,10 @@ def _load_spec(root: str, wave_label: str):
 
 
 def _spec_fingerprint(checks):
-    """W118（E-118-01 / M12′ 堵口）+ W119（E-119-05 / S1-3 堵口）：spec 覆盖面指纹。
+    """W118（E-118-01 / M12′ 堵口）+ W119（E-119-05 / S1-3 堵口）+ W120（E-120-02）。
 
-    指纹 = spec 声明的全部目标位（每条的源 pattern + 每个 target 的 (file, pattern)）
-    的规范化字符串集合，按字符串排序后逐行拼接取 sha256。
+    指纹 = spec 声明的全部目标位（每条的源 pattern + 每个 target 的
+    (file, pattern, expect_hits)）的规范化字符串集合，按字符串排序后逐行拼接取 sha256。
 
     W118 只取 `(key, file)`，明确不让 pattern 进指纹（「微调正则不算覆盖漂移」）；
     外审 V4 实证该边界可被利用：等数量把 target pattern 收窄成只捕获正确值
@@ -190,6 +200,8 @@ def _spec_fingerprint(checks):
     收窄后的 pattern 只命中正确值，指纹 / 数量锚 / 八形态全绿。W119 起 pattern
     （去空白规范化）纳入指纹：任何 pattern 改动都必须同笔重算 `RECONCILE_SPEC_SHA`，
     忘重算 ⇒ CI fail-closed 红。语义等价的正则微调也算一次 deliberate bump（可接受）。
+    W120 起 target 的 `expect_hits` 纳入指纹（命中数锚，E-120-02）：收窄 pattern
+    会改变命中数，漏改声明即红；连声明一起同笔自洽修改的完全收窄仍属 ⑩ ⓒ 根。
     """
     entries = []
     for item in checks:
@@ -206,10 +218,13 @@ def _spec_fingerprint(checks):
         for t in targets:
             if (isinstance(t, dict) and isinstance(t.get("file"), str)
                     and isinstance(t.get("pattern"), str)):
-                entries.append("%s\t%s\t%s" % (
+                hits = t.get("expect_hits")
+                hits_part = "hits=%d" % hits if isinstance(hits, int) else "hits=?"
+                entries.append("%s\t%s\t%s\t%s" % (
                     key.strip(),
                     t["file"].strip().replace("\\", "/"),
-                    re.sub(r"\s+", "", t["pattern"])))
+                    re.sub(r"\s+", "", t["pattern"]),
+                    hits_part))
     entries.sort()
     return hashlib.sha256("\n".join(entries).encode("utf-8")).hexdigest()
 
@@ -300,6 +315,16 @@ def main(argv=None) -> int:
                         print("FAULT key=%s spec 条目 target 缺 `file` / `pattern`" % key)
                         faults += 1
                         bad_target = True
+                        continue
+                    # W120（E-120-02 命中数锚）：每个 target 必须声明 expect_hits
+                    # （≥1 整数）。实际命中数 != 声明 ⇒ FAULT（收窄 pattern 会改变
+                    # 命中数，漏改声明即红；声明进指纹，同笔自洽改声明 = ⑩ ⓒ 残余）。
+                    eh = t.get("expect_hits")
+                    if isinstance(eh, bool) or not isinstance(eh, int) or eh < 1:
+                        print("FAULT key=%s spec 条目 target 缺 `expect_hits`"
+                              "（≥1 整数，W120 命中数锚）" % key)
+                        faults += 1
+                        bad_target = True
                 if not bad_target:
                     valid.append(item)
             checks_count = len(valid)
@@ -387,6 +412,15 @@ def main(argv=None) -> int:
                                   % (key, rel_t, t["pattern"]))
                             faults += 1
                         continue
+                    # W120（E-120-02 命中数锚）：实际命中数必须等于声明。
+                    # 收窄 pattern（只捕获正确值、放过别处写坏的数字）会改变命中数
+                    # —— 漏改 expect_hits 声明即在此必红。
+                    if len(t_values) != t["expect_hits"]:
+                        print("FAULT key=%s 目标命中数不符：file=%s 实际 %d != 声明 %d"
+                              "（收窄 / 漏值嫌疑，W120 命中数锚）"
+                              % (key, rel_t, len(t_values), t["expect_hits"]))
+                        faults += 1
+                        continue
                     for value in sorted(t_set - s_set):
                         print("MISMATCH key=%s file=%s got=%s expected∈{%s}"
                               % (key, rel_t, value, ",".join(s_sorted)))
@@ -428,14 +462,15 @@ def _selftest() -> int:
         "key": "scanned",
         "source": "evidence/raw/w116/g7_secretgate_w116.txt",
         "pattern": r"scanned=(\d+)",
-        "targets": [{"file": "docs/w116-dispatch.md", "pattern": r"scanned=(\d+)"}],
+        "targets": [{"file": "docs/w116-dispatch.md", "pattern": r"scanned=(\d+)",
+                     "expect_hits": 1}],
     }
     func_check = {
         "key": "func_cum",
         "source": "evidence/raw/w116/g9_funcshare_w116.txt",
         "pattern": r"累计 (\d+)/(\d+) = (\d+)%",
         "targets": [{"file": "docs/w116-dispatch.md",
-                     "pattern": r"累计 (\d+)/(\d+) = (\d+)%"}],
+                     "pattern": r"累计 (\d+)/(\d+) = (\d+)%", "expect_hits": 1}],
     }
 
     def run_case(title, setup, want_rc, want_sub, extra=()):
@@ -498,7 +533,7 @@ def _selftest() -> int:
         "source": "evidence/raw/w116/g7_secretgate_w116.txt",
         "pattern": r"scanned=(\d+)",
         "targets": [{"file": "docs/handoff-20261211-wave116.md",
-                     "pattern": r"scanned=(\d+)"}],
+                     "pattern": r"scanned=(\d+)", "expect_hits": 1}],
     }
     fails += run_case(
         "覆盖指纹正控",
@@ -517,7 +552,7 @@ def _selftest() -> int:
         "source": "evidence/raw/w116/g7_secretgate_w116.txt",
         "pattern": r"scanned=(\d+)",
         "targets": [{"file": "docs/w116-dispatch.md",
-                     "pattern": r"三路 0（scanned=(\d+)）"}],
+                     "pattern": r"三路 0（scanned=(\d+)）", "expect_hits": 1}],
     }
     fails += run_case(
         "收窄 pattern 必红（指纹不符）",
@@ -525,7 +560,28 @@ def _selftest() -> int:
         2, "覆盖面指纹不符",
         extra=["--expect-spec-sha", _spec_fingerprint([scanned_check])])
 
-    print("selftest: %d/9 形态符合预期" % (9 - fails))
+    # W120（E-120-02 / 呈主理人 P1-2 堵口）：命中数锚 —— 收窄 pattern 且**同笔重算
+    # 指纹常量**（deliberate bump，设计允许的合法动作）时，若 expect_hits 声明仍按
+    # 宽 pattern 的命中数记（本形态宽 pattern 应命中 2 处：正确值 + 别处写坏的值），
+    # 收窄后实际命中 1 != 声明 2 ⇒ 必红。第 10 形态通过传入**收窄 spec 自身指纹**
+    # 模拟「常量已同笔重算」，证明命中数锚不依赖指纹常量独立承重。
+    # 边界（如实登记）：连 expect_hits 一起同笔自洽修改的完全收窄仍属
+    # ⑩ attestation ⓒ 根，本锚不宣称闭合该形态。
+    hits_narrowed_check = {
+        "key": "scanned",
+        "source": "evidence/raw/w116/g7_secretgate_w116.txt",
+        "pattern": r"scanned=(\d+)",
+        "targets": [{"file": "docs/w116-dispatch.md",
+                     "pattern": r"三路 0（scanned=(\d+)）", "expect_hits": 2}],
+    }
+    fails += run_case(
+        "收窄+bump漏改命中数必红",
+        lambda td: build(td, "scanned=1908\n",
+                         "三路 0（scanned=1908）\nscanned=9999\n", [hits_narrowed_check]),
+        2, "目标命中数不符",
+        extra=["--expect-spec-sha", _spec_fingerprint([hits_narrowed_check])])
+
+    print("selftest: %d/10 形态符合预期" % (10 - fails))
     return 0 if fails == 0 else 1
 
 

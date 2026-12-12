@@ -983,8 +983,13 @@ class Wave119RangeTests(unittest.TestCase):
     def test_silent_control_call_present_passes(self):
         root = self._root("vm-w119-sc-ok-")
         (root / "scripts").mkdir()
+        # W120 起函数体必须含实质调用（run_guard + m_g10_exc），否则函数体锚判红。
         (root / "scripts" / "arch-guard-selftest.sh").write_text(
-            "run_g10_exc_control() {\n  echo OK\n}\nmain() {\n  run_g10_exc_control\n}\n",
+            "run_g10_exc_control() {\n"
+            "  local T=\"$WORK/t\" OUT=\"$WORK/o\"\n"
+            "  m_g10_exc \"$T\"\n"
+            "  run_guard \"$T\" \"$OUT\" > /dev/null\n"
+            "}\nmain() {\n  run_g10_exc_control\n}\n",
             encoding="utf-8")
         self.assertEqual([], VM.check_silent_control_script(str(root)))
 
@@ -1143,6 +1148,155 @@ class Wave119RangeTests(unittest.TestCase):
         paper.write_text(text, encoding="utf-8")
         faults = VM.check_paper_binding(str(paper), str(root))
         self.assertTrue(any("内嵌执行头行数 0 != 1" in f for f in faults), faults)
+
+
+class Wave120RangeTests(unittest.TestCase):
+    """W120（判据第九层「伪造成本抬升层」）：每条新判据的行为用例。
+
+    对应 E-120-03（⑯-d 收尾批内容稳定锚）/ E-120-06（⑬ 函数体实质锚）/
+    E-120-07（⑮ 语义族）。⑯-d 需要真实 git 历史（code_tree vs 工作树），
+    用临时 git 仓构造主批 / 收尾批两态。
+    """
+
+    def _root(self, prefix):
+        root = Path(tempfile.mkdtemp(prefix=prefix))
+        self.addCleanup(shutil.rmtree, str(root), True)
+        return root
+
+    def _git(self, root, *args):
+        import subprocess
+        env = dict(os.environ)
+        env.pop("GIT_DIR", None)
+        return subprocess.run(
+            ["git", "-C", str(root)] + list(args), capture_output=True,
+            text=True, env=env, cwd=str(root))
+
+    def _git_commit_all(self, root, msg):
+        env_note = ["-c", "user.name=t", "-c", "user.email=t@example",
+                    "-c", "commit.gpgsign=false"]
+        self._git(root, "add", "-A")
+        r = self._git(root, *env_note, "commit", "-q", "-m", msg)
+        self.assertEqual(0, r.returncode, r.stderr)
+        return self._git(root, "rev-parse", "HEAD").stdout.strip()
+
+    # ---- ⑯-d 收尾批内容稳定锚 ----
+
+    def _stability_root(self, prefix, paper_lines_main, paper_lines_closing,
+                        append_lines=()):
+        root = self._root(prefix)
+        r = self._git(root, "init", "-q")
+        self.assertEqual(0, r.returncode, r.stderr)
+        wd = root / "evidence" / "raw" / "w120"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text(
+            "# index\ncode_tree = pending\n", encoding="utf-8")
+        paper = wd / "g7_secretgate_w120.txt"
+        paper.write_text("\n".join(paper_lines_main) + "\n", encoding="utf-8")
+        code_tree = self._git_commit_all(root, "W120 主批")
+        (wd / "index.md").write_text(
+            "# index\ncode_tree = %s\n" % code_tree, encoding="utf-8")
+        paper.write_text(
+            "\n".join(list(paper_lines_closing) + list(append_lines)) + "\n",
+            encoding="utf-8")
+        return root
+
+    def test_paper_tool_ts_rewrite_is_fault(self):
+        # W119 g7 现场形态：收尾批把纸内工具 ts 改早（at 同步钉值）⇒ 必红。
+        root = self._stability_root(
+            "vm-w120-ps-rw-",
+            ["# g7", "wave = w120", "head = " + "a" * 40,
+             "at   = 2026-12-12T11:33Z",
+             "w46-local-secret-gate: summary at = 2026-12-12T11:32:41Z"],
+            ["# g7", "wave = w120", "head = " + "a" * 40,
+             "at   = 2026-12-12T11:30Z",
+             "w46-local-secret-gate: summary at = 2026-12-12T11:23:37Z"])
+        faults = VM.check_paper_content_stability(str(root), 120)
+        self.assertTrue(any("收尾批被改写" in f for f in faults), faults)
+
+    def test_paper_identity_lines_and_appends_pass(self):
+        # 白名单形态：commit 行回填 + at 更新 + 追加登记行 ⇒ 不判红。
+        root = self._stability_root(
+            "vm-w120-ps-ok-",
+            ["# g0", "wave = w120", "head = " + "a" * 40,
+             "at   = 2026-12-12T10:45Z",
+             "note = ①②③"],
+            ["# g0", "wave = w120", "head = " + "a" * 40,
+             "commit = " + "b" * 40,
+             "at   = 2026-12-12T11:30Z",
+             "note = ①②③"],
+            ["| 48969215141 | Build | " + "b" * 40 + "| W120 主批 tip |",
+             "       created 2026-12-12T11:40:00Z"])
+        faults = VM.check_paper_content_stability(str(root), 120)
+        self.assertEqual([], faults)
+
+    def test_paper_deletion_is_fault(self):
+        # 收尾批删除既有行（把晚 ts 行整行删掉）⇒ 必红（改写 / 删除同判）。
+        root = self._stability_root(
+            "vm-w120-ps-del-",
+            ["# g7", "wave = w120", "head = " + "a" * 40,
+             "at   = 2026-12-12T11:33Z",
+             "w46-local-secret-gate: summary at = 2026-12-12T11:32:41Z"],
+            ["# g7", "wave = w120", "head = " + "a" * 40,
+             "at   = 2026-12-12T11:33Z"])
+        faults = VM.check_paper_content_stability(str(root), 120)
+        self.assertTrue(any("收尾批被改写" in f for f in faults), faults)
+
+    def test_stability_pending_code_tree_notes_and_passes(self):
+        # 主批阶段 code_tree=pending ⇒ NOTE 跳过（返回空，不判红）。
+        root = self._root("vm-w120-ps-pend-")
+        wd = root / "evidence" / "raw" / "w120"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text("# index\ncode_tree = pending\n", encoding="utf-8")
+        (wd / "g7_secretgate_w120.txt").write_text("# g7\n", encoding="utf-8")
+        self.assertEqual([], VM.check_paper_content_stability(str(root), 120))
+
+    # ---- ⑬ 函数体实质锚 ----
+
+    def _selftest_script(self, body_lines):
+        root = self._root("vm-w120-sc-")
+        (root / "scripts").mkdir()
+        (root / "scripts" / "arch-guard-selftest.sh").write_text(
+            "run_g10_exc_control() {\n%s\n}\nmain() {\n  run_g10_exc_control\n}\n"
+            % "\n".join(body_lines), encoding="utf-8")
+        return root
+
+    def test_silent_control_noop_body_is_fault(self):
+        # EXT-M S2-1：定义/调用各 1 但函数体 no-op 化 ⇒ 旧判据全绿，函数体锚必红。
+        root = self._selftest_script(["  : # no-op"])
+        faults = VM.check_silent_control_script(str(root))
+        self.assertTrue(any("函数体缺实质调用" in f for f in faults), faults)
+        self.assertTrue(any("`run_guard`" in f for f in faults), faults)
+
+    def test_silent_control_substantive_body_passes(self):
+        root = self._selftest_script([
+            '  local T="$WORK/tree-g10-exc"',
+            '  m_g10_exc "$T"',
+            '  run_guard "$T" "$OUT" > /dev/null',
+        ])
+        self.assertEqual([], VM.check_silent_control_script(str(root)))
+
+    # ---- ⑮ 语义族 ----
+
+    def _wording_root(self, text):
+        root = self._root("vm-w120-wd-")
+        wd = root / "evidence" / "raw" / "w120"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text(text, encoding="utf-8")
+        return root
+
+    def test_unbounded_claim_variants_are_fault(self):
+        # EXT-M S2-4：近义改写（「零 FAULT」「全链 0 FAULT」「全链零FAULT」）同判。
+        for variant in ("全链 0 FAULT", "零 FAULT", "全链零FAULT"):
+            root = self._wording_root(
+                "# index\n③ 本波 %s + 负控必红\n" % variant)
+            faults = VM.check_claim_wording(str(root), 120)
+            self.assertTrue(any("宣称强度未限定" in f for f in faults),
+                            "%s 未判红：%s" % (variant, faults))
+
+    def test_bounded_claim_variant_passes(self):
+        root = self._wording_root(
+            "# index\n③ 本波 零 FAULT（声明绑定 + 条件成立时必红）\n")
+        self.assertEqual([], VM.check_claim_wording(str(root), 120))
 
 
 if __name__ == "__main__":
