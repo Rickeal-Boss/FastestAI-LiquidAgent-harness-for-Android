@@ -278,6 +278,15 @@ class AppContainer(context: Context) {
     /** 见上一条：无参 = 「当前会话」的那个根（工具页 / 设置页用）。 */
     fun toolRegistry(): ToolRegistry = activeSession.current()
 
+    /** W117 冷启窗口：工具页专用 —— 先等会话指针拨定（引导成功）或引导收口（失败兜底），再读当前注册表。 */
+    suspend fun toolRegistryWhenReady(): ToolRegistry {
+        activeSession.awaitSettled()
+        return toolRegistry()
+    }
+
+    /** W117：引导收口开闸（由 ConversationOps.bootstrap 的 finally 调用；activate 成功路径已开，此处兜失败）。 */
+    fun settleSessionBootstrap() = activeSession.settle()
+
     /**
      * 内核门面：按 endpointId + sandboxId 缓存，配置指纹变了就重建（[RunnerCache]）。
      * 缓存是互斥语义的前提（`runMutex` 在实例里，每次 new 等于每次换锁）。

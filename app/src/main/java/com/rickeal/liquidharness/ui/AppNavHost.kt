@@ -127,7 +127,7 @@ internal fun AppNavHost(
         )
         toolsGraph(
             navController = navController,
-            registryProvider = container::toolRegistry,
+            registryProvider = container::toolRegistryWhenReady,
             // W101/P1-1：按当前会话取沙箱根（provider 在目的地组合期求值）；旧实现传旧全局根。
             sandboxRoot = { container.activeSandboxRoot() },
             // W99：工作区完全读写开关（只免四件工作区工具的审批卡）。

@@ -46,6 +46,7 @@ object SandboxFilesRoute {
  *    `mkdirs()` + `getSystemService()`（阻塞），必须在 ViewModel 的 IO 段内触发，
  *    不能在组装导航时触发；B8 起它读的是「当前会话」指针（会话层在身份切换同刻拨定，
  *    见 `core-data` 的 `ActiveSessionRegistry`），切完会话先开工具页也不会读到旧工具面；
+ *    W117 起它是 suspend —— 首次取表前先等会话引导收口（冷启指针未拨定不得读 default 表）。
  *  - [sandboxRoot]：**按当前会话**取沙箱根（`filesDir/harness/sandboxes/<sid>/workspace`）。
  *    必须是 provider 而不是 `File`：W99 把工具根换成 per-session 之后，文件页仍拿旧全局根，
  *    新沙箱写的文件在页面上看不到（W101 修 P1-1）。provider 在**目的地的组合期**求值，
@@ -58,7 +59,7 @@ object SandboxFilesRoute {
  */
 fun NavGraphBuilder.toolsGraph(
     navController: NavHostController,
-    registryProvider: () -> ToolRegistry,
+    registryProvider: suspend () -> ToolRegistry,
     sandboxRoot: () -> File,
     /**
      * W99：工作区完全读写开关的**读口与写口**。与 `registryProvider` 同一条纪律 ——

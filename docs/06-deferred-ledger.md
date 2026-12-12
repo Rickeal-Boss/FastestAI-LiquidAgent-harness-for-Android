@@ -1765,6 +1765,8 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 ### W107 段（2026-12-08）— 结构专波执行（`:core-chat-history` 下沉，21 → 22 模块）+ 外审 P1/P2 收口
 
 > **波次定性**：用户字面「结构专波于此波执行，不要为了 KPI 而出现仓促导致出问题，仔细一步步处理」。本波是**真代码波**（首次 0→1 新模块的结构专波），但**零功能增量、零净增行**（424 行纯搬迁 + 可见性 6 处 + 依赖接线）。本段不点名任何挂账 ID 字面（NO_IDS 合法分支，常驻载体 = 派单卡 §〇 六件表）。状态列零动；段号 81 → 82；模块 21 → 22；`@Test` 1076 不变。
+>
+> **模块出处注（W117 补登记，外审 EXT-F 发现2）**：本波拆出的第 22 模块 `:core-chat-history`（388 行，`ManualCompress` / `ChatHistoryMapper` / `StreamFlushBuffer` 纯搬迁）**无挂账**——纯搬迁、零行为变更、无未决项，故未开编号行；本注记即其台账出处（后续对账不再出现「幽灵模块」）。
 
 > **结构专波执行（主车）**：`:core-chat-state` 的 `ManualCompress` 238 + `ChatHistoryMapper` 134 + `StreamFlushBuffer` 52 = **424 main 行**纯搬迁为第 22 个模块 `:core-chat-history`；另 3 份测试 489 行（269/123/97，含 27 个 `@Test`）随迁。【W108 订正】原「424 行含 27 个 @Test」混写 main 行数与测试数，二者分属不同源集。（`LINE_CAPS` 仅新增 `400|600`，其余 21 条一字不动）。**包名保留** `feature.chat` ⇒ `ChatViewModel:75/:238`、`ConversationOps:217/:300/:370`、`SessionFootprint:50` 调用点一字节未动；**可见性最小集 6 处**（`HEAD_ANCHOR_BUBBLES` / `ManualCompressOutcome` / `compressBubbles` / `List<ChatBubble>.toHistoryMessages(compression)` / `List<ChatMessage>.toChatBubbles()` / `StreamFlushBuffer`），`SUMMARY_TOKENS_RESERVE` 与 `ChatBubble.toHistoryMessages()` **保持 internal**（W106 机器纸推的 8 处被收敛为 6 处，理由：外部引用实读为 0）。消费者 `core-chat-state` / `feature-chat` 各 `implementation` 一条（用到的符号由用它的模块显式声明）。**全仓 43463/43500 与 W106 逐字相同** ⇒ 拆分是搬家、不是扩容；`core-chat-state` 1499 → **1075**（余 425），`ChatViewModel.kt` 仍 500/500（腾的是模块预算，不是单文件行位）。
 
@@ -2007,13 +2009,13 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **批0 契约㉒ + 最终证据树承接（S1 两键）**：① W115 收尾批**真 tip** `2d686cc` 双 run `48791357815`（Build，五 job 全 success）/`48791357728`（Secret scan）首笔补登 w105/w111-dispatch §五（公开 API 实取 completed/success/push@`2d686cc005`，created 2026-12-11T13:22:21Z）。② 「交付锚」一词退役，收敛为 **BASE / 代码树 / 最终证据树** 三术语；提交不能包含自己的 sha（自指悖论）⇒ 改为**链式承接**：每批 index ① 的 `prev_final_evidence_tree` 钉上一批收尾批具体 sha，W115 终态由 W116 index 承接（`2d686cc005af47a6f937ade1015f51f875104d04`）。W115 index 为锁件，**不回改**。
 
-> **批1 判据第四→五层（S1 两键 + S2 两键）**：⑨ CASES 独立锚（`EXPECTED_SELFTEST_CASES=48` / `EXPECTED_SELFTEST_TOTAL=52` 两代码侧常量，与 CASES 数组、纸内 PASS 行三处对账）堵 M8 同源削弱；⑩ 纸↔树绑定（`wave` 自指 + 纸 `head` ↔ index `base` + 纸 `commit` ↔ index `code_tree`，pending 与具体 sha 两个互斥状态）堵 M10 旧纸复制；⑪ index 四机器字段 + 承接链外部锚（只认 w105 §五 表格 head 列，run id 列与说明文字一律不进集合）堵浮动 HEAD 与「一词四义」；⑫ 选中波目录必须同时有 `MANIFEST_wN.txt` 堵 M9 假目录。⑩⑪ 只挂 `--selftest-paper-latest` 路径，显式 `--selftest-paper` 保留老语义（历史纸无新字段，不得因此判红）。Python 单测 23 → **43**。
+> **批1 判据第四→五层（S1 一键 + S2 两键）**：⑨ CASES 独立锚（`EXPECTED_SELFTEST_CASES=48` / `EXPECTED_SELFTEST_TOTAL=52` 两代码侧常量，与 CASES 数组、纸内 PASS 行三处对账）堵 M8 同源削弱；⑩ 纸↔树绑定（`wave` 自指 + 纸 `head` ↔ index `base` + 纸 `commit` ↔ index `code_tree`，pending 与具体 sha 两个互斥状态）堵 M10 旧纸复制；⑪ index 四机器字段 + 承接链外部锚（只认 w105 §五 表格 head 列，run id 列与说明文字一律不进集合）堵浮动 HEAD 与「一词四义」；⑫ 选中波目录必须同时有 `MANIFEST_wN.txt` 堵 M9 假目录。⑩⑪ 只挂 `--selftest-paper-latest` 路径，显式 `--selftest-paper` 保留老语义（历史纸无新字段，不得因此判红）。Python 单测 23 → **43**。
 
 > **批2 数字对账机器化（S1 一键）**：新建 `scripts/number-reconcile.py`（`numbers.json` 逐格声明「源 = 证据纸 / 目标 = 交付件」，从证据纸实取值集合 S，要求目标命中集合 T ⊆ S；rc 0 一致 / 1 不一致 / 2 故障），`evidence/raw/w116/numbers.json` 登记 5 个指标；CI 接进既有 `unit-tests` job 的 run 块**末位**（`--wave latest`，零新增 job / 权限 / 触发器；置于末位以免前置失败遮蔽契约㉒ 的 run 差集检查）。**非恒真证明**：对 W115 拷贝树跑负控 ⇒ scanned 1908 vs 1910、功能占比 23 vs 40 双 MISMATCH 判红；本波树 GREEN。
 
 > **批3 口径订正（S1 一键 + S3 一键）**：`scanned` 交付件 1910 → **1908**（W115 权威值以 g7 纸为准；台账 1899 加订正句；W115 index 锁件不回改）；功能占比派单卡「40% 本波」→ **3/13 = 23%**、「净 +5」→ **净 +13（功能 +3 / 注释 +10）**、W114 交接两处 33/106 = 31% → **32/106 = 30%**；backlog A1/E2 演进句 43601 → **43614（余 2386）**；E-115-C-02 复核位引用订正；W115 未落地的绿纸注记承诺本波落地。锁件内历史偏差 8 条只登记不重出（派单卡 §八）。
 
-> **判据（机器输出，证据件 `evidence/raw/w116/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43614/46000（余 2386）**（本波零 Kotlin ⇒ 与 W115 终态相同）；`fulltest` **1112/0/0/0**（= build.yml `EXPECTED_TESTS '1112'` 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0（scanned=PENDING）；`--selftest-paper-latest` W116 纸零 FAULT（⑨⑩⑪⑫ 在链）；`number-reconcile` 5 指标 0 mismatch；`verify-manifests` 见本波绿纸。功能占比：本波零 Kotlin ⇒ 本波 0/0（不适用、不计入分母）；累计 **35/119 = 29%** ⚠️（不删 KDoc 凑数）。
+> **判据（机器输出，证据件 `evidence/raw/w116/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43614/46000（余 2386）**（本波零 Kotlin ⇒ 与 W115 终态相同）；`fulltest` **1112/0/0/0**（= build.yml `EXPECTED_TESTS '1112'` 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（23 认领 / 14 样本 / 11 哨兵）；`w46` 三路 0（scanned=1928）；`--selftest-paper-latest` W116 纸零 FAULT（⑨⑩⑪⑫ 在链）；`number-reconcile` 5 指标 0 mismatch；`verify-manifests` 见本波绿纸。功能占比：本波零 Kotlin ⇒ 本波 0/0（不适用、不计入分母）；累计 **35/119 = 29%** ⚠️（不删 KDoc 凑数）。
 
 > **未行使（如实）**：MCP 端到端 ⛔vacuous（用户明示不测）；B7 skill_create 模型侧 ⚠️（三次 tools=0，端点方差，不刷尝试）；B10 真机毫秒窗口 ⚠️；注入面排他性 ⚠️；`PlanStateHolder` 并发窗 ⚠️；分支单向门 ⚠️；冷启窗口 ⚠️；D3 消费者 / D4 终点对账 ⚠️ 骨架已落另批；≥70% 累计核算周期 / policy.yaml 格式 / A5 / CPM / 会话列表 UI / 隐私重写 / 锁件回改追认 / tip 三选项终局 / 销账三件套 / UI 大改具名波号 ⛔/⚠️ 待字面（UI 大改仍 ⛔）。
 
@@ -2022,10 +2024,44 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 | # | 事项 | 终态 | 本波处置 |
 |---|---|---|---|
 | 1 | 行数 46000 冻结（第 3 次也是最后一次扩容） | 绝对硬顶、不结转、触顶只拆不拓 | **43614/46000（余 2386）**；本波零 Kotlin ⇒ 不变；LINE_CAPS/caps 基线未调；累计功能占比 29% ⚠️ 如实登记 |
-| 2 | tip run 递归死结 | 执行口径维持（收尾批红登记即可；tip 义务不变）；三选项终局待字面 | W115 收尾批真 tip `2d686cc` 双 run 本波首笔补登；本波 tip 由 W117 首笔补登记 |
+| 2 | tip run 递归死结 | 执行口径维持（收尾批红登记即可；tip 义务不变）；三选项终局待字面 | W115 收尾批真 tip `2d686cc` 双 run 本波首笔补登；本波 tip 由 W117 首笔补登记（W117 首笔已补登：`fda365d` 双 run `48808806958` Build / `48808806931` Secret，见 w105 §五） |
 | 3 | 销账三件套 | 呈字面、不代裁 | 维持挂账、零销账 |
 | 4 | 隐私历史重写 | 三选项待裁 | 不动、不 force-push；本波零新增设备标识 |
 | 5 | 分支隔离新语义（A5） | 呈字面、不代裁 | 现状语义维持 |
 | 6 | g6 纸 head↔树绑定 | **本波从「声明有绑定」升级为机器判据**（⑨⑩⑪⑫） | 纸必须带 `wave` 自指与 `commit`，index 四机器字段，承接链外部锚对账；W115 锁件散文本形态登记豁免 |
 | 7 | 方向2 剩余口径 | 呈字面、不代裁 | 本波零 Kotlin（0/0 不适用）；累计 35/119 = 29% ⚠️；周期 / 截止波 / 补救 / 是否违约未裁 |
 | 8 | UI 大改放行门禁 | W108 方向 + 解冻字面「行位覆盖 ≠ 放行」 | A–E 未核销 ⇒ 仍 ⛔ |
+
+
+### W117 段（2026-12-12）— 判据精度与对账覆盖收口波（八份回执聚合 + ⑪ 全 40 位 + strict 化 + 冷启修复）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff 交接文档……现在继续以新方式进行；老规矩外审报告（八份）；MCP暂不测试；老规矩进行本地功能 adb 调试（工作空间里编译工具），老规矩推仓库及 CI 构建……收尾契约验收物按照新方式」。本波为**全幅收口波**：八份 W116 回执一次读 → E-POOL 去重聚合（原始 82 条 → 16 键，S1=3 / S2=5 / S3=8，来源覆盖 8/8）⇒ S1≥2 ⇒ 全幅批；一批 = 一套证据链 + 一个台账段（段 91 → 92）+ 一次外审（index.md 五段形态）。src/main 净增 40 行（冷启窗口修复），`@Test` 1112 → 1114。
+
+> **批0 契约㉒ + 40 位化（S1 一键）**：① W116 收尾批**真 tip** `fda365d` 双 run `48808806958`（Build，五 job 全 success）/`48808806931`（Secret scan）首笔补登 w105/w111-dispatch §五（公开 API 实取 completed/success/push@`fda365dc3`，created 2026-12-11T15:01:38Z）。② E-117-01：w105 §五 head 列**全量回填 40 位 hex**（37 行，本地 git 历史实取），判据 ⑪ 收紧为全 40 位全串比对；W117 index `prev_final_evidence_tree` = `fda365dc3c97c22357c2d1a26c82a0a0adf6f691`（链式承接）。W116 index 为锁件，**不回改**。
+
+> **批1 判据第六层（S1 两键 + S2 一键）**：⑪′ 登记表全串比对（W116 只比前 7 位——外审实测改末位 + 重生成 MANIFEST 全绿，28-bit 缺口）；⑪″ git 对象库锚（`git cat-file -e` + `merge-base --is-ancestor HEAD`，CI 全量历史生效，副本树 NOTE 降级）；⑩′ 纸 `at` ≥ BASE 提交时间（M10′ 旧纸改标签必红；EXT-E 结案条件中的「执行来源认证」登记 ⓒ 待字面）；`--expect-wave` + build.yml `CURRENT_WAVE: '117'`（M13 latest 浮动堵口，number-reconcile 弃 `latest`）。
+
+> **批2 数字对账收口（S2 两键）**：`number-reconcile.py` strict-source（源多值 FAULT，同值重复正控 + 异值负控）；多组元组捕获（`func_cum`/`selftest_pass` 完整分子/分母/百分比，只改百分比必红——外审 EXT-E 实测）；`--expect-checks 6` / `--expect-targets 30` 覆盖锚（M12 漏登堵口，CI 常量对账）；`--selftest` 仓内六形态正/负控（E-117-09，外审可按纸复跑）；台账以 W117 段专属句式入 spec targets（E-117-02，窄 pattern 不击中历史波 `scanned=` 值）；w117 spec 增 `verify` 第 6 键（E-117-03，交付件首次携带 verify 数字）；派单卡 6→5 指标订正。
+
+> **批3 口径订正 + 批4 治理面（P2/P3）**：第四层→第五层（4 处）、8→9 条勘误、g0–g9→g0–g10、S1 分布 2/2/2、head+tree→head+commit、交付锚标题（E-117-08）；w116 锁件偏差 9 条勘误登记不回改（E-117-07/14/15）；`G10_EXCEPTION_CAPS`（LiquidBottomTabs.kt = 1012）+ selftest 独立控制（静默 OK——计数口径冻结，见下）+ `core-chat-history` 出处注（W107 段）+ number-reconcile 口径注释（E-117-10/13）；**冷启窗口 Kotlin 修复**（E-117-11，EXT-H §三）：`ActiveSessionRegistry` 就绪门（`activate` 开闸 + `settle` 兜底 + `awaitSettled`）+ `AppContainer.toolRegistryWhenReady` + `ConversationOps.bootstrap` finally 开闸 + 工具页 suspend provider；JVM 判别性 2 用例 + 真机回归（冷启 / rotate / 分支后工具页 14 工具、无挂起、journal 成对、tmp 0、装机 sha256 逐字节比对）。
+
+> **selftest 计数口径（W117 新立，防复发）**：CASES 48 + 循环外控制 4 = 输出 52 = 纸面「= 52」= ⑨ 常量，**冻结**。新增独立控制走「静默 OK」（成功 echo 不计数、失败 fail_case 必红）——任何新增计数控件都会把总数顶到 53 ⇒ 纸面 ③ 与历史纸 ⑧⑨ 全判红（本波首版实跑 53/53 返工）。cap4 / G9 控制可计数是因其本为 CASES 条目（batch 跳过、独立树跑）。
+
+> **判据（机器输出，证据件 `evidence/raw/w117/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43654/46000（余 2346）**；`fulltest` **1114/0/0/0**（= EXPECTED_TESTS '1114' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（23/14/11）；`w46` 三路 0（scanned=1946）；verify rows=747；功能占比：本波 13/40 = 32.5%，累计 **48/159 = 30.2%** ⚠️。
+
+> **未行使（如实）**：MCP 端到端 ⛔vacuous（用户明示不测）；B7 模型侧 ⚠️（三次 tools=0，不刷尝试）；B10 真机毫秒窗口 ⚠️；注入面排他性 ⚠️；`PlanStateHolder` 并发窗 ⚠️；分支单向门 ⚠️；⑩ 执行来源认证（CI selftest attestation）ⓒ 待字面；D3 消费者 / D4 终点对账 ⚠️ 骨架已落另批；≥70% 累计核算周期 / 两阶段推送追认 / policy.yaml 格式 / A5 / CPM / 会话列表 UI / 隐私重写 / 锁件回改追认 / tip 三选项终局 / 销账三件套 / UI 大改具名波号 ⛔/⚠️ 待字面（UI 大改仍 ⛔）。
+
+> **ⓒ 条件钩子（W117 新登）**：**LiquidBottomTabs 拆分承诺（W2U-2 出口）**——G10 例外 1012 行（旧仓 1095 行资产原样搬入；外提曾致编译破损，故先登记后拆分）。本波补 `G10_EXCEPTION_CAPS`（1012，追加即红）+ selftest 独立控制（外审 EXT-F 发现1：例外面此前无行数上限 = 永久免检）。**触发信号**：该文件再触 cap（>1012）或 core-design 余量见底（12600 顶格）；**出口判据**：按视觉三层外提拆分、拆后单文件 ≤600、模块总量不调；**复核时点**：每波 G10 输出（例外 1 条 + cap 值对账）。本登记按 W37+ 四栏制走 ⓒ（行式登记自 W36 后停用，不开新号、216 行零动）。
+
+> **常驻八件表**（对齐派单卡 §〇 / 验收物 §二 / 交接 §五）：
+
+| # | 事项 | 终态 | 本波处置 |
+|---|---|---|---|
+| 1 | 行数 46000 冻结（第 3 次也是最后一次扩容） | 绝对硬顶、不结转、触顶只拆不拓 | **43654/46000（余 2346）**；本波 src/main 净增 40（功能 13 / 注释 21 / 空行 6）；LINE_CAPS 22 条与 caps 锚未动；G10_EXCEPTION_CAPS 新增（例外 cap，非 LINE_CAPS） |
+| 2 | tip run 递归死结 | 执行口径维持；三选项终局待字面 | W116 收尾批真 tip `fda365d` 双 run 本波首笔补登（40hex）；本波 tip 由 W118 首笔补登记 |
+| 3 | 销账三件套 | 呈字面、不代裁 | 维持挂账、零销账（216/53/153/10 零动）；LiquidBottomTabs 拆分承诺入 ⓒ（本段） |
+| 4 | 隐私历史重写 | 三选项待裁 | 不动、不 force-push；本波零新增设备标识 |
+| 5 | 分支隔离新语义（A5） | 呈字面、不代裁 | 未动 |
+| 6 | g6 纸 head↔树绑定 | **本波升级为判据第六层**：⑪′ 全 40 位全串 + ⑪″ git 对象库锚 + ⑩′ at 内容锚 + 波号钉死 | 纸带 `wave`/`head`/`at`，index 四机器字段，承接链登记表全串对账 + git 锚 |
+| 7 | 方向 2 剩余口径 | 呈字面、不代裁 | 本波功能 13 行 / 净增 40 行；累计 **48/159 = 30.2%** ⚠️；周期 / 截止波 / 补救 / 是否违约未裁 |
+| 8 | UI 大改放行门禁 | ⛔（A–E 未核销；行位覆盖 ≠ 放行） | 未动（冷启修复为缺陷收口，非 UI 改版） |

@@ -34,8 +34,11 @@ data class ToolsUiState(
  *
  * 传 lambda 而不是实例：`AppContainer.toolRegistry()` 首次求值会 `mkdirs()` +
  * `getSystemService()`（阻塞），必须由本类在 IO 段内触发，不能在 app 组装导航时触发。
+ *
+ * W117：provider 是 suspend —— 首次取表前会等会话引导收口（W117 冷启窗口），取表仍在
+ * [load] 的 IO 段内。
  */
-class ToolsViewModel(private val registryProvider: () -> ToolRegistry) : ViewModel() {
+class ToolsViewModel(private val registryProvider: suspend () -> ToolRegistry) : ViewModel() {
 
     private val _state = MutableStateFlow(ToolsUiState())
     val state: StateFlow<ToolsUiState> = _state.asStateFlow()
@@ -66,7 +69,7 @@ class ToolsViewModel(private val registryProvider: () -> ToolRegistry) : ViewMod
         }
     }
 
-    class Factory(private val registryProvider: () -> ToolRegistry) : ViewModelProvider.Factory {
+    class Factory(private val registryProvider: suspend () -> ToolRegistry) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             ToolsViewModel(registryProvider) as T

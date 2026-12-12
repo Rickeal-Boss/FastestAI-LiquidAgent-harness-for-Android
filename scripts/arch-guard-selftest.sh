@@ -109,6 +109,8 @@ echo "arch-guard-selftest: head = $SELFTEST_HEAD  at = $(date -u +%Y-%m-%dT%H:%M
 #      ② 删掉 dataExtractionRules 属性（W2 外审 §四.1 加的「排除面」那一半）。
 #   ⚠️ G10 也有**两条 case**（同一 ID）：① 400 行的超限文件；② W6-08 的**缺尾换行**
 #      301 行文件 —— 后者证明「行数口径是 awk NR 而不是 wc -l」，用旧口径会数成 300 不判红。
+#      W117 另加**独立控制树**（不占本表计数，cap4 先例）：给 LiquidBottomTabs.kt
+#      追加行 ⇒ G10 例外 cap（1012）超限必红（见 run_g10_exc_control）。
 #   ⚠️ **G21（空转棘轮）不在本表**：它的变异是「把某个守卫的扫描目标清空」，而 batch
 #      树里 G1b 的变异是「注入违规」，两者作用在同一目录会互相抹掉。它的自证在文件
 #      末尾的「VACUOUS 机制自证」段（独立一棵树 + 一次 guard 跑），判据是
@@ -1149,6 +1151,20 @@ fi
 # 与 cap3 同落点，不能进 batch 树（互相抹证据），故单列；逻辑上属于 CASES 第 44 条。
 # 断言 id 用守卫 ID「G10」（与 CASES 首字段同口径），证据串取新判据 detail 的形态。
 # =============================================================================
+# W117（外审 EXT-F 发现1）：G10 例外行数上限 —— 给已豁免的 LiquidBottomTabs.kt
+# 追加 3 行（1012 → 1015），EXCEPTIONS["G10"] 正则仍命中，但 g10_cap_ok 判
+# 1015 > 1012 ⇒ 不再放行 ⇒ G10 必红。基线行数断言：文件不是 1012 行（上游改过）
+# 时本 case 的 cap 锚失效，先红（fail-closed，不静默空转）。
+m_g10_exc() {
+  local f="core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs.kt"
+  local abs="$1/$f" n
+  [ -f "$abs" ] || return 1
+  n="$(wc -l < "$abs" | tr -d ' ')"
+  [ "$n" = "1012" ] || return 1
+  printf '// selftest pad 1\n// selftest pad 2\n// selftest pad 3\n' >> "$abs" || return 1
+  return 0
+}
+
 run_cap4_control() {
   local T="$WORK/tree-cap4" OUT="$WORK/guard-cap4.out"
   local desc="冻结值对账：架构主表终态句式整行删除必红（载体缺失，文件仍在）"
@@ -1170,6 +1186,45 @@ run_cap4_control() {
 if [ -z "$ONLY" ] || case_selected "G10"; then
   echo "[selftest] G10 载体缺失正控（独立一棵树：删除架构主表终态句式整行）"
   run_cap4_control
+fi
+
+# =============================================================================
+# W117（外审 EXT-F 发现1）：G10 例外行数上限（独立一棵树：LiquidBottomTabs.kt
+# 追加行 ⇒ cap 超限必红）。与 cap4 同型单列：batch 树里 G10 例外面必须保持
+# 基线形态（1012 行），否则污染其他 case 的 G10 归因。
+# =============================================================================
+run_g10_exc_control() {
+  local T="$WORK/tree-g10-exc" OUT="$WORK/guard-g10-exc.out"
+  local desc="例外行数上限：LiquidBottomTabs 追加即红（W117 cap 锚 1012）"
+  mkdir -p "$T" || { fail_case "G10" "$desc" "无法创建临时树"; return; }
+  if ! copy_tree "$T" || ! preflight "$T"; then
+    fail_case "G10" "$desc" "临时树准备失败"
+    return
+  fi
+  if ! m_g10_exc "$T"; then
+    fail_case "G10" "$desc" "变异未能注入（文件缺失或基线行数不是 1012）"
+    return
+  fi
+  run_guard "$T" "$OUT" > /dev/null
+  # ⚠️ 本控制**不走 assert_case / pass_case**（W117 计数口径）：CASES 48 与循环外控制 4
+  # 是 ⑨ 独立锚（EXPECTED_SELFTEST_TOTAL=52）的冻结参照系，任何新增计数控件都会把
+  # 输出总数顶到 53 ⇒ 纸面「= 52」与历史纸 ⑧⑨ 全部判红。故成功只打印 OK 行（可见、
+  # 不计数），**失败仍走 fail_case（计数、必红）** —— 判据行使不受影响，只是簿记不进 52。
+  local state sec
+  state="$(guard_state "G10" "$OUT")"
+  sec="$(guard_section "G10" "$OUT")"
+  if [ "$state" = "RED" ] && printf '%s\n' "$sec" | grep -qF 'LiquidBottomTabs.kt = 1015 行 > 单文件上限 600'; then
+    printf '  OK    G10   %s（独立控制，成功不占 PASS 口径，见上行注）\n' "$desc"
+  else
+    fail_case "G10" "$desc" "cap 超限未判红或证据串缺失（state=${state:-MISSING}）"
+    printf '%s\n' "$sec" | head -n 12 | sed 's/^/              | /'
+  fi
+  [ "$KEEP" -eq 1 ] || rm -rf "$T" 2>/dev/null
+}
+
+if [ -z "$ONLY" ] || case_selected "G10"; then
+  echo "[selftest] G10 例外行数上限（独立一棵树：LiquidBottomTabs 追加即红）"
+  run_g10_exc_control
 fi
 
 # =============================================================================

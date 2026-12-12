@@ -41,6 +41,10 @@
       # W114（ⓖ）自动发现最新波 g6 纸并跑 ①–⑨；W116 起同一路径追加判据
       # ⑩（纸 ↔ 代码树绑定：wave 自指 + head/base + commit/code_tree）与
       # ⑪（交付锚四字段 + 承接链在契约㉒ 登记表的外部对账）。
+      # W117（判据第六层）：⑪ 收紧为登记表全 40 位全串比对 + git 对象库锚
+      # （存在性 + HEAD 祖先，git 不可用降级 NOTE）；⑩ 追加 at 内容锚
+      # （纸 at ≥ BASE 提交时间，堵 M10′ 旧纸改标签）；`--expect-wave N` 把
+      # 「当前应查哪个波号」钉死（CI 传 CURRENT_WAVE，堵 M13 latest 浮动）。
 """
 
 import glob
@@ -84,13 +88,15 @@ SELFTEST_CONTROL_ENTRIES = [
     ("VAC-G21", "空转条数超基线 ⇒ G21 棘轮判红"),
 ]
 
-# W116（外审 EXT 四源 P1，判据 ⑨，M8 堵口）：CASES 条数 / 纸抬头总数的**第三独立锚**。
+# W116（判据 ⑨，M8 堵口）：CASES 条数 / 纸抬头总数的**第三独立锚**。
 # ⑤⑥⑦⑧ 四条断言全部以「解析出来的 CASES」为参照系 ⇒ 把 arch-guard-selftest.sh 的
 # CASES 数组与 g6 纸**同步删同一条**、抬头 52→51 时，四条全绿、零 FAULT（外审实测 M8：
 # `cases=47 total=51 pass=51 自洽 OK`）。根因是缺一个不随解析结果漂移的固定参照点。
 # 本常量把「条数」与「总数」各钉一个代码侧常量：
 #   改 selftest 条数 ⇒ 必须同步 ① CASES 数组 ② 本常量 ③ 纸抬头 —— 三处对账，
 #   任一处理单独改动（删一条只改两处）必红。
+# W117：G10 例外 cap 自证走**独立控制树**（cap4 先例：pass 行入 selftest 输出、
+# 不入 CASES / 不入纸计数）—— CASES 48 / 总数 52 不变，历史纸 ⑤⑧⑨ 不破。
 EXPECTED_SELFTEST_CASES = 48
 EXPECTED_SELFTEST_TOTAL = 52
 
@@ -101,6 +107,9 @@ PAPER_WAVE_DIR = re.compile(r"^w(\d+)$")
 PAPER_FILE = re.compile(r"^g6_selftest_w(\d+)\.txt$")
 PAPER_WAVE_SELF = re.compile(r"^wave\s*=\s*w(\d+)\s*$")
 PAPER_COMMIT = re.compile(r"^commit\s*=\s*([0-9a-fA-F]{40})\b")
+# W117（判据 ⑩′，M10′ 堵口）：纸的生成时刻（UTC，分钟精度）。
+# 旧纸复制 + 改 wave/head/commit 三行后，`at` 仍是旧时刻 ⇒ 早于新 BASE 的提交时间 ⇒ FAULT。
+PAPER_AT = re.compile(r"^\s*at\s*=\s*(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})Z")
 
 # W116（判据 ⑪）：index.md 交付锚四字段。值域由解析正则 + 调用方二次校验共同把住：
 # base / prev_final_evidence_tree 只认 40 位 hex；code_tree / final_evidence_tree
@@ -112,13 +121,16 @@ INDEX_PREV_FINAL = re.compile(r"^\s*prev_final_evidence_tree\s*=\s*([0-9a-fA-F]{
 HEX40 = re.compile(r"^[0-9a-fA-F]{40}$")
 
 # W116（判据 ⑪ 外部锚）：契约㉒ 登记表（w105 §五）的**表格行第三列**（head 列）
-# 才是外部真值。表行形态 `| \`48791357815\` | Build | \`2d686cc\` | … |`。
-# 只收 head 列（7–40 位 hex）：run id 列是 10–11 位纯数字、同样是合法 hex ——
-# 若连它一起收，一个手抄错的 sha 只要前 7 位恰好全为数字（≈(10/16)^7 ≈ 3.7%）
-# 就会假绿；说明文字里的 sha 不在登记列，同样不得当外部锚。
+# 才是外部真值。表行形态 `| \`48808806958\` | Build | \`fda365dc…（40 位）\` | … |`。
+# 只收 head 列：run id 列是 10–11 位纯数字、同样是合法 hex —— 若连它一起收，
+# 一个手抄错的 sha 只要恰好全为数字就会假绿；说明文字里的 sha 不在登记列，
+# 同样不得当外部锚。
+# W117（外审四源 P1，E-117-01）：登记表 head 列**全量回填 40 位 hex**，本正则从
+# 7–40 位收紧为**只认 40 位** —— 7 位短 sha 不再入集合，「前 7 位命中即放行」的
+# 28-bit 分辨率缺口（第 8–40 位手抄错一位不红）就此关闭。
+TABLE_HEX_CELL = re.compile(r"^[0-9a-fA-F]{40}$")
 CI_SECTION_FIVE = re.compile(r"^##\s*五[、.]")
 MD_SECTION = re.compile(r"^##\s")
-TABLE_HEX_CELL = re.compile(r"^[0-9a-fA-F]{7,40}$")
 DISPATCH_CONTRACT = "docs/w105-dispatch.md"
 
 
@@ -333,9 +345,11 @@ def check_paper_binding(paper_path: str, root: str):
       ② 纸内自指：`^wave\\s*=\\s*w(\\d+)\\s*$` 必须存在且 == 路径波号；
       ③ 树绑定：纸 `head`（= 判据锚） == 同目录 index.md 的 `base`；
          纸 `commit`（代码树）↔ index.md 的 `code_tree`（pending ⇒ 纸不得有 commit；
-         40hex ⇒ 纸必须载同值 commit）。
+         40hex ⇒ 纸必须载同值 commit）；
+      ③′ 内容锚（W117，M10′ 堵口）：纸 `at` ≥ BASE 提交时间（git 可用时；旧纸复制
+         即使补写 ①②③ 三行，at 仍是旧时刻 ⇒ 必红）。
 
-    任一不符 ⇒ FAULT（fail-closed）。只读纸 + 同目录 index.md；**只在
+    任一不符 ⇒ FAULT（fail-closed）。只读纸 + 同目录 index.md + git；**只在
     `--selftest-paper-latest` 路径调用** —— 显式 `--selftest-paper` 保留老语义
     （历史纸无这些字段，单纸复核 / 负控用，不得因此判红）。
     """
@@ -399,6 +413,52 @@ def check_paper_binding(paper_path: str, root: str):
         faults.append("BASE 绑定不符：纸 head=%s… != index base=%s…"
                       % (head[:12], idx["base"][:12]))
 
+    # ③′ W117（判据 ⑩′，M10′ 堵口）：内容锚 —— 纸 `at` 必须 ≥ BASE 的提交时间。
+    # 外审实测 M10′：W114 真纸复制后**补写** wave/head/commit 三行即可让 ⑩ 全绿
+    # （52 条 PASS 正文跨波相同，无内容差异可锚）。`at` 是第四个必须同步改写的字段：
+    # 旧纸的 at 是旧时刻，必然早于新 BASE 的提交时间 ⇒ 本断言必红。
+    # W117 审查席 P1 加固：原实现 `paper_at=None` 初始 + 仅非 None 才检查 ⇒
+    # **删掉 at 行 / 写坏格式即静默放过**（M10′ 绕过换皮）。现改 fail-closed：
+    # git 可用且 base 为 40hex 时，纸必须有**合法** at 行（缺 / 坏格式均 FAULT）；
+    # git 不可用（副本树 / 无 .git）⇒ 仍 NOTE 跳过（离线口径，不误伤历史纸）。
+    PAPER_AT_LINE = re.compile(r"^\s*at\s*=")
+    has_at_line = any(PAPER_AT_LINE.match(line) for line in lines)
+    paper_at = None
+    at_parse_bad = False
+    for line in lines:
+        if not PAPER_AT_LINE.match(line):
+            continue
+        m = PAPER_AT.match(line)
+        if m is None:
+            at_parse_bad = True
+            continue
+        try:
+            paper_at = datetime.strptime(
+                m.group(1), "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            at_parse_bad = True
+        break
+    if at_parse_bad:
+        faults.append("纸 `at` 行格式无法解析（须 YYYY-MM-DDTHH:MMZ）——"
+                      "写坏格式是 M10′ 绕过形态，fail-closed")
+    if idx["base"] is not None and HEX40.match(idx["base"]):
+        if not _git_available(root):
+            print("NOTE  paper-binding: git 不可用（副本树/无 .git）—— "
+                  "⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）")
+        elif not has_at_line:
+            faults.append("纸缺 `at = <YYYY-MM-DDTHH:MMZ>` 行（fail-closed："
+                          "删 at 行是 M10′ 绕过形态，旧纸改三行即可全绿）")
+        elif not at_parse_bad and paper_at is not None:
+            base_epoch = _git_commit_epoch(root, idx["base"].lower())
+            if base_epoch is None:
+                faults.append("BASE 提交时间查询失败（git log %s）⇒ at 内容锚无法核（fail-closed）"
+                              % idx["base"][:12])
+            elif paper_at < base_epoch:
+                faults.append(
+                    "纸 at 早于 BASE 提交时间（旧纸复制嫌疑）：at=%s < base=%s 提交"
+                    % (datetime.fromtimestamp(paper_at, timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+                       datetime.fromtimestamp(base_epoch, timezone.utc).strftime("%Y-%m-%dT%H:%MZ")))
+
     # ③ 纸 commit ↔ index code_tree（pending 与具体 sha 是两个互斥状态）。
     code_tree = idx["code_tree"]
     if code_tree == "pending":
@@ -440,10 +500,12 @@ def _latest_wave_dir(root: str):
 def _section_five_hex(root: str):
     """W116（判据 ⑪ 外部锚）：收集 docs/w105-dispatch.md §五 表行**第三列**的 hex 记号。
 
-    口径（W116 收紧，堵「run id 也是 hex」的假绿面）：
+    口径（W117 收紧，E-117-01）：
       - 只认以 `|` 起首的表格行（容忍前导空白）；按 `|` 分割，去掉首尾 `|` 后取
         **第 3 个单元格**（索引 2 = head 列）；
-      - 单元格整体须为 7–40 位 hex（`^[0-9a-f]{7,40}$`，忽略大小写），
+      - 单元格整体须为 **40 位 hex**（`^[0-9a-f]{40}$`，忽略大小写；W116 的 7–40 位
+        口径留下「第 8–40 位手抄错一位不红」的 28-bit 缺口，W117 起登记表全列
+        40 位 hex、本正则同步收紧），
         去首尾空白 + 反引号 + 加粗标记后再判；
       - run id 列（第 1 格）、说明文字里的 sha 一律不进集合；
       - 表头 / 分隔行（`|---`）的第三格不是 hex，自然落空。
@@ -475,6 +537,29 @@ def _section_five_hex(root: str):
     return found
 
 
+def _git_run(root: str, args, timeout=15):
+    """在 root 跑一条 git 命令，返回 (rc, stdout)；git 不可用 / 超时 ⇒ (None, '')。"""
+    try:
+        out = subprocess.run(["git"] + args, cwd=root, capture_output=True,
+                             text=True, timeout=timeout)
+    except Exception:  # noqa: BLE001 — 无 git / 权限 / 超时一律走降级
+        return None, ""
+    return out.returncode, out.stdout.strip()
+
+
+def _git_available(root: str) -> bool:
+    rc, _ = _git_run(root, ["rev-parse", "--git-dir"])
+    return rc == 0
+
+
+def _git_commit_epoch(root: str, sha: str):
+    """sha 的提交时间（epoch 秒）；git 不可用 / 查询失败 ⇒ None（调用方降级）。"""
+    rc, text = _git_run(root, ["log", "-1", "--format=%ct", sha])
+    if rc != 0 or not text.isdigit():
+        return None
+    return int(text)
+
+
 def check_index_anchors(root: str):
     """W116（外审 P1，判据 ⑪）：交付锚三术语 + 承接链外部对账。
 
@@ -493,11 +578,17 @@ def check_index_anchors(root: str):
     链式闭包：提交不能包含自己的 sha，故每批终态由**下一批**承接 —— 每批必须把
     上一批的收尾批 commit 钉成具体 sha，永不自指、永不回改锁件。
 
-    外部锚（把「手抄 sha」变成「机器对账」）：`prev_final_evidence_tree` 前 7 位必须
-    在 `docs/w105-dispatch.md` §五 登记表内命中 —— 该表的值是**公开 CI API 实取**的
-    run head_sha，是仓外真值；index 里手抄错一位 ⇒ 必红。
+    外部锚（W117 两层，E-117-01）：
+      ① 登记表全串对账（离线可用）：`prev_final_evidence_tree` **全 40 位**必须在
+         `docs/w105-dispatch.md` §五 登记表内命中（W116 只比前 7 位 —— 第 8–40 位
+         手抄错一位不红，外审实测改末位 + 重生成 MANIFEST 全绿）；登记表 head 列
+         已全量回填 40 位 hex。
+      ② git 对象库锚（git 可用时，CI 生效）：`prev` 必须真实存在于对象库
+         （`git cat-file -e <prev>^{commit}`）且是当前 HEAD 的祖先
+         （`git merge-base --is-ancestor`）—— 伪造 sha / 指向无关提交必红。
+         副本树 / 无 .git 环境 ⇒ NOTE 跳过（离线口径，① 仍在）。
 
-    只读 index.md + 契约登记表，不读 git（副本树 / 无 git 环境同样可判）。
+    只读 index.md + 契约登记表 + git 对象库；不读网络。
     """
     faults = []
     wave_dir = _latest_wave_dir(root)
@@ -530,19 +621,38 @@ def check_index_anchors(root: str):
             "final_evidence_tree=pending 但 prev_final_evidence_tree 缺失/非 40hex"
             "（承接链断：每批必须钉住上一批的最终证据树）")
 
-    # 外部锚：prev 前 7 位必须在契约㉒ 登记表（w105 §五）命中。
+    # 外部锚①：prev 全 40 位必须在契约㉒ 登记表（w105 §五）命中（W117 收紧，不再是前 7 位）。
     if prev_tree is not None and HEX40.match(prev_tree):
         registry = _section_five_hex(root)
         if registry is None:
             faults.append(
                 "契约登记表缺失（%s）⇒ 承接链无外部真值（fail-closed）" % DISPATCH_CONTRACT)
         else:
-            prefixes = {h[:7] for h in registry}
-            if prev_tree[:7].lower() not in prefixes:
+            if prev_tree.lower() not in registry:
                 faults.append(
-                    "承接链未在契约㉒ 登记表命中：prev_final_evidence_tree=%s…"
-                    "（前 7 位 %s 不在 %s §五；表值 = 公开 API 实取 run head_sha）"
-                    % (prev_tree[:12], prev_tree[:7].lower(), DISPATCH_CONTRACT))
+                    "承接链未在契约㉒ 登记表命中（全 40 位比对）：prev_final_evidence_tree=%s…"
+                    "（不在 %s §五；表值 = 公开 API 实取 run head_sha，全列 40 位 hex）"
+                    % (prev_tree[:12], DISPATCH_CONTRACT))
+            # 外部锚②：git 对象库（CI 有全量历史 ⇒ 生效；副本树 ⇒ NOTE 降级）。
+            if not _git_available(root):
+                print("NOTE  index-anchors: git 不可用（副本树/无 .git）—— "
+                      "⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）")
+            else:
+                rc, _ = _git_run(root, ["cat-file", "-e", prev_tree + "^{commit}"])
+                if rc != 0:
+                    faults.append(
+                        "承接链 sha 不在 git 对象库：prev=%s…（伪造 / 手抄错位必红）"
+                        % prev_tree[:12])
+                else:
+                    rc2, _ = _git_run(root, ["merge-base", "--is-ancestor",
+                                             prev_tree, "HEAD"])
+                    if rc2 == 1:
+                        faults.append(
+                            "承接链 sha 不是当前 HEAD 祖先：prev=%s…（链式承接断裂）"
+                            % prev_tree[:12])
+                    elif rc2 != 0:
+                        faults.append(
+                            "git merge-base 执行失败（rc=%s）⇒ 承接链无法核验（fail-closed）" % rc2)
     return faults
 
 
@@ -793,6 +903,7 @@ def main() -> int:
     wave = None
     selftest_paper = None
     paper_latest = False
+    expect_wave = None
     args = sys.argv[1:]
     i = 0
     while i < len(args):
@@ -812,9 +923,16 @@ def main() -> int:
         elif a == "--selftest-paper-latest":
             paper_latest = True
             i += 1
+        elif a == "--expect-wave" and i + 1 < len(args):
+            expect_wave = args[i + 1]
+            i += 2
+        elif a.startswith("--expect-wave="):
+            expect_wave = a.split("=", 1)[1]
+            i += 1
         else:
             print("usage: python scripts/verify-manifests.py [--wave N] "
-                  "[--selftest-paper PATH] [--selftest-paper-latest]", file=sys.stderr)
+                  "[--selftest-paper PATH] [--selftest-paper-latest] "
+                  "[--expect-wave N]", file=sys.stderr)
             return 2
 
     root = repo_root()
@@ -882,6 +1000,21 @@ def main() -> int:
                   "（最大波目录缺 g6 纸 / 缺 MANIFEST_w<N>.txt，fail-closed）")
             rc = 2 if rc == 0 else rc
         else:
+            # W117（E-117-05，M13 堵口）：波号钉死 —— `latest` 发现器是浮动的
+            # （伪造更大波号的完整证据链会把三个 latest 判据一起拖走）。
+            # CI 显式传 `--expect-wave $CURRENT_WAVE`：发现纸的波号必须等于期望波，
+            # 否则 rc=2。期望波常量随 EXPECTED_TESTS 每波维护，忘 bump ⇒ fail-closed 红。
+            m = re.search(r"g6_selftest_w(\d+)\.txt$", discovered.replace("\\", "/"))
+            if expect_wave is not None:
+                if m is None:
+                    print("FAULT  selftest-paper-latest: 发现的纸路径无法解析波号：%s"
+                          % display_path(root, discovered))
+                    rc = 2 if rc == 0 else rc
+                elif int(m.group(1)) != int(expect_wave):
+                    print("FAULT  selftest-paper-latest: 发现的纸波号 w%s != "
+                          "--expect-wave %s（波号钉死判据，M13 堵口）"
+                          % (m.group(1), expect_wave))
+                    rc = 2 if rc == 0 else rc
             selftest_paper = discovered
     if selftest_paper is not None:
         paper_faults = check_selftest_paper(selftest_paper, root)

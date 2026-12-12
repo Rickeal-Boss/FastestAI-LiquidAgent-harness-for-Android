@@ -334,6 +334,9 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
     SHA_A40 = "a" * 40
     SHA_B40 = "b" * 40
     SHA_C40 = "c" * 40
+    # W117：登记表 head 列全 40 位 hex 后的正控 sha（真值 = W115 终态，与回填后的
+    # w105 §五 一致；7 位前缀 = 2d686cc）。
+    REGISTRY_SHA = "2d686cc005af47a6f937ade1015f51f875104d04"
     REPO_ROOT = str(MODULE_PATH.parents[1])
 
     def _mk_root(self, prefix):
@@ -341,14 +344,16 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         return Path(tmp)
 
-    def _binding_tree(self, code_tree, paper_commit, head, base, wave=116):
-        """造一套最小「纸 + index」树，返回 (root, paper_path)。"""
+    def _binding_tree(self, code_tree, paper_commit, head, base, wave=116, at=None):
+        """造一套最小「纸 + index」树，返回 (root, paper_path)。at 非 None 时纸带 at 行。"""
         tmp = self._mk_root("vm-w116-bind-")
         wd = tmp / "evidence" / "raw" / ("w%d" % wave)
         wd.mkdir(parents=True)
         lines = ["# g6 合成纸", "wave = w%d" % wave, "head = " + head]
         if paper_commit is not None:
             lines.append("commit = " + paper_commit + "（合成代码树）")
+        if at is not None:
+            lines.append("at   = " + at)
         paper = wd / ("g6_selftest_w%d.txt" % wave)
         paper.write_text("\n".join(lines) + "\n", encoding="utf-8")
         index = [
@@ -459,22 +464,38 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
             "prev_final_evidence_tree = " + prev,
         ]) + "\n", encoding="utf-8")
         (tmp / "docs").mkdir()
+        # W117：登记表 head 列全 40 位 hex（7 位短 sha 不再入集合）。
         (tmp / "docs" / "w105-dispatch.md").write_text("\n".join([
             "## 五、CI 四字段（权威登记面）",
             "",
             "| run id | 类型 | head | 说明 |",
             "|---|---|---|---|",
-            "| `48791357815` | Build | `2d686cc` | W115 收尾批真 tip |",
+            "| `48791357815` | Build | `" + self.REGISTRY_SHA + "` | W115 收尾批真 tip |",
             "",
             "## 六、边界与守恒",
             "| `deadbeef` | 段外记号不得计入 |",
         ]) + "\n", encoding="utf-8")
         return tmp
 
-    # 判据 ⑪ 正控：prev 前 7 位在 §五 命中 ⇒ 零 FAULT。
+    # 判据 ⑪ 正控：prev 全 40 位在 §五 命中 ⇒ 零 FAULT（tmp 无 git ⇒ git 锚 NOTE 降级）。
     def test_index_prev_anchor_hit_passes(self):
-        tmp = self._index_anchor_tree("2d686cc" + "0" * 33)
+        tmp = self._index_anchor_tree(self.REGISTRY_SHA)
         self.assertEqual([], VM.check_index_anchors(str(tmp)))
+
+    # 判据 ⑪ 负控（W117，E-117-01）：prev **末位**改一位 ⇒ 必红（旧口径只比前 7 位时全绿）。
+    def test_index_prev_last_char_mutation_is_fault(self):
+        mutated = self.REGISTRY_SHA[:-1] + ("0" if self.REGISTRY_SHA[-1] != "0" else "1")
+        tmp = self._index_anchor_tree(mutated)
+        faults = VM.check_index_anchors(str(tmp))
+        self.assertTrue(any("承接链未在契约㉒ 登记表命中（全 40 位比对）" in f for f in faults),
+                        faults)
+
+    # 判据 ⑪ 负控（W117）：只共享前 7 位的伪 sha（W116 旧正控「2d686cc+33×0」）⇒ 必红。
+    def test_index_prev_seven_char_prefix_only_is_fault(self):
+        tmp = self._index_anchor_tree(self.REGISTRY_SHA[:7] + "0" * 33)
+        faults = VM.check_index_anchors(str(tmp))
+        self.assertTrue(any("承接链未在契约㉒ 登记表命中（全 40 位比对）" in f for f in faults),
+                        faults)
 
     # 判据 ⑪ 负控：prev 不在 §五 ⇒ FAULT；§六 段内的 hex 不得当外部锚。
     def test_index_prev_anchor_miss_is_fault(self):
@@ -485,7 +506,7 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         faults2 = VM.check_index_anchors(str(tmp2))
         self.assertTrue(any("承接链未在契约㉒ 登记表命中" in f for f in faults2), faults2)
 
-    # 判据 ⑪ 外部锚（W116 收紧）：只认 §五 表行第三列（head 列）；
+    # 判据 ⑪ 外部锚（W116 收紧 + W117 全串化）：只认 §五 表行第三列（head 列）；
     # run id 列与说明文字里的 hex 都不得当外部真值（run id 也是合法 hex）。
     def test_index_prev_anchor_only_uses_table_head_column(self):
         tmp = self._mk_root("vm-w116-idxcol-")
@@ -493,12 +514,13 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         wd.mkdir(parents=True)
         (tmp / "docs").mkdir()
         note_sha = "abcdef123456" + "0" * 28  # 说明文字里的 40hex，不是登记项
+        registry_sha = "deadbeef" + "0" * 32
         (tmp / "docs" / "w105-dispatch.md").write_text("\n".join([
             "## 五、CI 四字段（权威登记面）",
             "",
             "| run id | 类型 | head | 说明 |",
             "|---|---|---|---|",
-            "| `49999999999` | Build | `deadbeef` | 注记 |",
+            "| `49999999999` | Build | `" + registry_sha + "` | 注记 |",
             "",
             "说明文字：上一批真 tip 为 `%s`（40hex），不是登记项。" % note_sha,
             "",
@@ -536,11 +558,194 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
             encoding="utf-8")
         (tmp / "docs").mkdir()
         (tmp / "docs" / "w105-dispatch.md").write_text(
-            "## 五、CI 四字段\n\n| `48791357815` | Build | `2d686cc` |\n",
+            "## 五、CI 四字段\n\n| `48791357815` | Build | `" + self.REGISTRY_SHA + "` |\n",
             encoding="utf-8")
         faults = VM.check_index_anchors(str(tmp))
         for key in ("base", "code_tree", "final_evidence_tree", "prev_final_evidence_tree"):
             self.assertTrue(any(key in f for f in faults), (key, faults))
+
+    # ------------------------------------------------------------------
+    # W117（判据 ⑪″ / ⑩′）：git 对象库锚与 at 内容锚（tmp 真实 git 仓构造）。
+    # ------------------------------------------------------------------
+
+    def _git_repo(self):
+        """tmp 真实 git 仓：两次空提交，返回 (root, base_sha, git_fn)。"""
+        import subprocess
+        tmp = self._mk_root("vm-w117-git-")
+
+        def g(*a):
+            r = subprocess.run(
+                ["git"] + list(a), cwd=str(tmp), capture_output=True, text=True,
+                env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+                     "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
+            self.assertEqual(0, r.returncode, r.stderr)
+            return r.stdout.strip()
+
+        g("init", "-q")
+        g("commit", "--allow-empty", "-q", "-m", "base")
+        base = g("rev-parse", "HEAD")
+        g("commit", "--allow-empty", "-q", "-m", "second")
+        return tmp, base, g
+
+    # ⑪″ 正控：prev 是对象库里的真实 commit 且是 HEAD 祖先 ⇒ 零 FAULT。
+    def test_git_anchor_accepts_real_ancestor(self):
+        tmp, base, _g = self._git_repo()
+        (tmp / "evidence" / "raw" / "w116").mkdir(parents=True, exist_ok=True)
+        (tmp / "evidence" / "raw" / "w116" / "index.md").write_text("\n".join([
+            "# index 合成", "base = " + self.SHA_A40, "code_tree = pending",
+            "final_evidence_tree = pending", "prev_final_evidence_tree = " + base,
+        ]) + "\n", encoding="utf-8")
+        (tmp / "docs").mkdir(exist_ok=True)
+        (tmp / "docs" / "w105-dispatch.md").write_text(
+            "## 五、CI 四字段\n\n| `1` | Build | `" + base + "` |\n", encoding="utf-8")
+        self.assertEqual([], VM.check_index_anchors(str(tmp)))
+
+    # ⑪″ 负控：prev 不在对象库（伪造 sha）⇒ 必红。
+    def test_git_anchor_rejects_fabricated_sha(self):
+        tmp, base, _g = self._git_repo()
+        fabricated = "ab" * 20
+        (tmp / "evidence" / "raw" / "w116").mkdir(parents=True, exist_ok=True)
+        (tmp / "evidence" / "raw" / "w116" / "index.md").write_text("\n".join([
+            "# index 合成", "base = " + self.SHA_A40, "code_tree = pending",
+            "final_evidence_tree = pending", "prev_final_evidence_tree = " + fabricated,
+        ]) + "\n", encoding="utf-8")
+        (tmp / "docs").mkdir(exist_ok=True)
+        (tmp / "docs" / "w105-dispatch.md").write_text(
+            "## 五、CI 四字段\n\n| `1` | Build | `" + fabricated + "` |\n", encoding="utf-8")
+        faults = VM.check_index_anchors(str(tmp))
+        self.assertTrue(any("不在 git 对象库" in f for f in faults), faults)
+
+    # ⑪″ 负控：prev 在对象库但不是 HEAD 祖先（orphan 提交）⇒ 必红。
+    def test_git_anchor_rejects_non_ancestor(self):
+        tmp, base, g = self._git_repo()
+        branch = g("rev-parse", "--abbrev-ref", "HEAD")
+        g("checkout", "--orphan", "other")
+        g("commit", "--allow-empty", "-q", "-m", "orphan")
+        orphan = g("rev-parse", "HEAD")
+        g("checkout", "-q", branch)
+        (tmp / "evidence" / "raw" / "w116").mkdir(parents=True, exist_ok=True)
+        (tmp / "evidence" / "raw" / "w116" / "index.md").write_text("\n".join([
+            "# index 合成", "base = " + self.SHA_A40, "code_tree = pending",
+            "final_evidence_tree = pending", "prev_final_evidence_tree = " + orphan,
+        ]) + "\n", encoding="utf-8")
+        (tmp / "docs").mkdir(exist_ok=True)
+        (tmp / "docs" / "w105-dispatch.md").write_text(
+            "## 五、CI 四字段\n\n| `1` | Build | `" + orphan + "` |\n", encoding="utf-8")
+        faults = VM.check_index_anchors(str(tmp))
+        self.assertTrue(any("不是当前 HEAD 祖先" in f for f in faults), faults)
+
+    # ⑩′ 负控：纸 at 早于 BASE 提交时间（旧纸复制 + 改标签形态）⇒ 必红。
+    def test_paper_at_older_than_base_is_fault(self):
+        tmp, base, _g = self._git_repo()
+        wd = tmp / "evidence" / "raw" / "w116"
+        wd.mkdir(parents=True, exist_ok=True)
+        paper = wd / "g6_selftest_w116.txt"
+        paper.write_text("\n".join([
+            "# g6 合成纸", "wave = w116", "head = " + base,
+            "at   = 2020-01-01T00:00Z（旧时刻 ⇒ 早于新 BASE 提交）",
+        ]) + "\n", encoding="utf-8")
+        (wd / "index.md").write_text("\n".join([
+            "# index 合成", "base = " + base, "code_tree = pending",
+            "final_evidence_tree = pending", "prev_final_evidence_tree = " + base,
+        ]) + "\n", encoding="utf-8")
+        faults = VM.check_paper_binding(str(paper), str(tmp))
+        self.assertTrue(any("早于 BASE 提交时间" in f for f in faults), faults)
+
+    # ⑩′ 正控：纸 at 晚于 BASE 提交时间 ⇒ at 锚不红（其余绑定一致时零 FAULT）。
+    def test_paper_at_newer_than_base_passes(self):
+        tmp, base, _g = self._git_repo()
+        wd = tmp / "evidence" / "raw" / "w116"
+        wd.mkdir(parents=True, exist_ok=True)
+        paper = wd / "g6_selftest_w116.txt"
+        paper.write_text("\n".join([
+            "# g6 合成纸", "wave = w116", "head = " + base,
+            "at   = 2099-01-01T00:00Z（晚于 BASE 提交）",
+        ]) + "\n", encoding="utf-8")
+        (wd / "index.md").write_text("\n".join([
+            "# index 合成", "base = " + base, "code_tree = pending",
+            "final_evidence_tree = pending", "prev_final_evidence_tree = " + base,
+        ]) + "\n", encoding="utf-8")
+        self.assertEqual([], VM.check_paper_binding(str(paper), str(tmp)))
+
+    # ------------------------------------------------------------------
+    # W117 审查席 P1（fail-closed）：M10′ 旧纸改三行后，删 at 行 / 写坏格式
+    # 曾静默放过 —— 这两条必须判红，否则 at 锚可被一行删除绕过。
+    # ------------------------------------------------------------------
+
+    def _at_anchor_git_tree(self, at_line):
+        """tmp 真 git 仓 + 纸 + index；at_line=None ⇒ 纸不带 at 行。"""
+        tmp, base, _g = self._git_repo()
+        wd = tmp / "evidence" / "raw" / "w116"
+        wd.mkdir(parents=True, exist_ok=True)
+        lines = ["# g6 合成纸", "wave = w116", "head = " + base]
+        if at_line is not None:
+            lines.append(at_line)
+        paper = wd / "g6_selftest_w116.txt"
+        paper.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        (wd / "index.md").write_text("\n".join([
+            "# index 合成", "base = " + base, "code_tree = pending",
+            "final_evidence_tree = pending", "prev_final_evidence_tree = " + base,
+        ]) + "\n", encoding="utf-8")
+        return tmp, paper
+
+    def test_paper_without_at_line_is_fault(self):
+        tmp, paper = self._at_anchor_git_tree(None)
+        faults = VM.check_paper_binding(str(paper), str(tmp))
+        self.assertTrue(any("缺 `at =" in f for f in faults), faults)
+
+    def test_paper_with_malformed_at_line_is_fault(self):
+        tmp, paper = self._at_anchor_git_tree("at   = NOT-A-DATE（坏格式）")
+        faults = VM.check_paper_binding(str(paper), str(tmp))
+        self.assertTrue(any("格式无法解析" in f for f in faults), faults)
+
+    # ------------------------------------------------------------------
+    # W117 审查席 P2：--expect-wave 波号钉死（M13 堵口）零单测覆盖。
+    # 用 monkeypatch repo_root 在 tmp 最小树真跑 main()，正/负两态。
+    # ------------------------------------------------------------------
+
+    def test_expect_wave_pin_is_honoured(self):
+        import hashlib
+        import io
+        import sys
+        from contextlib import redirect_stdout
+
+        tmp = self._mk_root("vm-w117-expectwave-")
+        raw = tmp / "evidence" / "raw" / "w116"
+        raw.mkdir(parents=True)
+        (tmp / "docs").mkdir()
+        dummy = "x\n"
+        (tmp / "docs" / "dummy.txt").write_text(dummy, encoding="utf-8")
+        digest = hashlib.sha256(dummy.encode("utf-8")).hexdigest()
+        (raw / "MANIFEST_w116.txt").write_text(
+            "# MANIFEST W116 — 证据清单（1 件）\n%s  %d  docs/dummy.txt\n"
+            % (digest, len(dummy.encode("utf-8"))), encoding="utf-8")
+        (raw / "g6_selftest_w116.txt").write_text(
+            "# g6\nhead = " + "b" * 40 + "\n", encoding="utf-8")
+
+        # main() 内部 os.chdir(root) —— 必须保存/恢复 cwd，避免污染后续用例。
+        orig_cwd = os.getcwd()
+        orig_root = VM.repo_root
+        orig_argv = sys.argv
+        VM.repo_root = lambda: str(tmp)
+        try:
+            buf = io.StringIO()
+            sys.argv = ["verify-manifests.py", "--selftest-paper-latest",
+                        "--expect-wave", "116"]
+            with redirect_stdout(buf):
+                VM.main()
+            out_hit = buf.getvalue()
+            buf = io.StringIO()
+            sys.argv = ["verify-manifests.py", "--selftest-paper-latest",
+                        "--expect-wave", "999"]
+            with redirect_stdout(buf):
+                VM.main()
+            out_miss = buf.getvalue()
+        finally:
+            os.chdir(orig_cwd)
+            VM.repo_root = orig_root
+            sys.argv = orig_argv
+        self.assertNotIn("波号钉死判据", out_hit)
+        self.assertIn("发现的纸波号 w116 != --expect-wave 999", out_miss)
 
 
 if __name__ == "__main__":

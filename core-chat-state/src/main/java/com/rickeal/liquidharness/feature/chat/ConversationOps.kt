@@ -405,6 +405,8 @@ internal class SessionIdentityState(private val container: AppContainer) {
             container.activateSession(identity.sandboxId)
         } finally {
             ready.complete(Unit)
+            // W117：引导收口同时开工具页的冷启门闩 —— 引导失败也开门，防工具页永久挂起。
+            container.settleSessionBootstrap()
         }
     }
 

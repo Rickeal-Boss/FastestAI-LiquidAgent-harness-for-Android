@@ -3,10 +3,15 @@ package com.rickeal.liquidharness.core.data
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 
 /**
  * B8 判据：工具页读到的注册表必须严格等于「当前会话」的，旧会话的不泄漏。
@@ -16,6 +21,9 @@ import kotlin.test.assertSame
  * 接线侧在 JVM 上不可构造（`AppContainer` 要 Android `Context`），故本测直接钉
  * [ActiveSessionRegistry] 的契约 —— 接线修复行的语义就是下面的 `gate.activate(newSid)`：
  * 删掉它（或删掉 [ActiveSessionRegistry.activate] 里的赋值）⇒ 本测红。
+ *
+ * W117：另钉冷启门闩契约 —— [ActiveSessionRegistry.awaitSettled] 在 activate / settle
+ * 二者之一发生前必须挂起，发生后立即放行（工具页取表前的等待语义）。
  */
 class ActiveSessionRegistryTest {
 
@@ -94,5 +102,42 @@ class ActiveSessionRegistryTest {
         gate.activate("valid-sid")
         assertNotNull(gate.current(), "合法 sid 仍正常解析")
         assertEquals(1, registry.size)
+    }
+
+    /**
+     * W117 冷启窗口判据：闸门未开（无 activate / settle）时 [ActiveSessionRegistry.awaitSettled]
+     * 必须挂起；首次 [ActiveSessionRegistry.activate] 即开闸 —— 工具页取表前的等待语义。
+     */
+    @Test
+    fun awaitSettledSuspendsUntilTheSessionGateOpens() = runBlocking {
+        val f = FakeRegistries()
+        var released = false
+        val waiter = launch {
+            f.gate.awaitSettled()
+            released = true
+        }
+        yield()
+        assertFalse(released, "闸门未开时 awaitSettled 必须挂起")
+        f.gate.activate("s1")
+        waiter.join()
+        assertTrue(released, "activate 后闸门必须放行")
+        // 先取读口（FakeRegistries 懒建表），再比对 served 登记项 —— 与本文件既有用例同序。
+        val registry = f.gate.current()
+        assertSame(f.served["s1"], registry, "放行后读口取到已拨定会话的表")
+    }
+
+    /**
+     * W117 失败兜底：不经 activate 直接 [ActiveSessionRegistry.settle]（bootstrap 的 finally
+     * 兜底路径）也必须立即放行 —— 引导失败时工具页不得永久挂起，退化为读 `default` 表 =
+     * 旧行为（settle 不拨指针）。
+     */
+    @Test
+    fun settleOpensTheGateWithoutActivation() = runBlocking {
+        val f = FakeRegistries()
+        f.gate.settle()
+        f.gate.awaitSettled()
+        assertEquals("default", f.gate.activeSandboxId, "settle 不得拨指针")
+        val registry = f.gate.current()
+        assertSame(f.served["default"], registry, "兜底路径退化为读 default 表（旧行为）")
     }
 }

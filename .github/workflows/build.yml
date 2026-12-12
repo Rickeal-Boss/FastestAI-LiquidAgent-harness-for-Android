@@ -265,7 +265,22 @@ env:
   # W115：+1 = AgentRunJournalTest.clearResetsAdjacentDedup（clear() 重置 lastStartedRunId
   #   的相邻去重基准）⇒ 1111 + 1 = 1112。值已由 W115 同步，本注释补齐来源（外审 W115 P3）。
   # W116：0 新增 —— 口径与判据收口波，零 Kotlin 生产/测试改动 ⇒ 1112 不变。
-  EXPECTED_TESTS: '1112'
+  # W117：+2 = ActiveSessionRegistryTest 冷启门闩 2 用例
+  #   （awaitSettledSuspendsUntilTheSessionGateOpens / settleOpensTheGateWithoutActivation，
+   #   外审 EXT-H §三 冷启窗口收口）⇒ 1112 + 2 = 1114。
+  EXPECTED_TESTS: '1114'
+  # ---------------------------------------------------------------------------
+  # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
+  #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。
+  #  CI 显式传本波号：number-reconcile 用 --wave $CURRENT_WAVE（不再 latest），
+  #  verify-manifests 用 --expect-wave 断言发现纸的波号。每波随 EXPECTED_TESTS
+  #  一起维护；忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
+  CURRENT_WAVE: '117'
+  # 【数字对账覆盖锚】W117（外审 E-117-04，M12 堵口）：spec 被静默删 check /
+  #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w117 numbers.json 维护
+  #  （6 check × 5 target = 30）。
+  RECONCILE_CHECKS: '6'
+  RECONCILE_TARGETS: '30'
 
 jobs:
   # ===========================================================================
@@ -616,7 +631,9 @@ jobs:
           # 并跑同一自洽判据 —— 把「每波纸是否被判据检查」从人工动作变成推送门禁
           # （W112 凑数纸入链的根因正是 CI 不查；判据逻辑 W113 已修，本行修「谁在跑它」）。
           # 老波零变化：flag 是 opt-in，显式路径形态保留给 g8 纸正/负控。
-          python3 scripts/verify-manifests.py --selftest-paper-latest
+          # W117（E-117-05，M13 堵口）：--expect-wave 把「当前应查哪个波号」钉死——
+          #  发现纸的波号必须等于 CURRENT_WAVE，伪造更大波号目录不再能把判据拖走。
+          python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave "$CURRENT_WAVE"
           python3 scripts/register_late_anchor.py --verify-all
           # 差集检查的是「**已声明应登记**的历史 run」，不是「本波刚触发、还没登记的 run」。
           # 契约⑥：最后一批提交自身 tip run 由下一波声明；因此这里检查
@@ -652,7 +669,10 @@ jobs:
           #   ③ 零新增 job：并入本 job（与 W114 `--selftest-paper-latest` 同一接法），
           #      不新增权限、不新增触发器。
           # 置于 run 块末位：前置失败会因 -e 遮蔽本步前段的 run 四字段差集检查（契约㉒ 优先）。
-          python3 scripts/number-reconcile.py --wave latest
+          # W117：--wave 显式波号（不再 latest，M13 堵口）+ --expect-checks/--expect-targets
+          #  覆盖锚（M12 堵口：静默删 target 不再是无声漏检）。
+          python3 scripts/number-reconcile.py --wave "$CURRENT_WAVE" \
+            --expect-checks "$RECONCILE_CHECKS" --expect-targets "$RECONCILE_TARGETS"
 
       - name: Reconcile EXPECTED_TESTS with real @Test count
         # 【双向对账】roadmap §5.1 的「基线同步」判据，落在 CI 里而不是文档里。

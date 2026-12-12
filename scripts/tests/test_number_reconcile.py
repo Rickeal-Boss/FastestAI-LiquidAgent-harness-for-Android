@@ -69,7 +69,7 @@ class NumberReconcileTests(unittest.TestCase):
         result = self._run("--wave", "116", "--root", str(self.root))
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         last = result.stdout.strip().splitlines()[-1]
-        self.assertEqual("summary: wave=w116 checks=1 mismatches=0 faults=0 rc=0", last)
+        self.assertEqual("summary: wave=w116 checks=1 targets=1 mismatches=0 faults=0 rc=0", last)
 
     def test_value_mismatch_is_rc1(self):
         self._base(target_text="scanned=1910\n")
@@ -127,15 +127,66 @@ class NumberReconcileTests(unittest.TestCase):
             self._base(wave=wave)
         result = self._run("--wave", "latest", "--root", str(self.root))
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn("summary: wave=w116 checks=1 mismatches=0 faults=0 rc=0",
+        self.assertIn("summary: wave=w116 checks=1 targets=1 mismatches=0 faults=0 rc=0",
                       result.stdout)
 
-    def test_source_multi_value_warns_but_passes(self):
+    # W117 strict-source（外审 M14 堵口）：源异值 = 口径未收敛 ⇒ rc=2（旧版只 WARN 放行）。
+    def test_source_multi_value_is_fault_under_strict_source(self):
         self._base(source_text="scanned=1908\nscanned=1910\n",
                    target_text="scanned=1908\n")
         result = self._run("--wave", "116", "--root", str(self.root))
+        self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+        self.assertIn("FAULT key=scanned 源命中多值（strict-source）：{1908,1910}",
+                      result.stdout)
+
+    # W117 正控：同值重复（note/summary 各一遍）去重后不算多值 ⇒ rc=0。
+    def test_source_identical_repeat_is_not_multi_value(self):
+        self._base(source_text="scanned=1908\nscanned=1908\n",
+                   target_text="scanned=1908\n")
+        result = self._run("--wave", "116", "--root", str(self.root))
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn("WARN key=scanned 源命中多值：{1908,1910}", result.stdout)
+        self.assertNotIn("FAULT", result.stdout)
+
+    # W117 元组比对（外审 EXT-E 堵口）：只改百分比 ⇒ rc=1（旧版只比分子时放行）。
+    def test_percent_only_mutation_is_caught_by_tuple(self):
+        self._base(source_text="累计 35/119 = 29%\n", target_text="累计 35/119 = 99%\n")
+        self._spec(checks=[{
+            "key": "func_cum",
+            "source": "evidence/raw/w116/g7_secretgate_w116.txt",
+            "pattern": r"累计 (\d+)/(\d+) = (\d+)",
+            "targets": [{"file": "docs/w116-dispatch.md",
+                         "pattern": r"累计 (\d+)/(\d+) = (\d+)"}],
+        }])
+        result = self._run("--wave", "116", "--root", str(self.root))
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertIn("got=35.119.99", result.stdout)
+
+    # W117 覆盖锚（外审 M12 堵口）：--expect-checks 与 spec 不符 ⇒ rc=2。
+    def test_expect_checks_mismatch_is_fault(self):
+        self._base()
+        result = self._run("--wave", "116", "--root", str(self.root),
+                           "--expect-checks", "2")
+        self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+        self.assertIn("checks 数 1 != --expect-checks 2", result.stdout)
+
+    def test_expect_checks_match_passes(self):
+        self._base()
+        result = self._run("--wave", "116", "--root", str(self.root),
+                           "--expect-checks", "1", "--expect-targets", "1")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    def test_expect_targets_mismatch_is_fault(self):
+        self._base()
+        result = self._run("--wave", "116", "--root", str(self.root),
+                           "--expect-targets", "5")
+        self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+        self.assertIn("targets 总数 1 != --expect-targets 5", result.stdout)
+
+    # W117 仓内自证：--selftest 六形态全过 ⇒ rc=0（外审可按纸复跑）。
+    def test_selftest_flag_is_green(self):
+        result = self._run("--selftest")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn("selftest: 6/6 形态符合预期", result.stdout)
 
 
 if __name__ == "__main__":

@@ -29,22 +29,36 @@ spec 文件：`<root>/evidence/raw/w<N>/numbers.json`
 语义（严格，写死）：
   - `source` / `target.file` 路径相对 `root`；`realpath` 前缀校验，
     绝对路径 / `..` / 逃逸 ⇒ rc=2；
-  - `source` 必须存在、pattern 至少命中 1 次，取值集合 = S
-    （|S|>1 允许，但打印 WARN 行 —— 源自身多值 = 口径未收敛，可见但不阻断）；
+  - `source` 必须存在、pattern 至少命中 1 次，取值集合 = S；
+    **|S|>1 ⇒ rc=2（W117 strict-source，外审 M14 堵口：源多值 = 口径未收敛，
+    旧版只 WARN 仍放行 ⇒ 「目标可挑源里任一值」等于没有对账）；同值重复
+    （如 note 与 summary 各写一遍同一值）去重后不触发**；
+  - pattern 多捕获组时取**全组拼接**为元组（如 `累计 35/119 = 29%` →
+    `35.119.29`）—— W117 外审堵口：只捕分子时「改百分比 / 改分母不红」；
   - 每个 `target`：文件必须存在（缺失 ⇒ rc=2）；pattern 至少命中 1 次，否则
     `optional` 为假 ⇒ rc=2（漏登），为真 ⇒ 打印 SKIP 行；命中值集合 = T，
     要求 `T ⊆ S`，否则 rc=1 并逐值打印
     `MISMATCH key=... file=... got=<v> expected∈<S>`；
+  - 覆盖锚（W117，外审 M12 堵口）：`--expect-checks` / `--expect-targets` 与
+    spec 的检查数 / 目标总数对账，不符 ⇒ rc=2 —— 从 spec 里静默删一个 target
+    （再在该文件里写错值）不再是无声漏检；CI 侧常量随波维护（漏改 ⇒ 红）；
+  - `--selftest`：仓内可复现的正/负控（W117，外审 E-117-09：旧负控依赖仓外
+    拷贝树、外审无法按纸复跑）—— 临时树构造「同值重复 / 异值源 / 比例篡改 /
+    漏登 target / 覆盖锚不符」五形态并断言退出码；
   - 只读文件、不写盘；UTF-8 `errors="replace"`；输出按 key / 文件名排序（确定性）；
-  - 末行定式：`summary: wave=w<N> checks=<n> mismatches=<m> faults=<f> rc=<rc>`。
+  - 末行定式：`summary: wave=<N> checks=<c> targets=<t> mismatches=<m> faults=<f> rc=<r>`。
+
+口径注记（W117，外审 EXT-F 澄清）：台账状态数（如 217/53/154/10）按「状态列字段」
+  计；行内注记引用的历史状态字面（如「维持 OPEN」）不计入 —— 两种计数口径不得混用。
 
 退出码：
   0 全一致；1 有值不一致；2 故障（spec 缺失 / 解析失败、源文件缺失、源模式 0 命中、
-  目标文件缺失、路径逃逸、spec 字段缺失）。
+  源多值、目标文件缺失、路径逃逸、spec 字段缺失、覆盖锚不符）。
 
 用法：
-  python3 scripts/number-reconcile.py --wave 116
-  python3 scripts/number-reconcile.py --wave latest
+  python3 scripts/number-reconcile.py --wave 117
+  python3 scripts/number-reconcile.py --wave 117 --expect-checks 6 --expect-targets 30
+  python3 scripts/number-reconcile.py --selftest          # 仓内正/负控（不需 spec）
   python3 scripts/number-reconcile.py --wave 115 --root <拷贝树>   # 负控：对拷贝树跑
 """
 
@@ -81,14 +95,21 @@ def _safe_path(root: str, rel_text):
 
 
 def _hits(text: str, pattern: str):
-    """返回 (values, err)。values 保留命中顺序；pattern 无分组时取整段命中。"""
+    """返回 (values, err)。values 保留命中顺序；pattern 无分组时取整段命中。
+
+    W117：有分组时取**全组拼接**（`35/119 = 29%` 三组 → `35.119.29`）——
+    只捕首组时「改百分比 / 改分母」不红（外审 EXT-E §三 实测）。
+    """
     try:
         rx = re.compile(pattern)
     except re.error as exc:
         return None, "正则无法编译：%s" % exc
     values = []
     for m in rx.finditer(text):
-        values.append((m.group(1) if m.groups() else m.group(0)).strip())
+        if m.groups():
+            values.append(".".join((g or "").strip() for g in m.groups()))
+        else:
+            values.append(m.group(0).strip())
     return values, None
 
 
@@ -150,12 +171,26 @@ def _load_spec(root: str, wave_label: str):
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="数字对账机器化：一个数字一个定义，其余载体只许转录（W116）")
-    parser.add_argument("--wave", required=True,
-                        help="波号：116 / w116 / latest（evidence/raw 下最大 wN）")
+        description="数字对账机器化：一个数字一个定义，其余载体只许转录（W116；"
+                    "W117 strict-source + 覆盖锚 + 仓内自证）")
+    parser.add_argument("--wave", required=False, default=None,
+                        help="波号：117 / w117 / latest（evidence/raw 下最大 wN）；"
+                             "--selftest 时可省")
     parser.add_argument("--root", default=None,
                         help="仓库根（默认本脚本上级目录；负控用拷贝树）")
+    parser.add_argument("--expect-checks", type=int, default=None,
+                        help="覆盖锚：spec 的 checks 数必须等于该值（W117，M12 堵口）")
+    parser.add_argument("--expect-targets", type=int, default=None,
+                        help="覆盖锚：spec 的 targets 总数必须等于该值（W117，M12 堵口）")
+    parser.add_argument("--selftest", action="store_true",
+                        help="仓内正/负控自证（W117，E-117-09），不需 spec / wave")
     args = parser.parse_args(argv)
+
+    if args.selftest:
+        return _selftest()
+
+    if not args.wave:
+        parser.error("--wave 必填（或用 --selftest）")
 
     root = (os.path.abspath(args.root) if args.root
             else os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -165,6 +200,7 @@ def main(argv=None) -> int:
     faults = 0
     mismatches = 0
     checks_count = 0
+    targets_count = 0
 
     if wave_err is not None:
         print("FAULT spec: %s" % wave_err)
@@ -219,6 +255,17 @@ def main(argv=None) -> int:
                 if not bad_target:
                     valid.append(item)
             checks_count = len(valid)
+            targets_count = sum(len(it["targets"]) for it in valid)
+            # W117 覆盖锚（M12 堵口）：spec 被静默删 check / 删 target 时，
+            # 与 CI 侧常量的对账断裂 ⇒ rc=2，不再是无声漏检。
+            if args.expect_checks is not None and checks_count != args.expect_checks:
+                print("FAULT spec: checks 数 %d != --expect-checks %d（覆盖锚："
+                      "漏登 check 即红）" % (checks_count, args.expect_checks))
+                faults += 1
+            if args.expect_targets is not None and targets_count != args.expect_targets:
+                print("FAULT spec: targets 总数 %d != --expect-targets %d（覆盖锚："
+                      "漏登 target 即红）" % (targets_count, args.expect_targets))
+                faults += 1
 
             for item in sorted(valid, key=lambda it: it["key"]):
                 key = item["key"]
@@ -246,8 +293,14 @@ def main(argv=None) -> int:
                     continue
                 s_sorted = sorted(s_set)
                 if len(s_sorted) > 1:
-                    print("WARN key=%s 源命中多值：{%s}（口径未收敛，仍按集合判）"
+                    # W117 strict-source（M14 堵口）：源多值 = 口径未收敛，旧版只 WARN
+                    # 仍放行 ⇒ T ⊆ S 退化成「目标可挑源里任一值」。现在直接 FAULT；
+                    # 同值重复（note 与 summary 各写一遍）去重后不触发。
+                    print("FAULT key=%s 源命中多值（strict-source）：{%s}"
+                          "（口径未收敛，拒绝放行；同值重复不算多值）"
                           % (key, ",".join(s_sorted)))
+                    faults += 1
+                    continue
 
                 for t in sorted(item["targets"], key=lambda it: it["file"]):
                     tgt = _safe_path(root, t["file"])
@@ -287,9 +340,100 @@ def main(argv=None) -> int:
         rc = 1
     else:
         rc = 0
-    print("summary: wave=%s checks=%d mismatches=%d faults=%d rc=%d"
-          % (wave_label, checks_count, mismatches, faults, rc))
+    print("summary: wave=%s checks=%d targets=%d mismatches=%d faults=%d rc=%d"
+          % (wave_label, checks_count, targets_count, mismatches, faults, rc))
     return rc
+
+
+# ---------------------------------------------------------------------------
+# W117 仓内正/负控自证（外审 E-117-09：旧负控依赖仓外拷贝树，外审无法按纸复跑）。
+# 五个形态全部在临时树里构造并断言「退出码 + 输出子串」；任一不符 ⇒ rc=1。
+# ---------------------------------------------------------------------------
+def _selftest() -> int:
+    import io
+    import json
+    import tempfile
+    from contextlib import redirect_stdout
+
+    def build(root, source_text, target_text, checks, source_name="g7_secretgate_w116.txt"):
+        spec_dir = os.path.join(root, "evidence", "raw", "w116")
+        os.makedirs(spec_dir, exist_ok=True)
+        os.makedirs(os.path.join(root, "docs"), exist_ok=True)
+        with open(os.path.join(spec_dir, "numbers.json"), "w", encoding="utf-8") as f:
+            json.dump({"wave": "w116", "checks": checks}, f, ensure_ascii=False)
+        with open(os.path.join(spec_dir, source_name), "w", encoding="utf-8") as f:
+            f.write(source_text)
+        with open(os.path.join(root, "docs", "w116-dispatch.md"), "w", encoding="utf-8") as f:
+            f.write(target_text)
+
+    scanned_check = {
+        "key": "scanned",
+        "source": "evidence/raw/w116/g7_secretgate_w116.txt",
+        "pattern": r"scanned=(\d+)",
+        "targets": [{"file": "docs/w116-dispatch.md", "pattern": r"scanned=(\d+)"}],
+    }
+    func_check = {
+        "key": "func_cum",
+        "source": "evidence/raw/w116/g9_funcshare_w116.txt",
+        "pattern": r"累计 (\d+)/(\d+) = (\d+)%",
+        "targets": [{"file": "docs/w116-dispatch.md",
+                     "pattern": r"累计 (\d+)/(\d+) = (\d+)%"}],
+    }
+
+    def run_case(title, setup, want_rc, want_sub, extra=()):
+        with tempfile.TemporaryDirectory(prefix="nr-selftest-") as td:
+            setup(td)
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = main(["--wave", "116", "--root", td] + list(extra))
+            out = buf.getvalue()
+        ok = rc == want_rc and (want_sub is None or want_sub in out)
+        print("%-6s %-28s rc=%d（期望 %d）%s"
+              % ("PASS" if ok else "FAIL", title, rc, want_rc,
+                 "" if ok else "—— 输出缺 %r 或 rc 不符" % want_sub))
+        return 0 if ok else 1
+
+    fails = 0
+    fails += run_case(
+        "同值重复正控",
+        lambda td: build(td, "scanned=1908\nscanned=1908\n", "scanned=1908\n",
+                         [scanned_check]),
+        0, "summary: wave=w116 checks=1 targets=1 mismatches=0 faults=0 rc=0")
+    fails += run_case(
+        "同值重复不算多值",
+        lambda td: build(td, "scanned=1908\nscanned=1908\n", "scanned=1908\n",
+                         [scanned_check]),
+        0, None)
+    # 上条还需断言输出无 FAULT：单独复核一次（同树重建代价可忽略）。
+    with tempfile.TemporaryDirectory(prefix="nr-selftest-") as td:
+        build(td, "scanned=1908\nscanned=1908\n", "scanned=1908\n", [scanned_check])
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            main(["--wave", "116", "--root", td])
+        if "FAULT" in buf.getvalue():
+            print("FAIL   同值重复不算多值 —— 输出含 FAULT")
+            fails += 1
+    fails += run_case(
+        "异值源 strict 必红",
+        lambda td: build(td, "scanned=1908\nscanned=1910\n", "scanned=1908\n",
+                         [scanned_check]),
+        2, "源命中多值（strict-source）")
+    fails += run_case(
+        "比例篡改必红（元组）",
+        lambda td: build(td, "累计 35/119 = 29%\n", "累计 35/119 = 99%\n",
+                         [func_check], source_name="g9_funcshare_w116.txt"),
+        1, "got=35.119.99")
+    fails += run_case(
+        "漏登 target 必红",
+        lambda td: build(td, "scanned=1908\n", "这里没有该数字\n", [scanned_check]),
+        2, "目标未命中（漏登）")
+    fails += run_case(
+        "覆盖锚 checks 不符必红",
+        lambda td: build(td, "scanned=1908\n", "scanned=1908\n", [scanned_check]),
+        2, "checks 数 1 != --expect-checks 2", extra=["--expect-checks", "2"])
+
+    print("selftest: %d/6 形态符合预期" % (6 - fails))
+    return 0 if fails == 0 else 1
 
 
 if __name__ == "__main__":

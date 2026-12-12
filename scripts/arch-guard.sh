@@ -481,6 +481,29 @@ g11_cap_ok() {
   [ "$n" -le "$cap" ]
 }
 
+# ---- G10 例外行数上限（W117，外审 EXT-F 发现1）----------------------------
+# 为什么需要这一张表：EXCEPTIONS["G10"] 的正则只锚「文件 = N 行 > 单文件上限 600」，
+# **不含行数** ⇒ 给 LiquidBottomTabs.kt 继续追加代码，命中行仍匹配正则、仍被当作
+# 例外跳过 ⇒ 豁免成了「永久免检」（与 G11 侧 W100 补 G11_EXCEPTION_CAPS 同型）。
+# 这里登记「当时的实测行数」：超过上限即判红（= 豁免面收窄到「不许再长」），
+# 缩短不受影响（≤ 上限即允许）。键 = 文件相对路径，值为登记时行数。
+# 拆分承诺（W2U-2）已在台账登记（W117-01 行）：本 cap 只防「例外面继续长」，
+# 出口仍是按视觉三层外提拆分。
+declare -A G10_EXCEPTION_CAPS=(
+  ["core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs.kt"]=1012
+)
+
+# G10 违规行还要求「实测行数 ≤ 登记上限」。解析失败一律返回 1（= 不放行）。
+g10_cap_ok() {
+  local ln="$1" n path cap
+  n=$(printf '%s' "$ln" | sed -n 's/.* = \([0-9][0-9]*\) 行.*/\1/p')
+  path=$(printf '%s' "$ln" | sed -n 's/^\(.*\.kt\) = [0-9].*/\1/p')
+  [ -n "$n" ] && [ -n "$path" ] || return 1
+  cap="${G10_EXCEPTION_CAPS[$path]:-}"
+  [ -n "$cap" ] || return 1
+  [ "$n" -le "$cap" ]
+}
+
 # =============================================================================
 # 基础设施
 # =============================================================================
@@ -647,8 +670,9 @@ guard_violation() {
       '⇒ '*) hints+=("$ln"); continue ;;
     esac
     if [ -n "$pat" ] && printf '%s\n' "$ln" | grep -qE -- "$pat"; then
-      # G11 追加行数上限（W100）：命中例外正则还不够，还必须不超过登记行数。
-      if [ "$id" = "G11" ] && ! g11_cap_ok "$ln"; then
+      # G11/G10 追加行数上限（W100 / W117）：命中例外正则还不够，还必须不超过登记行数。
+      if { [ "$id" = "G11" ] && ! g11_cap_ok "$ln"; } \
+         || { [ "$id" = "G10" ] && ! g10_cap_ok "$ln"; }; then
         kept+=("$ln")
       else
         skipped=$((skipped + 1))
