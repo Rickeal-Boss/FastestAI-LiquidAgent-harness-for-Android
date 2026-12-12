@@ -367,10 +367,18 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         return tmp, paper
 
     # 判据 ⑩ 正控：三处互证一致时必须零 FAULT（防「永远判红」的空转）。
+    # W118 ⑬：合成纸带 g10-exc 静默控制 OK 行（现役纸形态，缺行会被新锚判红）。
     def test_consistent_binding_passes(self):
         tmp, paper = self._binding_tree(self.SHA_B40, self.SHA_B40,
                                         self.SHA_A40, self.SHA_A40)
+        self._append_silent_ok(paper)
         self.assertEqual([], VM.check_paper_binding(str(paper), str(tmp)))
+
+    def _append_silent_ok(self, paper):
+        """给合成纸追加 g10-exc 静默控制 OK 行（selftest 实际输出形态）。"""
+        with open(str(paper), "a", encoding="utf-8") as f:
+            f.write("  OK    G10   例外行数上限：LiquidBottomTabs 追加即红"
+                    "（W117 cap 锚 1012）（独立控制，成功不占 PASS 口径，见上行注）\n")
 
     # 判据 ⑩ 负控（M10 堵口）：W114 真纸原样复制成 w116 纸 ⇒ 必须 FAULT。
     def test_copied_old_paper_is_fault(self):
@@ -665,6 +673,7 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
             "# index 合成", "base = " + base, "code_tree = pending",
             "final_evidence_tree = pending", "prev_final_evidence_tree = " + base,
         ]) + "\n", encoding="utf-8")
+        self._append_silent_ok(paper)
         self.assertEqual([], VM.check_paper_binding(str(paper), str(tmp)))
 
     # ------------------------------------------------------------------
@@ -746,6 +755,153 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
             sys.argv = orig_argv
         self.assertNotIn("波号钉死判据", out_hit)
         self.assertIn("发现的纸波号 w116 != --expect-wave 999", out_miss)
+
+    # ------------------------------------------------------------------
+    # W118（E-118-02 / S2-1 堵口）：expect_wave 钉进 check_index_anchors ——
+    # 伪造更大波号自洽假链（M13′）时 index 锚仍查期望波，不被 _latest_wave_dir 拖走。
+    # ------------------------------------------------------------------
+
+    def test_index_anchors_pinned_wave_ignores_larger_fake_dir(self):
+        tmp = self._mk_root("vm-w118-m13p-")
+        raw = tmp / "evidence" / "raw"
+        # 真实期望波 w116 的 index（prev = REGISTRY_SHA，登记表有）
+        wd = raw / "w116"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text("\n".join([
+            "# index 合成", "base = " + self.SHA_A40, "code_tree = pending",
+            "final_evidence_tree = pending",
+            "prev_final_evidence_tree = " + self.REGISTRY_SHA,
+        ]) + "\n", encoding="utf-8")
+        (tmp / "docs").mkdir()
+        (tmp / "docs" / "w105-dispatch.md").write_text(
+            "## 五、CI 四字段\n\n| `1` | Build | `" + self.REGISTRY_SHA + "` |\n",
+            encoding="utf-8")
+        # 伪造更大波号 w120 的 index（prev 指向不存在的假 sha）
+        fake = raw / "w120"
+        fake.mkdir()
+        (fake / "index.md").write_text("\n".join([
+            "# index 合成", "base = " + self.SHA_A40, "code_tree = pending",
+            "final_evidence_tree = pending",
+            "prev_final_evidence_tree = " + self.SHA_C40,
+        ]) + "\n", encoding="utf-8")
+        # 钉波 116：查 w116 的 index，假 w120 不被拖走（无 git ⇒ 只查登记表，
+        # REGISTRY_SHA 在表内 ⇒ 零 FAULT；若仍用 _latest_wave_dir 会查 w120 ⇒ FAULT）。
+        self.assertEqual([], VM.check_index_anchors(str(tmp), expect_wave=116))
+
+    def test_index_anchors_pinned_wave_missing_dir_is_fault(self):
+        tmp = self._mk_root("vm-w118-m13p-miss-")
+        faults = VM.check_index_anchors(str(tmp), expect_wave=116)
+        self.assertTrue(any("指定的证据目录不存在" in f for f in faults), faults)
+
+    def test_index_anchors_unpinned_keeps_latest_semantics(self):
+        # 回归：不传 expect_wave 保留 _latest_wave_dir 老口径（选最大波 w120）。
+        tmp = self._mk_root("vm-w118-m13p-old-")
+        raw = tmp / "evidence" / "raw"
+        wd = raw / "w116"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text("\n".join([
+            "# index 合成", "base = " + self.SHA_A40, "code_tree = pending",
+            "final_evidence_tree = pending",
+            "prev_final_evidence_tree = " + self.REGISTRY_SHA,
+        ]) + "\n", encoding="utf-8")
+        fake = raw / "w120"
+        fake.mkdir()
+        (fake / "index.md").write_text("\n".join([
+            "# index 合成", "base = " + self.SHA_A40, "code_tree = pending",
+            "final_evidence_tree = pending",
+            "prev_final_evidence_tree = " + self.SHA_C40,
+        ]) + "\n", encoding="utf-8")
+        (tmp / "docs").mkdir()
+        (tmp / "docs" / "w105-dispatch.md").write_text(
+            "## 五、CI 四字段\n\n| `1` | Build | `" + self.REGISTRY_SHA + "` |\n",
+            encoding="utf-8")
+        faults = VM.check_index_anchors(str(tmp))
+        self.assertTrue(any("登记表" in f for f in faults), faults)
+
+    # ------------------------------------------------------------------
+    # W118（E-118-03 / ⑩″）：纸 at 早于纸内最晚工具时间戳（追加内容不更新
+    # at 的三次实锤形态）⇒ 必红；at 晚于全部内容 ts ⇒ 不红。
+    # ------------------------------------------------------------------
+
+    def test_paper_at_older_than_body_ts_is_fault(self):
+        tmp, paper = self._at_anchor_git_tree(
+            "at   = 2026-12-11T17:55Z（追加附表后未更新 at）")
+        text = paper.read_text(encoding="utf-8")
+        text += ("note = ⑤ W117 主批 run：created 2026-12-12T05:08:07Z\n")
+        paper.write_text(text, encoding="utf-8")
+        faults = VM.check_paper_binding(str(paper), str(tmp))
+        self.assertTrue(any("早于纸内最晚工具时间戳" in f for f in faults), faults)
+
+    def test_paper_at_newer_than_body_ts_passes(self):
+        tmp, paper = self._at_anchor_git_tree(
+            "at   = 2099-01-01T00:00Z（晚于 BASE 与全部内容 ts）")
+        text = paper.read_text(encoding="utf-8")
+        text += ("note = ⑤ W117 主批 run：created 2026-12-12T05:08:07Z\n"
+                 "arch-guard-selftest: head = x  at = 2026-12-12T04:05:39Z\n")
+        paper.write_text(text, encoding="utf-8")
+        self._append_silent_ok(paper)
+        self.assertEqual([], VM.check_paper_binding(str(paper), str(tmp)))
+
+    # ------------------------------------------------------------------
+    # W118（E-118-06 / V9 堵口）：g6 纸缺 g10-exc 静默控制 OK 行 ⇒ 必红；
+    # 有该行 ⇒ 不红（正控防空转）。
+    # ------------------------------------------------------------------
+
+    def test_silent_control_ok_line_missing_is_fault(self):
+        tmp, paper = self._at_anchor_git_tree(
+            "at   = 2099-01-01T00:00Z（晚于 BASE 提交）")
+        faults = VM.check_paper_binding(str(paper), str(tmp))
+        self.assertTrue(any("缺静默控制 OK 行" in f for f in faults), faults)
+
+    def test_silent_control_ok_line_present_passes(self):
+        tmp, paper = self._at_anchor_git_tree(
+            "at   = 2099-01-01T00:00Z（晚于 BASE 提交）")
+        self._append_silent_ok(paper)
+        self.assertEqual([], VM.check_paper_binding(str(paper), str(tmp)))
+
+    # ------------------------------------------------------------------
+    # W118（E-118-01 / ⑭）：交付件占位字面 fail-closed 扫描。
+    # ------------------------------------------------------------------
+
+    def _deliverable_tree(self):
+        tmp = self._mk_root("vm-w118-ph-")
+        (tmp / "evidence" / "raw" / "w118").mkdir(parents=True)
+        (tmp / "docs" / "analysis").mkdir(parents=True)
+        return tmp
+
+    def test_placeholder_literal_in_deliverable_is_fault(self):
+        tmp = self._deliverable_tree()
+        (tmp / "evidence" / "raw" / "w118" / "index.md").write_text(
+            "# index\nAWAITING = ② 已回填（收尾批：`CODE_TREE_SHA`）\n",
+            encoding="utf-8")
+        faults = VM.check_placeholders(str(tmp), "118")
+        self.assertTrue(any("交付件占位字面" in f for f in faults), faults)
+
+    def test_placeholder_literal_in_dispatch_is_fault(self):
+        tmp = self._deliverable_tree()
+        (tmp / "docs" / "w118-dispatch.md").write_text(
+            "# dispatch\n功能占比累计 **FUNC_CUM_PLACEHOLDER** ⚠️\n",
+            encoding="utf-8")
+        faults = VM.check_placeholders(str(tmp), "118")
+        self.assertTrue(any("交付件占位字面" in f for f in faults), faults)
+
+    def test_placeholder_scan_clean_tree_passes(self):
+        tmp = self._deliverable_tree()
+        (tmp / "evidence" / "raw" / "w118" / "index.md").write_text(
+            "# index\nfinal_evidence_tree = pending\ncode_tree = pending\n",
+            encoding="utf-8")
+        (tmp / "docs" / "w118-dispatch.md").write_text(
+            "# dispatch\nBASE = `c645a9a0`（外部真值 push event before）\n",
+            encoding="utf-8")
+        self.assertEqual([], VM.check_placeholders(str(tmp), "118"))
+
+    def test_placeholder_scan_missing_wave_dir_is_fault(self):
+        tmp = self._mk_root("vm-w118-ph-miss-")
+        faults = VM.check_placeholders(str(tmp), "118")
+        self.assertTrue(any("指定的证据目录不存在" in f for f in faults), faults)
+        # 无 evidence/raw（latest 路径）同样 fail-closed。
+        faults2 = VM.check_placeholders(str(tmp))
+        self.assertTrue(any("无 w<N> 证据目录" in f for f in faults2), faults2)
 
 
 if __name__ == "__main__":

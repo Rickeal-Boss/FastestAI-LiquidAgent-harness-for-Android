@@ -268,19 +268,29 @@ env:
   # W117：+2 = ActiveSessionRegistryTest 冷启门闩 2 用例
   #   （awaitSettledSuspendsUntilTheSessionGateOpens / settleOpensTheGateWithoutActivation，
    #   外审 EXT-H §三 冷启窗口收口）⇒ 1112 + 2 = 1114。
-  EXPECTED_TESTS: '1114'
+  # W118：+2 = SandboxGateTest 2 用例
+  #   （gatedRootIsNotResolvedBeforeTheSessionGateOpens /
+  #   rootIsResolvedImmediatelyWhenGateIsAlreadyOpen，外审 P1 冷启沙箱文件页收口）
+  #   ⇒ 1114 + 2 = 1116。
+  EXPECTED_TESTS: '1116'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。
   #  CI 显式传本波号：number-reconcile 用 --wave $CURRENT_WAVE（不再 latest），
-  #  verify-manifests 用 --expect-wave 断言发现纸的波号。每波随 EXPECTED_TESTS
-  #  一起维护；忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
-  CURRENT_WAVE: '117'
+  #  verify-manifests 用 --expect-wave 断言发现纸的波号（W118 起 check_index_anchors /
+  #  ⑭ 占位符扫描同样按此波号取目录）。每波随 EXPECTED_TESTS 一起维护；
+  #  忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
+  CURRENT_WAVE: '118'
   # 【数字对账覆盖锚】W117（外审 E-117-04，M12 堵口）：spec 被静默删 check /
-  #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w117 numbers.json 维护
+  #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w118 numbers.json 维护
   #  （6 check × 5 target = 30）。
   RECONCILE_CHECKS: '6'
   RECONCILE_TARGETS: '30'
+  # 【覆盖面指纹锚】W118（外审 E-118-01，M12′ 堵口）：数量锚只钉「几个 target」
+  #  不钉「覆盖哪些位置」——等数量换靶后 rc=0。本常量 = w118 numbers.json 的
+  #  (key, file) 目标对集合 sha256（算法见 number-reconcile.py _spec_fingerprint
+  #  docstring，外审可按纸复算）；换靶 / 增删 target ⇒ 指纹变 ⇒ rc=2。
+  RECONCILE_SPEC_SHA: '6788c8449948c5e1b56111392039b75eca0611606c01ff703554c0a2566efa9e'
 
 jobs:
   # ===========================================================================
@@ -671,8 +681,10 @@ jobs:
           # 置于 run 块末位：前置失败会因 -e 遮蔽本步前段的 run 四字段差集检查（契约㉒ 优先）。
           # W117：--wave 显式波号（不再 latest，M13 堵口）+ --expect-checks/--expect-targets
           #  覆盖锚（M12 堵口：静默删 target 不再是无声漏检）。
+          # W118：--expect-spec-sha 覆盖面指纹锚（M12′ 堵口：等数量换靶必红）。
           python3 scripts/number-reconcile.py --wave "$CURRENT_WAVE" \
-            --expect-checks "$RECONCILE_CHECKS" --expect-targets "$RECONCILE_TARGETS"
+            --expect-checks "$RECONCILE_CHECKS" --expect-targets "$RECONCILE_TARGETS" \
+            --expect-spec-sha "$RECONCILE_SPEC_SHA"
 
       - name: Reconcile EXPECTED_TESTS with real @Test count
         # 【双向对账】roadmap §5.1 的「基线同步」判据，落在 CI 里而不是文档里。

@@ -284,6 +284,17 @@ class AppContainer(context: Context) {
         return toolRegistry()
     }
 
+    /**
+     * W118 冷启窗口（外审 P1 收口）：沙箱文件页专用 —— 先等会话指针拨定（引导成功）或
+     * 引导收口（失败兜底），再读当前会话的沙箱根。与 [toolRegistryWhenReady] 同一门闩
+     * （W117 只修了工具页，文件页 `init { refresh() }` 在 bootstrap 挂起期间仍读
+     * `sandboxes/default/workspace` 并把错误根固化整个 VM 生命周期）。
+     */
+    suspend fun activeSandboxRootWhenReady(): File {
+        activeSession.awaitSettled()
+        return activeSandboxRoot()
+    }
+
     /** W117：引导收口开闸（由 ConversationOps.bootstrap 的 finally 调用；activate 成功路径已开，此处兜失败）。 */
     fun settleSessionBootstrap() = activeSession.settle()
 

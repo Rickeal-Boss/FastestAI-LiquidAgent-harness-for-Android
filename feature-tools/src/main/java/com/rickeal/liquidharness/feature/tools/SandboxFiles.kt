@@ -159,11 +159,17 @@ internal fun needsLoad(
 /**
  * 沙箱浏览的 ViewModel。
  *
- * ## [root] 从哪来
+ * ## [sandboxRoot] 从哪来
  *
- * 由 `:app` 在组装导航时算好传进来（`AppContainer` 的数据目录下 `workspace/`）。
- * 本模块**刻意不依赖 `:core-data`**（见 `feature-tools/build.gradle.kts` 的模块边界注释），
- * 所以这里只认一个 `File` —— 也就顺带让本类可以在 JVM 单测里用临时目录直接构造。
+ * 由 `:app` 在组装导航时以 **suspend provider** 传入（`AppContainer` 的数据目录下
+ * `sandboxes/<sid>/workspace`）。本模块**刻意不依赖 `:core-data`**（见
+ * `feature-tools/build.gradle.kts` 的模块边界注释），所以这里只认一个挂起取根的
+ * lambda —— 也就顺带让本类可以在 JVM 单测里用临时目录直接构造。
+ *
+ * W118（外审 P1 收口）：provider 是 suspend —— 首次取根前先等会话引导收口
+ * （冷启指针未拨定不得读 `default` 沙箱根），与 W117 工具页 `ToolsViewModel` 的
+ * `registryProvider` 同一条纪律。根在 [refresh] 的 IO 段内解析后缓存为 [root]，
+ * VM 生命周期内不再漂移（沙箱是 Agent 随时在写的目录，但根本身按会话固定）。
  *
  * ## 能力边界
  *
@@ -174,10 +180,19 @@ internal fun needsLoad(
  * 失败一律折成 [SandboxError] 原因码，不抛给界面：读不到目录时必须能说清「是读不了」
  * 而不是「0 项」（后者会被读成「沙箱被清空了」）。
  */
-class SandboxFilesViewModel(private val root: File) : ViewModel() {
+class SandboxFilesViewModel(private val sandboxRoot: suspend () -> File) : ViewModel() {
 
     private val _state = MutableStateFlow(SandboxUiState())
     val state: StateFlow<SandboxUiState> = _state.asStateFlow()
+
+    /**
+     * 沙箱根（首次 [refresh] 时由 [sandboxRoot] 解析；VM 生命周期内不变）。
+     *
+     * `@Volatile`：[refresh] 在 viewModelScope 写、UI 线程读（[fileFor] 分享用）；
+     * 挂起解析完成前为 `default` 兜底（与 `ActiveSessionRegistry` 初值语义一致 ——
+     * 引导失败 settle 兜底路径读到它 = 旧行为，不崩）。
+     */
+    @Volatile private var root: File = File("sandbox-pending")
 
     /** 目录 → 该层子项。key 是**相对沙箱根**的段（根层 = 空 list）。展开过才存在。 */
     private val children = mutableMapOf<List<String>, List<SandboxEntry>>()
@@ -195,11 +210,23 @@ class SandboxFilesViewModel(private val root: File) : ViewModel() {
      * 刷新按钮的语义是「外面可能变了」：子目录缓存与展开集合一起清，否则模型刚写进去的
      * 深层文件会藏在旧缓存后面（用户看到的是刷新前的树）。展开态一并收起是代价，
      * 但它诚实 —— 刷新后不假装还记得你展开过什么。
+     *
+     * W118：取根经 [sandboxRoot]（suspend —— 等会话引导收口）在**协程体内**完成
+     * （`ioOrNull` 的 lambda 非挂起，provider 不得塞进去）；失败降级 READ，与目录
+     * 读失败同态。门闩未开前不触任何目录读取。
      */
     fun refresh() = viewModelScope.launch {
         _state.update { it.copy(loading = true, error = null) }
         children.clear()
         expanded.clear()
+        root = try {
+            sandboxRoot()
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            rebuild(error = SandboxError.READ)
+            return@launch
+        }
         val entries = ioOrNull { listDir(root, root) }
         if (entries == null) {
             rebuild(error = SandboxError.READ)
@@ -333,10 +360,10 @@ class SandboxFilesViewModel(private val root: File) : ViewModel() {
         }
     }
 
-    class Factory(private val root: File) : ViewModelProvider.Factory {
+    class Factory(private val sandboxRoot: suspend () -> File) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            SandboxFilesViewModel(root) as T
+            SandboxFilesViewModel(sandboxRoot) as T
     }
 }
 

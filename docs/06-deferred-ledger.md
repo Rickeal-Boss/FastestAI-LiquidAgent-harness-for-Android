@@ -2065,3 +2065,35 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 | 6 | g6 纸 head↔树绑定 | **本波升级为判据第六层**：⑪′ 全 40 位全串 + ⑪″ git 对象库锚 + ⑩′ at 内容锚 + 波号钉死 | 纸带 `wave`/`head`/`at`，index 四机器字段，承接链登记表全串对账 + git 锚 |
 | 7 | 方向 2 剩余口径 | 呈字面、不代裁 | 本波功能 13 行 / 净增 40 行；累计 **48/159 = 30.2%** ⚠️；周期 / 截止波 / 补救 / 是否违约未裁 |
 | 8 | UI 大改放行门禁 | ⛔（A–E 未核销；行位覆盖 ≠ 放行） | 未动（冷启修复为缺陷收口，非 UI 改版） |
+
+
+### W118 段（2026-12-12）— 判据射程与终态自洽收口波（四份回执聚合 + ⑩″/⑬ 双锚 + expect-wave 全局钉波 + 覆盖面指纹锚 + 冷启沙箱页门闩）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff 交接文档……现在继续以新方式进行；老规矩外审报告（四份）；MCP暂不测试；老规矩进行本地功能 adb 调试（工作空间里编译工具），老规矩推仓库及 CI 构建……收尾契约验收物按照新方式」。本波为**全幅收口波**：四份 W117 回执一次读 → E-POOL 去重聚合（原始 29 条 → 9 键，S1=4 / S2=3 / P3=2，来源覆盖 4/4）⇒ S1≥2 ⇒ 全幅批；一批 = 一套证据链 + 一个台账段（段 92 → 93）+ 一次外审（index.md 五段形态）。src/main 净增 41 行（冷启沙箱文件页门闩），`@Test` 1114 → 1116。
+
+> **批0 契约㉒ + 占位符回填（S1 一键）**：① W117 收尾批**真 tip** `c645a9a0` 双 run `48935124022`（Build，五 job 全 success）/`48935123970`（Secret scan）首笔补登 w105/w111-dispatch §五（公开 API 实取 completed/success/push@`c645a9a00`，created 2026-12-12T05:14:31Z）。② E-118-01：w117-dispatch 占位字面回填 `48/159 = 30.2%`（docs 非锁件）；w117 index 占位字面锁件勘误登记（见派单卡 §十）。W118 index `prev_final_evidence_tree` = `c645a9a0c009a20caec58082c12264f7db3d37fe`（链式承接）。W117 index 为锁件，**不回改**。
+
+> **批1 判据第七层（S1 三键 + S2 三键）**：⑩″ 纸 at ≥ 纸内最晚工具 ts（`PAPER_BODY_TS` 分钟截断；追加内容不更新 at 的三次实锤机械抓，E-118-06）；⑬ `SILENT_CONTROL_OK_LINES` 纸面锚（g6 纸必须含 g10-exc OK 行——V9「删守卫自证零判据察觉」堵口，E-118-05）；`check_index_anchors(root, expect_wave)` 按波号取 index 目录（M13′ 伪造更大波号链时 index 锚不被拖走，E-118-02）；`number-reconcile.py --expect-spec-sha` 覆盖面指纹锚（spec (key, file) 目标对集合 sha256 对账，等数量换靶必红——M12′ 堵口，E-118-03；`--selftest` 六→八形态）；⑭ `check_placeholders` 交付件占位字面 fail-closed 扫描（allowlist = 合法 CI 常量名，E-118-01 判据面）；test_w86 显式 SKIP（E-118-08 离线环境假红 → 可见跳过）。全套 Python 单测 119 → **130**（verify 44→51、占位符 ×4、nr selftest 八形态）。
+
+> **批1a 冷启沙箱文件页门闩（S1 一键 + 功能）**：`AppContainer.activeSandboxRootWhenReady()`（同 `toolRegistryWhenReady` 门闩——W117 只修了工具页，文件页 `init { refresh() }` 在 bootstrap 挂起期间读 `default` 根并固化整个 VM 生命周期，外审 P1）+ `SandboxFilesViewModel` 构造改 suspend provider（`refresh()` 协程体内取根，CancellationException 前置重抛）+ `AppNavHost` 换线 `container::activeSandboxRootWhenReady`。JVM 2 用例（门闩未开取根 0 次 / 开后恰 1 次）；真机**时序无关区分度正控**：default 沙箱写探针 → 冷启 → 立刻进文件页 ⇒ 探针未复显（修复前形态 = 显示探针）+ 当前会话探针复显 1 项（防「假 0 项」）+ rotate（旧=1/新=0）+ 分支（沿父 sid）回归。
+
+> **批2 闸门与证据链**：arch-guard PASS ok=27 vacuous=1 violation=0 fault=0（43695/46000 余 2305）；fulltest **1116/0/0/0**；selftest **52/52 PASS**（1488s 独占；g10-exc OK 行在链 = ⑬ 正控）；build APK 70111220 B sha256 `5f5cac1a…`（与 W117 同字节数、哈希不同）；w55 rc=0；w46 三路 0（scanned=1960）；verify rows=760（manifests 60 份）；number-reconcile 6/30/0/0 + `--selftest` 八形态 + W117 锁定 spec 回归 rc=0。真机：冷启文件页区分度正控 ✅ / rotate ✅ / 分支 ✅ / 14 工具 ✅ / journal 成对 0 孤儿（229/229）/ tmp 0 / 装机 sha256 逐字节一致 / deviceLogTail 2 行脱敏（pre_send_gate PASS）。
+
+> **批3 文档收口 + 勘误**：w117 锁件 5 条勘误登记不回改（index 占位字面 / 三纸 at 时间线 / g7 note 自相矛盾 / dispatch 措辞四形态·LINE_CAPS 23 条）；W118 交付件措辞统一（「LINE_CAPS 22 条 + G10 例外表 1 张」两表分列；「--selftest 八形态」）；全部交付件带尾换行。
+
+> **CONFLICT（1 处，主理席裁决留痕）**：EXT-I/EXT-I-2 判「⑩′/⑪′ 同源自声明绕过 = S1」vs EXT-J/EXT-K 判「attestation 未闭环 = P1 但已如实 ⓒ 可条件通过」。**裁决：维持 W117 ⓒ 口径**——⑩ 执行来源认证（CI selftest attestation + run id 绑定，+~26min/次）属流程变更待用户字面；可机器化子集本波落地（⑩″⑬⑭ + 指纹锚 + expect-wave 钉波）；「✅ 必红 / 全链零 FAULT」措辞统一降级为「声明绑定 + 条件成立时必红（git 可用时）」。
+
+> **常驻八件表**（对齐派单卡 §〇 / 验收物 §二 / 交接 §五）：
+
+| # | 事项 | 终态 | 本波处置 |
+|---|---|---|---|
+| 1 | 行数 46000 冻结（第 3 次也是最后一次扩容） | 绝对硬顶、不结转、触顶只拆不拓 | **43695/46000（余 2305）**；本波 src/main 净增 41（功能 13 / 注释 26 / 空行 2）；LINE_CAPS 22 条 + G10 例外表 1 张（两表分列口径）与 caps 锚未动 |
+| 2 | tip run 递归死结 | 执行口径维持；三选项终局待字面 | W117 收尾批真 tip `c645a9a0` 双 run 本波首笔补登（40hex）；本波 tip 由 W119 首笔补登记 |
+| 3 | 销账三件套 | 呈字面、不代裁 | 维持挂账、零销账（216/53/153/10 零动） |
+| 4 | 隐私历史重写 | 三选项待裁 | 不动、不 force-push；本波零新增设备标识 |
+| 5 | 分支隔离新语义（A5） | 呈字面、不代裁 | 未动 |
+| 6 | g6 纸 head↔树绑定 | **本波升级为判据第七层**：⑩″ at ≥ 纸内 ts + ⑬ 静默控制纸面锚 + expect-wave 钉 index 锚 + 覆盖面指纹锚 + ⑭ 占位符扫描 | 纸带 `wave`/`head`/`at`，index 四机器字段，⑩″⑬⑭ 纯文本锚 + ⑩′⑪″ git 条件锚（离线 NOTE 降级如实标注） |
+| 7 | 方向 2 剩余口径 | 呈字面、不代裁 | 本波功能 13 行 / 净增 41 行；累计 **61/200 = 30.5%** ⚠️；周期 / 截止波 / 补救 / 是否违约未裁 |
+| 8 | UI 大改放行门禁 | ⛔（A–E 未核销；行位覆盖 ≠ 放行） | 未动（冷启沙箱页修复为缺陷收口，非 UI 改版） |
+
+> **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w118/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43695/46000（余 2305）**；`fulltest` **1116/0/0/0**（= EXPECTED_TESTS '1116' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（23/14/11）；`w46` 三路 0（scanned=1965）；verify rows=760；功能占比：本波 13/41 = 31.7%，累计 **61/200 = 30.5%** ⚠️。

@@ -70,6 +70,11 @@ class QuadFormatTests(unittest.TestCase):
     """在真实仓树上对已知后到件核四元组（LF blob 口径）。"""
 
     def test_w86_late_anchor_known_value(self):
+        # W118（E-118-08）：离线副本树（无 .git）时 head=None ⇒ len(None) TypeError
+        # 曾被外审读成「119 全绿」的环境假红。显式 SKIP 声明环境依赖——带 git 的
+        # CI 全量行使，离线复跑跳过该条（可见，不是静默绿）。
+        if RLA.head_sha() is None:
+            self.skipTest("无 .git 环境（离线副本树）：head 元不可核，显式跳过而非假红")
         blob, sha, nbytes, head = RLA.quad_tuple(
             "evidence/raw/w86/check_anchors_w86_final.txt")
         self.assertEqual(

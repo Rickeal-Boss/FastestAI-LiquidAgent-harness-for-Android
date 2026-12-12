@@ -42,9 +42,16 @@ spec 文件：`<root>/evidence/raw/w<N>/numbers.json`
   - 覆盖锚（W117，外审 M12 堵口）：`--expect-checks` / `--expect-targets` 与
     spec 的检查数 / 目标总数对账，不符 ⇒ rc=2 —— 从 spec 里静默删一个 target
     （再在该文件里写错值）不再是无声漏检；CI 侧常量随波维护（漏改 ⇒ 红）；
+  - **覆盖面指纹锚（W118，外审 M12′ / E-118-01 堵口）**：数量锚只钉「几个 target」，
+    不钉「覆盖哪些位置」—— 等数量换靶（把一个 target 的 file 换成另一个文件、
+    总数仍 30）后 rc=0，被改坏的数字不再被任何 target 检查（EXT-I 实测 S1-2）。
+    `--expect-spec-sha <hex64>` 与 spec 的 (key, file) 目标对集合指纹对账：
+    指纹 = `"\n".join(sorted(f"{key}\t{file}"))` 的 sha256（pattern 不进指纹 ——
+    微调正则不算覆盖漂移，换靶才是打的形态）。CI 侧常量 `RECONCILE_SPEC_SHA`
+    随波维护（W118 spec 定稿后计算登记）；`--selftest` 增换靶负控形态；
   - `--selftest`：仓内可复现的正/负控（W117，外审 E-117-09：旧负控依赖仓外
     拷贝树、外审无法按纸复跑）—— 临时树构造「同值重复 / 异值源 / 比例篡改 /
-    漏登 target / 覆盖锚不符」五形态并断言退出码；
+    漏登 target / 覆盖锚不符 / 覆盖指纹正控 / 换靶必红」七形态并断言退出码；
   - 只读文件、不写盘；UTF-8 `errors="replace"`；输出按 key / 文件名排序（确定性）；
   - 末行定式：`summary: wave=<N> checks=<c> targets=<t> mismatches=<m> faults=<f> rc=<r>`。
 
@@ -58,11 +65,13 @@ spec 文件：`<root>/evidence/raw/w<N>/numbers.json`
 用法：
   python3 scripts/number-reconcile.py --wave 117
   python3 scripts/number-reconcile.py --wave 117 --expect-checks 6 --expect-targets 30
+  python3 scripts/number-reconcile.py --wave 117 --expect-spec-sha <hex64>   # W118 覆盖面指纹锚
   python3 scripts/number-reconcile.py --selftest          # 仓内正/负控（不需 spec）
   python3 scripts/number-reconcile.py --wave 115 --root <拷贝树>   # 负控：对拷贝树跑
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -169,6 +178,30 @@ def _load_spec(root: str, wave_label: str):
     return checks, 0
 
 
+def _spec_fingerprint(checks):
+    """W118（E-118-01 / M12′ 堵口）：spec 覆盖面指纹。
+
+    对 spec 声明的全部 `(key, file)` 目标对（按字符串排序后 `key\\tfile` 逐行拼接）
+    取 sha256。**pattern 不进指纹**：微调正则不算覆盖漂移，换靶（改 target 的 file）
+    才是数量锚堵不住的形态（EXT-I S1-2 实测：等数量换靶 ⇒ 派单卡被改坏的数字
+    不再被任何 target 检查）。外审可按纸复算：把 numbers.json 的 checks 逐条展开
+    成 `key\\tfile` 行、排序、拼接、sha256 即得。
+    """
+    pairs = []
+    for item in checks:
+        if not isinstance(item, dict):
+            continue
+        key = item.get("key")
+        targets = item.get("targets")
+        if not isinstance(key, str) or not isinstance(targets, list):
+            continue
+        for t in targets:
+            if isinstance(t, dict) and isinstance(t.get("file"), str):
+                pairs.append("%s\t%s" % (key, t["file"].strip().replace("\\", "/")))
+    pairs.sort()
+    return hashlib.sha256("\n".join(pairs).encode("utf-8")).hexdigest()
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="数字对账机器化：一个数字一个定义，其余载体只许转录（W116；"
@@ -182,6 +215,9 @@ def main(argv=None) -> int:
                         help="覆盖锚：spec 的 checks 数必须等于该值（W117，M12 堵口）")
     parser.add_argument("--expect-targets", type=int, default=None,
                         help="覆盖锚：spec 的 targets 总数必须等于该值（W117，M12 堵口）")
+    parser.add_argument("--expect-spec-sha", default=None,
+                        help="覆盖面指纹锚：spec 的 (key, file) 目标对集合 sha256 必须"
+                             "等于该值（W118，M12′ 堵口：等数量换靶必红）")
     parser.add_argument("--selftest", action="store_true",
                         help="仓内正/负控自证（W117，E-117-09），不需 spec / wave")
     args = parser.parse_args(argv)
@@ -266,6 +302,16 @@ def main(argv=None) -> int:
                 print("FAULT spec: targets 总数 %d != --expect-targets %d（覆盖锚："
                       "漏登 target 即红）" % (targets_count, args.expect_targets))
                 faults += 1
+            # W118 覆盖面指纹锚（M12′ / E-118-01 堵口）：数量对但换靶（等数量改
+            # target 的 file）时数量锚全绿 —— 被换掉的数字不再被任何 target 检查。
+            # 指纹对 (key, file) 集合对账，换靶必红；pattern 微调不算漂移。
+            if args.expect_spec_sha is not None:
+                fp = _spec_fingerprint(checks)
+                if fp != args.expect_spec_sha.strip().lower():
+                    print("FAULT spec: 覆盖面指纹不符（换靶 / 增删 target 嫌疑，"
+                          "M12′ 堵口）：actual=%s expected=%s"
+                          % (fp, args.expect_spec_sha.strip().lower()))
+                    faults += 1
 
             for item in sorted(valid, key=lambda it: it["key"]):
                 key = item["key"]
@@ -432,7 +478,27 @@ def _selftest() -> int:
         lambda td: build(td, "scanned=1908\n", "scanned=1908\n", [scanned_check]),
         2, "checks 数 1 != --expect-checks 2", extra=["--expect-checks", "2"])
 
-    print("selftest: %d/6 形态符合预期" % (6 - fails))
+    # W118（E-118-01 / M12′ 堵口）：覆盖面指纹锚两形态。
+    # 等数量换靶（target 的 file 换成另一文件）时 checks/targets 数量锚全绿 ——
+    # 指纹锚对 (key, file) 集合对账，换靶必红。
+    swapped_check = {
+        "key": "scanned",
+        "source": "evidence/raw/w116/g7_secretgate_w116.txt",
+        "pattern": r"scanned=(\d+)",
+        "targets": [{"file": "docs/handoff-20261211-wave116.md",
+                     "pattern": r"scanned=(\d+)"}],
+    }
+    fails += run_case(
+        "覆盖指纹正控",
+        lambda td: build(td, "scanned=1908\n", "scanned=1908\n", [scanned_check]),
+        0, None, extra=["--expect-spec-sha", _spec_fingerprint([scanned_check])])
+    fails += run_case(
+        "换靶必红（指纹不符）",
+        lambda td: build(td, "scanned=1908\n", "scanned=1908\n", [swapped_check]),
+        2, "覆盖面指纹不符",
+        extra=["--expect-spec-sha", _spec_fingerprint([scanned_check])])
+
+    print("selftest: %d/8 形态符合预期" % (8 - fails))
     return 0 if fails == 0 else 1
 
 

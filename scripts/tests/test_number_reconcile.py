@@ -186,7 +186,8 @@ class NumberReconcileTests(unittest.TestCase):
     def test_selftest_flag_is_green(self):
         result = self._run("--selftest")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn("selftest: 6/6 形态符合预期", result.stdout)
+        # W118：六形态 → 八形态（增覆盖指纹正控 / 换靶必红负控）。
+        self.assertIn("selftest: 8/8 形态符合预期", result.stdout)
 
 
 if __name__ == "__main__":
