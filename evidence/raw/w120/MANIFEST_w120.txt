@@ -2,17 +2,17 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-0daafb034e20927e3f35885f83780904a498d01c479b4a64ede91fbd5d28a201  1635  evidence/raw/w120/g0_ci_runs_w120.txt
-1db29095efd5b7be3d0b98332e32ff38751fe2df378a05a92c72b91a5fdbd4c8  1582  evidence/raw/w120/g10_number_reconcile_w120.txt
-851a586dd7bedcff422f2608e9beeec31da498c5063efeb775aa5ed19cec62f5  866  evidence/raw/w120/g11_python_tests_w120.txt
-f660c8c6c67949371ed8a3edd876a4b8f832d5a150e56a4b04d39bc6fdbab215  5499  evidence/raw/w120/g1_archguard_w120.txt
-c383495ce2c1bd4b7df168b36f60ca001d7ddd05ed65ad30c20e7225fbb58cef  908  evidence/raw/w120/g2_w55_w120.txt
-1bd2c9ac457347ea9024795ca09127805c6bf9f40480243989f898be618d3db7  2138  evidence/raw/w120/g3_fulltest_w120.txt
-6cf4a933759bccdb2de9317f569ea94f275e98fc9ff50775046d3d402d7ed824  1337  evidence/raw/w120/g4_build_w120.txt
-e32907577fecb3ca404bab2714dd0f8cf34421995f00e1b698a9a41c84b0d929  1982  evidence/raw/w120/g5_device_w120.txt
-24e89843b8db693242002c68442c8c212cd296089956e4c414aed99f061818d8  6348  evidence/raw/w120/g6_selftest_w120.txt
-dd1d8a966e95a8541fa361eedba0d1736c7a49da7e8d421bfedaa8d17537561a  1174  evidence/raw/w120/g7_secretgate_w120.txt
-d35324d5eb7f666e20c2f3eae81e6ca9e90b8c9b0b0653beeb25f447d034ccf0  7163  evidence/raw/w120/g8_selftest_paper_w120.txt
-d31254f71187bcc951449e3dffb485b37f89d503c02ff30f98fb3f3ebbfac76b  1172  evidence/raw/w120/g9_funcshare_w120.txt
-53500e4d08c81cd55614fc764c81b26dcadff34b94300c20da7c45fd6666803a  7367  evidence/raw/w120/index.md
+5201b318c36efbc870b81a23fc9502599ea76591c3a9530583a3554ce3791428  2206  evidence/raw/w120/g0_ci_runs_w120.txt
+bbc72b633f94492c0ede80fec1d97ac6b4734b29e961c60eead5b09a2769bed3  1711  evidence/raw/w120/g10_number_reconcile_w120.txt
+6394cbdd83957ce8d54909cfdc29461a079fbf0b7e611c4bf0034bdc2140ff8d  995  evidence/raw/w120/g11_python_tests_w120.txt
+d6e267deb1fcb159a2e4529e52bb2874f1c0ae4b4548319450c754aca0ba7fb3  5628  evidence/raw/w120/g1_archguard_w120.txt
+80fa749992878faa70f969774a49ea5360e3c936da01ebed3e1af06116d48cd6  1037  evidence/raw/w120/g2_w55_w120.txt
+758da5ea5114b86aaf046d2814711553fc5a5901c2ed1e82a4e8b8e8783dc2f5  2267  evidence/raw/w120/g3_fulltest_w120.txt
+15a7f316bbbff4e6f2cd31ab25ecf9dbeacb05e68aa2bcadfff80dad94a963b6  1466  evidence/raw/w120/g4_build_w120.txt
+764f889337595693a1a686c684f31584218bf07f21667939e92ed6b9b78a4b16  2111  evidence/raw/w120/g5_device_w120.txt
+bff4fbca857c99918e94352dd3fba27f595f63d70ba41d303896f94aa104cdec  6477  evidence/raw/w120/g6_selftest_w120.txt
+88f3408a797643965ca12c8067ab66311cce9397e4396ca13b7532479201c2d5  1303  evidence/raw/w120/g7_secretgate_w120.txt
+28b0dea4a09ff029872857966718bf1161186e3dd60162b06fdb756d4b36188b  7292  evidence/raw/w120/g8_selftest_paper_w120.txt
+47bb5ce00a8c9312892a5dbb1f5b61428185d879705ee4657c250674667dbefc  1301  evidence/raw/w120/g9_funcshare_w120.txt
+d27f723b745fa8d608bbe43042fc5c242b3188b768b29bbe8c6d36e99cf108e8  7400  evidence/raw/w120/index.md
 5b5bcf3e5d7a3ac58148ab9b7823c3183a9152e5b8358b385c9440a66f11f1db  8416  evidence/raw/w120/numbers.json

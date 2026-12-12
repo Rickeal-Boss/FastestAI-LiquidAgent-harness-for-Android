@@ -1,9 +1,10 @@
 # g3 — 全量单测（fulltest，20 模块 + 2 豁免）
 wave = w120
 head = 04c51d2ca03037f384f91ab56a2fa7384600a950
+commit = 75d143551913f524c379354d7ee9eeedc2893b05（W120 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh（仓库根）
-at   = 2026-12-12T13:55Z
+at   = 2026-12-12T14:39Z
 note = 1117/0/0/0（skipped=0）= build.yml `EXPECTED_TESTS '1117'` 同笔。本波 src/main Kotlin diff = 0
        ⇒ 用例数与 W119 终态一致（1117）。TEST-*.xml 解析口径（gradle 的 N tests completed 残缺口径不采信）。
 -------------------------------------------------------------------

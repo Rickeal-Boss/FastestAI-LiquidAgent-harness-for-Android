@@ -1,14 +1,15 @@
-# verify-manifests 终态绿纸（W120 主批；收尾批重生成终态）
+# verify-manifests 终态绿纸（W120 收尾批终态）
 wave = w120
 head = 04c51d2ca03037f384f91ab56a2fa7384600a950
-dirty = yes（工作树取证：全部证据件 + MANIFEST 落盘后终跑）
+commit = 75d143551913f524c379354d7ee9eeedc2893b05（W120 主批交付树，收尾批回填）
+dirty = yes（工作树取证：全部证据件 + MANIFEST + 收尾批补录落盘后终跑）
 cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave 120
-at   = 2026-12-12T14:30Z
+at   = 2026-12-12T14:39Z
 note = 终态：62 manifests / 788 rows / ok=787 / bad=0 / selfref=1 / faults=0 rc=0；绿纸不入 MANIFEST（late
-       arrival，既有口径）。head 行取 BASE（⑩′ 与 ⑯-c 复核口径；收尾批重生成时 head 仍写 BASE）。
-       ⑯-d 在主批阶段 NOTE 降级（code_tree=pending），收尾批回填 code_tree 后真实行使。
+       arrival，既有口径）。head 行取 BASE（⑩′ 与 ⑯-c 复核口径）。⑯-d 收尾批真实行使：code_tree=75d14355，
+       本批对证据纸的改动（commit/at 行 + g0 追加）全在白名单内 ⇒ 零 FAULT。
 -------------------------------------------------------------------
-verify-manifests: head = 04c51d2ca03037f384f91ab56a2fa7384600a950  ts = 2026-12-12T14:30:11Z
+verify-manifests: head = 75d143551913f524c379354d7ee9eeedc2893b05  ts = 2026-12-12T14:39:44Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK
@@ -73,4 +74,3 @@ verify-manifests: head = 04c51d2ca03037f384f91ab56a2fa7384600a950  ts = 2026-12-
   evidence/raw/w99/MANIFEST_w99.txt  rows=8  verified=8  selfref=0  backslash=0  OK
 summary: manifests=62 rows=788 ok=787 bad=0 selfref=1 faults=0 backslash=31  rc=0
 selftest-paper: evidence/raw/w120/g6_selftest_w120.txt  head=04c51d2ca030…  total=52  pass=52  cases=48  自洽 OK
-NOTE  paper-stability: code_tree 为 pending / 缺失（主批阶段），⑯-d 收尾批内容稳定锚待收尾批回填后行使

@@ -1,9 +1,10 @@
 # g8 — selftest-paper 判据（⑨–⑫ + 第九层 + ⑯-d 正控）
 wave = w120
 head = 04c51d2ca03037f384f91ab56a2fa7384600a950
+commit = 75d143551913f524c379354d7ee9eeedc2893b05（W120 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave 120（CI 同款）
-at   = 2026-12-12T14:29Z
+at   = 2026-12-12T14:39Z
 note = rc=0（零 FAULT；62 manifests / 788 rows / ok=787 / bad=0 / selfref=1）。第九层判据在链：
        ⑯-d（code_tree=pending ⇒ NOTE 降级，收尾批回填后行使）/ ⑬ 函数体 / ⑮ 语义族 / 命中数锚（reconcile 侧）。
        离线副本树的两条 git NOTE（⑩′ / ⑪″）属环境面，如实标注。

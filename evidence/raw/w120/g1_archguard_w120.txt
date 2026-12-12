@@ -1,9 +1,10 @@
 # g1 — 架构守卫（arch-guard，仓库根执行；W120 G24 扩五锚）
 wave = w120
 head = 04c51d2ca03037f384f91ab56a2fa7384600a950
+commit = 75d143551913f524c379354d7ee9eeedc2893b05（W120 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：本波判据件 + 守卫脚本收口）
 cmd  = bash scripts/arch-guard.sh（仓库根；TMPDIR 指向工作区 _scratch）
-at   = 2026-12-12T13:45Z
+at   = 2026-12-12T14:39Z
 note = W120 G24 由三锚扩**五锚**（外审 M3/M4：工具页两接线点改坏旧三锚全绿 —— 补 ①′ toolRegistryWhenReady
        走 readWhenSettled / ③′ AppNavHost 绑 container::toolRegistryWhenReady；S2-2：② 排除注释行）。
        守卫条数 29 不变（G24 内部扩锚）、ok=28 不变；G9 十面一致未动；LINE_CAPS 22 条 + G10 例外表 1 张
