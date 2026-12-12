@@ -1,10 +1,10 @@
 # g1 — 架构守卫（arch-guard，仓库根执行；W119 新增 G24 门闩接线锚）
 wave = w119
 head = 44b1a7bdce275aecd98731b187724ece1594c577
-commit = pending（主批提交后由收尾批回填）
+commit = f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5（W119 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：本波判据件 + Kotlin 门闩下沉）
 cmd  = bash scripts/arch-guard.sh（仓库根；TMPDIR 指向工作区 _scratch）
-at   = 2026-12-12T10:39Z
+at   = 2026-12-12T11:30Z
 note = W119 新增 G24「冷启门闩生产唯一实现 + 接线锚」（三锚：AppContainer 门面走 readWhenSettled /
        readWhenSettled 取体含 awaitSettled() 且取体行数 ≥2 / AppNavHost 绑 container::activeSandboxRootWhenReady）。
        ok 27→28、header 28→29 条（「零新增 G 编号」守恒口径本波显式变更，登记于 index ③ 与交接 §八）。

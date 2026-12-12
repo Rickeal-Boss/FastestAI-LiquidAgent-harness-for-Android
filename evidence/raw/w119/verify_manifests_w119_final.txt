@@ -1,15 +1,15 @@
 # verify-manifests 终态绿纸（W119 收尾批）
 wave = w119
 head = 44b1a7bdce275aecd98731b187724ece1594c577
-commit = pending（主批提交后由收尾批回填）
+commit = f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5（W119 主批交付树，收尾批回填）
 dirty = yes（工作树取证：全部证据件 + MANIFEST + 收尾批补录落盘后终跑）
 cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave 119
-at   = 2026-12-12T11:25Z
+at   = 2026-12-12T11:30Z
 note = 终态：61 manifests / 774 rows / ok=773 / bad=0 / selfref=1 / faults=0 rc=0；绿纸不入 MANIFEST（late
-       arrival，既有口径）。head 行为 BASE（与 W118 绿纸取当时 HEAD 的例外口径不同 —— 本波绿纸在收尾批
+       arrival，既有口径）。head 行取 BASE（与 W118 绿纸取当时 HEAD 的例外口径不同 —— 本波绿纸在收尾批
        生成，head 仍写 BASE，便于 ⑩′ 与 ⑯-c 复核；index ④ 已说明）。
 -------------------------------------------------------------------
-verify-manifests: head = 44b1a7bdce275aecd98731b187724ece1594c577  ts = 2026-12-12T11:23:52Z
+verify-manifests: head = f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5  ts = 2026-12-12T11:30:35Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

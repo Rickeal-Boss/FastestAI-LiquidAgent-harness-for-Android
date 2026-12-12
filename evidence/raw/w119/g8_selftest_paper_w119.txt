@@ -1,10 +1,10 @@
 # g8 — selftest-paper 判据（⑨–⑫ + 第八层：⑩″ 全纸时间线 / ⑬ 脚本+纸面双锚 / ⑭ 扩面 / ⑫ 钉波 / ⑮ 措辞 / ⑯-b / ⑯-c）
 wave = w119
 head = 44b1a7bdce275aecd98731b187724ece1594c577
-commit = pending（主批提交后由收尾批回填）
+commit = f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5（W119 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：全部证据件 + MANIFEST 落盘后终跑）
 cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave 119
-at   = 2026-12-12T11:36Z
+at   = 2026-12-12T11:30Z
 note = **rc=0**；61 manifests / 774 rows / ok=773 / bad=0 / selfref=1 / faults=0；本波 g6 纸
        `head=44b1a7bdce27… total=52 pass=52 cases=48 自洽 OK`。第八层判据全部在链：⑩″ 对本波全部
        证据纸（含 g0 / 本绿纸）查 at 下界与上界、⑬ 脚本锚 + 纸面 OK 行、⑭ 扩面（numbers/证据纸/台账段）、

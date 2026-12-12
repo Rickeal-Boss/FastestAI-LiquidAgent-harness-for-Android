@@ -1,10 +1,10 @@
 # g5 — 真机行使（冷启沙箱文件页区分度正控 + rotate + 工具页 + journal + 装机身份）
 wave = w119
 head = 44b1a7bdce275aecd98731b187724ece1594c577
-commit = pending（主批提交后由收尾批回填）
+commit = f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5（W119 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：真机有线 adb，工作空间绝对路径；探针已清理恢复原状）
 cmd  = 装机 → 布 default / 当前会话双探针 → 冷启 → 文件页；新对话 rotate → 文件页；设置 → Agent 工具；journal；装机 sha256
-at   = 2026-12-12T10:36Z
+at   = 2026-12-12T11:30Z
 note = 冷启文件页「共 1 项」且为当前会话探针 = 门闩开后读当前会话根 ✅；default 探针全程未复显 ✅
        （区分度正控：修复前形态 = 读 default 根会显示 default 探针）；rotate 后新 sid「共 0 项」
        （旧会话 1 项 / 新 0 项判别保持）✅；工具页「共 14 个 · 已启用 14 个」✅；journal 229/229 成对

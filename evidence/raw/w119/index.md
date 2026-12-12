@@ -5,7 +5,7 @@
 > **声明绑定 + 条件成立时必红（git 可用时）**，不指执行来源验证（⑩ attestation 仍为 ⓒ）。
 
 base = 44b1a7bdce275aecd98731b187724ece1594c577
-code_tree = pending
+code_tree = f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5
 final_evidence_tree = pending
 prev_final_evidence_tree = 44b1a7bdce275aecd98731b187724ece1594c577
 
@@ -14,8 +14,9 @@ prev_final_evidence_tree = 44b1a7bdce275aecd98731b187724ece1594c577
 - BASE（上一批最终证据树）= `44b1a7bdce275aecd98731b187724ece1594c577`（W118 收尾批真 tip）。
 - 契约㉒ 补登：W118 收尾批双 run `48957520827`（Build）/ `48957520854`（Secret scan）已由本波首笔补入
   `docs/w105-dispatch.md` §五（公开 API 实取 completed/success/push，`created` 2026-12-12T09:24:52Z）。
-- 代码树（本波主批）与最终证据树（本波收尾批）在本索引提交时尚未产生 ⇒ `pending`；由下一批 index
-  的 `prev_final_evidence_tree` 承接。三术语：BASE / 代码树 / 最终证据树。
+- 代码树 = `f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5`（本波主批，收尾批回填）；最终证据树 = 本波收尾批
+  提交（提交不能包含自身 sha ⇒ `pending`），由下一批 index 的 `prev_final_evidence_tree` 承接。
+  三术语：BASE / 代码树 / 最终证据树。
 
 ## ② 增量
 

@@ -1,10 +1,10 @@
 # g6 — 守卫自测全套（scripts/arch-guard-selftest.sh，独占）
 wave = w119
 head = 44b1a7bdce275aecd98731b187724ece1594c577
-commit = pending（主批提交后由收尾批回填）
+commit = f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5（W119 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：全套 selftest 独占串行，与 fulltest 绝不并发）
 cmd  = bash scripts/arch-guard-selftest.sh（48 条 CASES + 4 条循环外独立控制 = 52；g10-exc 静默独立控制）
-at   = 2026-12-12T11:21Z
+at   = 2026-12-12T11:30Z
 note = 全套 **52/52 PASS**（1624s，独占串行；与 fulltest 绝不并发）。CASES 48 + 控制 4 计数口径冻结
        （= ⑨ 常量）；g10-exc 静默 OK 行在链（⑬ 纸面锚正控）。本波判据脚本新增 ⑩″⑬⑭⑫⑮⑯-b⑯-c 与
        指纹 v2、arch-guard G24（第 29 条）—— 全部走既有 48 CASES 的变异自证链，未改 CASES 数组。
