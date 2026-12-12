@@ -1975,10 +1975,60 @@ g23() {
   fi
 }
 
+# G24：冷启门闩「生产唯一实现 + 接线」静态锚（W119，外审 P1-1 收口）。
+# W118 的 SandboxGateTest 测的是测试内私有纯函数（生产 *.kt 零引用）—— 删掉
+# `AppContainer.activeSandboxRootWhenReady` 里的 `awaitSettled()` 后 JVM 用例仍全绿
+# （外审变异实测 BUILD SUCCESSFUL）。W119 把「等门闩再一次读值」下沉为
+# `ActiveSessionRegistry.readWhenSettled`（生产唯一实现，JVM 判据直接行使），
+# 本锚再钉住**接线不被绕过**：三处必须同时成立，否则绕过共用实现即红。
+g24() {
+  local id="G24" desc="冷启门闩生产唯一实现 + 接线锚（readWhenSettled）"
+  local container registry navhost body1 body2 missing detail
+  container=core-data/src/main/java/com/rickeal/liquidharness/core/data/AppContainer.kt
+  registry=core-data/src/main/java/com/rickeal/liquidharness/core/data/ActiveSessionRegistry.kt
+  navhost=app/src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt
+  missing=0
+  detail=""
+  if [ ! -f "$container" ] || [ ! -f "$registry" ] || [ ! -f "$navhost" ]; then
+    guard_fault "$id" "$desc" "门闩三文件缺失（$container / $registry / $navhost）" \
+      "⇒ 冷启沙箱根门闩无法核验（fail-closed）。"
+    return
+  fi
+  # ① 沙箱根门面必须经生产唯一实现（Kotlin 尾随 lambda：`readWhenSettled { ... }`，
+  #   不是 `readWhenSettled(` —— W119 首跑即因正则少这一个形态而误红，记录在此）。
+  body1=$(sed -n '/^    suspend fun activeSandboxRootWhenReady(/,/^    }/p' "$container" 2>/dev/null)
+  if ! printf '%s\n' "$body1" | grep -qE 'readWhenSettled[[:space:]]*[{(]'; then
+    missing=1; detail="$detail activeSandboxRootWhenReady 未走 readWhenSettled；"
+  fi
+  # ② 唯一实现体内必须仍有挂起等待（删 awaitSettled 是本守卫的靶心）。
+  #   起点锚定 `^    suspend fun <R> readWhenSettled(`：不锚定会先命中 KDoc / 调用点。
+  body2=$(sed -n '/^    suspend fun <R> readWhenSettled(/,/^    }/p' "$registry" 2>/dev/null)
+  local body2_lines
+  body2_lines=$(printf '%s\n' "$body2" | grep -c '' 2>/dev/null || echo 0)
+  if [ "${body2_lines:-0}" -lt 2 ]; then
+    # 取体为空/残片时 grep 可能匹配到别处 ⇒ 假绿；先断言行数（W119 外审席补口）。
+    missing=1; detail="$detail readWhenSettled 取体行数 $body2_lines < 2（函数被删/形态漂移）；"
+  elif ! printf '%s\n' "$body2" | grep -q 'awaitSettled()'; then
+    missing=1; detail="$detail readWhenSettled 缺 awaitSettled()（门闩被删）；"
+  fi
+  # ③ 文件页接线必须绑 WhenReady 门面（绑裸 activeSandboxRoot 是旧缺陷形态）。
+  if ! grep -q 'container::activeSandboxRootWhenReady' "$navhost" 2>/dev/null; then
+    missing=1; detail="$detail AppNavHost 未绑定 activeSandboxRootWhenReady；"
+  fi
+  scan_declare 3   # 目标集 = 三个锚点（文件缺失已在上方判 FAULT）
+  if [ "$missing" -eq 0 ]; then
+    guard_ok "$id" "$desc" "readWhenSettled 唯一实现 + awaitSettled + AppNavHost 接线 三锚齐"
+  else
+    guard_violation "$id" "$desc" "$detail" \
+      "⇒ 冷启门闩可能被「简化」掉而全链仍绿（W118 外审 P1-1 实证：删生产 awaitSettled 后 JVM 用例 BUILD SUCCESSFUL）。" \
+      "⇒ 处置：门闩读口只走 ActiveSessionRegistry.readWhenSettled；AppNavHost 绑 container::activeSandboxRootWhenReady。"
+  fi
+}
+
 # =============================================================================
 # 主流程
 # =============================================================================
-echo "================ arch-guard（28 条） ================"
+echo "================ arch-guard（29 条） ================"
 # W93（第四份外审 D3 最小切口）：抬头**生产点内置脱敏** —— 过去是把 arch-guard
 # 原始输出拷进证据前人工 sed（W83/W85/W91/W92 四波同型返工，W92 批B 因此首跑判红）。
 # 这里直接输出 `<workspace>` 形态：本机绝对路径不进任何下游制品，人工步骤消失。
@@ -1997,7 +2047,7 @@ echo "head = $AG_HEAD  at = $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 hr
 g1; g2; g3; g4; g5; g6; g7; g8; g9
 g10; g11; g12; g13; g14; g15; g16; g17; g18; g19
-g20; g21; g22; g23
+g20; g21; g22; g23; g24
 hr
 printf 'OK=%s  VACUOUS=%s  VIOLATION=%s  SELF_FAULT=%s\n' \
   "$OK_COUNT" "$VACUOUS_COUNT" "$VIOLATION_COUNT" "$FAULT_COUNT"

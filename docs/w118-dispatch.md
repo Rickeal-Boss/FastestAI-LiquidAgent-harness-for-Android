@@ -119,7 +119,7 @@
 | arch-guard | PASS ok=27 vacuous=1 violation=0 fault=0；22 模块；G9 十面一致（caps锚=294e1578）；**43695/46000（余 2305）** | `g1_archguard_w118.txt` |
 | fulltest | **1116/0/0/0**（= EXPECTED_TESTS '1116' 同笔；22 模块 + 2 豁免） | `g3_fulltest_w118.txt` |
 | selftest | **52/52 PASS**（独占；CASES 48 + 控制 4；g10-exc 静默 OK 在链 = ⑬ 锚正控） | `g6_selftest_w118.txt` |
-| 编译 | BUILD SUCCESSFUL + APK sha256 `5f5cac1a…7b3e`（70119762 B） | `g4_build_w118.txt` |
+| 编译 | BUILD SUCCESSFUL + APK sha256 `5f5cac1a…7b3e`（70111220 B） | `g4_build_w118.txt` |
 | w55 / w46 | rc=0（23/14/11）/ 三路 0（scanned=1965） | `g2` / `g7` |
 | 真机 | 冷启沙箱文件页区分度正控（default 探针不复显）+ 14 工具 + rotate / 分支回归 + journal 成对 + 装机 sha256 比对 + deviceLogTail 脱敏 | `g5_device_w118.txt` |
 | CI 四字段 | W117 收尾批双 run 补登（40hex）+ 正控 rc=0 / 负控 rc=1；W118 主批双 run 收尾批同波补录 | `g0_ci_runs_w118.txt` |
@@ -166,7 +166,7 @@ python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave 118
 python3 scripts/number-reconcile.py --wave 118 --expect-checks 6 --expect-targets 30 --expect-spec-sha <RECONCILE_SPEC_SHA>
 python3 scripts/number-reconcile.py --selftest          # 八形态
 python3 scripts/register_late_anchor.py --check-runs evidence/raw/w118/g0_ci_runs_w118.txt
-python3 -m unittest discover -s scripts/test_*.py       # 126 条（带 git 全绿；离线 1 SKIP）
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'   # 130 条（带 git 全绿；离线 1 SKIP）
 python3 scripts/number-reconcile.py --wave 117 --root <W117 基线树>   # 6/30/0/0 rc=0
 # 负控（已由单测兑现）：⑩″ at 早于纸内 ts / ⑬ 删 OK 行 / M13′ 假 w120 链 + expect-wave
 #                        / 等量换靶 + --expect-spec-sha / ⑭ 占位符字面

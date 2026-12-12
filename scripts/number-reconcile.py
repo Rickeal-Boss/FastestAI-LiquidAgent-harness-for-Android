@@ -179,15 +179,19 @@ def _load_spec(root: str, wave_label: str):
 
 
 def _spec_fingerprint(checks):
-    """W118（E-118-01 / M12′ 堵口）：spec 覆盖面指纹。
+    """W118（E-118-01 / M12′ 堵口）+ W119（E-119-05 / S1-3 堵口）：spec 覆盖面指纹。
 
-    对 spec 声明的全部 `(key, file)` 目标对（按字符串排序后 `key\\tfile` 逐行拼接）
-    取 sha256。**pattern 不进指纹**：微调正则不算覆盖漂移，换靶（改 target 的 file）
-    才是数量锚堵不住的形态（EXT-I S1-2 实测：等数量换靶 ⇒ 派单卡被改坏的数字
-    不再被任何 target 检查）。外审可按纸复算：把 numbers.json 的 checks 逐条展开
-    成 `key\\tfile` 行、排序、拼接、sha256 即得。
+    指纹 = spec 声明的全部目标位（每条的源 pattern + 每个 target 的 (file, pattern)）
+    的规范化字符串集合，按字符串排序后逐行拼接取 sha256。
+
+    W118 只取 `(key, file)`，明确不让 pattern 进指纹（「微调正则不算覆盖漂移」）；
+    外审 V4 实证该边界可被利用：等数量把 target pattern 收窄成只捕获正确值
+    （如 `scanned=(\\d+)` → `三路 0（scanned=(\\d+)`），再把文件另一处数字改坏 ——
+    收窄后的 pattern 只命中正确值，指纹 / 数量锚 / 八形态全绿。W119 起 pattern
+    （去空白规范化）纳入指纹：任何 pattern 改动都必须同笔重算 `RECONCILE_SPEC_SHA`，
+    忘重算 ⇒ CI fail-closed 红。语义等价的正则微调也算一次 deliberate bump（可接受）。
     """
-    pairs = []
+    entries = []
     for item in checks:
         if not isinstance(item, dict):
             continue
@@ -195,11 +199,19 @@ def _spec_fingerprint(checks):
         targets = item.get("targets")
         if not isinstance(key, str) or not isinstance(targets, list):
             continue
+        src_pattern = item.get("pattern")
+        if isinstance(src_pattern, str) and src_pattern:
+            entries.append("%s\tSOURCE\t%s"
+                           % (key.strip(), re.sub(r"\s+", "", src_pattern)))
         for t in targets:
-            if isinstance(t, dict) and isinstance(t.get("file"), str):
-                pairs.append("%s\t%s" % (key, t["file"].strip().replace("\\", "/")))
-    pairs.sort()
-    return hashlib.sha256("\n".join(pairs).encode("utf-8")).hexdigest()
+            if (isinstance(t, dict) and isinstance(t.get("file"), str)
+                    and isinstance(t.get("pattern"), str)):
+                entries.append("%s\t%s\t%s" % (
+                    key.strip(),
+                    t["file"].strip().replace("\\", "/"),
+                    re.sub(r"\s+", "", t["pattern"])))
+    entries.sort()
+    return hashlib.sha256("\n".join(entries).encode("utf-8")).hexdigest()
 
 
 def main(argv=None) -> int:
@@ -498,7 +510,22 @@ def _selftest() -> int:
         2, "覆盖面指纹不符",
         extra=["--expect-spec-sha", _spec_fingerprint([scanned_check])])
 
-    print("selftest: %d/8 形态符合预期" % (8 - fails))
+    # W119（E-119-05 / S1-3 堵口）：等数量**收窄 pattern** 必红 —— 被收窄的 pattern
+    # 仍能命中正确值（数字对账本身通过），唯一可抓点是指纹（pattern 已纳入）。
+    narrowed_check = {
+        "key": "scanned",
+        "source": "evidence/raw/w116/g7_secretgate_w116.txt",
+        "pattern": r"scanned=(\d+)",
+        "targets": [{"file": "docs/w116-dispatch.md",
+                     "pattern": r"三路 0（scanned=(\d+)）"}],
+    }
+    fails += run_case(
+        "收窄 pattern 必红（指纹不符）",
+        lambda td: build(td, "scanned=1908\n", "三路 0（scanned=1908）\n", [narrowed_check]),
+        2, "覆盖面指纹不符",
+        extra=["--expect-spec-sha", _spec_fingerprint([scanned_check])])
+
+    print("selftest: %d/9 形态符合预期" % (9 - fails))
     return 0 if fails == 0 else 1
 
 

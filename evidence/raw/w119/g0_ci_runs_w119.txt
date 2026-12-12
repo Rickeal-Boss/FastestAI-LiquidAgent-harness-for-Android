@@ -1,0 +1,24 @@
+# g0 — CI 四字段（公开 API 实取）+ 契约㉒ 登记差集（正控 / 负控）
+wave = w119
+head = 44b1a7bdce275aecd98731b187724ece1594c577
+commit = pending（主批提交后由收尾批回填）
+dirty = yes（取证于工作树）
+cmd  = python3 scripts/register_late_anchor.py --check-runs evidence/raw/w119/g0_ci_runs_w119.txt
+at   = 2026-12-12T10:45Z
+note = ① 契约㉒ 首笔：W118 收尾批真 tip 44b1a7bd 双 run 由本波补入 w105 §五（公开 API 实取，
+       created 2026-12-12T09:24:52Z）；② 差集正控：--check-runs 对本纸 rc=0（unregistered=0）；
+       ③ 差集负控：把一个 run id 改成未登记值（49999999999）⇒ rc=1（unregistered=1），证明判据承重；
+       ④ W119 主批双 run 由收尾批同波补录（契约㉒ 第三分支：收尾批含 evidence ⇒ Build 触发），
+       届时本纸 note 追加 created <ISO>Z 并同步更新 at（W119 新判据 ⑩″ 会机械抓「追加不更新 at」）。
+-------------------------------------------------------------------
+登记表（w105 §五）本波新增双行（公开 API 实取，completed/success/push）：
+| 48957520827 | Build       | 44b1a7bdce275aecd98731b187724ece1594c577 | W118 收尾批真 tip（W119 首笔补登） |
+| 48957520854 | Secret scan | 44b1a7bdce275aecd98731b187724ece1594c577 | W118 收尾批真 tip（同上） |
+
+差集正控（本纸 base = 44b1a7bd 已登记）：
+  register_late_anchor: tip=44b1a7bdce275aecd98731b187724ece1594c577 registered=2 unregistered=0 rc=0
+
+差集负控（把一个 run id 改成未登记值）：
+  UNREGISTERED_RUN 49999999999
+  summary: run_ids=2 unregistered=1 rc=1
+

@@ -65,6 +65,16 @@ internal class ActiveSessionRegistry<T>(private val resolve: (sandboxId: String)
     /** W117：等「身份拨定（[activate]）或引导收口（[settle]）」二者之一，再放行取表。 */
     suspend fun awaitSettled() = settled.await()
 
+    /**
+     * W119（外审 P1-1 收口）：等「身份拨定或引导收口」后**一次**读值 —— 生产唯一实现。
+     * `AppContainer.toolRegistryWhenReady` / `activeSandboxRootWhenReady` 共用本方法；
+     * JVM 判据直接行使本符号，删掉 [awaitSettled] 后未开闸读取次数变 1 ⇒ 必红。
+     */
+    suspend fun <R> readWhenSettled(read: () -> R): R {
+        awaitSettled()
+        return read()
+    }
+
     companion object {
         /** 会话层首次拨指针前的兜底（与旧 `activeSandboxId` 初值一致）。 */
         const val DEFAULT_SANDBOX_ID: String = "default"

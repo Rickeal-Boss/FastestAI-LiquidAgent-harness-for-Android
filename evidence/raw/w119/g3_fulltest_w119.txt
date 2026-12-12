@@ -1,0 +1,12 @@
+# g3 — fulltest 全量单测（JVM）
+wave = w119
+head = 44b1a7bdce275aecd98731b187724ece1594c577
+commit = pending（主批提交后由收尾批回填）
+dirty = yes（工作树取证：Kotlin 门闩下沉 + 测试迁移后）
+cmd  = eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
+at   = 2026-12-12T10:37Z
+note = 1117 = W118 的 1116 − 2（feature-tools 删除测试内纯函数替身两用例）+ 3（core-data 新增直接行使
+       生产 ActiveSessionRegistry.readWhenSettled 的三用例）。@Test 严格计数与 EXPECTED_TESTS '1117' 同笔。
+-------------------------------------------------------------------
+BUILD SUCCESSFUL in 35s
+[fulltest] 通过：tests=1117 failures=0 errors=0 skipped=0（全部用例绿）

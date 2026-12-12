@@ -187,7 +187,8 @@ class NumberReconcileTests(unittest.TestCase):
         result = self._run("--selftest")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         # W118：六形态 → 八形态（增覆盖指纹正控 / 换靶必红负控）。
-        self.assertIn("selftest: 8/8 形态符合预期", result.stdout)
+        # W119：八形态 → 九形态（增「收窄 pattern 必红」——pattern 已纳入指纹）。
+        self.assertIn("selftest: 9/9 形态符合预期", result.stdout)
 
 
 if __name__ == "__main__":

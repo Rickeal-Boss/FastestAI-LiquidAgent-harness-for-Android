@@ -140,9 +140,30 @@ SILENT_CONTROL_OK_LINES = [
 # 误伤面大于收益（W116 该缺陷本身已由源多值 strict-source 判据覆盖）。
 PLACEHOLDER_TOKEN = re.compile(
     r"\b[A-Z][A-Z0-9_]*_PLACEHOLDER\b|\b[A-Z][A-Z0-9_]+_SHA\b")
+# W119（判据 ⑭ 扩面，E-119-04）：`<指标>=PENDING` 形态单独判 —— 机器对账锚句里的
+# PENDING 是「该写数字却写占位」的确证形态（W116 台账 scanned=PENDING 未回填即此形态）；
+# 历史叙述里的 PENDING（「W116 该值已回填」）不在本窄规则内，误伤面可控。
+PLACEHOLDER_PENDING_ASSIGN = re.compile(
+    r"\b(?:arch-guard|archguard|fulltest|selftest|scanned|verify|rows|tests|checks|"
+    r"targets|line_cap|func_cum)\s*=\s*PENDING\b")
+# allowlist 收窄（W119，E-119-04）：只放行交付件里真实会引用的 CI 常量名。
+# `BASE_SHA` / `HEAD_SHA` / `GITHUB_SHA` 是 CI 运行时变量，交付件不应出现 ⇒ 不再放行。
 PLACEHOLDER_ALLOWLIST = {
-    "BASE_SHA", "HEAD_SHA", "GITHUB_SHA", "RECONCILE_SPEC_SHA",
+    "RECONCILE_SPEC_SHA",
 }
+
+# W119（判据 ⑩″ 射程真实化，E-119-02）：证据纸 at 的时间线检查面。
+# 命名面 = `g<N>_*.txt` 与终态绿纸；`MANIFEST_w*.txt` 是清单（无 at 行），不在本检查面。
+EVIDENCE_PAPER = re.compile(r"^(g\d+_.+|verify_manifests_w\d+_final)\.txt$")
+# 上界容差：at（分钟精度）允许早于「文件最后写入时刻 / 该文件最后提交时刻」的窗口。
+AT_UPPER_TOLERANCE_SEC = 900
+# ⑫ 全仓钉波（W119，E-119-06）：CURRENT_WAVE 常量是唯一期望波来源；
+# 无 flag 的全仓扫描若发现更大波号目录 ⇒ 假链（M13″ 同型）⇒ FAULT。
+CI_CURRENT_WAVE = re.compile(r"CURRENT_WAVE:\s*'(\d+)'")
+# ⑮ 措辞锚（W119，E-119-08）：宣称强度不得高于场景强度。
+# 「全链零 FAULT」只在同行带限定语时才允许出现（离线副本树有两条 git NOTE）。
+UNBOUNDED_CLAIM = "全链零 FAULT"
+BOUNDED_MARKERS = ("声明绑定", "条件成立")
 
 # W116（判据 ⑪）：index.md 交付锚四字段。值域由解析正则 + 调用方二次校验共同把住：
 # base / prev_final_evidence_tree 只认 40 位 hex；code_tree / final_evidence_tree
@@ -536,6 +557,42 @@ def check_paper_binding(paper_path: str, root: str):
                 "（run_g10_exc_control 被删 / selftest 未跑，fail-closed，V9 堵口）"
                 % pattern.pattern.strip())
 
+    # ⑤ 内嵌执行头锚（W119，判据 ⑯-b，E-119-01 子锚 / M10″3 堵口）：
+    # selftest 原始输出抬头自带 `arch-guard-selftest: head = <sha>  at = <ISO>`。
+    # 外审 M10″3 实测：复制四波前 g6 纸 + 改 wave/head/commit/at 四行 + 手写一行 OK
+    # ⇒ W118 的 ⑬ 纸面锚放行（它只查 OK 行是否存在）。内嵌 head 是**复制件带过来的
+    # 旧波 BASE**，四条自声明标签改不掉它 ⇒ 本锚要求恰 1 条且 head ∈ {纸 head, 纸 commit}。
+    selftest_head = re.compile(
+        r"^arch-guard-selftest:\s+head\s*=\s*([0-9a-fA-F]{40})\s+at\s*=\s*(\S+)")
+    embedded = []
+    for line in lines:
+        m = selftest_head.match(line)
+        if m:
+            embedded.append((m.group(1).lower(), m.group(2)))
+    if len(embedded) != 1:
+        faults.append(
+            "g6 纸内嵌执行头行数 %d != 1（`arch-guard-selftest: head = <40hex> at = <ISO>`；"
+            "缺失/重复均 fail-closed，⑯-b）" % len(embedded))
+    else:
+        emb_head, emb_at = embedded[0]
+        allowed_heads = {h for h in (head, paper_commit) if h}
+        if emb_head not in {h.lower() for h in allowed_heads}:
+            faults.append(
+                "g6 内嵌执行头与纸身份不符：内嵌 head=%s… ∉ {纸 head, 纸 commit}"
+                "（旧纸复制 + 改四行标签的痕迹，M10″3 堵口，⑯-b）" % emb_head[:12])
+        if paper_at is not None:
+            try:
+                emb_epoch = datetime.strptime(
+                    emb_at.rstrip("Z").split("+")[0][:16],
+                    "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc).timestamp()
+            except ValueError:
+                faults.append("g6 内嵌执行头 at 无法解析：%r（⑯-b）" % emb_at)
+            else:
+                if emb_epoch > paper_at:
+                    faults.append(
+                        "g6 内嵌执行头 at 晚于纸 at（执行时刻在纸最后修改之后，"
+                        "时间线矛盾，⑯-b）")
+
     # ③ 纸 commit ↔ index code_tree（pending 与具体 sha 是两个互斥状态）。
     code_tree = idx["code_tree"]
     if code_tree == "pending":
@@ -554,6 +611,208 @@ def check_paper_binding(paper_path: str, root: str):
         else:
             faults.append(
                 "index `code_tree` 值域不符（须 40 位 hex 或 pending）：%r" % code_tree)
+    return faults
+
+
+def _wave_number(root, wave=None):
+    """解析波号：显式值优先，否则取 evidence/raw 最大波号目录；无 ⇒ None。"""
+    if wave is not None:
+        return int(wave)
+    latest = _latest_wave_dir(root)
+    return int(latest[1:]) if latest else None
+
+
+def _paper_at_value(lines):
+    """取纸抬头 `at = YYYY-MM-DDTHH:MMZ` 的 epoch 秒（分钟精度）。
+
+    返回 (epoch 或 None, 是否有 at 行, 是否格式坏)。
+    """
+    at_line = re.compile(r"^\s*at\s*=")
+    has_at = any(at_line.match(line) for line in lines)
+    for line in lines:
+        if not at_line.match(line):
+            continue
+        m = PAPER_AT.match(line)
+        if m is None:
+            return None, has_at, True
+        try:
+            return (datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M")
+                    .replace(tzinfo=timezone.utc).timestamp(), has_at, False)
+        except ValueError:
+            return None, has_at, True
+    return None, has_at, False
+
+
+def check_paper_timeline(root: str, wave=None):
+    """W119（判据 ⑩″ 射程真实化，E-119-02 / S1-2 堵口）：对**指定波全部证据纸**行使。
+
+    W118 的 ⑩″ 只挂在 `check_paper_binding`（`--selftest-paper-latest` 发现的 g6 一张纸），
+    而外审三次实锤里的两次（W117 g0 纸、终态绿纸）根本不在射程内 —— 本函数把面扩到
+    `evidence/raw/w<N>/` 下全部 `g<N>_*.txt` + 终态绿纸（`MANIFEST` 是清单、无 at 行，
+    不在面内），并对每张纸行使：
+
+      下界（W118 原判据）：`at` ≥ 纸内其余行最晚 Z 时间戳（分钟截断）；
+      上界（W119 新，S2-2 堵口）：`at` ≤ max(文件 mtime, 该文件最后提交时刻) + 容差
+        —— at 写未来日期（W117 终态绿纸同型）必红。CI checkout 后 mtime = checkout
+        时刻、git 可用时取该文件最后提交时刻，两者都是「纸最长可能存在的时刻」。
+
+    纸缺 `at` 行 / 格式坏 ⇒ FAULT（fail-closed：本波起的证据纸一律带 at）。
+    只扫**指定波**（CI 传 `--expect-wave`），不回溯历史波 —— 锁件一字不动。
+    """
+    n = _wave_number(root, wave)
+    if n is None:
+        return ["证据纸时间线检查无对象（evidence/raw 下无 w<N> 目录，fail-closed）"]
+    wave_dir = os.path.join(root, "evidence", "raw", "w%d" % n)
+    if not os.path.isdir(wave_dir):
+        return ["--expect-wave %d 指定的证据目录不存在（证据纸时间线 fail-closed）" % n]
+    faults = []
+    papers = sorted(
+        p for p in glob.glob(os.path.join(wave_dir, "*.txt"))
+        if EVIDENCE_PAPER.match(os.path.basename(p)))
+    if not papers:
+        return ["证据目录 w%d 下无证据纸（至少 g6 + 终态绿纸，fail-closed）" % n]
+    for path in papers:
+        disp = display_path(root, path)
+        lines = read_bytes(path).decode("utf-8", "replace").splitlines()
+        at_epoch, has_at, bad = _paper_at_value(lines)
+        if not has_at:
+            faults.append("证据纸缺 `at = <YYYY-MM-DDTHH:MMZ>` 行（fail-closed）：%s" % disp)
+            continue
+        if bad or at_epoch is None:
+            faults.append("证据纸 `at` 行格式无法解析（fail-closed）：%s" % disp)
+            continue
+        at_min = int(at_epoch) // 60
+        body_max_min = None
+        for line in lines:
+            if re.match(r"^\s*at\s*=", line):
+                continue
+            for m in PAPER_BODY_TS.finditer(line):
+                try:
+                    ts_min = int(datetime.strptime(
+                        m.group(1), "%Y-%m-%dT%H:%M").replace(
+                        tzinfo=timezone.utc).timestamp()) // 60
+                except ValueError:
+                    continue
+                if body_max_min is None or ts_min > body_max_min:
+                    body_max_min = ts_min
+        if body_max_min is not None and at_min < body_max_min:
+            faults.append(
+                "证据纸 at 早于纸内最晚时间戳（追加内容未同步更新 at）：%s —— "
+                "at=%s < 纸内 ts=%s" % (
+                    disp,
+                    datetime.fromtimestamp(at_min * 60, timezone.utc).strftime(
+                        "%Y-%m-%dT%H:%MZ"),
+                    datetime.fromtimestamp(body_max_min * 60, timezone.utc).strftime(
+                        "%Y-%m-%dT%H:%MZ")))
+        # 上界：纸不可能「在未来被最后写入」。
+        bound = os.path.getmtime(path)
+        rel = os.path.relpath(path, root).replace("\\", "/")
+        rc, text = _git_run(root, ["log", "-1", "--format=%ct", "--", rel])
+        if rc == 0 and text.isdigit():
+            bound = max(bound, int(text))
+        if at_epoch > bound + AT_UPPER_TOLERANCE_SEC:
+            faults.append(
+                "证据纸 at 晚于文件最后写入/提交时刻（at 写未来，S2-2 堵口）：%s —— "
+                "at=%s > 上界=%s" % (
+                    disp,
+                    datetime.fromtimestamp(at_epoch, timezone.utc).strftime(
+                        "%Y-%m-%dT%H:%MZ"),
+                    datetime.fromtimestamp(bound, timezone.utc).strftime(
+                        "%Y-%m-%dT%H:%MZ")))
+    return faults
+
+
+def check_silent_control_script(root: str):
+    """W119（判据 ⑬ 升级为脚本锚，E-119-03 / V1 堵口）：静默控制必须仍在脚本里被调用。
+
+    W118 的 ⑬ 只要求 g6 纸含 `OK G10` 行 —— 纸是仓内可写文件，手抄一行即可让
+    「删掉 run_g10_exc_control 调用」全绿（外审 V1 实证）。本函数把锚下沉到**脚本本体**：
+    `scripts/arch-guard-selftest.sh` 必须恰有 1 处定义 + 恰有 1 处顶层调用
+    （定义行 `run_g10_exc_control() {` 不计入调用）；删调用 / 注释调用 ⇒ FAULT。
+    纸面锚（⑬）保留：两者互为独立面（脚本被删调用 ⇒ 本锚红；纸漏 OK 行 ⇒ 纸锚红）。
+    """
+    path = os.path.join(root, "scripts", "arch-guard-selftest.sh")
+    if not os.path.isfile(path):
+        return ["scripts/arch-guard-selftest.sh 缺失（静默控制脚本锚 fail-closed）"]
+    lines = read_bytes(path).decode("utf-8", "replace").splitlines()
+    def_line = re.compile(r"^run_g10_exc_control\s*\(\)\s*\{")
+    call_line = re.compile(r"^\s*run_g10_exc_control\s*(?:$|#)")
+    defs = sum(1 for line in lines if def_line.match(line))
+    calls = sum(1 for line in lines
+                if call_line.match(line) and not def_line.match(line))
+    faults = []
+    if defs != 1:
+        faults.append("run_g10_exc_control 定义数 %d != 1（脚本结构漂移）" % defs)
+    if calls != 1:
+        faults.append(
+            "run_g10_exc_control 调用数 %d != 1（静默控制被删/被注释，V9/V1 堵口，"
+            "判据 ⑬ 脚本锚）" % calls)
+    return faults
+
+
+def _delivery_files(root: str, wave: int):
+    """W119 共用：指定波的交付件面（index + dispatch + 验收物 + 交接）。"""
+    files = [
+        os.path.join(root, "evidence", "raw", "w%d" % wave, "index.md"),
+        os.path.join(root, "docs", "w%d-dispatch.md" % wave),
+        os.path.join(root, "docs", "analysis", "w%d-acceptance.md" % wave),
+    ]
+    files.extend(sorted(glob.glob(
+        os.path.join(root, "docs", "handoff-*-wave%d.md" % wave))))
+    return [p for p in files if os.path.isfile(p)]
+
+
+def check_claim_wording(root: str, wave=None):
+    """W119（判据 ⑮，E-119-08 / S2-5 堵口）：宣称强度不得高于场景强度。
+
+    离线副本树实跑固定输出两条 git NOTE（⑩′ / ⑪″ 跳过），但 W118 交付件仍写
+    「全链零 FAULT」。本判据：指定波交付件里每处 `全链零 FAULT` 所在行必须同时带
+    限定语（`声明绑定` 或 `条件成立`），否则 FAULT —— 把裁决文本里的降级写进
+    交付件本体，并由机器守。
+    """
+    n = _wave_number(root, wave)
+    if n is None:
+        return ["措辞锚无对象（evidence/raw 下无 w<N> 目录，fail-closed）"]
+    faults = []
+    for path in _delivery_files(root, n):
+        disp = display_path(root, path)
+        for lineno, line in enumerate(
+                read_bytes(path).decode("utf-8", "replace").splitlines(), 1):
+            if UNBOUNDED_CLAIM not in line:
+                continue
+            if any(marker in line for marker in BOUNDED_MARKERS):
+                continue
+            faults.append(
+                "宣称强度未限定：%s（%s:%d）—— 「%s」必须同行带「声明绑定」或"
+                "「条件成立」限定（⑮，E-119-08）" % (disp, disp, lineno, UNBOUNDED_CLAIM))
+    return faults
+
+
+def check_no_future_waves(root: str):
+    """W119（判据 ⑫ 全仓钉波，E-119-06 / S2-1 堵口）：无 flag 全仓扫描不得纳入未来波。
+
+    W118 实测：构造自洽 `evidence/raw/w120/` 假链后，收尾批绿纸同款的无 flag 命令
+    `verify-manifests.py` 返回 rc=0 且把假链判 OK（manifests=61）。本函数读
+    `.github/workflows/build.yml` 的 `CURRENT_WAVE` 常量，若 evidence/raw 下存在
+    波号更大的目录 ⇒ FAULT（未登记未来波 / 假链）。
+    """
+    path = os.path.join(root, ".github", "workflows", "build.yml")
+    if not os.path.isfile(path):
+        return ["build.yml 缺失（CURRENT_WAVE 无法核，⑫ fail-closed）"]
+    m = CI_CURRENT_WAVE.search(read_bytes(path).decode("utf-8", "replace"))
+    if m is None:
+        return ["build.yml 缺 CURRENT_WAVE 常量（⑫ 钉波 fail-closed）"]
+    current = int(m.group(1))
+    raw_dir = os.path.join(root, "evidence", "raw")
+    if not os.path.isdir(raw_dir):
+        return []
+    faults = []
+    for name in sorted(os.listdir(raw_dir)):
+        wm = re.fullmatch(r"w(\d+)", name)
+        if wm and os.path.isdir(os.path.join(raw_dir, name)) and int(wm.group(1)) > current:
+            faults.append(
+                "证据目录波号 w%s > CURRENT_WAVE %d（未登记未来波 / 假链，"
+                "⑫ 全仓钉波 fail-closed）" % (wm.group(1), current))
     return faults
 
 
@@ -654,27 +913,78 @@ def check_placeholders(root: str, wave=None):
         wave = wave_dir[1:]
     if not os.path.isdir(os.path.join(root, "evidence", "raw", "w%s" % wave)):
         return ["--expect-wave %s 指定的证据目录不存在（占位符扫描 fail-closed）" % wave]
-    files = [
-        os.path.join(root, "evidence", "raw", "w%s" % wave, "index.md"),
-        os.path.join(root, "docs", "w%s-dispatch.md" % wave),
-        os.path.join(root, "docs", "analysis", "w%s-acceptance.md" % wave),
-    ]
-    files.extend(sorted(glob.glob(
-        os.path.join(root, "docs", "handoff-*-wave%s.md" % wave))))
+    n = int(wave)
+    files = _delivery_files(root, n)
+    # W119（E-119-04 扩面）：证据侧同样入面 —— numbers.json / 全部证据纸（含绿纸）。
+    wave_dir = os.path.join(root, "evidence", "raw", "w%d" % n)
+    files.append(os.path.join(wave_dir, "numbers.json"))
+    files.extend(sorted(
+        p for p in glob.glob(os.path.join(wave_dir, "*.txt"))
+        if EVIDENCE_PAPER.match(os.path.basename(p))))
     faults = []
     for path in files:
         if not os.path.isfile(path):
             continue
-        disp = display_path(root, path)
-        text = read_bytes(path).decode("utf-8", "replace")
-        for lineno, line in enumerate(text.splitlines(), 1):
-            for m in PLACEHOLDER_TOKEN.finditer(line):
-                token = m.group(0)
-                if token in PLACEHOLDER_ALLOWLIST:
-                    continue
-                faults.append(
-                    "交付件占位字面：%s（%s:%d）—— 权威面不得残留占位符"
-                    "（应写具体值；勘误引用也不得复写字面）" % (token, disp, lineno))
+        faults.extend(_placeholder_faults(
+            display_path(root, path),
+            read_bytes(path).decode("utf-8", "replace").splitlines()))
+    # 台账只扫**本波段**（`### W<N> 段` 起、下一个 `### W` 止）：历史段的 PENDING
+    # 叙述引用（「W116 该值已回填」）不误伤，本波段内的占位/机器数字 PENDING 必红。
+    ledger = os.path.join(root, "docs", "06-deferred-ledger.md")
+    if os.path.isfile(ledger):
+        faults.extend(_ledger_section_placeholder_faults(root, ledger, n))
+    return faults
+
+
+def _placeholder_faults(disp: str, lines, base_lineno: int = 1):
+    """占位字面 + `<指标>=PENDING` 两类形态的统一扫描（W119 扩面共用）。
+
+    `base_lineno` 供台账段复用：段内行一次性扫描时行号仍指向**文件真实行号**
+    （W119 自检修正：旧实现逐行调用会把行号恒报 1，外审按行号复核会扑空）。
+    """
+    faults = []
+    for offset, line in enumerate(lines):
+        lineno = base_lineno + offset
+        for m in PLACEHOLDER_TOKEN.finditer(line):
+            token = m.group(0)
+            if token in PLACEHOLDER_ALLOWLIST:
+                continue
+            faults.append(
+                "交付件占位字面：%s（%s:%d）—— 权威面不得残留占位符"
+                "（应写具体值；勘误引用也不得复写字面）" % (token, disp, lineno))
+        m2 = PLACEHOLDER_PENDING_ASSIGN.search(line)
+        if m2 is not None:
+            faults.append(
+                "机器数字仍是 PENDING：%s（%s:%d）—— 该格必须写实取值"
+                "（W116 台账同型缺陷，E-119-04）" % (m2.group(0), disp, lineno))
+    return faults
+
+
+def _ledger_section_placeholder_faults(root: str, path: str, wave: int):
+    """只扫台账 `### W<N> 段` 到下一个 `### W` 之间的行（W119）。"""
+    disp = display_path(root, path)
+    lines = read_bytes(path).decode("utf-8", "replace").splitlines()
+    start_pat = re.compile(r"^###\s+W%d\s+段" % wave)
+    any_section = re.compile(r"^###\s+W\d+\s+段")
+    faults = []
+    inside = False
+    lineno = 0
+    section = []
+    for lineno, line in enumerate(lines, 1):
+        if not inside:
+            if start_pat.match(line):
+                inside = True
+            continue
+        if any_section.match(line):
+            break
+        section.append((lineno, line))
+    if section:
+        # 段内连续块一次性扫描：行号 = 文件真实行号（段首为基准）。
+        base = section[0][0]
+        faults.extend(_placeholder_faults(disp, [l for _n, l in section], base))
+    # 段存在性：本波必须已有台账段（否则扫描面为空 = 空转）。
+    if not any(start_pat.match(line) for line in lines):
+        faults.append("台账缺 W%d 段（占位符扫描无对象，fail-closed）" % wave)
     return faults
 
 
@@ -748,6 +1058,19 @@ def check_index_anchors(root: str, expect_wave=None):
         faults.append(
             "final_evidence_tree=pending 但 prev_final_evidence_tree 缺失/非 40hex"
             "（承接链断：每批必须钉住上一批的最终证据树）")
+
+    # W119（⑯-c 承接幂等锚，E-119-01 子锚）：链式承接的**定义式** —— 上一批最终证据树
+    # 就是本批 BASE。外审 M11′ 实测：把 w105 双 run head 列与 index `prev` 同步改成
+    # 本波**主批** sha（M11′「上一批收尾批」被换成本波主批）⇒ ⑪ 全绿、git 祖先检查全过。
+    # 本断言只比两个仓内字段：prev != base ⇒ 必红；若连 base 一起改，则 ⑩ 的
+    # 「纸 head == index base」与纸内 wave/at 链同时红（两值同改不能双绿）。
+    if (prev_tree is not None and idx["base"] is not None
+            and HEX40.match(prev_tree) and HEX40.match(idx["base"])
+            and prev_tree.lower() != idx["base"].lower()):
+        faults.append(
+            "承接链幂等破坏：prev_final_evidence_tree=%s… != base=%s…"
+            "（上一批最终证据树必须等于本批 BASE，⑯-c）"
+            % (prev_tree[:12], idx["base"][:12]))
 
     # 外部锚①：prev 全 40 位必须在契约㉒ 登记表（w105 §五）命中（W117 收紧，不再是前 7 位）。
     if prev_tree is not None and HEX40.match(prev_tree):
@@ -1117,6 +1440,15 @@ def main() -> int:
         f"bad={total_bad} selfref={total_selfref} faults={total_faults} "
         f"backslash={total_backslash}  rc={rc}"
     )
+    # W119（判据 ⑫，E-119-06 / S2-1 堵口）：**无 flag 的全仓模式**（收尾批绿纸同款
+    # 命令）不得把「未登记的未来波目录」纳入终态口径 —— W118 实测自洽 w120 假链
+    # 被无 flag 扫描判 OK（manifests=61）。钉波来源 = build.yml 的 CURRENT_WAVE。
+    if wave is None:
+        future_faults = check_no_future_waves(root)
+        for fault in future_faults:
+            print(f"FAULT  future-waves: {fault}")
+        if future_faults:
+            rc = 2 if rc == 0 else rc
     # W104（ⓒ）：附加纸内自洽校验。不传参数时此段不执行 ⇒ 老波 26 份差集口径零变化。
     # W114（外审 P1，判据机器化）：`--selftest-paper-latest` 由 CI 调用 —— 自动发现
     # 最新波 g6 纸并跑同一判据，把「每波纸是否被判据检查」从人工动作变成推送门禁；
@@ -1163,6 +1495,28 @@ def main() -> int:
             for fault in anchor_faults:
                 print(f"FAULT  index-anchors: {fault}")
             if anchor_faults:
+                rc = 2 if rc == 0 else rc
+            # W119（⑩″ 射程真实化，E-119-02）：对**本波全部证据纸**（含 g0 / 绿纸）
+            # 行使 at 时间线下界 + 上界；不再只挂 g6 一张纸。
+            timeline_faults = check_paper_timeline(
+                root, int(expect_wave) if expect_wave is not None else None)
+            for fault in timeline_faults:
+                print(f"FAULT  paper-timeline: {fault}")
+            if timeline_faults:
+                rc = 2 if rc == 0 else rc
+            # W119（⑬ 脚本锚，E-119-03）：静默控制必须在脚本里仍被调用（纸面锚之外
+            # 的第二独立面 —— 手抄 OK 行不再能单独放行 V9/V1 形态）。
+            script_faults = check_silent_control_script(root)
+            for fault in script_faults:
+                print(f"FAULT  silent-control: {fault}")
+            if script_faults:
+                rc = 2 if rc == 0 else rc
+            # W119（⑮ 措辞锚，E-119-08）：宣称强度不得高于场景强度。
+            wording_faults = check_claim_wording(
+                root, int(expect_wave) if expect_wave is not None else None)
+            for fault in wording_faults:
+                print(f"FAULT  claim-wording: {fault}")
+            if wording_faults:
                 rc = 2 if rc == 0 else rc
             # W118（⑭，E-118-01）：交付件占位字面 fail-closed 扫描（同波号钉死）。
             ph_faults = check_placeholders(

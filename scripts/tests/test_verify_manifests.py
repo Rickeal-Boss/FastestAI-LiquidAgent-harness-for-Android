@@ -354,6 +354,8 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
             lines.append("commit = " + paper_commit + "（合成代码树）")
         if at is not None:
             lines.append("at   = " + at)
+        # W119 ⑯-b：合成纸带 selftest 内嵌执行头（head 与纸 head 一致）。
+        lines.append("arch-guard-selftest: head = %s  at = 2026-12-11T00:00:00Z" % head)
         paper = wd / ("g6_selftest_w%d.txt" % wave)
         paper.write_text("\n".join(lines) + "\n", encoding="utf-8")
         index = [
@@ -466,7 +468,7 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         wd.mkdir(parents=True)
         (wd / "index.md").write_text("\n".join([
             "# index 合成",
-            "base = " + self.SHA_A40,
+            "base = " + prev,
             "code_tree = pending",
             "final_evidence_tree = pending",
             "prev_final_evidence_tree = " + prev,
@@ -538,7 +540,7 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         def write_index(prev):
             (wd / "index.md").write_text("\n".join([
                 "# index 合成",
-                "base = " + self.SHA_A40,
+                "base = " + prev,
                 "code_tree = pending",
                 "final_evidence_tree = pending",
                 "prev_final_evidence_tree = " + prev,
@@ -600,7 +602,7 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         tmp, base, _g = self._git_repo()
         (tmp / "evidence" / "raw" / "w116").mkdir(parents=True, exist_ok=True)
         (tmp / "evidence" / "raw" / "w116" / "index.md").write_text("\n".join([
-            "# index 合成", "base = " + self.SHA_A40, "code_tree = pending",
+            "# index 合成", "base = " + base, "code_tree = pending",
             "final_evidence_tree = pending", "prev_final_evidence_tree = " + base,
         ]) + "\n", encoding="utf-8")
         (tmp / "docs").mkdir(exist_ok=True)
@@ -668,6 +670,8 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         paper.write_text("\n".join([
             "# g6 合成纸", "wave = w116", "head = " + base,
             "at   = 2099-01-01T00:00Z（晚于 BASE 提交）",
+            # W119 ⑯-b：内嵌执行头（head = 纸 head）
+            "arch-guard-selftest: head = %s  at = 2026-12-11T00:00:00Z" % base,
         ]) + "\n", encoding="utf-8")
         (wd / "index.md").write_text("\n".join([
             "# index 合成", "base = " + base, "code_tree = pending",
@@ -689,6 +693,8 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         lines = ["# g6 合成纸", "wave = w116", "head = " + base]
         if at_line is not None:
             lines.append(at_line)
+        # W119 ⑯-b：内嵌执行头（head = 纸 head）。
+        lines.append("arch-guard-selftest: head = %s  at = 2026-12-11T00:00:00Z" % base)
         paper = wd / "g6_selftest_w116.txt"
         paper.write_text("\n".join(lines) + "\n", encoding="utf-8")
         (wd / "index.md").write_text("\n".join([
@@ -768,7 +774,7 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         wd = raw / "w116"
         wd.mkdir(parents=True)
         (wd / "index.md").write_text("\n".join([
-            "# index 合成", "base = " + self.SHA_A40, "code_tree = pending",
+            "# index 合成", "base = " + self.REGISTRY_SHA, "code_tree = pending",
             "final_evidence_tree = pending",
             "prev_final_evidence_tree = " + self.REGISTRY_SHA,
         ]) + "\n", encoding="utf-8")
@@ -780,7 +786,7 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         fake = raw / "w120"
         fake.mkdir()
         (fake / "index.md").write_text("\n".join([
-            "# index 合成", "base = " + self.SHA_A40, "code_tree = pending",
+            "# index 合成", "base = " + self.SHA_C40, "code_tree = pending",
             "final_evidence_tree = pending",
             "prev_final_evidence_tree = " + self.SHA_C40,
         ]) + "\n", encoding="utf-8")
@@ -902,6 +908,241 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
         # 无 evidence/raw（latest 路径）同样 fail-closed。
         faults2 = VM.check_placeholders(str(tmp))
         self.assertTrue(any("无 w<N> 证据目录" in f for f in faults2), faults2)
+
+
+class Wave119RangeTests(unittest.TestCase):
+    """W119（判据第 ⑧ 层「射程真实化」）：每条新判据的行为用例。
+
+    对应 E-119-02（⑩″ 扩面 + 上界）/ E-119-03（⑬ 脚本锚）/ E-119-04（⑭ 扩面 +
+    PENDING 窄规则 + allowlist 收窄）/ E-119-06（⑫ 全仓钉波）/ E-119-05（⑮ 措辞锚）。
+    """
+
+    def _root(self, prefix):
+        root = Path(tempfile.mkdtemp(prefix=prefix))
+        self.addCleanup(shutil.rmtree, str(root), True)
+        return root
+
+    def _paper(self, root, wave, at_line, body=""):
+        wd = root / "evidence" / "raw" / ("w%d" % wave)
+        wd.mkdir(parents=True, exist_ok=True)
+        paper = wd / ("g6_selftest_w%d.txt" % wave)
+        paper.write_text("\n".join([
+            "# g6 合成", "wave = w%d" % wave, "head = " + "a" * 40,
+            at_line, body,
+        ]) + "\n", encoding="utf-8")
+        return paper
+
+    # ---- ⑩″ 扩面 + 上下界 ----
+
+    def test_timeline_lower_bound_is_fault(self):
+        root = self._root("vm-w119-tl-low-")
+        self._paper(root, 119, "at   = 2026-12-12T08:00Z",
+                    "note = created 2026-12-12T09:00:00Z")
+        faults = VM.check_paper_timeline(str(root), 119)
+        self.assertTrue(any("早于纸内最晚时间戳" in f for f in faults), faults)
+
+    def test_timeline_upper_bound_fault_when_at_is_in_future(self):
+        root = self._root("vm-w119-tl-up-")
+        self._paper(root, 119, "at   = 2099-01-01T00:00Z")
+        faults = VM.check_paper_timeline(str(root), 119)
+        self.assertTrue(any("晚于文件最后写入/提交时刻" in f for f in faults), faults)
+
+    def test_timeline_clean_paper_passes(self):
+        root = self._root("vm-w119-tl-ok-")
+        self._paper(root, 119, "at   = 2026-12-12T09:00Z",
+                    "note = tool ts 2026-12-12T08:40:00Z")
+        self.assertEqual([], VM.check_paper_timeline(str(root), 119))
+
+    def test_timeline_missing_at_is_fault(self):
+        root = self._root("vm-w119-tl-miss-")
+        self._paper(root, 119, "note = 无 at 行")
+        faults = VM.check_paper_timeline(str(root), 119)
+        self.assertTrue(any("缺 `at" in f for f in faults), faults)
+
+    def test_timeline_covers_green_paper_not_only_g6(self):
+        # 射程：终态绿纸同在本检查面（W118 只挂 g6 的缺口）。
+        root = self._root("vm-w119-tl-green-")
+        wd = root / "evidence" / "raw" / "w119"
+        wd.mkdir(parents=True)
+        (wd / "verify_manifests_w119_final.txt").write_text(
+            "# 绿纸\nat   = 2026-12-12T08:00Z\nsummary: rows=1  "
+            "ts 2026-12-12T09:30:00Z\n", encoding="utf-8")
+        faults = VM.check_paper_timeline(str(root), 119)
+        self.assertTrue(any("verify_manifests_w119_final.txt" in f for f in faults), faults)
+
+    # ---- ⑬ 脚本锚 ----
+
+    def test_silent_control_call_removed_is_fault(self):
+        root = self._root("vm-w119-sc-")
+        (root / "scripts").mkdir()
+        (root / "scripts" / "arch-guard-selftest.sh").write_text(
+            "run_g10_exc_control() {\n  echo OK\n}\n", encoding="utf-8")
+        faults = VM.check_silent_control_script(str(root))
+        self.assertTrue(any("调用数 0" in f for f in faults), faults)
+
+    def test_silent_control_call_present_passes(self):
+        root = self._root("vm-w119-sc-ok-")
+        (root / "scripts").mkdir()
+        (root / "scripts" / "arch-guard-selftest.sh").write_text(
+            "run_g10_exc_control() {\n  echo OK\n}\nmain() {\n  run_g10_exc_control\n}\n",
+            encoding="utf-8")
+        self.assertEqual([], VM.check_silent_control_script(str(root)))
+
+    def test_silent_control_commented_call_is_fault(self):
+        root = self._root("vm-w119-sc-cmt-")
+        (root / "scripts").mkdir()
+        (root / "scripts" / "arch-guard-selftest.sh").write_text(
+            "run_g10_exc_control() {\n  echo OK\n}\n#  run_g10_exc_control\n",
+            encoding="utf-8")
+        faults = VM.check_silent_control_script(str(root))
+        self.assertTrue(any("调用数 0" in f for f in faults), faults)
+
+    # ---- ⑫ 全仓钉波 ----
+
+    def test_future_wave_dir_is_fault(self):
+        root = self._root("vm-w119-fw-")
+        (root / ".github" / "workflows").mkdir(parents=True)
+        (root / ".github" / "workflows" / "build.yml").write_text(
+            "env:\n  CURRENT_WAVE: '119'\n", encoding="utf-8")
+        (root / "evidence" / "raw" / "w120").mkdir(parents=True)
+        faults = VM.check_no_future_waves(str(root))
+        self.assertTrue(any("> CURRENT_WAVE" in f for f in faults), faults)
+
+    def test_current_wave_only_is_clean(self):
+        root = self._root("vm-w119-fw-ok-")
+        (root / ".github" / "workflows").mkdir(parents=True)
+        (root / ".github" / "workflows" / "build.yml").write_text(
+            "env:\n  CURRENT_WAVE: '119'\n", encoding="utf-8")
+        (root / "evidence" / "raw" / "w119").mkdir(parents=True)
+        self.assertEqual([], VM.check_no_future_waves(str(root)))
+
+    # ---- ⑮ 措辞锚 ----
+
+    def test_unbounded_claim_is_fault(self):
+        root = self._root("vm-w119-wd-")
+        wd = root / "evidence" / "raw" / "w119"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text(
+            "# index\n③ g8 全链零 FAULT + 负控必红\n", encoding="utf-8")
+        faults = VM.check_claim_wording(str(root), 119)
+        self.assertTrue(any("宣称强度未限定" in f for f in faults), faults)
+
+    def test_bounded_claim_passes(self):
+        root = self._root("vm-w119-wd-ok-")
+        wd = root / "evidence" / "raw" / "w119"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text(
+            "# index\n③ g8 全链零 FAULT（声明绑定；git 可用时条件成立才必红）\n",
+            encoding="utf-8")
+        self.assertEqual([], VM.check_claim_wording(str(root), 119))
+
+    # ---- ⑭ 扩面 ----
+
+    def test_placeholder_in_numbers_json_is_fault(self):
+        root = self._root("vm-w119-ph-num-")
+        wd = root / "evidence" / "raw" / "w119"
+        wd.mkdir(parents=True)
+        (wd / "numbers.json").write_text(
+            '{"wave": "w119", "note": "FUNC_CUM_PLACEHOLDER"}\n', encoding="utf-8")
+        faults = VM.check_placeholders(str(root), "119")
+        self.assertTrue(any("numbers.json" in f for f in faults), faults)
+
+    def test_placeholder_in_evidence_paper_is_fault(self):
+        root = self._root("vm-w119-ph-paper-")
+        wd = root / "evidence" / "raw" / "w119"
+        wd.mkdir(parents=True)
+        (wd / "g6_selftest_w119.txt").write_text(
+            "# g6\nnote = SCANNED_PLACEHOLDER\n", encoding="utf-8")
+        faults = VM.check_placeholders(str(root), "119")
+        self.assertTrue(any("g6_selftest_w119.txt" in f for f in faults), faults)
+
+    def test_pending_assignment_in_ledger_section_is_fault(self):
+        root = self._root("vm-w119-ph-pend-")
+        wd = root / "evidence" / "raw" / "w119"
+        wd.mkdir(parents=True)
+        (root / "docs").mkdir()
+        (root / "docs" / "06-deferred-ledger.md").write_text(
+            "### W119 段（合成本）\n\n> w46 scanned=PENDING\n", encoding="utf-8")
+        faults = VM.check_placeholders(str(root), "119")
+        self.assertTrue(any("机器数字仍是 PENDING" in f for f in faults), faults)
+
+    def test_base_sha_literal_is_no_longer_allowlisted(self):
+        root = self._root("vm-w119-ph-allow-")
+        wd = root / "evidence" / "raw" / "w119"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text(
+            "# index\n② base 取自 BASE_SHA\n", encoding="utf-8")
+        faults = VM.check_placeholders(str(root), "119")
+        self.assertTrue(any("BASE_SHA" in f for f in faults), faults)
+
+
+    def test_prev_final_tree_must_equal_base(self):
+        # ⑯-c：M11′ 形态 —— prev 回指本波主批（≠ base）⇒ 必红。
+        root = self._root("vm-w119-prev-")
+        wd = root / "evidence" / "raw" / "w119"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text("\n".join([
+            "# index",
+            "base = " + "a" * 40,
+            "code_tree = pending",
+            "final_evidence_tree = pending",
+            "prev_final_evidence_tree = " + "b" * 40,
+        ]) + "\n", encoding="utf-8")
+        faults = VM.check_index_anchors(str(root), 119)
+        self.assertTrue(any("承接链幂等破坏" in f for f in faults), faults)
+
+    def test_prev_equal_base_has_no_idempotence_fault(self):
+        root = self._root("vm-w119-prev-ok-")
+        wd = root / "evidence" / "raw" / "w119"
+        wd.mkdir(parents=True)
+        (wd / "index.md").write_text("\n".join([
+            "# index",
+            "base = " + "a" * 40,
+            "code_tree = pending",
+            "final_evidence_tree = pending",
+            "prev_final_evidence_tree = " + "a" * 40,
+        ]) + "\n", encoding="utf-8")
+        faults = VM.check_index_anchors(str(root), 119)
+        self.assertFalse(any("承接链幂等破坏" in f for f in faults), faults)
+
+
+    # ---- ⑯-b 内嵌执行头锚 ----
+
+    def _binding_root(self, embedded_head):
+        root = self._root("vm-w119-emb-")
+        wd = root / "evidence" / "raw" / "w119"
+        wd.mkdir(parents=True)
+        head = "a" * 40
+        (wd / "index.md").write_text("\n".join([
+            "# index", "base = " + head, "code_tree = pending",
+            "final_evidence_tree = pending",
+            "prev_final_evidence_tree = " + head,
+        ]) + "\n", encoding="utf-8")
+        paper = wd / "g6_selftest_w119.txt"
+        paper.write_text("\n".join([
+            "# g6 合成", "wave = w119", "head = " + head,
+            "at   = 2026-12-12T09:00Z",
+            "arch-guard-selftest: head = %s  at = 2026-12-12T08:00:00Z" % embedded_head,
+        ]) + "\n", encoding="utf-8")
+        return root, paper
+
+    def test_embedded_selftest_head_mismatch_is_fault(self):
+        root, paper = self._binding_root("b" * 40)
+        faults = VM.check_paper_binding(str(paper), str(root))
+        self.assertTrue(any("内嵌执行头与纸身份不符" in f for f in faults), faults)
+
+    def test_embedded_selftest_head_matches_passes(self):
+        root, paper = self._binding_root("a" * 40)
+        faults = VM.check_paper_binding(str(paper), str(root))
+        self.assertFalse(any("内嵌执行头" in f for f in faults), faults)
+
+    def test_embedded_selftest_head_missing_is_fault(self):
+        root, paper = self._binding_root("a" * 40)
+        text = paper.read_text(encoding="utf-8").replace(
+            "arch-guard-selftest: head = " + "a" * 40 + "  at = 2026-12-12T08:00:00Z", "")
+        paper.write_text(text, encoding="utf-8")
+        faults = VM.check_paper_binding(str(paper), str(root))
+        self.assertTrue(any("内嵌执行头行数 0 != 1" in f for f in faults), faults)
 
 
 if __name__ == "__main__":

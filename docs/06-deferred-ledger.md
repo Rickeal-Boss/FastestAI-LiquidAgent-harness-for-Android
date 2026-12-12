@@ -2077,7 +2077,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **批1a 冷启沙箱文件页门闩（S1 一键 + 功能）**：`AppContainer.activeSandboxRootWhenReady()`（同 `toolRegistryWhenReady` 门闩——W117 只修了工具页，文件页 `init { refresh() }` 在 bootstrap 挂起期间读 `default` 根并固化整个 VM 生命周期，外审 P1）+ `SandboxFilesViewModel` 构造改 suspend provider（`refresh()` 协程体内取根，CancellationException 前置重抛）+ `AppNavHost` 换线 `container::activeSandboxRootWhenReady`。JVM 2 用例（门闩未开取根 0 次 / 开后恰 1 次）；真机**时序无关区分度正控**：default 沙箱写探针 → 冷启 → 立刻进文件页 ⇒ 探针未复显（修复前形态 = 显示探针）+ 当前会话探针复显 1 项（防「假 0 项」）+ rotate（旧=1/新=0）+ 分支（沿父 sid）回归。
 
-> **批2 闸门与证据链**：arch-guard PASS ok=27 vacuous=1 violation=0 fault=0（43695/46000 余 2305）；fulltest **1116/0/0/0**；selftest **52/52 PASS**（1488s 独占；g10-exc OK 行在链 = ⑬ 正控）；build APK 70111220 B sha256 `5f5cac1a…`（与 W117 同字节数、哈希不同）；w55 rc=0；w46 三路 0（scanned=1960）；verify rows=760（manifests 60 份）；number-reconcile 6/30/0/0 + `--selftest` 八形态 + W117 锁定 spec 回归 rc=0。真机：冷启文件页区分度正控 ✅ / rotate ✅ / 分支 ✅ / 14 工具 ✅ / journal 成对 0 孤儿（229/229）/ tmp 0 / 装机 sha256 逐字节一致 / deviceLogTail 2 行脱敏（pre_send_gate PASS）。
+> **批2 闸门与证据链**：arch-guard PASS ok=27 vacuous=1 violation=0 fault=0（43695/46000 余 2305）；fulltest **1116/0/0/0**；selftest **52/52 PASS**（1488s 独占；g10-exc OK 行在链 = ⑬ 正控）；build APK 70111220 B sha256 `5f5cac1a…`（与 W117 同字节数、哈希不同）；w55 rc=0；w46 三路 0（scanned=1965）；verify rows=760（manifests 60 份）；number-reconcile 6/30/0/0 + `--selftest` 八形态 + W117 锁定 spec 回归 rc=0。真机：冷启文件页区分度正控 ✅ / rotate ✅ / 分支 ✅ / 14 工具 ✅ / journal 成对 0 孤儿（229/229）/ tmp 0 / 装机 sha256 逐字节一致 / deviceLogTail 2 行脱敏（pre_send_gate PASS）。
 
 > **批3 文档收口 + 勘误**：w117 锁件 5 条勘误登记不回改（index 占位字面 / 三纸 at 时间线 / g7 note 自相矛盾 / dispatch 措辞四形态·LINE_CAPS 23 条）；W118 交付件措辞统一（「LINE_CAPS 22 条 + G10 例外表 1 张」两表分列；「--selftest 八形态」）；全部交付件带尾换行。
 
@@ -2097,3 +2097,34 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 | 8 | UI 大改放行门禁 | ⛔（A–E 未核销；行位覆盖 ≠ 放行） | 未动（冷启沙箱页修复为缺陷收口，非 UI 改版） |
 
 > **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w118/`）**：`arch-guard` PASS ok=27 vacuous=1 violation=0 fault=0、22 模块、G9 十面一致（caps锚=294e1578）、**43695/46000（余 2305）**；`fulltest` **1116/0/0/0**（= EXPECTED_TESTS '1116' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（23/14/11）；`w46` 三路 0（scanned=1965）；verify rows=760；功能占比：本波 13/41 = 31.7%，累计 **61/200 = 30.5%** ⚠️。
+
+### W119 段（2026-12-12）— 判据射程真实化波（五份回执聚合 + 门闩判据下沉 + ⑩″/⑬/⑭/⑫/⑮/⑯ 扩面 + 指纹含 pattern + 数字面收口）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff 交接文档……现在继续以新方式进行；老规矩外审报告（五份）；MCP 暂不测试；老规矩进行本地功能 adb 调试（工作空间里编译工具），老规矩推仓库及 CI 构建；关于『主批 + 收尾批』的可以依照前面四波这样，不强制单笔 push……收尾契约验收物按照新方式」。五份 W118 回执去重聚合（原始 41 → 10 键，S1=4 ⇒ 全幅批）；一批 = 一套证据链 + 一个台账段（段 93 → 94）+ 一次外审（index.md 五段）。src/main 净增 8 行（功能 0 / KDoc 7 / 空行 1），`@Test` 1116 → 1117，Python 判据单测 130 → 151。
+
+> **批0 契约㉒ + 勘误（S1 一键 + S2）**：① W118 收尾批**真 tip** `44b1a7bd` 双 run `48957520827`（Build，五 job 全 success）/`48957520854`（Secret scan）首笔补登 w105 §五（公开 API 实取 completed/success/push，`created` 2026-12-12T09:24:52Z）。② W118 派单卡两处数字回填（APK 字节数、Python 单测条数）与复核命令形态修正；台账段 92 行内 g7 中间值回填 1965。W118 证据锁件一字未动（偏差只登记）。
+
+> **批1 判据第八层（S1 三键 + S2 三键 + P3 一键）**：⑩″ `check_paper_timeline` 射程扩到本波**全部证据纸**（含 g0 / 终态绿纸）并加**上界**（at ≤ max(mtime, 该文件最后提交) + 900s，S2-2 堵口；E-119-02）；⑬ `check_silent_control_script` 脚本锚（`run_g10_exc_control` 定义恰 1 + 顶层调用恰 1，与纸面 OK 行锚双面，E-119-03）；⑭ `check_placeholders` 扩面（numbers.json / 全部证据纸 / 台账本波段）+ `<指标>=PENDING` 窄规则 + allowlist 收窄为 CI 指纹常量（E-119-04）；⑫ `check_no_future_waves`（无 flag 全仓扫描读 `CURRENT_WAVE`，假链必红，E-119-06）；⑮ `check_claim_wording`（「全链零 FAULT」同行须带「声明绑定」或「条件成立」，E-119-08）；⑯-b 内嵌执行头锚（g6 纸 `arch-guard-selftest: head` 恰 1 行且 ∈ {纸 head, 纸 commit}，M10″3 堵口）+ ⑯-c 承接幂等锚（`prev_final_evidence_tree == base`，M11′ 堵口）（E-119-01 子锚）；指纹 v2 纳入 pattern（`_spec_fingerprint` 目标位含源 pattern 与 target pattern，`--selftest` 八 → 九形态，S1-3 堵口，E-119-05）。verify 单测 55 → 78；全套 **151**。
+
+> **批1a 门闩判据下沉（S1 + 功能 0）**：`ActiveSessionRegistry.readWhenSettled` 为**生产唯一实现**（+10）；`AppContainer` 两门面改经该实现（+7/−9）；`SandboxGateTest` 从 `feature-tools` 迁到 `core-data`（删 79 / 增 91，3 用例直接行使生产符号）。删 `awaitSettled()` ⇒ 两用例 `expected:<0> but was:<1>` FAIL（实跑后逐字节还原复绿）；arch-guard 新增 **G24** 三锚（门面走 readWhenSettled / 实现体含 awaitSettled 且取体 ≥2 行 / AppNavHost 绑 WhenReady），抬头 28 → 29 条、ok 27 → 28。G24 无 selftest case（CASES 48 冻结）⇒ 判别性标 ⚠️。
+
+> **批2 闸门与证据链**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（43703/46000 余 2297）；fulltest **1117/0/0/0**；selftest **52/52 PASS**（独占；g10-exc OK 行在链 = ⑬ 纸面锚正控）；build APK **70487560** B sha256 `d8115928…43fa9`（与 W118 的 70111220 B 不同字节数、哈希全异）；w55 rc=0（23/14/11）；w46 三路 0（scanned=1984）；verify rows=774（manifests 61 份）；number-reconcile 8/40/0/0 + `--selftest` 九形态；Python 单测 **151** 条。真机：冷启文件页区分度正控（default 探针未复显 + 当前会话探针复显 1 项）✅ / rotate 旧 1 新 0 ✅ / 工具页 14 ✅ / journal 229/229 成对 0 孤儿 ✅ / 装机 sha256 逐字节一致 ✅ / 探针清理 0/0 ✅ / deviceLogTail 2 行脱敏（pre_send_gate PASS）。
+
+> **批3 文档收口 + 层号规则**：判据谱系第八层表述统一（「锚号跨层稳定、升级不换号」）；W118 锁件偏差 6 条只登记不回改（派单卡 §九）；⑯-a g0 run 绑定锚登记下波；两阶段推送按用户本轮字面追认**撤销挂账**。
+
+> **CONFLICT（1 处，主理席裁决留痕）**：Android 线判「W118 全落」vs A/B/L 三线判 2 条 P1 + 5 条 S1/S2。**裁决：以 A/B/L 为准**——其依据为变异实测（删生产 `awaitSettled()` 后 BUILD SUCCESSFUL、g0 at 复发可复现、收窄 pattern 后 rc=0），Android 线依据为测试 KDoc 自述与纸面互读，不构成反证。方向：**是**（门闩判据下沉 + 射程扩面）。
+
+> **常驻八件表**（对齐派单卡 §〇 / 验收物 §二 / 交接 §五）：
+
+| # | 事项 | 终态 | 本波处置 |
+|---|---|---|---|
+| 1 | 行数 46000 冻结（第 3 次也是最后一次扩容） | 绝对硬顶、不结转、触顶只拆不拓 | **43703/46000（余 2297）**；本波净增 8（功能 0 / KDoc 7 / 空行 1）；LINE_CAPS 22 条 + G10 例外表 1 张与 caps 锚未动 |
+| 2 | tip run 递归死结 | 执行口径维持；三选项终局待字面 | W118 收尾批真 tip `44b1a7bd` 双 run 本波首笔补登（40hex）；本波 tip 由 W120 首笔补登记 |
+| 3 | 销账三件套 | 呈字面、不代裁 | 维持挂账、零销账（216/53/153/10 零动） |
+| 4 | 隐私历史重写 | 三选项待裁 | 不动、不 force-push；本波零新增设备标识 |
+| 5 | 分支隔离新语义（A5） | 呈字面、不代裁 | 未动 |
+| 6 | g6 纸 head↔树绑定 | **本波升级为判据第八层**：⑩″ 全纸扩面 + 上界 / ⑬ 脚本锚 / ⑭ 扩面 / ⑫ 钉波 / ⑮ 措辞 / ⑯-b 内嵌执行头 / ⑯-c 承接幂等 / 指纹含 pattern | 纸带 `wave`/`head`/`at`，index 四机器字段；⑩″⑬⑭⑮⑯ 纯文本锚 + ⑩′⑪″ git 条件锚（离线 NOTE 降级如实标注） |
+| 7 | 方向 2 剩余口径 | 呈字面、不代裁 | 本波功能 0 行 / 净增 8 行；累计 **61/200 = 30.5%** ⚠️（连续六波）；周期 / 截止波 / 补救 / 是否违约未裁 |
+| 8 | UI 大改放行门禁 | ⛔（A–E 未核销；行位覆盖 ≠ 放行） | 未动（本波零 UI 改动） |
+
+> **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w119/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条（含 G24）、22 模块、G9 十面一致（caps锚=294e1578）、**43703/46000（余 2297）**；`fulltest` **1117/0/0/0**（= EXPECTED_TESTS '1117' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（23/14/11）；`w46` 三路 0（scanned=1984）；verify rows=774；APK **70487560** B；Python 单测 **151** 条；功能占比：本波 0/8，累计 **61/200 = 30.5%** ⚠️。
