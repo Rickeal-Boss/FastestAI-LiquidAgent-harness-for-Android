@@ -1,9 +1,10 @@
 # g6 — 守卫自测全套（arch-guard-selftest，独占）
 wave = w121
 head = baba574ff813e6e4e418ecb35e7f23c99b4e818a
+commit = f167ba35c995087fc0886ac7f21aa87b05d35b0c（W121 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = TMPDIR=<workspace>/_scratch bash scripts/arch-guard-selftest.sh（仓库根；48 条 CASES + 4 条循环外独立控制 = 52；独占跑，期间不改 scripts/**）
-at   = 2026-12-12T20:26Z
+at   = 2026-12-12T21:50Z
 note = selftest 52/52 PASS（2994s 独占串行；与 fulltest 绝不并发）。CASES 48 + 控制 4 计数口径冻结。
        g10-exc 静默 OK 行在链 = ⑬ 纸面锚正控。内嵌执行头 head = baba574ff813…（= BASE = 纸 head，⑯-b 在链）。
        本波 G24 取体修复 / ⑬ 注释过滤改动后 selftest 全量重跑绿（守卫自身 fixture 未被破坏）。

@@ -5,7 +5,7 @@
 > 条件成立时必红（git 可用时）**，不指执行来源验证之外的超额宣称（⑩ 轻量形态只闭合第 1 层，见 §③）。
 
 base = baba574ff813e6e4e418ecb35e7f23c99b4e818a
-code_tree = pending
+code_tree = f167ba35c995087fc0886ac7f21aa87b05d35b0c
 final_evidence_tree = pending
 prev_final_evidence_tree = baba574ff813e6e4e418ecb35e7f23c99b4e818a
 

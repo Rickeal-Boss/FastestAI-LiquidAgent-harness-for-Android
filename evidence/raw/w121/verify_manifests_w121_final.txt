@@ -1,13 +1,13 @@
-# verify-manifests 终态绿纸（W121）
+# verify-manifests 终态绿纸（W121 收尾批终态）
 wave = w121
-head = baba574ff813
+head = f167ba35c995
 dirty = yes（工作树取证）
-cmd  = python3 scripts/verify-manifests.py（无 flag，⑫ 在链；终态文件集实跑）
-at   = 2026-12-12T21:29Z
+cmd  = python3 scripts/verify-manifests.py（无 flag，⑫ 在链；收尾批终态文件集实跑）
+at   = 2026-12-12T21:47Z
 note = manifests=63 rows=802 ok=801 bad=0 selfref=1 faults=0（终态；绿纸 late arrival 不入 MANIFEST，
-       生成后再跑一次 verify 确认终态 —— 本纸即该次输出）。本波 ⑯-d 在 code_tree=pending 阶段 NOTE 降级。
+       生成后再跑一次 verify 确认终态 —— 本纸即该次输出）。收尾批 ⑯-d 真实行使（code_tree 已回填）零 FAULT。
 -------------------------------------------------------------------
-verify-manifests: head = baba574ff813e6e4e418ecb35e7f23c99b4e818a  ts = 2026-12-12T21:29:17Z
+verify-manifests: head = f167ba35c995087fc0886ac7f21aa87b05d35b0c  ts = 2026-12-12T21:47:08Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

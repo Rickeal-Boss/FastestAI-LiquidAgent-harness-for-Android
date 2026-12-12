@@ -1,10 +1,11 @@
 # g10 — 数字对账 + 十形态自证
 wave = w121
 head = baba574ff813e6e4e418ecb35e7f23c99b4e818a
+commit = f167ba35c995087fc0886ac7f21aa87b05d35b0c（W121 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = python3 scripts/number-reconcile.py --wave 121 --expect-checks 8 --expect-targets 40 --expect-spec-sha 52ff44f9041c3f5a197bf9e14ff65c618d95e72097d4f7e2fdd9c157fa9969b3；
        python3 scripts/number-reconcile.py --selftest
-at   = 2026-12-12T21:15Z
+at   = 2026-12-12T21:50Z
 note = 8 检查 / 40 targets / 0 mismatch；`--selftest` 10/10；spec 指纹 52ff44f9…（pattern + expect_hits 入指纹，
        与 build.yml RECONCILE_SPEC_SHA 同笔）。命中数锚：func_cum dispatch 声明 3（实 3）/ selftest_pass
        acceptance·handoff 声明 2（实 2）—— 按实际命中声明，收窄漏改必红。

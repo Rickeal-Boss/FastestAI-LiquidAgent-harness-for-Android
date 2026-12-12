@@ -1,9 +1,10 @@
 # g3 — fulltest（20 模块全量单测，真实 XML 计数口径）
 wave = w121
 head = baba574ff813e6e4e418ecb35e7f23c99b4e818a
+commit = f167ba35c995087fc0886ac7f21aa87b05d35b0c（W121 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
-at   = 2026-12-12T20:30Z
+at   = 2026-12-12T21:50Z
 note = tests=1117 failures=0 errors=0 skipped=0（= build.yml EXPECTED_TESTS '1117' 同笔）。
        20 模块全绿 + 2 豁免模块（表内登记）。
 -------------------------------------------------------------------

@@ -1,9 +1,10 @@
 # g5 — 真机行使（W121 回归面：零 Kotlin 改动 ⇒ 六项回归）
 wave = w121
 head = baba574ff813e6e4e418ecb35e7f23c99b4e818a
+commit = f167ba35c995087fc0886ac7f21aa87b05d35b0c（W121 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = 有线 adb（android-verify-loop 老方法；工作空间绝对路径 adb）；冷启 → 设置 → Agent 工具 / 沙箱文件；journal；装机 sha256
-at   = 2026-12-12T20:40Z
+at   = 2026-12-12T21:50Z
 note = 本波 src/main Kotlin diff = 0 ⇒ APK 与 W119/W120 逐字节一致（预期形态），真机面按**回归**口径行使：
        1. 冷启 ✅（MainActivity resumed，无崩溃）；2. 工具页「共 14 个 · 已启用 14 个」✅
        （toolRegistryWhenReady 门闩路径）；3. 沙箱文件页「树状 · 共 0 项」加载正常 ✅

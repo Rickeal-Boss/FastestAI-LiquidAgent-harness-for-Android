@@ -1,9 +1,10 @@
 # g1 — arch-guard 全量（29 条）+ G24 六态变异附记
 wave = w121
 head = baba574ff813e6e4e418ecb35e7f23c99b4e818a
+commit = f167ba35c995087fc0886ac7f21aa87b05d35b0c（W121 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = bash scripts/arch-guard.sh（仓库根；终态文件集实跑 —— 含 W121 handoff 的 G20 扫描）
-at   = 2026-12-12T21:30Z
+at   = 2026-12-12T21:50Z
 note = PASS ok=28 vacuous=1 violation=0 fault=0；29 条（G24 五锚，取体修复后）；22 模块；
        G9 十面一致（caps 锚 294e1578）；**43703/46000（余 2297）**（本波零 Kotlin ⇒ 与 W120 终态相同）。
 -------------------------------------------------------------------

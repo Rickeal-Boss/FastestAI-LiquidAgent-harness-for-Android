@@ -1,9 +1,10 @@
 # g11 — Python 判据单测（scripts/tests 全套）
 wave = w121
 head = baba574ff813e6e4e418ecb35e7f23c99b4e818a
+commit = f167ba35c995087fc0886ac7f21aa87b05d35b0c（W121 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = python -m unittest discover -s scripts/tests -p 'test_*.py'（仓库根，带 .git 全量行使；终态脚本集实跑）
-at   = 2026-12-12T21:30Z
+at   = 2026-12-12T21:50Z
 note = Python 单测 **196** 条（Ran 196 tests OK，skipped=0）。163 → 196（+33）：verify +4
        （⑬ 注释过滤 2 / ⑯-d 假 sha 2）+ attest_selftest **19**（新增）+ verify_spec_truth **10**（新增）。
        离线副本树（无 .git）为 1 SKIP（test_w86 环境面），带 git 仓库根全量行使 —— 复核命令按本口径。

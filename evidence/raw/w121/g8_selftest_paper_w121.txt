@@ -1,11 +1,12 @@
 # g8 — selftest-paper 判据 + ⑩ attest 正/负控 + 仓外真值源正/负控（W121 新判据行使面）
 wave = w121
 head = baba574ff813e6e4e418ecb35e7f23c99b4e818a
+commit = f167ba35c995087fc0886ac7f21aa87b05d35b0c（W121 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave 121；
        python3 scripts/attest-selftest.py --wave 120（GITHUB_TOKEN 环境变量一次性）；
        python3 scripts/verify_spec_truth.py --wave 120 --emit / --spec-file（离线注入）
-at   = 2026-12-12T21:15Z
+at   = 2026-12-12T21:50Z
 note = ① 本波纸 rc=0（g6 自洽 OK：head=baba574ff… total=52 pass=52 cases=48；⑩″/⑬/⑮/⑯ 系在链；
        离线 NOTE：⑯-d code_tree=pending 降级，收尾批回填后行使）。② ⑩ 轻量 attestation 对 **W120 真实
        run**（48986133357 / Arch guard job 150671911508）正控 rc=0 —— CI 日志 `selftest: 52/52 PASS`
