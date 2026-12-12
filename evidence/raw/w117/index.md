@@ -8,7 +8,7 @@
 ## ① 基线
 
 base = fda365dc3c97c22357c2d1a26c82a0a0adf6f691
-code_tree = pending
+code_tree = bb5f7772766e127edce8f6d0db4bce5c53980a7b
 final_evidence_tree = pending
 prev_final_evidence_tree = fda365dc3c97c22357c2d1a26c82a0a0adf6f691
 
@@ -19,7 +19,7 @@ prev_final_evidence_tree = fda365dc3c97c22357c2d1a26c82a0a0adf6f691
 |---|---|
 | 上次呈递 ID | W116（`evidence/raw/w116/index.md`，五段形态；基线 `2d686cc005af47a6f937ade1015f51f875104d04`） |
 | 本批基线 commit | `fda365dc3c97c22357c2d1a26c82a0a0adf6f691`（W116 收尾批**最终证据树**，Build `48808806958` + Secret `48808806931` 双 success，2026-12-11T15:01:38Z；本波首笔已补登 w105 §五，40 位 hex） |
-| 代码树 | 收尾批回填（主批 sha）；主批各证据纸 `head = fda365d` + `wave = w117` 两行身份，`commit` 由收尾批回填 |
+| 代码树 | `bb5f7772766e127edce8f6d0db4bce5c53980a7b`（主批交付树，收尾批回填）；主批各证据纸 `head = fda365d` + `wave = w117` 两行身份，`commit` 已回填同值 |
 | 来源数 | 8（EXT-A…EXT-H，八份 W116 回执全读） |
 | 档位 / 水位 | E-POOL：原始 82 条 → 去重 16 键（S1=3 / S2=5 / S3=8；来源 8/8）⇒ S1≥2 ⇒ **全幅执行批** |
 | policy 版本 | v1（载体 = 本件 ③ + `docs/w117-dispatch.md` §E-POOL）；独立 policy.yaml 格式仍待用户字面，AWAITING |

@@ -1,6 +1,7 @@
 # g8 — selftest-paper 判据（⑨–⑫ + ⑪′ 全串/⑪″ git 锚/⑩′ at 锚/波号钉死）
 wave = w117
 head = fda365dc3c97c22357c2d1a26c82a0a0adf6f691
+commit = bb5f7772766e127edce8f6d0db4bce5c53980a7b（W117 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：全部证据件 + MANIFEST 落盘后终跑）
 cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave 117
 at   = 2026-12-12T04:45Z

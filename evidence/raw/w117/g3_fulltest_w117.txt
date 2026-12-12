@@ -1,6 +1,7 @@
 # g3 — fulltest 全量单测（JVM）
 wave = w117
 head = fda365dc3c97c22357c2d1a26c82a0a0adf6f691
+commit = bb5f7772766e127edce8f6d0db4bce5c53980a7b（W117 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：本波证据件生成中；src/main 与 W116 终态差 = 冷启窗口修复）
 cmd  = eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
 at   = 2026-12-11T17:04Z

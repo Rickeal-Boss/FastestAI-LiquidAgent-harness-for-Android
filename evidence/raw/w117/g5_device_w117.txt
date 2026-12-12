@@ -1,6 +1,7 @@
 # g5 — 真机行使（冷启工具页回归 + rotate / run / 分支）
 wave = w117
 head = fda365dc3c97c22357c2d1a26c82a0a0adf6f691
+commit = bb5f7772766e127edce8f6d0db4bce5c53980a7b（W117 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证；真机经有线 adb，工作空间编译工具）
 cmd  = 冷启 → 设置 → Agent 工具；rotate → 工具页；发送题面 → journal；分支 → 工具页
 at   = 2026-12-11T17:26Z

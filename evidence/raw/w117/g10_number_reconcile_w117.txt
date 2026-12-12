@@ -1,6 +1,7 @@
 # g10 — 数字对账机器化 + 仓内正/负控自证
 wave = w117
 head = fda365dc3c97c22357c2d1a26c82a0a0adf6f691
+commit = bb5f7772766e127edce8f6d0db4bce5c53980a7b（W117 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证：全部证据件 + 绿纸落盘后终跑）
 cmd  = python3 scripts/number-reconcile.py --wave 117 --expect-checks 6 --expect-targets 30 && python3 scripts/number-reconcile.py --selftest
 at   = 2026-12-12T04:42Z

@@ -1,12 +1,13 @@
-# verify-manifests — 全仓证据清单机械复核（终态绿纸）
+# verify-manifests — 全仓证据清单机械复核（终态绿纸，收尾批）
 wave = w117
 head = fda365dc3c97c22357c2d1a26c82a0a0adf6f691
-dirty = yes（工作树取证：全部证据件 + MANIFEST 落盘后终跑）
+commit = bb5f7772766e127edce8f6d0db4bce5c53980a7b（W117 主批交付树，收尾批回填）
+dirty = yes（工作树取证：收尾批 commit 行回填 + MANIFEST 重生成后终跑）
 cmd  = python3 scripts/verify-manifests.py（全仓 59 份 MANIFEST）
-at   = 2026-12-12T04:40Z
-note = 绿纸身份 = head + commit（tree 行已退役，W116 勘误）。**59 manifests / 747 rows / ok=746 / bad=0 / selfref=1 / faults=0 / rc=0**；selfref=1 = 工具自身输出按 W73 口径显式计数不隐藏。本纸 late arrival、不入 MANIFEST_w117（W84 口径）；生成后已再跑一次 verify 确认终态（见正文）。
+at   = 2026-12-12T05:20Z
+note = 绿纸身份 = head + commit（tree 行退役）。**59 manifests / 747 rows / ok=746 / bad=0 / selfref=1 / faults=0 / rc=0**；本纸 late arrival、不入 MANIFEST_w117（W84 口径），生成后已再跑一次 verify 确认终态。
 -------------------------------------------------------------------
-verify-manifests: head = fda365dc3c97c22357c2d1a26c82a0a0adf6f691  ts = 2026-12-12T04:32:33Z
+verify-manifests: head = bb5f7772766e127edce8f6d0db4bce5c53980a7b  ts = 2026-12-12T05:12:15Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

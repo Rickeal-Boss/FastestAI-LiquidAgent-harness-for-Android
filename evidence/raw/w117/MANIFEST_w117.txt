@@ -2,16 +2,16 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-47afb2a2aed1d57e8d862112a03b85f4523693c153f02d9df4818193a05d10a1  2107  evidence/raw/w117/g0_ci_runs_w117.txt
-649acecd6ad1dcb5a6e51c186e162bacf86525dbbe48d16bd9832ea64c143d59  1276  evidence/raw/w117/g10_number_reconcile_w117.txt
-1047fdf6ffbed259eecfc4479583daeee6a23514e84e06bc5cf25fd3ccb812b0  5153  evidence/raw/w117/g1_archguard_w117.txt
-967f6cf96f5f0f24f200cccd227d64022aeadfd63183468000a19ba3add9c1a5  832  evidence/raw/w117/g2_w55_w117.txt
-d55e6d2d3859fc073282b9d8d69492accbb3923e4869e3060da6297b0dd3102b  34126  evidence/raw/w117/g3_fulltest_w117.txt
-d1dc740133f07f0a6bfaa42d3c91067271d22ed85341bfdc0615a8f12e534c7d  30329  evidence/raw/w117/g4_build_w117.txt
-640fb366d6fd4188f2ff0034ced78bb8797d7e34d1c6fa51855ccbe5d14aae1b  2994  evidence/raw/w117/g5_device_w117.txt
-8b43558e50092d87fda451f2591f599c95f16826fb1d5912879d9549a7f96261  6790  evidence/raw/w117/g6_selftest_w117.txt
-1acb11c10f38ea4242e5959f6a060aa2e21e28d1acb3e5ba421163e720ad5c28  871  evidence/raw/w117/g7_secretgate_w117.txt
-2952250ae110e3960716d5f0acfd6fd4e3004190fbcb548fd95ef33caa7c3c7b  6063  evidence/raw/w117/g8_selftest_paper_w117.txt
-0a205f5723ed70eb20672fbf6713e9db021f2e033340e8e011e47b31b9d1a44f  1608  evidence/raw/w117/g9_funcshare_w117.txt
-5f286f355509c571283a1b9e68962b8aaedf65285447bba655b2677cf9519329  13317  evidence/raw/w117/index.md
+42c609d9b60ab982d974f25da83294dd55cfe380de0fb826da2a129bb8b9dde1  3265  evidence/raw/w117/g0_ci_runs_w117.txt
+eec3cc1467ad80ce831e408b4491d094483afdbecbd79948b5e3530184bdb337  1405  evidence/raw/w117/g10_number_reconcile_w117.txt
+bf34a141f26038aff89755bbd82e4a603bfb5449c2912229de99c40688debb35  5411  evidence/raw/w117/g1_archguard_w117.txt
+8daffec9c65cab4aa71799197beea3bef8531c6c8e7b993907c022e36358772c  961  evidence/raw/w117/g2_w55_w117.txt
+5edf4b9cc422e051be63a2e6fdda77aa0814855418f7e18212ed5d8ec0602fe8  34255  evidence/raw/w117/g3_fulltest_w117.txt
+9e1e4214d43bb175034579796d2879d8b5385d4896cf83e2eca6a9292f8daa7d  30458  evidence/raw/w117/g4_build_w117.txt
+60f0dbedd3431192e975535a36e41204e1d080e21034e6dbafd82fbcf6aa9098  3123  evidence/raw/w117/g5_device_w117.txt
+25f176ccc54d5a4c48e6682a56b5a2f08fdc5bc4ccf4fd1c242b38c4937225cf  6919  evidence/raw/w117/g6_selftest_w117.txt
+9cf37dcecc4ec2d8007d18ec18fec15e1806ac9f713f8392a40eb6c5cc4f9fba  1000  evidence/raw/w117/g7_secretgate_w117.txt
+7adbace052eba4331478c90f31999d1529cbe617a73d75e95989e9fbde7f2a9a  6192  evidence/raw/w117/g8_selftest_paper_w117.txt
+7155be03167077c1677bcebe6b1b163af7219b34ed7f4166b3f0f43e8f8d5d0e  1737  evidence/raw/w117/g9_funcshare_w117.txt
+b53f16f3900f59547c36c87b7251f2f0eb8ee6e79f190e98482b94fee22a2723  13397  evidence/raw/w117/index.md
 8258b0ed803a101808c80e11c4044cf1d50d8e03f7f42dd1c3dc1fa333432aa9  5300  evidence/raw/w117/numbers.json
