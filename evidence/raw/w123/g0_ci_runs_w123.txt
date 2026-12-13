@@ -97,3 +97,9 @@ W123 本波 run 登记（**三批结构**：主批 5e74922 首推红 → 修复�
                             代码树回填对象（attest 查本 sha 得绿 run ⇒ 对账通过）。
     49126241303  Secret scan  success。
   收尾批7 tip 双 run 由 W124 首笔补登记。
+  收尾批7 21940f9 双 run（收尾批8 同波补录，公开 API 实取）：
+    49127280367  Build         failure  —— ⑩ attest 登记表校验：code_tree 88de689d 在
+                            w105 §五以短 sha 登记，parse_registry_heads 要求 40hex
+                            完整 head 命中 ⇒ fail-closed；收尾批8 改 40hex 后命中。
+    49127280328  Secret scan  success。
+  收尾批8 tip 双 run 由 W124 首笔补登记。
