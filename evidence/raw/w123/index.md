@@ -4,7 +4,7 @@
 > 本波一批 = 一套证据链 + 一个台账段（段 97 → 98）+ 一次外审。本波所有「全链零 FAULT」结论均为**声明绑定 + 条件成立时必红（git 可用时）**，不指执行来源验证之外的超额宣称（⑩ 轻量形态只闭合第 1 层）。
 
 base = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
-code_tree = <W123 主批 sha，收尾批回填>
+code_tree = 5e74922c67a6ff0d3d50e945539177e3c603cab4
 final_evidence_tree = pending
 prev_final_evidence_tree = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
 
@@ -13,9 +13,12 @@ prev_final_evidence_tree = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
 - BASE（上一批最终证据树）= `02376781b02d7ad42b9a0c45e1c0b70e0acde372`（W122 收尾批真 tip）。
 - 契约㉒ 补登：W122 收尾批双 run `49091071261`（Build，五 job 全 success）/ `49091071249`（Secret scan）
   已由本波首笔补入 `docs/w105-dispatch.md` §五（公开 API 实取 completed/success/push，
-  `created` 2026-12-13T10:57:00Z）。
-- 代码树 = 本波主批 commit（收尾批回填）；最终证据树 = 本波收尾批提交（提交不能包含自身 sha ⇒
-  `pending`），由下一批 index 的 `prev_final_evidence_tree` 承接。三术语：BASE / 代码树 / 最终证据树。
+  `created` 2026-12-13T09:10:00Z）。
+- **首推主批 `5e74922` 双 run 红（如实登记）**：红因均为证据纸缺陷（g6 缺逐条 PASS 行 / 绿纸未随批 /
+  g7 note 词面字面），代码与 JVM 全绿（本地 fulltest 1136 通过 / 0 失败）；两 run 已登记 w105 §五，不销不掩。
+- 代码树 = 主批 `5e74922`（**修复批零功能代码变更**，只修证据纸 ⇒ 功能代码树沿用主批；与 release
+  `spec-w123` asset 对账一致）；最终证据树 = 本波收尾批提交（提交不能包含自身 sha ⇒ `pending`），
+  由下一批 index 的 `prev_final_evidence_tree` 承接。三术语：BASE / 代码树（主批）/ 最终证据树。
 
 ## ② 增量
 
@@ -75,7 +78,7 @@ prev_final_evidence_tree = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
 | `g11_python_tests_w123.txt` | Python 判据单测 | Python 单测 **203** 条（Ran 203 tests OK） |
 | `numbers.json` | 8 指标 spec（含 expect_hits） | checks=8 / targets=40 |
 | `MANIFEST_w123.txt` | 证据清单 | 由 gen-manifest 生成 |
-| `verify_manifests_w123_final.txt` | 终态绿纸 | verify rows=826 |
+| `verify_manifests_w123_final.txt` | 终态绿纸 | verify rows=828 |
 
 ## ⑤ 外审意见回执
 

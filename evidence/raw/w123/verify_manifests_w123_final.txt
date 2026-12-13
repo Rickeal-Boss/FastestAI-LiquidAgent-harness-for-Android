@@ -1,11 +1,12 @@
-# verify-manifests 终态绿纸（W123 收尾批终态）
+# verify-manifests 终态绿纸（W123 修复批终态，随批）
 wave = w123
 head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
+commit = 5e74922c67a6ff0d3d50e945539177e3c603cab4（W123 主批交付树 = 代码树；修复批零代码变更）
 dirty = yes（工作树取证）
 cmd  = python3 scripts/verify-manifests.py（无 flag，⑫ 在链）
-at   = 2026-12-13T13:45Z
+at   = 2026-12-13T14:05Z
 ---
-verify-manifests: head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372  ts = 2026-12-13T13:36:54Z
+verify-manifests: head = 5e74922c67a6ff0d3d50e945539177e3c603cab4  ts = 2026-12-13T14:07:48Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK
@@ -29,7 +30,7 @@ verify-manifests: head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372  ts = 2026-12-
   evidence/raw/w120/MANIFEST_w120.txt  rows=14  verified=14  selfref=0  backslash=0  OK
   evidence/raw/w121/MANIFEST_w121.txt  rows=14  verified=14  selfref=0  backslash=0  OK
   evidence/raw/w122/MANIFEST_w122.txt  rows=13  verified=13  selfref=0  backslash=0  OK
-  evidence/raw/w123/MANIFEST_w123.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w123/MANIFEST_w123.txt  rows=13  verified=13  selfref=0  backslash=0  OK
   evidence/raw/w59/MANIFEST_w59.txt  rows=21  verified=21  selfref=0  backslash=0  OK
   evidence/raw/w60/MANIFEST_w60.txt  rows=25  verified=25  selfref=0  backslash=0  OK
   evidence/raw/w61/MANIFEST_w61.txt  rows=14  verified=14  selfref=0  backslash=0  OK
@@ -71,4 +72,4 @@ verify-manifests: head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372  ts = 2026-12-
   evidence/raw/w97/MANIFEST_w97.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w98/MANIFEST_w98.txt  rows=10  verified=10  selfref=0  backslash=0  OK
   evidence/raw/w99/MANIFEST_w99.txt  rows=8  verified=8  selfref=0  backslash=0  OK
-summary: manifests=65 rows=826 ok=825 bad=0 selfref=1 faults=0 backslash=31  rc=0
+summary: manifests=65 rows=828 ok=827 bad=0 selfref=1 faults=0 backslash=31  rc=0

@@ -1,5 +1,6 @@
 # g4 — 编译与装机身份（W123）
 head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
+commit = 5e74922c67a6ff0d3d50e945539177e3c603cab4（W123 主批交付树）
 dirty = yes（工作树取证；装机 = 工作树构建产物）
 cmd  = bash scripts/localbuild.sh（仓库根）
 at   = 2026-12-13T12:25Z（终版构建，含 B10 卡上停止修复）

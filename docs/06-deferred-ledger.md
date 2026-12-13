@@ -2289,4 +2289,4 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > D3 消费者 / D4 终点对账 ⚠️ 骨架已落另批；≥70% 累计核算周期 / policy.yaml 格式 / A5 / 会话列表 UI /
 > 隐私重写 / 锁件回改追认 / tip 三选项终局 / 销账三件套 / UI 大改具名波号 ⛔/⚠️ 待字面。
 
-> **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w123/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条、22 模块、G9 十面一致（caps锚=294e1578）、**43980/46000（余 2020）**；`fulltest` **1136/0/0/0**（= EXPECTED_TESTS '1136' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（22/14/11）；`w46` 三路 0（scanned=2049）；verify rows=826；APK **71268704** B；Python 单测 **203** 条；功能占比：本波 145/226 = 64.2%，累计 **223/477 = 46.8%** ⚠️。
+> **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w123/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条、22 模块、G9 十面一致（caps锚=294e1578）、**43980/46000（余 2020）**；`fulltest` **1136/0/0/0**（= EXPECTED_TESTS '1136' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（22/14/11）；`w46` 三路 0（scanned=2049）；verify rows=828；APK **71268704** B；Python 单测 **203** 条；功能占比：本波 145/226 = 64.2%，累计 **223/477 = 46.8%** ⚠️。

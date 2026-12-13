@@ -1,8 +1,9 @@
 # g10 — number-reconcile 数字对账（8 检查 / 40 targets）+ 十形态自证
 wave = w123
 head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
+commit = 5e74922c67a6ff0d3d50e945539177e3c603cab4（W123 主批交付树）
 dirty = yes（工作树取证）
-cmd  = python3 scripts/number-reconcile.py --wave 123 --expect-checks 8 --expect-targets 40 --expect-spec-sha <numbers.json sha256，收尾批回填>
+cmd  = python3 scripts/number-reconcile.py --wave 123 --expect-checks 8 --expect-targets 40 --expect-spec-sha 076ff20e1d23e90a907b672b29b36dd51dff4afa58735cd3ee0a3690827b53fe
 at   = 2026-12-13T13:47Z
 ---
 summary: wave=w123 checks=8 targets=40 mismatches=0 faults=0 rc=0

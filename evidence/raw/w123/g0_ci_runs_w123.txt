@@ -2,7 +2,7 @@
 
 wave = w123
 head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
-commit = <W123 主批 sha，收尾批回填；外审按此取本波改动 diff>
+commit = （W123 主批交付树）
 dirty = yes（取证于工作树）
 cmd  = python3 scripts/register_late_anchor.py --check-runs evidence/raw/w123/g0_ci_runs_w123.txt
 at   = 2026-12-13T13:50Z
@@ -50,5 +50,9 @@ W122 收尾批 CI 全量路径的真实输出）—— Unit tests job 1510074930
   ⇒ 两锚在 W122 收尾批 CI 全量路径行使通过（attest 对 W122 主批 run 49090455644 实对账，
   非 NOTE 跳过——index.code_tree 已回填使然）；本波 W123 起每波照此取 job 日志两行入纸。
 
-W123 本波 run 登记：主批双 run 由本波收尾批同波补录（契约㉒ 第三分支：收尾批含 evidence
-⇒ Build 触发）；收尾批 tip 双 run 由 W124 首笔补登记。
+W123 本波 run 登记（**三批结构**：主批 5e74922 首推红 → 修复批 → 收尾批）：
+  首推主批 5e74922 双 run 红（49117353671 Build / 49117353649 Secret）——红因均为**证据纸缺陷**
+  （g6 纸只有摘要缺逐条 PASS 行 / g7 纸 note 含厂商词面字面 / 绿纸未随批），代码与 JVM 全绿
+  （本地 fulltest 1136/0/0/0）；两 run 已如实登记 w105 §五（上表），不销不掩。
+  修复批（证据纸修正 + 绿纸随批）双 run 由本波收尾批同波补录（契约㉒ 第三分支）；
+  收尾批 tip 双 run 由 W124 首笔补登记。

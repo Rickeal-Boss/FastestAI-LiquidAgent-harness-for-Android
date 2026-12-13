@@ -64,17 +64,23 @@
 | 编译 | BUILD SUCCESSFUL；APK **71268704** B；`72783a37…13a6af`；装机逐字节一致 | `g4` / `g5` |
 | w55 / w46 / 端点名 | 22 认领持平（零新写点）；三路 0（scanned=2049）；2049 / 0 | `g2` / `g7` |
 | 真机 | B7 根因+正控 ✅；B10 修复+复测 ✅；注入面双控 ✅；分支回退 ✅；回归六项 ✅ | `g5` |
-| verify / 对账 / Python | verify rows=826；8/40/0/0；Python 单测 **203** | 绿纸 / `g10` / `g11` |
+| verify / 对账 / Python | verify rows=828；8/40/0/0；Python 单测 **203** | 绿纸 / `g10` / `g11` |
 | 功能占比 | 本波 145/226 = 64.2% ⚠️；累计 **223/477 = 46.8%** ⚠️ | `g9` |
 
-## 五、push 结构与三术语
+## 五、push 结构与三术语（**三批结构**，W112 先例）
 
-两阶段推送：主批（功能代码 + 脚本 + 文档 + 证据，`head = 0237678`）→ 收尾批（证据纸补
-`commit = <主批 sha>` 并同步 `at`、index `code_tree` 回填、`MANIFEST_w123` 重生成、主批 tip 双 run
-同波补录、绿纸终态重生成）。收尾批含 evidence ⇒ Build 触发 ⇒ 主批 tip run 同波登记（契约㉒ 第三分支）。
-**三术语**：BASE = `0237678` / 代码树 = 本波主批 commit / 最终证据树 = 本波收尾批 commit（W124 首笔在
-index `prev_final_evidence_tree` 承接）。本波自身 tip run 由 W124 首笔补登记。
-**真值清单节律**：主批推送前 `--emit --code-tree <主批 sha>` → 上传 release `spec-w123` → 两批 CI 各对账一次。
+首推主批 `5e74922`（功能代码 + 脚本 + 文档 + 证据）双 run **红**（Unit tests：g6 纸只有摘要缺逐条
+PASS 行 + 绿纸未随批；Secret scan：g7 纸 note 含厂商词面字面）——红因均为**证据纸缺陷**，代码与
+JVM 全绿（本地 fulltest 1136 通过 / 0 失败）；两 run 已如实登记 w105 §五（不销不掩）。
+**修复批**（证据纸修正 + 绿纸随批）重推取绿 run；**收尾批**（index `code_tree` 回填 + `MANIFEST_w123`
+重生成 + 绿纸终态 + 修复批双 run 同波补录）。收尾批含 evidence ⇒ Build 触发 ⇒ 修复批 run 同波登记
+（契约㉒ 第三分支）。
+**三术语**：BASE = `0237678` / 代码树 = 主批 `5e74922`（**修复批零功能代码变更**，只修证据纸 ⇒ 功能代码
+树沿用主批；与 `spec-w123` asset 对账一致）/ 最终证据树 = 本波收尾批 commit（W124 首笔在 index
+`prev_final_evidence_tree` 承接）。
+本波自身 tip run 由 W124 首笔补登记。
+**真值清单节律**：主批推送前 `--emit --code-tree <主批 sha>` → 上传 release `spec-w123` → 各批 CI 各对账
+一次（修复批零代码变更 ⇒ asset 不重发）。
 
 ## 六、未完成（如实）与边界
 

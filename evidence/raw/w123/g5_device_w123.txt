@@ -1,6 +1,6 @@
 # g5 — 真机（有线 adb，Android 13）W123 五项功能判据 + 回归
 head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
-commit = <W123 主批 sha，收尾批回填；外审按此取本波改动 diff>
+commit = （W123 主批交付树）
 at   = 2026-12-13T12:40Z
 dirty = yes（取证于工作树构建产物；装机 = 工作树构建，sha256 见回归 5）
 note = 设备型号 / serial / 端点标识 / 本机路径 / 账号字段按纪律不复述；不截图；
