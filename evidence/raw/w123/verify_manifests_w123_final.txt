@@ -1,12 +1,12 @@
-# verify-manifests 终态绿纸（W123 修复批终态，随批）
+# verify-manifests 终态绿纸（W123 收尾批终态，随批）
 wave = w123
 head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
-commit = 5e74922c67a6ff0d3d50e945539177e3c603cab4（W123 主批交付树 = 代码树；修复批零代码变更）
+commit = f1fa1a69a216b4a0fa79615002f4f16f24e6979e（W123 修复批 = 代码树/纸终态所在提交）
 dirty = yes（工作树取证）
 cmd  = python3 scripts/verify-manifests.py（无 flag，⑫ 在链）
-at   = 2026-12-13T14:05Z
+at   = 2026-12-13T14:25Z
 ---
-verify-manifests: head = 5e74922c67a6ff0d3d50e945539177e3c603cab4  ts = 2026-12-13T14:07:48Z
+verify-manifests: head = f1fa1a69a216b4a0fa79615002f4f16f24e6979e  ts = 2026-12-13T14:18:35Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

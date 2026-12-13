@@ -72,11 +72,14 @@
 首推主批 `5e74922`（功能代码 + 脚本 + 文档 + 证据）双 run **红**（Unit tests：g6 纸只有摘要缺逐条
 PASS 行 + 绿纸未随批；Secret scan：g7 纸 note 含厂商词面字面）——红因均为**证据纸缺陷**，代码与
 JVM 全绿（本地 fulltest 1136 通过 / 0 失败）；两 run 已如实登记 w105 §五（不销不掩）。
-**修复批**（证据纸修正 + 绿纸随批）重推取绿 run；**收尾批**（index `code_tree` 回填 + `MANIFEST_w123`
-重生成 + 绿纸终态 + 修复批双 run 同波补录）。收尾批含 evidence ⇒ Build 触发 ⇒ 修复批 run 同波登记
-（契约㉒ 第三分支）。
-**三术语**：BASE = `0237678` / 代码树 = 主批 `5e74922`（**修复批零功能代码变更**，只修证据纸 ⇒ 功能代码
-树沿用主批；与 `spec-w123` asset 对账一致）/ 最终证据树 = 本波收尾批 commit（W124 首笔在 index
+**修复批** `f1fa1a6`（证据纸修正 + 绿纸随批）重推：Secret scan 绿；Build 红因 ⑯-d 内容稳定锚——
+index `code_tree` 暂指主批 5e74922 ⇒ 锚对**主批旧纸**对比，修复批改写的 note 行（g0/g6/g7/g10，
+不在 commit/at 白名单）判丢失（如实登记 w105 §五）。**收尾批**（index `code_tree` 切换修复批
+`f1fa1a6` = 纸终态所在提交 + `spec-w123` asset 重发 + `MANIFEST_w123` 重生成 + 绿纸终态 +
+修复批双 run 同波补录）——⑯-d 对比对象切至修复批纸（= 工作树终态）⇒ 一致；收尾批含 evidence ⇒
+Build 触发 ⇒ 修复批 run 同波登记（契约㉒ 第三分支）。
+**三术语**：BASE = `0237678` / 代码树 = 修复批 `f1fa1a6`（零功能代码变更，纸终态所在提交；与
+`spec-w123` asset 对账一致）/ 最终证据树 = 本波收尾批 commit（W124 首笔在 index
 `prev_final_evidence_tree` 承接）。
 本波自身 tip run 由 W124 首笔补登记。
 **真值清单节律**：主批推送前 `--emit --code-tree <主批 sha>` → 上传 release `spec-w123` → 各批 CI 各对账

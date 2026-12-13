@@ -4,7 +4,7 @@
 > 本波一批 = 一套证据链 + 一个台账段（段 97 → 98）+ 一次外审。本波所有「全链零 FAULT」结论均为**声明绑定 + 条件成立时必红（git 可用时）**，不指执行来源验证之外的超额宣称（⑩ 轻量形态只闭合第 1 层）。
 
 base = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
-code_tree = 5e74922c67a6ff0d3d50e945539177e3c603cab4
+code_tree = f1fa1a69a216b4a0fa79615002f4f16f24e6979e
 final_evidence_tree = pending
 prev_final_evidence_tree = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
 
@@ -16,9 +16,12 @@ prev_final_evidence_tree = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
   `created` 2026-12-13T09:10:00Z）。
 - **首推主批 `5e74922` 双 run 红（如实登记）**：红因均为证据纸缺陷（g6 缺逐条 PASS 行 / 绿纸未随批 /
   g7 note 词面字面），代码与 JVM 全绿（本地 fulltest 1136 通过 / 0 失败）；两 run 已登记 w105 §五，不销不掩。
-- 代码树 = 主批 `5e74922`（**修复批零功能代码变更**，只修证据纸 ⇒ 功能代码树沿用主批；与 release
-  `spec-w123` asset 对账一致）；最终证据树 = 本波收尾批提交（提交不能包含自身 sha ⇒ `pending`），
-  由下一批 index 的 `prev_final_evidence_tree` 承接。三术语：BASE / 代码树（主批）/ 最终证据树。
+- 代码树 = 修复批 `f1fa1a6`（**修复批零功能代码变更**，只修证据纸 ⇒ 证据纸最终形态所在提交；
+  与 release `spec-w123` asset 对账一致）。⑯-d 内容稳定锚在收尾批行使：对比对象 = 修复批的纸
+  （= 工作树终态）⇒ 一致。修复批 CI 首跑红因 = code_tree 暂指主批 5e74922 触发对**主批旧纸**对比
+  （g0/g6/g7/g10 的 note 改写行不在 commit/at 白名单）——已由本批 code_tree 切换修复批解决（如实登记）。
+  最终证据树 = 本波收尾批提交（提交不能包含自身 sha ⇒ `pending`），由下一批 index 的
+  `prev_final_evidence_tree` 承接。三术语：BASE / 代码树（修复批）/ 最终证据树。
 
 ## ② 增量
 
