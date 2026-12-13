@@ -1,6 +1,7 @@
 # g6 — 守卫自测全套（arch-guard-selftest，独占）
 wave = w123
 head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
+commit = 88de689d9856537eef719614203849567ce84650（W123 收尾批6 = Build 绿提交 = 代码树）
 dirty = yes（工作树取证）
 cmd  = TMPDIR=<workspace>/_scratch bash scripts/arch-guard-selftest.sh（仓库根；48 条 CASES + 4 条循环外独立控制 = 52；独占跑，期间不改 scripts/**）
 at   = 2026-12-13T13:33Z

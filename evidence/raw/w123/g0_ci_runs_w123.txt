@@ -91,3 +91,9 @@ W123 本波 run 登记（**三批结构**：主批 5e74922 首推红 → 修复�
                             回填 Build 绿提交后 attest 才有对账对象。
     49124769061  Secret scan  success。
   收尾批6 tip 双 run 由 W124 首笔补登记。
+  收尾批6 88de689 双 run（收尾批7 同波补录，公开 API 实取）：
+    49126241269  Build         success —— **本波首个绿 Build**：code_tree 回退 pending ⇒
+                            attest/⑯-d/spec-truth 全 NOTE；五 job 全绿。本提交即
+                            代码树回填对象（attest 查本 sha 得绿 run ⇒ 对账通过）。
+    49126241303  Secret scan  success。
+  收尾批7 tip 双 run 由 W124 首笔补登记。

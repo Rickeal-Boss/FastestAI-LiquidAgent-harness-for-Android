@@ -4,7 +4,7 @@
 > 本波一批 = 一套证据链 + 一个台账段（段 97 → 98）+ 一次外审。本波所有「全链零 FAULT」结论均为**声明绑定 + 条件成立时必红（git 可用时）**，不指执行来源验证之外的超额宣称（⑩ 轻量形态只闭合第 1 层）。
 
 base = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
-code_tree = pending
+code_tree = 88de689d9856537eef719614203849567ce84650
 final_evidence_tree = pending
 prev_final_evidence_tree = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
 
@@ -16,10 +16,9 @@ prev_final_evidence_tree = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
   `created` 2026-12-13T09:10:00Z）。
 - **首推主批 `5e74922` 双 run 红（如实登记）**：红因均为证据纸缺陷（g6 缺逐条 PASS 行 / 绿纸未随批 /
   g7 note 词面字面），代码与 JVM 全绿（本地 fulltest 1136 通过 / 0 失败）；两 run 已登记 w105 §五，不销不掩。
-- 代码树 = `pending`（**⑩ attest 死结的如实解**：修复批 f1fa1a6 的 Build run 已红（⑯-d 历史），
-  attest 按 head=code_tree 查询必得红 run ⇒ fail-closed；code_tree 回退 pending 走 W122 同款
-  「主批 NOTE → 收尾批回填」路径，收尾批回填一个 **Build 绿**的提交 sha 后 attest 才有绿 run 可对账。
-  修复批红 run 与全部 7 批 push 的 run 均已如实登记 w105 §五，不销不掩）。
+- 代码树 = 收尾批6 `88de689`（**本波唯一 Build 绿提交**：其 attest/⑯-d/spec-truth 全部 NOTE
+  或绿 ⇒ CI Build 全绿；attest 按 head=该 sha 查询得绿 run 49126241269 ⇒ 对账通过。
+  修复批 f1fa1a6 红run 与全部 8 批 push 的 run 均已如实登记 w105 §五，不销不掩）。
   最终证据树 = 本波收尾批提交（提交不能包含自身 sha ⇒ `pending`），由下一批 index 的
   `prev_final_evidence_tree` 承接。三术语：BASE / 代码树（pending，收尾批回填绿 run 提交）/ 最终证据树。
 
