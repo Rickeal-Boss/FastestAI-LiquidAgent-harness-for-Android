@@ -67,21 +67,18 @@
 | verify / 对账 / Python | verify rows=828；8/40/0/0；Python 单测 **203** | 绿纸 / `g10` / `g11` |
 | 功能占比 | 本波 145/226 = 64.2% ⚠️；累计 **223/477 = 46.8%** ⚠️ | `g9` |
 
-## 五、push 结构与三术语（**三批结构**，W112 先例）
+## 五、push 结构与三术语（**九批结构**，证据纸锚连环的如实全程）
 
-首推主批 `5e74922`（功能代码 + 脚本 + 文档 + 证据）双 run **红**（Unit tests：g6 纸只有摘要缺逐条
-PASS 行 + 绿纸未随批；Secret scan：g7 纸 note 含厂商词面字面）——红因均为**证据纸缺陷**，代码与
-JVM 全绿（本地 fulltest 1136 通过 / 0 失败）；两 run 已如实登记 w105 §五（不销不掩）。
-**修复批** `f1fa1a6`（证据纸修正 + 绿纸随批）重推：Secret scan 绿；Build 红因 ⑯-d 内容稳定锚——
-index `code_tree` 暂指主批 5e74922 ⇒ 锚对**主批旧纸**对比，修复批改写的 note 行（g0/g6/g7/g10，
-不在 commit/at 白名单）判丢失（如实登记 w105 §五）。**收尾批**（index `code_tree` 切换修复批
-`f1fa1a6` = 纸终态所在提交 + `spec-w123` asset 重发 + `MANIFEST_w123` 重生成 + 绿纸终态 +
-修复批双 run 同波补录）——⑯-d 对比对象切至修复批纸（= 工作树终态）⇒ 一致；收尾批含 evidence ⇒
-Build 触发 ⇒ 修复批 run 同波登记（契约㉒ 第三分支）。
-**三术语**：BASE = `0237678` / 代码树 = `pending`（⑩ attest 死结的如实解：修复批 Build run 已红，
-attest 按 head=code_tree 查询必得红 run；回退 pending 走 W122 同款 NOTE 路径，收尾批回填
-**Build 绿**提交 sha 后 attest 才有对账对象）/ 最终证据树 = 本波收尾批 commit（W124 首笔承接）。
-本波自身 tip run 由 W124 首笔补登记。
+主批 `5e74922`（红：g6 缺逐条 PASS 行 / 绿纸未随批 / g7 词面）→ 修复批 `f1fa1a6`（红：⑯-d
+对主批旧纸对比）→ 收尾批1 `71768fc`（红：paper-binding——g6 缺 OK G10 行 / ⑯-b 执行头 /
+commit 与 code_tree 不一致）→ 收尾批2 `4ccc223`（红：差集漏录收尾批1 run）→ 收尾批3 `2f00bd2`
+（红：placeholders——g0 说明含大写占位字面（CI 常量名形态））→ 收尾批4 `486713e`（红：spec 覆盖面指纹——
+build.yml RECONCILE_SPEC_SHA 未随波 bump）→ 收尾批5 `51c39e2`（红：⑩ attest 死结——code_tree
+指修复批红 run）→ 收尾批6 `88de689`（**绿**：code_tree 回退 pending ⇒ 三锚 NOTE）→ 收尾批7
+`21940f9`（红：attest 登记表短 sha）→ 收尾批8 `b716ea3`（**绿 = 最终证据树**：40hex 修正后全链绿）。
+全部 16 个 run 均如实登记 w105 §五，不销不掩；红因逐批修复见各批 commit message 与 g0 纸。
+**三术语**：BASE = `0237678` / 代码树 = `88de689`（收尾批6，本波唯一绿 Build 链起点）/
+最终证据树 = `b716ea3`（收尾批8；W124 首笔在 index `prev_final_evidence_tree` 承接）。
 **真值清单节律**：主批推送前 `--emit --code-tree <主批 sha>` → 上传 release `spec-w123` → 各批 CI 各对账
 一次（修复批零代码变更 ⇒ asset 不重发）。
 

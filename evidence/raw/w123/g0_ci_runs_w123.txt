@@ -102,4 +102,7 @@ W123 本波 run 登记（**三批结构**：主批 5e74922 首推红 → 修复�
                             w105 §五以短 sha 登记，parse_registry_heads 要求 40hex
                             完整 head 命中 ⇒ fail-closed；收尾批8 改 40hex 后命中。
     49127280328  Secret scan  success。
-  收尾批8 tip 双 run 由 W124 首笔补登记。
+  收尾批8 b716ea3 双 run（本波最终证据树；W124 首笔在 index prev_final_evidence_tree 承接）：
+    49128058134  Build         success —— attest 登记表 40hex 修正后全链绿；
+                            本提交 = W123 波 final tip。
+    49128058018  Secret scan  success。

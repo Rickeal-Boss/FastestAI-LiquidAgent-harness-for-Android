@@ -2290,3 +2290,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > 隐私重写 / 锁件回改追认 / tip 三选项终局 / 销账三件套 / UI 大改具名波号 ⛔/⚠️ 待字面。
 
 > **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w123/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条、22 模块、G9 十面一致（caps锚=294e1578）、**43980/46000（余 2020）**；`fulltest` **1136/0/0/0**（= EXPECTED_TESTS '1136' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（22/14/11）；`w46` 三路 0（scanned=2049）；verify rows=828；APK **71268704** B；Python 单测 **203** 条；功能占比：本波 145/226 = 64.2%，累计 **223/477 = 46.8%** ⚠️。
+
+> **CI push 终态（9 批如实全程）**：主批 `5e74922`（红：g6 缺逐条 PASS 行 / 绿纸未随批 / g7 词面）→
+> 修复批 `f1fa1a6`（红：⑯-d 对主批旧纸对比）→ 收尾批1 `71768fc`（红：paper-binding——g6 缺 OK G10
+> 行 / ⑯-b 执行头 / commit 与 code_tree 不一致）→ 收尾批2 `4ccc223`（红：差集漏录收尾批1 run）→
+> 收尾批3 `2f00bd2`（红：placeholders——g0 说明含大写占位字面（CI 常量名形态））→ 收尾批4 `486713e`（红：
+> spec 覆盖面指纹——build.yml RECONCILE_SPEC_SHA 未随波 bump，2d57912b → f7dc8f98）→ 收尾批5
+> `51c39e2`（红：⑩ attest 死结——code_tree 指修复批红 run）→ 收尾批6 `88de689`（**绿**：code_tree
+> 回退 pending ⇒ attest/⑯-d/spec-truth 全 NOTE，本波首个绿 Build 49126241269）→ 收尾批7 `21940f9`
+> （红：attest 登记表短 sha）→ 收尾批8 `b716ea3`（**绿 = 最终证据树** 49128058134：attest 登记表
+> 40hex 修正后全链绿）。全部 16 个 run 如实登记 w105 §五，不销不掩。**教训**：证据纸锚
+> （⑯-d / paper-binding / placeholders / spec 指纹 / attest 登记表 40hex）每波主批就必须一次做对，
+> 「收尾批再修」会触发连环红（每批红 run 又要下一批登记）；code_tree 的 attest 语义要求指向
+> **Build 绿**提交。**三术语终态**：BASE = `0237678` / 代码树 = `88de689`（收尾批6）/
+> 最终证据树 = `b716ea3`（收尾批8；W124 首笔在 index `prev_final_evidence_tree` 承接）。
