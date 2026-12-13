@@ -20,6 +20,8 @@ note = ① 契约㉒ 首笔：W123 终批 `dafdf3d` 双 run 与真 tip `b322eb1`
 | 49129371313 | Build       | dafdf3dc09335d2b1714f3d594d5c72e1ccfb80b | W123 终批9（docs-only 但含 evidence? 否——纸面登记如实） |
 | 49129371266 | Secret scan | dafdf3dc09335d2b1714f3d594d5c72e1ccfb80b | W123 终批9（同上） |
 | 49130442901 | Secret scan | b322eb16094f39db35fd14f6d65a766d2b7ba0e2 | W123 真 tip（纯 docs ⇒ 仅 Secret 单行，paths-ignore 既定口径） |
+| 49147600515 | Build | a05e9da569cbb84ecf6ea2c469505871df4baebf | W124 主批（**Build 红如实登记**：Verify evidence manifests —— index-anchors prev 错指 + 三纸 at 本地时间；修复批 a7d36ea 已修） |
+| 49147600537 | Secret scan | a05e9da569cbb84ecf6ea2c469505871df4baebf | W124 主批（success） |
 
 API 实取记录（公开 API，token 只活在命令行一次性）：
   GET /actions/runs/49129371313
@@ -33,7 +35,7 @@ API 实取记录（公开 API，token 只活在命令行一次性）：
   ⇒ W123 最终证据树 b716ea3 的 Build run 五 job 全 success（终批8 绿链）。
 
 差集判据（register_late_anchor.py --check-runs）：
-  正控实测：run_ids=5 unregistered=0 rc=0。
+  正控实测：首笔 run_ids=5 unregistered=0 rc=0；主批双 run 补登后 run_ids=7 unregistered=0 rc=0。
   负控实测：把一个 run id 换成未登记假值（4 字头 11 位）⇒ run_ids=6 unregistered=1 rc=1。
   负控：把一个 run id 改成「未登记的假值」（描述性占位，不入纸面）⇒ rc=1。
   判据承重：假 id 必须 4 字头 10–12 位（RUN_ID_RE = \b(4[0-9]{9,11})\b），否则解析不到。
