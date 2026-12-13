@@ -187,6 +187,8 @@ private fun ChatRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // W16 后用户追加：对话框 `/` 指令与 `@` 引用以手动触发 skill（下拉列表数据源）。
     val skillNames by viewModel.skillNames.collectAsStateWithLifecycle()
+    // W123：存在可回退父对话才出「回到父对话」菜单项（null = 不渲染，见 ChatTopBar 纪律）。
+    val canReturnToParent by viewModel.canReturnToParent.collectAsStateWithLifecycle()
 
     // 从设置页返回时端点可能变了，必须重读 —— 否则顶栏显示旧模型而请求已用新端点发出。
     LaunchedEffect(Unit) { viewModel.refreshEndpoint() }
@@ -239,6 +241,8 @@ private fun ChatRoute(
         onNewConversation = viewModel::newConversation,
         // W110 批4：分支入口（溢出菜单；新会话 id + 同 sandboxId）。
         onBranchConversation = viewModel::branchConversation,
+        // W123：回到父对话（分支单向门收口；仅存在父链接时渲染）。
+        onReturnToParent = if (canReturnToParent) viewModel::returnToParent else null,
         onPickImage = if (visionEnabled) pickImage else null,
         onPickText = pickText,
         onRemoveAttachment = viewModel::removeAttachment,

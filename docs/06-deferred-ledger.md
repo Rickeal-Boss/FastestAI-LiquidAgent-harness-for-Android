@@ -2228,3 +2228,65 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > 一致 ✅ / deviceLogTail 3 行脱敏（pre_send_gate PASS）✅；M9 ✅；发现 A ⛔vacuous；不截图、整段 logcat 未回灌。
 
 > **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w122/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条、22 模块、G9 十面一致（caps锚=294e1578）、**43754/46000（余 2246）**；`fulltest` **1120/0/0/0**（= EXPECTED_TESTS '1120' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（22/14/11）；`w46` 三路 0（scanned=2044）；verify rows=815；APK **71268704** B；Python 单测 **203** 条；功能占比：本波 17/51 = 33.3%，累计 **78/251 = 31.1%** ⚠️。
+
+### W123 段（2026-12-13）— 功能波末波（排期内五问题清零 + W122 外审功能项收口）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff 交接文档……现在继续；老规矩外审报告（四份 W122 报告），
+> 忽略上一次的治理层问题（已告知外审），现在专注于功能改造；还有继续功能波，只剩最后这一波 W123
+> 解决排期内的所有问题（`skill_create` 真机上模型三次都没调用工具；审批等待中停止的真机窗口；
+> 注入面排他性；计划状态并发窗口；分支单向门）任务繁重；排期依旧为 W124 测 MCP，W125 UI 大改波
+> （如果 MCP 问题需要修复则 W126 以上为 UI 大改波）；MCP 现在暂不测试；老规矩进行本地功能 adb 调试
+> （工作空间里编译工具），老规矩推仓库及 CI 构建……收尾契约验收物」。**功能波末波**：排期内五问题
+> 全清 + W122 四份外审**功能项** F1–F5 同波收口（治理层 P2/P3 按用户字面忽略，不代裁）。
+> src/main Kotlin 净增 **+226 行**（功能 145 / KDoc 81），`@Test` 1120 → **1136**，Python 单测 **203** 条（持平）。
+
+> **批1 五问题全清**：**B7** `skill_create` 模型侧——`AgentRunJournal.runStarted` 增 `mode=<ASK|PLAN|AGENT>`
+> 字段（B7 三次 tools=0 的可诊断性教训入行形态；调用点 `AgentRunner` 传 `request.mode.name`），真机首跑
+> 即定位根因：`mode=PLAN`（设备「新对话默认模式」持久化为计划模式 ⇒ `skill_create`（WRITE）被
+> `AgentMode.allows` 收窄出工具面，模型不可见）⇒ **W114/W115 三次「端点方差」归因被证伪**。切执行后
+> 正控通过：模型调用 → 审批卡 → 允许 → `w123-probe/SKILL.md` 落盘 frontmatter 正确；工具描述同步改
+> 动作导向（触发语义显式化）。**B10** 审批等待中停止——窗口实为**宽窗口**（非「毫秒不可构造」）；真机
+> 实测底栏停止键被审批卡「本会话允许相同调用」**整宽按钮盖住**（可点区 [114,1278][966,1422] 与底栏
+> 停止键 [870,1284][1014,1428] 同带重叠，上层卡片赢下命中）⇒ 用户想停止的自然点按**误触发会话级授权**
+> （两次复现：tools=1、技能照常创建）⇒ 修复 = 审批卡新增「停止运行」显式动作（与底栏停止同一
+> ViewModel 入口；内核语义由 `ApprovalWaitStopTest` 既有 JVM 钉住）；复测 `run_settled … tools=0
+> cancelled=true`、技能未创建、卡清除。**注入面排他性**——错位标题双控（零代码）：预置 12 步计划、
+> 标题与序号刻意错位（index 12 = "six"）；正控「titled six」⇒ plan_update 命中 **index 12**（按数字猜
+> 必错标 index 6）⇒ 只能来自注入段；负控「titled twenty」（不存在）⇒ tools=0、零状态变更 ⇒ 行为由
+> 注入段内容约束，不再依赖 1/8 概率论证。**`PlanStateHolder` 并发窗**——JVM 多线程判据 ×2
+> （`PlanStateHolderConcurrencyTest`：①懒加载竞态，8 线程同起 snapshot + 慢 persister 扩窗，全员同一
+> 非空快照；②写写并发，replace/update 交错 + 纯读者全程良构 + 唯一 IN_PROGRESS + 尾写落盘）。
+> **分支单向门**——单层回退落地：`ParentContext`（纯状态机，暂存父对话身份/气泡/压缩指针/模式，
+> peek 不消耗、成功才 clear）+ `BranchReturnOps`（branch/returnToParent 编排，从 ChatViewModel 外提
+> —— 该文件 499/500 顶格，拆文件不调上限）+ `SessionIdentityState.restoreParent`（TOCTOU 与
+> rotate/branch 同纪律）；溢出菜单「回到父对话」（`canReturnToParent` 渲染开关）；真机验证分支（新 cid /
+> 同沙箱 / 计划 1/12 共享）→ 回退（父 cid / 气泡回屏 / 计划保持 / 菜单消失 = 一次性语义）。
+
+> **批2 W122 外审功能项（F1–F5）**：**F1** `compressContext` 成功路径无条件 `errorMessage=null` 改条件
+> 清错（抽纯函数 `errorAfterCompressSuccess`：只清 noop/NO_ENDPOINT 两码，无关错误保留；
+> `CompressSuccessErrorClearTest` 5 条）。**F2** `cut_after` 由全局常量改 `outcome.compression?.headBubbleCount`
+> 实取值（auto/manual 两写点；单位 = 气泡序号入 KDoc；undo 无产物保留常量）。**F3** `!= OFF` true 侧
+> 表驱动钉死（两 bool style × 五档 ThinkingMode 全表，仅 OFF ⇒ false，含 `supportsReasoning=true,
+> FOLLOW_PROVIDER` 默认档正控——防未来改成 `== ON` 时默认档静默变关思考）。**F4** `thinkingMode`
+> 字段 KDoc 与 undo KDoc 订正（OFF 可达面 = 对象形态 + 两 bool 形态；w46 词面约束下改写、不扩白名单）。
+> **F5** 旧二值形态负控补齐 3/3（`DiagnosticLogSinkTest`）。**journal mode 字段**另收 B7 可诊断性。
+
+> **批3 闸门与证据链**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（43980/46000 余 2020；29 条；
+> 过程留痕：首跑 G11 ChatScreen 123/120 超限压注释修复、w46 端点名 KDoc 词面命中改写修复，均当场复跑）；
+> fulltest **1136/0/0/0**（EXPECTED_TESTS '1136' 同笔）；selftest **52/52 PASS**（独占）；build APK
+> **71268704** B sha256 `72783a37…13a6af`（装机逐字节一致；dex 五探针确认本波改动编入）；w55 rc=0
+> （22/14/11，认领持平零新写点）；w46 三路 0（scanned=2049）；verify rows 见收尾批绿纸；
+> number-reconcile 8/40/0/0；Python 单测 **203** 条。真机（回归六项 + 五项功能）：冷启 ✅ / 工具页 14 ✅ /
+> 沙箱文件页 0 项 ✅ / journal 478 行 = 239+239 成对 0 孤儿 ✅ / 装机 sha256 逐字节一致 ✅ / 无 FATAL ✅；
+> B7 根因+正控 ✅ / B10 修复+复测 ✅ / 注入面双控 ✅ / 分支回退 ✅；不截图、deviceLogTail 3 行过门、
+> 整段 logcat 未回灌、端点 / 型号 / 序列号 / conversationId / sandboxId 复述值不入证据。
+
+> **未行使（如实）**：MCP ⛔vacuous（用户明示不测，W124）；UI 大改 ⛔（W125，A–E 未核销）；B7 弱提示词
+> 自发调用 ⚠️（正控为题面直给；原三次失败经 `mode=` 字段证伪为模式所致）；B10 底栏几何未改版式 ⚠️
+> （卡上显式停止给出可达路径，W125 版式重排时应复核）；F1/F2 真机面 ⛔vacuous（本波无压缩 run，
+> JVM 承重）；PlanStateHolder 并发真机面 ⛔vacuous（无并发构造路径，JVM 承重）；注入面负控未覆盖
+> 「模型错误标注不存在标题」形态 ⚠️；W122 治理层 P2/P3 按用户字面忽略（已告知外审）；冷启窗口 ⚠️；
+> D3 消费者 / D4 终点对账 ⚠️ 骨架已落另批；≥70% 累计核算周期 / policy.yaml 格式 / A5 / 会话列表 UI /
+> 隐私重写 / 锁件回改追认 / tip 三选项终局 / 销账三件套 / UI 大改具名波号 ⛔/⚠️ 待字面。
+
+> **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w123/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条、22 模块、G9 十面一致（caps锚=294e1578）、**43980/46000（余 2020）**；`fulltest` **1136/0/0/0**（= EXPECTED_TESTS '1136' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（22/14/11）；`w46` 三路 0（scanned=2049）；verify rows=826；APK **71268704** B；Python 单测 **203** 条；功能占比：本波 145/226 = 64.2%，累计 **223/477 = 46.8%** ⚠️。

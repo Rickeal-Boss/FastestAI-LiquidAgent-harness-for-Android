@@ -51,6 +51,8 @@ internal fun ChatTopBar(
     /** W100/批D：对话参数二级页入口（模式轴 + 提示词模板）。null = 宿主不提供该能力。 */
     onOpenParams: (() -> Unit)? = null,
     onBranch: (() -> Unit)? = null,
+    /** W123：回到父对话（分支单向门收口）。null = 无可回退父对话 ⇒ 不渲染菜单项。 */
+    onReturnToParent: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalGlassColors.current
@@ -77,12 +79,15 @@ internal fun ChatTopBar(
                     label = stringResource(R.string.chat_round_indicator, round, maxRounds),
                 )
             }
-            if (onCompressContext != null || onOpenParams != null || onBranch != null) {
+            if (onCompressContext != null || onOpenParams != null || onBranch != null ||
+                onReturnToParent != null
+            ) {
                 ChatOverflowMenu(
                     onCompressContext = onCompressContext,
                     compressEnabled = compressEnabled,
                     onOpenParams = onOpenParams,
                     onBranch = onBranch,
+                    onReturnToParent = onReturnToParent,
                 )
             }
             if (onOpenSandbox != null) {
@@ -118,6 +123,7 @@ private fun ChatOverflowMenu(
     compressEnabled: Boolean,
     onOpenParams: (() -> Unit)?,
     onBranch: (() -> Unit)? = null,
+    onReturnToParent: (() -> Unit)? = null,
 ) {
     val colors = LocalGlassColors.current
     var expanded by remember { mutableStateOf(false) }
@@ -171,6 +177,20 @@ private fun ChatOverflowMenu(
                     onClick = {
                         expanded = false
                         onBranch()
+                    },
+                )
+            }
+            if (onReturnToParent != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.chat_action_return_parent),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onReturnToParent()
                     },
                 )
             }

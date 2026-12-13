@@ -42,18 +42,21 @@ class AgentRunJournal(
      * run 开始。判据起点：`run_started` 出现即进入「未结算」集合。
      *
      * [rev] = 开 run 时租下的 `ToolRegistry.revision`（能力视图租约，W114·D4）；
+     * [mode] = 本次 run 的会话模式名（`ASK` / `PLAN` / `AGENT`，W123）。工具面按模式收窄
+     * （`AgentMode.allows`），真机排障时「模型不调写工具」第一件要核对的就是它 ——
+     * B7 三次 `tools=0` 因 journal 不带模式而无法排除「非 AGENT 模式」假设，教训入字段。
      * 本类只把它固定进行形态，不解释语义。
      *
      * @return false = 同 runId 的**相邻重复** `run_started` 被忽略（上一条已记录事件就是
      * 同 runId 的 run_started）—— operation identity 幂等，重复调用不产生第二条未结算记录；
      * true = 已记录。[runSettled] 会重置判据：settled 之后的同 runId started 不是相邻重复。
      */
-    fun runStarted(runId: String, inputChars: Int, rev: Int): Boolean {
+    fun runStarted(runId: String, inputChars: Int, rev: Int, mode: String): Boolean {
         synchronized(lock) {
             if (lastStartedRunId == runId) return false
             lastStartedRunId = runId
         }
-        record("run_started", "runId=$runId inputChars=$inputChars rev=$rev")
+        record("run_started", "runId=$runId inputChars=$inputChars rev=$rev mode=$mode")
         return true
     }
 

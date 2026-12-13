@@ -69,25 +69,21 @@ fun ChatScreen(
     skillNames: List<String> = emptyList(),
     /** W99：会话模式切换（Ask / Plan / Agent）。null = 宿主不提供该能力，不渲染参数入口。 */
     onModeChange: ((AgentMode) -> Unit)? = null,
-    /**
-     * W100/批D：提示词模板保存（空串 = 恢复默认）。
-     *
-     * null = 宿主不提供该能力 ⇒ 顶栏不出「对话参数」入口（不摆一个点了没反应的菜单项）。
-     */
+    /** W100/批D：提示词模板保存（空串 = 恢复默认）。null = 宿主不提供能力，不出「对话参数」入口。 */
     onSaveTemplate: ((String) -> Unit)? = null,
     /** W100/批D：设置里的默认模板（参数页的编辑对象，由 AppNavHost 从 DataStore 读入）。 */
     templateDraft: String = "",
     /** W100/Q1-2：新对话默认模式（`SettingsRepository.agentMode`）与其唯一写入口。 */
     defaultMode: AgentMode = AgentMode.AGENT,
     onSetDefaultMode: ((AgentMode) -> Unit)? = null,
-    /** W110 批4：从当前对话分支（新会话 id + 同 sandboxId）。null = 宿主不提供该能力。 */
+    /** W110 批4：从当前对话分支。null = 宿主不提供该能力。 */
     onBranchConversation: (() -> Unit)? = null,
+    /** W123：回到父对话（单向门收口）。null = 无可回退父对话 ⇒ 不渲染菜单项。 */
+    onReturnToParent: (() -> Unit)? = null,
 ) {
-    // 两个弹层开关都是纯 UI 状态（不进 ChatUiState）：不影响任何业务判定。
+    // 两个弹层开关都是纯 UI 状态（不进 ChatUiState），不影响任何业务判定。
     var confirmCompress by remember { mutableStateOf(false) }
     var showParams by remember { mutableStateOf(false) }
-
-    // W100/批D：模式与模板一起搬进二级页 ⇒ 顶栏这个入口是它们唯一的开关。
     val openParams: (() -> Unit)? =
         if (onModeChange != null && onSaveTemplate != null) { { showParams = true } } else null
     GlassScaffold(
@@ -107,6 +103,7 @@ fun ChatScreen(
                 compressEnabled = !state.isStreaming,
                 onOpenParams = openParams,
                 onBranch = onBranchConversation,
+                onReturnToParent = onReturnToParent,
             )
         },
         bottomBar = {
@@ -128,6 +125,7 @@ fun ChatScreen(
                 state = state,
                 onDismissError = onDismissError,
                 onDecision = onResolveApproval,
+                onStopRun = onStop, // W123/B10：审批卡「停止运行」与底栏停止同一入口（底栏键被卡盖住）
             )
         },
     ) { _ ->

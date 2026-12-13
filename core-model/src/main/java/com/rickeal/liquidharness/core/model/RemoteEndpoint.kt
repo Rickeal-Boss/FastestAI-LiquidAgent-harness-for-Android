@@ -158,9 +158,13 @@ data class RemoteEndpoint(
     /**
      * 用户思考意图。默认 [ThinkingMode.FOLLOW_PROVIDER]（不发任何开关）保持现役行为、老用户零回归。
      *
-     * 注意 [ThinkingMode.OFF] 只在 [allowDisableThinking] 为真且 [reasoningStyle] 是
-     * [ReasoningStyle.OPENROUTER_REASONING_OBJECT] 时可达，否则由 adapter 降级
-     * [ThinkingMode.HIDE_ONLY]；降级由 `hardOffDowngraded` 派生信号上屏，不落结构化日志。
+     * [ThinkingMode.OFF] 的可达面（W122/发现 A 起，两 bool 形态可真关）：
+     * - 对象形态（`reasoning: {"enabled": false}` 一族，`canHardOff` 的 else 分支）：
+     *   `allowDisableThinking` 为真（`reasoning.mandatory` 取反）时可达；
+     * - 两个 bool 形态（`enable_thinking` / `chat_template_kwargs` 开关）：
+     *   端点声明 `supportsReasoning` 即可达，不受 `mandatory` 约束。
+     * 其余 style 下 `OFF` 意图由 adapter 降级 [ThinkingMode.HIDE_ONLY]；降级由
+     * `hardOffDowngraded` 派生信号上屏，不落结构化日志。
      */
     val thinkingMode: ThinkingMode = ThinkingMode.FOLLOW_PROVIDER,
     /** 端点声明「允许真关思考」。来自 OR `reasoning.mandatory` 取反；dots / north 实测均为 `mandatory:false`。 */

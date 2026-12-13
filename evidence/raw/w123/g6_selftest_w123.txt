@@ -1,0 +1,20 @@
+# g6 — 守卫自测全套（arch-guard-selftest，独占）
+wave = w123
+head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
+commit = <W123 主批 sha，收尾批回填；外审按此取本波改动 diff>
+dirty = yes（工作树取证）
+cmd  = TMPDIR=<workspace>/_scratch bash scripts/arch-guard-selftest.sh（仓库根；48 条 CASES + 4 条循环外独立控制 = 52；独占跑，期间不改 scripts/**）
+at   = 2026-12-13T13:33Z
+note = selftest 52/52 PASS（1546s 独占串行；与 fulltest 绝不并发）。CASES 48 + 控制 4 计数口径冻结。
+---
+# g6 — arch-guard-selftest 守卫自证全套（独占串行）
+wave = w123
+head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
+dirty = yes（工作树取证）
+cmd  = bash scripts/arch-guard-selftest.sh
+at   = 2026-12-13T13:33Z
+---
+selftest: 52/52 PASS  （1546s）
+rc=0
+---
+note = 本波零新增守卫（CASES 48 冻结）；G10/G11/G13/G21/G24 在新行数与新文件上复跑全绿。

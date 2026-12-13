@@ -146,7 +146,9 @@ class SkillCreateTool(private val writer: SkillDraftWriter) : Tool {
 
     override val spec: ToolSpec = ToolSpec(
         name = "skill_create",
-        description = "Create a reusable skill (SKILL.md) in the user skill library; fails if the name exists",
+        description = "Create a reusable skill (SKILL.md) in the user skill library: call this whenever " +
+            "the user asks to create, save, set up or store a skill, workflow or reusable procedure. " +
+            "Fails if the name exists",
         parameters = listOf(
             ToolParameter("name", ToolParamType.STRING, "lowercase id: a-z, 0-9 and hyphen, max 64 chars"),
             ToolParameter("description", ToolParamType.STRING, "one line, what the skill is for (max 200 chars)"),

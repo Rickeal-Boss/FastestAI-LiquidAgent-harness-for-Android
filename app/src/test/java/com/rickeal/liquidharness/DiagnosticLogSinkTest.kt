@@ -42,6 +42,10 @@ class DiagnosticLogSinkTest {
         assertTrue(DiagnosticLogSink.isProbeLine("manual_compress dropped=9 kept=11 cache_invalidated=partial head_anchor_preserved=true cut_after=4"))
         // 旧的二值形态不再被认领（防「改回 false 也落盘」的静默回归）。
         assertFalse(DiagnosticLogSink.isProbeLine("auto_compact dropped=9 kept=11 cache_invalidated=false"))
+        // W123（外审 F5）：三条旧二值形态负控补齐 —— 正则若被放宽成 (?:true|false|partial)
+        // 之类的兼容形态，旧账行会重新落盘而单测不红；三条全钉住。
+        assertFalse(DiagnosticLogSink.isProbeLine("manual_compress dropped=9 kept=11 cache_invalidated=false"))
+        assertFalse(DiagnosticLogSink.isProbeLine("manual_compress undone cache_invalidated=true"))
         assertTrue(DiagnosticLogSink.isProbeLine("context_overflow_prevented: chars=59064 cap=50227"))
         assertTrue(DiagnosticLogSink.isProbeLine("run cancelled: chars=120 rounds=3"))
         assertTrue(DiagnosticLogSink.isProbeLine("run failed: request rejected (HTTP 400)"))

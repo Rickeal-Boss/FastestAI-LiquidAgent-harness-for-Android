@@ -108,7 +108,7 @@ class AgentRunner(
         // 抛出都要经过 finally，否则 `runMutex` 永锁 + 留下永久未结算 run（W63 在 finally 内兜底）。
         try {
             state = RunState.forRequest(request, freezeClock = newFreezeClock?.invoke())
-            journal?.runStarted(state.runId, request.userInput.length, tools.revision)
+            journal?.runStarted(state.runId, request.userInput.length, tools.revision, request.mode.name)
             val ctx = TurnContext(
                 request = request,
                 policy = policy,

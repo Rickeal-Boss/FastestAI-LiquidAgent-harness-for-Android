@@ -50,6 +50,8 @@
     <string name="chat_approval_allow_once">允许一次</string>
     <string name="chat_approval_allow_session">本会话允许相同调用</string>
     <string name="chat_approval_deny">拒绝</string>
+    <!-- W123/B10：等待期取消整个 run（底栏停止键被本卡整宽按钮盖住，见 ApprovalCard KDoc）。 -->
+    <string name="chat_approval_stop_run">停止运行</string>
     <string name="chat_termination_breaker">（已被安全熔断）</string>
     <string name="chat_termination_gate">（请等当前回复结束后再发送）</string>
     <string name="chat_termination_max_rounds">（达到轮次上限）</string>
@@ -143,4 +145,6 @@
     <string name="chat_plan_status_skipped">跳过</string>
     <!-- W110 批4：从当前对话分支（新会话 id + 同工作区，共享文件与计划）。 -->
     <string name="chat_action_branch">从当前对话分支</string>
+    <!-- W123：回到父对话（分支单向门收口；仅存在可回退父对话时渲染）。 -->
+    <string name="chat_action_return_parent">回到父对话</string>
 </resources>

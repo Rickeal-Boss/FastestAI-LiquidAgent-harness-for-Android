@@ -249,12 +249,12 @@ internal class ConversationOps(
                 return@launch
             }
             // W10/S3：尾部摘要形态保留头锚 ⇒ 前缀缓存**只**在头锚之后分叉。W11-03/W122：
-            // 二值 `cache_invalidated=false`（整段未失效）是过度声明，改 partial + 断点归因
-            // （断点 = 头锚之后，`cut_after=HEAD_ANCHOR_BUBBLES`）。
+            // 二值 `cache_invalidated=false`（整段未失效）是过度声明，改 partial + 断点归因。
+            // W123（外审 F2）：cut_after 取产物实值（applied ⇒ 非空），单位 = 气泡序号。
             val ledger = "auto_compact dropped=" + outcome.droppedMessages +
                 " kept=" + outcome.keptMessages.size +
                 " cache_invalidated=partial head_anchor_preserved=true" +
-                " cut_after=" + HEAD_ANCHOR_BUBBLES
+                " cut_after=" + outcome.compression?.headBubbleCount
             AgentLogStore.info(ledger)
             persist(ledger)
             state.update {
@@ -280,9 +280,11 @@ internal class ConversationOps(
      * ## 代价必须落账
      *
      * 成功记 `manual_compress dropped=N kept=M cache_invalidated=partial
-     * head_anchor_preserved=true cut_after=4`（INFO；W11-03/W122 起 partial 而非 false ——
-     * 头锚段仍命中、头锚之后分叉）。无损放弃记 WARN + [MANUAL_COMPRESS_NOOP] 错误码 ——
-     * 用户点了按钮什么都没发生必须有一句话解释。
+     * head_anchor_preserved=true cut_after=K`（INFO；W11-03/W122 起 partial 而非 false ——
+     * 头锚段仍命中、头锚之后分叉）。`cut_after` 单位 = **气泡序号**（与 dropped/kept 的
+     * 消息量纲不同），取本次产物实值（W123/外审 F2，不再落全局常量）。
+     * 无损放弃记 WARN + [MANUAL_COMPRESS_NOOP] 错误码 —— 用户点了按钮什么都没发生
+     * 必须有一句话解释。
      */
     fun compressContext(focus: String = "") {
         val snapshot = state.value
@@ -312,23 +314,29 @@ internal class ConversationOps(
             val ledger = "manual_compress dropped=" + outcome.droppedMessages +
                 " kept=" + outcome.keptMessages.size +
                 " cache_invalidated=partial head_anchor_preserved=true" +
-                " cut_after=" + HEAD_ANCHOR_BUBBLES
+                " cut_after=" + outcome.compression?.headBubbleCount
             AgentLogStore.info(ledger)
             persist(ledger)
             state.update {
                 // W122 真机实摔：上一次 noop 留下的 errorMessage 在成功后不清 ⇒ 界面继续显示
-                // 「没有可压缩的内容」而实际已压（本波 32K 档真机复现）。成功路径必须清错。
-                it.copy(compression = outcome.compression, errorMessage = null)
+                // 「没有可压缩的内容」而实际已压（本波 32K 档真机复现）。成功路径必须清错；
+                // W123（外审 F1）起只清本路径两码，不无条件全清（窗口内无关错误不被抹掉）。
+                it.copy(
+                    compression = outcome.compression,
+                    errorMessage = errorAfterCompressSuccess(it.errorMessage),
+                )
             }
         }
     }
 
     /**
-     * 撤销手动压缩：只清指针，不回滚内容。撤销同样是一次前缀失效事件（history 又变回全量），
-     * 所以也落账 —— 排查「缓存为什么又归零」时，两次操作的先后顺序就是全部线索。
+     * 撤销手动压缩：只清指针，不回滚内容。撤销同样是一次**部分**前缀失效事件
+     * （history 变回全量，但仍只在头锚之后分叉），所以也落账 —— 排查「缓存为什么
+     * 只剩头锚命中」时，先后顺序就是全部线索。
      *
      * W11-03/W122：与压缩侧同口径 —— 撤销后与压缩态相比仍只在前缀头锚之后分叉 ⇒
      * `cache_invalidated=partial`（原二值 `true` 同样过度声明，头锚段并未失效）。
+     * 撤销无产物（指针已清），`cut_after` 保留全局常量，单位 = 气泡序号。
      */
     fun undoCompress() {
         if (state.value.compression == null) return
@@ -374,6 +382,14 @@ internal class ConversationOps(
         AgentLogStore.info("session import: " + messages.size + " messages")
     }
 }
+
+/**
+ * W123（W122 外审 F1）：成功压缩**只清本路径留下**的错误码。errorMessage 单字符串、
+ * 无来源标识，无条件置 `null` 会把压缩协程窗口内其他路径（`run failed` 摘要等）的
+ * 错误一并抹掉；只清 noop 提示与端点缺失两码。纯函数 ⇒ JVM 可测（本类需 `AppContainer`）。
+ */
+internal fun errorAfterCompressSuccess(current: String?): String? =
+    if (current == MANUAL_COMPRESS_NOOP || current == NO_ENDPOINT) null else current
 
 
 internal class SessionIdentityState(private val container: AppContainer) {
@@ -456,6 +472,20 @@ internal class SessionIdentityState(private val container: AppContainer) {
         val saved = container.sessionStore.save(candidate)
         identity = switchConversationIdentity(saved, candidate, previous)
         // B8：分支同样在身份切换同刻拨指针（沿父 sid，拨指针幂等）。
+        container.activateSession(identity.sandboxId)
+        if (!saved) onSaveFailed()
+        return saved
+    }
+
+    /**
+     * 回到父对话（W123，分支单向门收口）：恢复分支前暂存的父身份。与 [rotate] / [branch]
+     * 同一 TOCTOU 纪律（落盘成功才切换内存态），失败保留当前身份并留痕 —— 调用方
+     * （`BranchReturnOps`）据返回值决定是否切断父链接。父身份沿分支链沙箱 ⇒ 拨指针幂等。
+     */
+    suspend fun restoreParent(parent: ConversationIdentity, onSaveFailed: () -> Unit): Boolean {
+        val previous = identity
+        val saved = container.sessionStore.save(parent)
+        identity = switchConversationIdentity(saved, parent, previous)
         container.activateSession(identity.sandboxId)
         if (!saved) onSaveFailed()
         return saved

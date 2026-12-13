@@ -230,6 +230,41 @@ class OpenAiCompatibleAdapterTest {
         }
     }
 
+    /**
+     * W123（W122 外审 F3）：`!= OFF` 条件表达式的 **true 侧四分支**表驱动钉死。
+     *
+     * 防的失真：后续有人把判定改成 `== ThinkingMode.ON` 或 `canHardOff` ⇒
+     * `supportsReasoning=true + FOLLOW_PROVIDER`（端点支持思考、用户未表态 —— 真实线上
+     * 默认档）会静默变成 `enable_thinking=false`（等于把所有思考端点的默认行为改成
+     * 关思考），而全量测试仍绿。两 style × 五档全表：**仅 OFF ⇒ false**，其余四档
+     * （FOLLOW_PROVIDER / HIDE_ONLY / ON / REASONING_ONLY）恒 true。
+     */
+    @Test
+    fun boolStyleWireValueIsFalseOnlyForOffAcrossAllModes() {
+        for (style in listOf(
+            ReasoningStyle.ENABLE_THINKING_BOOL,
+            ReasoningStyle.CHAT_TEMPLATE_KWARGS,
+        )) {
+            for (mode in ThinkingMode.entries) {
+                val ep = endpoint(reasoningStyle = style)
+                    .copy(supportsReasoning = true, thinkingMode = mode)
+                val body = adapter.buildBody(request(endpoint = ep))
+                val wire: Boolean = when (style) {
+                    ReasoningStyle.ENABLE_THINKING_BOOL ->
+                        body["enable_thinking"]!!.jsonPrimitive.boolean
+                    else ->
+                        body["chat_template_kwargs"]!!.jsonObject["enable_thinking"]!!
+                            .jsonPrimitive.boolean
+                }
+                val expected = mode != ThinkingMode.OFF
+                assertEquals(
+                    expected, wire,
+                    "style=$style mode=$mode：仅 OFF 发 false，其余档位保 true（默认档正控）",
+                )
+            }
+        }
+    }
+
     // ------------------------------------------------------------ URL / 头
 
     @Test

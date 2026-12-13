@@ -260,7 +260,7 @@ class AgentRunJournalTest {
     fun runStartedRecordsRevisionAndKeepsLineShape() {
         val journal = AgentRunJournal()
 
-        journal.runStarted(runA, inputChars = 12, rev = 7)
+        journal.runStarted(runA, inputChars = 12, rev = 7, mode = "AGENT")
 
         val line = journal.recent().single()
         assertEquals("7", AgentRunJournal.field(line, "rev"), "rev= 必须等于注入的 revision")
@@ -272,17 +272,35 @@ class AgentRunJournalTest {
         )
     }
 
+    /**
+     * W123：mode= 出现且等于注入值。B7 三次 `tools=0` 因 journal 不带模式而无法排除
+     * 「非 AGENT 模式」假设 ⇒ 模式名入行形态（真机排障第一核对位）。
+     */
+    @Test
+    fun runStartedRecordsModeAndKeepsLineShape() {
+        val journal = AgentRunJournal()
+
+        journal.runStarted(runA, inputChars = 12, rev = 0, mode = "ASK")
+
+        val line = journal.recent().single()
+        assertEquals("ASK", AgentRunJournal.field(line, "mode"), "mode= 必须等于注入的模式名")
+        assertTrue(
+            AgentRunJournal.wellFormed(line, "run_started"),
+            "加 mode= 字段后行形态必须仍合格",
+        )
+    }
+
     /** 同 runId 的相邻重复 run_started 只记一次（幂等）；不同 runId 不误伤。 */
     @Test
     fun duplicateAdjacentRunStartedIsIgnoredButDifferentRunIdIsNot() {
         val journal = AgentRunJournal()
 
-        assertTrue(journal.runStarted(runA, 12, 0), "首次必须记录")
-        assertFalse(journal.runStarted(runA, 12, 0), "相邻重复必须被忽略（operation identity 幂等）")
+        assertTrue(journal.runStarted(runA, 12, 0, mode = "AGENT"), "首次必须记录")
+        assertFalse(journal.runStarted(runA, 12, 0, mode = "AGENT"), "相邻重复必须被忽略（operation identity 幂等）")
         assertEquals(1, journal.recent().count { AgentRunJournal.field(it, "runId") == runA })
         assertEquals(1, journal.size())
 
-        assertTrue(journal.runStarted(runB, 12, 0), "不同 runId 不得误伤")
+        assertTrue(journal.runStarted(runB, 12, 0, mode = "AGENT"), "不同 runId 不得误伤")
         assertEquals(2, journal.size())
     }
 
@@ -296,10 +314,10 @@ class AgentRunJournalTest {
     fun clearResetsAdjacentDedup() {
         val journal = AgentRunJournal()
 
-        assertTrue(journal.runStarted(runA, 12, 0))
+        assertTrue(journal.runStarted(runA, 12, 0, mode = "AGENT"))
         journal.clear()
         // clear 后同 runId 的 run_started 是新生命周期首条，必须记录（不得被旧记忆吞掉）
-        assertTrue(journal.runStarted(runA, 12, 0), "clear 后去重记忆必须重置——首条不得被静默忽略")
+        assertTrue(journal.runStarted(runA, 12, 0, mode = "AGENT"), "clear 后去重记忆必须重置——首条不得被静默忽略")
         assertEquals(1, journal.size())
     }
 
@@ -308,9 +326,9 @@ class AgentRunJournalTest {
     fun settledResetsAdjacentDedup() {
         val journal = AgentRunJournal()
 
-        journal.runStarted(runA, 12, 0)
+        journal.runStarted(runA, 12, 0, mode = "AGENT")
         journal.runSettled(runA, activeMillis = 1, tools = 0, cancelled = false)
-        assertTrue(journal.runStarted(runA, 12, 0), "settled 之后的同 runId started 不是相邻重复")
+        assertTrue(journal.runStarted(runA, 12, 0, mode = "AGENT"), "settled 之后的同 runId started 不是相邻重复")
 
         assertEquals(2, journal.recent().count { it.startsWith("run_started ") })
     }

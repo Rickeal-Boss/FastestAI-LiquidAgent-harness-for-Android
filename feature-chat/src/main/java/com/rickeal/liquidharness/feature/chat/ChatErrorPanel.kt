@@ -45,6 +45,7 @@ internal fun ChatStatusColumn(
     state: ChatUiState,
     onDismissError: () -> Unit,
     onDecision: (Int, String, ToolApprovalDecision) -> Unit,
+    onStopRun: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalGlassTokens.current
@@ -54,7 +55,7 @@ internal fun ChatStatusColumn(
     ) {
         val approval = state.pendingApproval
         if (approval != null) {
-            ApprovalCard(approval = approval, onDecision = onDecision)
+            ApprovalCard(approval = approval, onDecision = onDecision, onStopRun = onStopRun)
         }
         val error = state.errorMessage
         if (error != null) {
@@ -83,6 +84,11 @@ internal fun ChatStatusColumn(
  *   停止一次 run 不算撤销授权，这是刻意的（撤回授权的入口只留一个，用户不用猜）；
  * - 拒绝 ⇒ [ToolApprovalDecision.Deny]：只拒**这一个工具**，run 继续 —— 模型会收到一条
  *   ok=false 的结果，有机会改用别的办法。它不是「停止整轮」，所以不叫「取消」。
+ * - 停止运行 ⇒ [onStopRun]（W123/B10 真机实摔）：取消整个 run。底栏的停止键在审批等待期
+ *   会被本卡的「本会话允许相同调用」**整宽按钮盖住**（真机 dump 实测：按钮可点区
+ *   `[114,1278][966,1422]` 与底栏停止键 `[870,1284][1014,1428]` 重叠，上层卡片赢下命中）
+ *   ⇒ 用户想「停止」的自然点按会**误触发会话级授权**（W123 真机两次复现：点停止 →
+ *   工具照常执行）。把停止做成卡上的显式动作，等待期不再依赖被盖住的底栏键。
  *
  * ⚠️ 本卡此前只有告知、没有按钮，KDoc 写的理由是「本仓内核尚无审批回传通道，
  * 按钮点了不会有任何效果，所以宁可不画」。那句话**已过期**：通道是
@@ -93,6 +99,7 @@ internal fun ChatStatusColumn(
 private fun ApprovalCard(
     approval: PendingApproval,
     onDecision: (Int, String, ToolApprovalDecision) -> Unit,
+    onStopRun: () -> Unit,
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
@@ -148,6 +155,14 @@ private fun ApprovalCard(
             GlassButton(
                 text = stringResource(R.string.chat_approval_allow_session),
                 onClick = { onDecision(approval.generation, approval.callId, ToolApprovalDecision.AllowForSession) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(tokens.gapSm))
+            // W123/B10：等待期取消整个 run（底栏停止键被本卡整宽按钮盖住，见类头 KDoc）。
+            // 语义 = ChatViewModel.stop()：句柄先取消 → 内核收到取消 → 迟到裁决不执行。
+            GlassButton(
+                text = stringResource(R.string.chat_approval_stop_run),
+                onClick = onStopRun,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

@@ -96,6 +96,16 @@ class ChatViewModel(
      */
     private val ops = ConversationOps(container, _state, viewModelScope)
 
+    /** 分支 / 回到父对话（W123）；实现见 [BranchReturnOps]（G10 顶格外提，本文件净减行）。 */
+    private val branchOps = BranchReturnOps(
+        _state, session, ops, viewModelScope, runGate,
+        resetForNewContext = ::resetForNewContext,
+        onIdentitySaveFailed = ::onIdentitySaveFailed,
+    )
+
+    /** 非空 = 存在可回退的父对话（UI 溢出菜单「回到父对话」的渲染开关）。 */
+    val canReturnToParent: StateFlow<Boolean> get() = branchOps.canReturnToParent
+
     init {
         observeSessionFootprint(state, container, viewModelScope)
         viewModelScope.launch { _skillNames.value = ChatSkillInput.loadSkillNames(container) }
@@ -161,10 +171,10 @@ class ChatViewModel(
      * `kotlinx-coroutines-test`）；缓冲语义由 `StreamFlushBufferTest` 覆盖。
      */
     fun newConversation() {
+        branchOps.clearParentLink()
         resetForNewContext()
         // 新对话 = 全新会话身份并落盘；分支共享沙箱走 [branchConversation]。
-        // TOCTOU：**落盘成功才切换内存态**（`SessionIdentityState.rotate`）—— 先换内存会在挂起
-        // 窗口让 runOnce 读到未落盘的 sid，写失败还会留下「内存新 / 磁盘旧」的失联。
+        // TOCTOU：**落盘成功才切换内存态**（`SessionIdentityState.rotate`）—— 细节见该函数。
         viewModelScope.launch {
             if (session.rotate(::onIdentitySaveFailed)) {
                 syncMcpTools(session.identity.sandboxId)
@@ -173,22 +183,13 @@ class ChatViewModel(
     }
 
     /**
-     * 从当前对话**分支**（W110 批4）：新 conversationId + 沿用父 sandboxId（共享文件工作区与
-     * 计划状态，见 `w105-acceptance` 规则值①②③）+ 全新上下文；复用 [resetForNewContext]，
-     * 身份走 `branch()` 而不是 `rotate()`。
+     * 从当前对话**分支**（W110 批4）：新 conversationId + 沿用父 sandboxId + 全新上下文。
+     * W123 起实现（含分支前暂存父对话）外提至 [BranchReturnOps]，见其类头。
      */
-    fun branchConversation() {
-        resetForNewContext()
-        val generation = runGate.currentGeneration()
-        viewModelScope.launch {
-            if (session.branch(::onIdentitySaveFailed)) {
-                syncMcpTools(session.identity.sandboxId)
-                // 共享沙箱 ⇒ 共享计划：分支后立刻把工具侧真值刷进镜像（否则 UI 像「计划丢了」）。
-                // W111：isCurrent 代次门（isActive 含 accepting，分支态恒假会误杀刷新）防连点串台。
-                ops.syncPlanMirror(session.identity.sandboxId) { runGate.isCurrent(generation) }
-            }
-        }
-    }
+    fun branchConversation() = branchOps.branch()
+
+    /** 回到父对话（W123，单向门收口）。单层、一次性；语义见 [BranchReturnOps] 类头。 */
+    fun returnToParent() = branchOps.returnToParent()
 
     /** 身份落盘失败账码（唯一写点：w55 按首个字面量认领。两个身份切换路径共用）。 */
     private fun onIdentitySaveFailed() = AgentLogStore.warn("conversation_identity_save_failed")
