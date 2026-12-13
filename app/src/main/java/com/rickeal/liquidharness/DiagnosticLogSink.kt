@@ -178,7 +178,8 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
          *
          * W11-03/W122：`cache_invalidated` 由二值改三值语义 —— S3 保留头锚、砍中段、尾部
          * 追加摘要 ⇒ 前缀只在前 K 条气泡之后分叉，写 `false` 是过度声明。断点归因
-         * `cut_after=K` 让「缓存从哪一位失效」可复算（K = `HEAD_ANCHOR_BUBBLES`）。
+         * `cut_after=K` 让「缓存从哪一位失效」可复算（K = 本次产物的 `headBubbleCount` 实值，
+         * W122 起不再写全局常量；undo 亦取撤销前指针实值，W124）。
          */
         private val REASON_APPLIED = Regex(
             """^auto_compact dropped=\d+ kept=\d+ cache_invalidated=partial head_anchor_preserved=(?:true|false) cut_after=\d+$"""

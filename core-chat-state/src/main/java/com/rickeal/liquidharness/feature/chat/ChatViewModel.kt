@@ -96,7 +96,7 @@ class ChatViewModel(
      */
     private val ops = ConversationOps(container, _state, viewModelScope)
 
-    /** 分支 / 回到父对话（W123）；实现见 [BranchReturnOps]（G10 顶格外提，本文件净减行）。 */
+    /** 分支 / 回到父对话（W123）；实现见 [BranchReturnOps]（G10 顶格外提）。 */
     private val branchOps = BranchReturnOps(
         _state, session, ops, viewModelScope, runGate,
         resetForNewContext = ::resetForNewContext,
@@ -171,12 +171,12 @@ class ChatViewModel(
      * `kotlinx-coroutines-test`）；缓冲语义由 `StreamFlushBufferTest` 覆盖。
      */
     fun newConversation() {
-        branchOps.clearParentLink()
         resetForNewContext()
-        // 新对话 = 全新会话身份并落盘；分支共享沙箱走 [branchConversation]。
-        // TOCTOU：**落盘成功才切换内存态**（`SessionIdentityState.rotate`）—— 细节见该函数。
+        // 新对话 = 新身份落盘（分支走 [branchConversation]）；TOCTOU：落盘成功才切内存态，父链接
+        // 同样「成功才断」——rotate 失败仍停在分支对话，提前 clear 会失去唯一回退机会（W124 外审）。
         viewModelScope.launch {
             if (session.rotate(::onIdentitySaveFailed)) {
+                branchOps.clearParentLink()
                 syncMcpTools(session.identity.sandboxId)
             }
         }

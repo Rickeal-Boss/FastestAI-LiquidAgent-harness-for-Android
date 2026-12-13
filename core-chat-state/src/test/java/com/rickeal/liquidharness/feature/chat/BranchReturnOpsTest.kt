@@ -1,0 +1,235 @@
+package com.rickeal.liquidharness.feature.chat
+
+import com.rickeal.liquidharness.core.agent.approval.ApprovalGenerationGate
+import com.rickeal.liquidharness.core.chat.ChatBubble
+import com.rickeal.liquidharness.core.chat.ChatUiState
+import com.rickeal.liquidharness.core.chat.SessionCompression
+import com.rickeal.liquidharness.core.model.AgentMode
+import com.rickeal.liquidharness.core.model.ConversationIdentity
+import com.rickeal.liquidharness.core.model.PlanStep
+import com.rickeal.liquidharness.core.model.Role
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * W124 外审 P2-3：`BranchReturnOps` 编排层的三条 JVM 判据。
+ *
+ * W123 只有 [ParentContext] 纯状态机 7 条，编排层（身份落盘 / 清链接 / 刷 UI 的时序）
+ * 零用例 —— 三条真实窗口（P1-1 / P2-1 / P2-2）恰好落在这个空格子里。W124 把 session / ops
+ * 收窄成 [BranchSessionPort] / [BranchOpsPort]，替身即可驱动整条编排，`AppContainer` 不进测试面。
+ *
+ * 判据命名的「必红」语义：
+ * - 失败恢复：去掉 else 里的 state.update ⇒ 断言父气泡回屏失败；
+ * - 成功收敛：把 clear 提前到 sync 前 / 去掉代次门 ⇒ 「迟到完成不写 UI」失败；
+ * - 连点门：去掉 [BranchReturnOps.branch] 的 switching 早退 ⇒ 第二次 stash 覆盖空白快照。
+ */
+private fun identity(id: String = "parent") = ConversationIdentity(
+    conversationId = id,
+    sandboxId = "sandbox-" + id,
+    createdAtMillis = 1000L,
+)
+
+private fun bubble(id: String, text: String) = ChatBubble(id = id, role = Role.USER, text = text)
+
+private fun compression() = SessionCompression(
+    headBubbleCount = 4,
+    droppedFromId = "b1",
+    droppedToId = "b2",
+    summaryText = "摘要",
+    droppedBubbleCount = 2,
+    savingTokens = 10,
+)
+
+class BranchReturnOpsTest {
+
+    /** 可编排的 session 替身：branch / restoreParent 的返回值与回调由用例控制。 */
+    private class FakeSession(
+        override var identity: ConversationIdentity,
+        private val branchResult: () -> Boolean = { true },
+        private val restoreResult: () -> Boolean = { true },
+    ) : BranchSessionPort {
+        var branchCalls = 0
+        var restoreCalls = 0
+
+        override suspend fun branch(onSaveFailed: () -> Unit): Boolean {
+            branchCalls++
+            return branchResult().also { if (!it) onSaveFailed() }
+        }
+
+        override suspend fun restoreParent(parent: ConversationIdentity, onSaveFailed: () -> Unit): Boolean {
+            restoreCalls++
+            return restoreResult().also { if (!it) onSaveFailed() }
+        }
+    }
+
+    private class FakeOps : BranchOpsPort {
+        var mcpSyncs = 0
+        var planSyncs = 0
+
+        override suspend fun syncMcpTools(sandboxId: String) {
+            mcpSyncs++
+        }
+
+        override suspend fun syncPlanMirror(sandboxId: String, isActive: () -> Boolean): List<PlanStep>? {
+            planSyncs++
+            return null
+        }
+    }
+
+    private class Fixture(
+        branchResult: () -> Boolean = { true },
+        restoreResult: () -> Boolean = { true },
+    ) {
+        val parent = identity("parent")
+        val state = MutableStateFlow(
+            ChatUiState(
+                bubbles = listOf(bubble("b1", "父对话"), bubble("b2", "第二句")),
+                compression = compression(),
+                mode = AgentMode.AGENT,
+            ),
+        )
+        val session = FakeSession(parent, branchResult, restoreResult)
+        val ops = FakeOps()
+        val gate = ApprovalGenerationGate()
+        var resets = 0
+        var saveFailures = 0
+    }
+
+    /** P1-1：branch 落盘失败 ⇒ 父气泡 / 压缩指针 / 模式必须回屏，链接切断，留痕一次。 */
+    @Test
+    fun branchSaveFailureRestoresParentScene() = runBlocking {
+        val f = Fixture(branchResult = { false })
+        // 用同一个 runBlocking scope 重建，保证 launch 在本测试返回前完成。
+        val sut = BranchReturnOps(
+            f.state, f.session, f.ops, this, f.gate,
+            resetForNewContext = {
+                f.resets++
+                f.gate.newConversation()
+                f.state.value = ChatUiState(mode = AgentMode.AGENT)
+            },
+            onIdentitySaveFailed = { f.saveFailures++ },
+        )
+        sut.branch()
+        kotlinx.coroutines.yield()
+        kotlinx.coroutines.yield()
+
+        assertEquals("落盘失败必须恢复父气泡", 2, f.state.value.bubbles.size)
+        assertEquals("父对话", f.state.value.bubbles[0].text)
+        assertEquals(4, f.state.value.compression?.headBubbleCount)
+        assertEquals(AgentMode.AGENT, f.state.value.mode)
+        assertFalse("落盘失败后链接必须切断（身份仍是父，回退会回到自己）", sut.canReturnToParent.value)
+        assertEquals(1, f.saveFailures)
+        assertEquals(1, f.resets)
+    }
+
+    /** P2-1：回退成功 ⇒ 气泡与链接同刻收敛（先恢复 UI、再清链接），sync 各一次。 */
+    @Test
+    fun returnToParentRestoresSceneAndClearsLinkAtomically() = runBlocking {
+        val f = Fixture(restoreResult = { true })
+        val sut = BranchReturnOps(
+            f.state, f.session, f.ops, this, f.gate,
+            resetForNewContext = {
+                f.resets++
+                f.gate.newConversation()
+                f.state.value = ChatUiState(mode = AgentMode.AGENT)
+            },
+            onIdentitySaveFailed = { f.saveFailures++ },
+        )
+        sut.branch() // 先 stash 父快照；branch 成功 ⇒ 身份换到分支
+        kotlinx.coroutines.yield()
+        assertTrue(sut.canReturnToParent.value)
+        assertEquals(0, f.state.value.bubbles.size) // resetForNewContext 清空
+
+        sut.returnToParent()
+        kotlinx.coroutines.yield()
+        kotlinx.coroutines.yield()
+
+        assertEquals(2, f.state.value.bubbles.size)
+        assertEquals("父对话", f.state.value.bubbles[0].text)
+        assertEquals(4, f.state.value.compression?.headBubbleCount)
+        assertFalse("回退成功后链接一次性切断", sut.canReturnToParent.value)
+        // branch 成功也各调一次 sync，回退成功再各一次 ⇒ 共 2（此处断言「回退也走了 sync」）。
+        assertEquals(2, f.ops.mcpSyncs)
+        assertEquals(2, f.ops.planSyncs)
+        assertEquals(1, f.session.restoreCalls)
+    }
+
+    /** P2-1：落盘期间代次失效（用户开新对话）⇒ 迟到完成整块丢弃，绝不写父气泡。 */
+    @Test
+    fun staleReturnCompletionDoesNotWriteParentScene() = runBlocking {
+        val f = Fixture()
+        var resumeRestore = false
+        // 同一个 session 替身：branch 立即成功，restoreParent 可暂停 ⇒ 全程一个 sut，
+        // 保证 stash 的父快照与被测的 returnToParent 是同一份（外审 P2-1 交错窗口）。
+        val session = object : BranchSessionPort by f.session {
+            override suspend fun restoreParent(parent: ConversationIdentity, onSaveFailed: () -> Unit): Boolean {
+                while (!resumeRestore) kotlinx.coroutines.yield()
+                return true
+            }
+        }
+        val sut = BranchReturnOps(
+            f.state, session, f.ops, this, f.gate,
+            resetForNewContext = {
+                f.resets++
+                f.gate.newConversation()
+                f.state.value = ChatUiState(mode = AgentMode.AGENT)
+            },
+            onIdentitySaveFailed = { f.saveFailures++ },
+        )
+        sut.branch()
+        kotlinx.coroutines.yield()
+        assertTrue(sut.canReturnToParent.value)
+
+        sut.returnToParent() // launch 在 restoreParent 的 yield 循环里挂起
+        kotlinx.coroutines.yield()
+        f.gate.newConversation() // 用户开新对话 ⇒ 代次 +1（此时父快照必须保留）
+        resumeRestore = true
+        kotlinx.coroutines.yield()
+        kotlinx.coroutines.yield()
+
+        assertEquals("迟到完成不得把父气泡写进新上下文", 0, f.state.value.bubbles.size)
+        assertTrue("迟到完成不得销毁父快照（可重试）", sut.canReturnToParent.value)
+    }
+
+    /** P2-2：切换在途重复 branch ⇒ 早退，不把 reset 后的空快照覆盖成「父」。 */
+    @Test
+    fun reBranchWhileSwitchingKeepsRealParentSnapshot() = runBlocking {
+        val f = Fixture(branchResult = { true })
+        var paused = false
+        class PausedSession : BranchSessionPort by f.session {
+            override suspend fun branch(onSaveFailed: () -> Unit): Boolean {
+                while (!paused) kotlinx.coroutines.yield()
+                return true
+            }
+        }
+        val sut = BranchReturnOps(
+            f.state, PausedSession(), f.ops, this, f.gate,
+            resetForNewContext = {
+                f.resets++
+                f.gate.newConversation()
+                f.state.value = ChatUiState(mode = AgentMode.AGENT)
+            },
+            onIdentitySaveFailed = { f.saveFailures++ },
+        )
+        sut.branch() // 第一次：stash 真父快照，随后在 branch() 里挂起
+        kotlinx.coroutines.yield() // 让 launch 调度到 PausedSession.branch 的挂起点
+        val stashedParent = f.state.value // reset 后空白 —— 若第二次 stash 成功，父会被它覆盖
+        assertEquals(0, stashedParent.bubbles.size)
+
+        sut.branch() // 第二次：必须被 switching 门早退
+        assertEquals("第二次 branch 不得触发 reset", 1, f.resets)
+
+        paused = true
+        kotlinx.coroutines.yield()
+        kotlinx.coroutines.yield()
+        sut.returnToParent() // 恢复的应是真父（2 条气泡），不是空快照
+        kotlinx.coroutines.yield()
+        kotlinx.coroutines.yield()
+        assertEquals("真父快照未被连点覆盖", 2, f.state.value.bubbles.size)
+        assertEquals("父对话", f.state.value.bubbles[0].text)
+    }
+}

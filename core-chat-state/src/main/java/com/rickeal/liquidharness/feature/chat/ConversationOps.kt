@@ -68,7 +68,7 @@ internal class ConversationOps(
     private val container: AppContainer,
     private val state: MutableStateFlow<ChatUiState>,
     private val scope: CoroutineScope,
-) {
+) : BranchOpsPort {
 
     /**
      * 400 超窗学到的真实窗口写回端点（W6 收口）。
@@ -93,7 +93,7 @@ internal class ConversationOps(
      * **不抛异常、不上屏错误**：MCP 是可选增强，连不上时对话仍应可用；失败原因在设置页 MCP
      * 列表显示。末尾 `markMcpSynced` 是 D7 判据（逐出后重建的空表靠「未打标」识别并重放）。
      */
-    suspend fun syncMcpTools(sandboxId: String) {
+    override suspend fun syncMcpTools(sandboxId: String) {
         val registry = container.toolRegistry(sandboxId)
         val servers = degradeTo(emptyList()) { container.mcpServers.list() }
         for (server in servers.filter { it.enabled }) {
@@ -184,7 +184,7 @@ internal class ConversationOps(
      *
      * @return 工具侧真值（null = 该沙箱没有计划工具 ⇒ 调用方按 UI 镜像兜底）。
      */
-    suspend fun syncPlanMirror(sandboxId: String, isActive: () -> Boolean = { true }): List<PlanStep>? {
+    override suspend fun syncPlanMirror(sandboxId: String, isActive: () -> Boolean): List<PlanStep>? {
         val truth = withContext(Dispatchers.IO) {
             planTruthOf(container.toolRegistry(sandboxId))
         }
@@ -254,7 +254,7 @@ internal class ConversationOps(
             val ledger = "auto_compact dropped=" + outcome.droppedMessages +
                 " kept=" + outcome.keptMessages.size +
                 " cache_invalidated=partial head_anchor_preserved=true" +
-                " cut_after=" + outcome.compression?.headBubbleCount
+                " cut_after=" + cutAfterOf(outcome)
             AgentLogStore.info(ledger)
             persist(ledger)
             state.update {
@@ -314,7 +314,7 @@ internal class ConversationOps(
             val ledger = "manual_compress dropped=" + outcome.droppedMessages +
                 " kept=" + outcome.keptMessages.size +
                 " cache_invalidated=partial head_anchor_preserved=true" +
-                " cut_after=" + outcome.compression?.headBubbleCount
+                " cut_after=" + cutAfterOf(outcome)
             AgentLogStore.info(ledger)
             persist(ledger)
             state.update {
@@ -336,13 +336,13 @@ internal class ConversationOps(
      *
      * W11-03/W122：与压缩侧同口径 —— 撤销后与压缩态相比仍只在前缀头锚之后分叉 ⇒
      * `cache_invalidated=partial`（原二值 `true` 同样过度声明，头锚段并未失效）。
-     * 撤销无产物（指针已清），`cut_after` 保留全局常量，单位 = 气泡序号。
+     * W124 外审：`cut_after` 在清指针前读产物 `headBubbleCount` 实值（非全局常量）。
      */
     fun undoCompress() {
-        if (state.value.compression == null) return
+        val cutAfter = state.value.compression?.headBubbleCount ?: return
         state.update { it.copy(compression = null) }
         val ledger = "manual_compress undone cache_invalidated=partial" +
-            " head_anchor_preserved=true cut_after=" + HEAD_ANCHOR_BUBBLES
+            " head_anchor_preserved=true cut_after=" + cutAfter
         AgentLogStore.info(ledger)
         persist(ledger)
     }
@@ -392,10 +392,10 @@ internal fun errorAfterCompressSuccess(current: String?): String? =
     if (current == MANUAL_COMPRESS_NOOP || current == NO_ENDPOINT) null else current
 
 
-internal class SessionIdentityState(private val container: AppContainer) {
+internal class SessionIdentityState(private val container: AppContainer) : BranchSessionPort {
 
     /** 当前会话身份（sandboxId 定工具根，promptTemplate 是本段快照）。 */
-    var identity: ConversationIdentity = newConversationIdentity()
+    override var identity: ConversationIdentity = newConversationIdentity()
         private set
 
     /** 下一段对话的默认模式（设置页可改；本段对话用 `ChatUiState.mode`）。 */
@@ -466,7 +466,7 @@ internal class SessionIdentityState(private val container: AppContainer) {
      *
      * 与 [rotate] 同一 TOCTOU 纪律：**落盘成功才切换内存态**，失败保留旧身份并留痕。
      */
-    suspend fun branch(onSaveFailed: () -> Unit): Boolean {
+    override suspend fun branch(onSaveFailed: () -> Unit): Boolean {
         val previous = identity
         val candidate = branchIdentity(previous)
         val saved = container.sessionStore.save(candidate)
@@ -482,7 +482,7 @@ internal class SessionIdentityState(private val container: AppContainer) {
      * 同一 TOCTOU 纪律（落盘成功才切换内存态），失败保留当前身份并留痕 —— 调用方
      * （`BranchReturnOps`）据返回值决定是否切断父链接。父身份沿分支链沙箱 ⇒ 拨指针幂等。
      */
-    suspend fun restoreParent(parent: ConversationIdentity, onSaveFailed: () -> Unit): Boolean {
+    override suspend fun restoreParent(parent: ConversationIdentity, onSaveFailed: () -> Unit): Boolean {
         val previous = identity
         val saved = container.sessionStore.save(parent)
         identity = switchConversationIdentity(saved, parent, previous)

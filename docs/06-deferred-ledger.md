@@ -2304,3 +2304,54 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > 「收尾批再修」会触发连环红（每批红 run 又要下一批登记）；code_tree 的 attest 语义要求指向
 > **Build 绿**提交。**三术语终态**：BASE = `0237678` / 代码树 = `88de689`（收尾批6）/
 > 最终证据树 = `b716ea3`（收尾批8；W124 首笔在 index `prev_final_evidence_tree` 承接）。
+
+### W124 段（2026-12-14）— MCP 真机测试波（W123 四份外审功能项收口）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff……继续 W124；老规矩外审报告（四份 W123 报告），
+> 忽略治理层问题（已告知外审），专注功能改造；现在可以进行 MCP 测试（两台设备同一网络、无 AP
+> 隔离）；老规矩本地功能 adb 调试、推仓库及 CI 构建……收尾契约验收物」。**MCP 测试波 + 外审功能项
+> 收口**：MCP 真机全链首次行使（⛔vacuous → ✅）+ branch 编排三处真实窗口修复 + 编排层 0→4 条 JVM
+> 判据 + F2 值来源 / undo 实值 / 并发加固 / 4 处注释订正。src/main Kotlin 净增 **+85 行**
+> （功能 55 / KDoc 30），`@Test` 1136 → **1142**，Python 单测 **203** 条（持平）。
+
+> **批1 MCP 真机全链（g5）**：通道裁决 = LAN 明文被 NSC 拒（`usesCleartextTraffic=false` + G15b，
+> 不为测试放开）⇒ `adb reverse tcp:<port> tcp:<port>` → `http://127.0.0.1:<port>/mcp`（NSC 白名单 +
+> UrlGuard loopback 恒放行；reverse 每条设备命令前重建——daemon 回收即失效）。① 设置页新增 server →
+> 「测试连接」`ok: 2 tools`，server 日志实锤 `server/discover`(-32601) → `initialize` 降级 →
+> `notifications/initialized` → `tools/list` ⇒ 「先探后降」真机行使。② 保存 + 冷启 ⇒ 工具页 14→**16/16**、journal
+> rev 14→16。③ AGENT 模式题面要求调 `mcp__w124probe__echo` ⇒ 审批卡「允许一次」→ `tools/call id=4 ok=True`
+> → journal `tools=1` → `W124_MCP_ECHO:<值>` 逐字回屏 ⇒ 全链闭合。**未行使如实**：失败码分类
+> （401/timeout/blocked_unsafe_url）与输出截断（>16K）⛔vacuous。
+
+> **批2 外审功能项（四份合并）**：**P1-1** `branch()` 落盘失败时用分支前 snapshot 恢复父现场
+> （bubbles/compression/mode）再断链、迟到完成不写回；**P2-1** `returnToParent()` 成功块入口加
+> `isCurrent(generation)` 门整块丢弃迟到完成、先恢复 UI 再清链接（同刻收敛）；同源次要 =
+> `newConversation()` 的 `clearParentLink()` 移入 rotate 成功分支。**P2-2** `switching` 原子互斥门
+> 拦连点（防 reset 后空白快照覆盖真父）。**P2-3** session/ops 收窄成 `BranchSessionPort` /
+> `BranchOpsPort` 两窄端口（替身可测，不依赖 AppContainer）⇒ `BranchReturnOpsTest` 4 条（原 0），
+> 3 组变异全红。**F2** `cutAfterOf(outcome)` 为三写点唯一值源 + undo 清指针前读实值，
+> `ManualCompressTest` 2 条、变异（回退常量 4）必红。**并发** ready 等齐 8 写 + 1 读 + 「终态至少
+> 一步非 PENDING」必红钉。**注释漂移 4 处**（DiagnosticLogSink / ChatViewModel / BranchReturnOps /
+> 并发测试）逐处订正为实况。
+
+> **批3 闸门与证据链**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（**44078/46000 余 1922**；
+> ChatViewModel / ConversationOps 双 500 顶格压注释守住，未调上限）；fulltest **1142/0/0/0**
+> （EXPECTED_TESTS '1142' 同笔，1136 + 编排 4 + F2 2）；selftest **52/52 PASS**（独占）；build APK
+> **71268704** B `f268d8af54ccaef199815770eaf1b3ce64e932881a747edf1cf7365b47e228c3`（装机 pull 回
+> 逐字节一致）；w55 rc=0（22/14/11）；w46 三路 0（scanned=2068）；Python 单测 **203** 条。
+> 真机（g5）：MCP 三部分 ✅ / 分支回退复测 ✅ / 回归六项（冷启 / 工具页 16 / 沙箱页 0 / journal
+> 480 行 0 孤儿 / 装机 sha / 无 FATAL）✅；不截图、deviceLogTail 3 行过门、整段 logcat 43571 行
+> 未回灌、端点/型号/序列号/凭据/本机路径/conversationId/sandboxId 复述值不入证据。
+
+> **未行使（如实）**：MCP 失败码分类 / 输出截断 ⛔vacuous；分支落盘失败真机面由 JVM 替身判据承重
+> （IO 故障真机不可构造）；写写并发真机面 ⛔vacuous；B7 弱提示词自发调用 ⚠️、B10 底栏几何未改
+> ⚠️（W125 复核）——沿 W123 残余本波未扩修；W123 治理层 P2/P3 按用户字面忽略；≥70% 累计周期 /
+> 截止波 / 补救待字面；销账三件套 / 隐私重写 / A5 / policy.yaml 格式等挂账维持 OPEN、零销账。
+
+> **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w124/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条、22 模块、G9 十面一致（caps锚=294e1578）、**44078/46000（余 1922）**；`fulltest` **1142/0/0/0**（= EXPECTED_TESTS '1142' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（22/14/11）；`w46` 三路 0（scanned=2086）；verify rows=841；APK **71268704** B；Python 单测 **203** 条；功能占比：本波 55/85 = 64.7%，累计 **278/562 = 49.5%** ⚠️。
+
+> **CI push 结构**：主批（代码 + 证据 + 派单/验收/台账/index/numbers）→ 收尾批（绿纸 + spec 指纹
+> 回填）。三术语：BASE = `b322eb1` / 代码树 = 主批 commit / 最终证据树 = 收尾批 commit；W123 最终
+> 证据树 `b716ea3`（收尾批8）由本波 index `prev_final_evidence_tree` 承接。契约㉒ 首笔补登 W123
+> 终批 `dafdf3d` 双 run（`49129371313`/`49129371266`）+ 真 tip `b322eb1` Secret run（`49130442901`），
+> 全部公开 API 实取 completed/success/push。W123 九批连环红教训已吸收：证据纸锚主批一次做对。

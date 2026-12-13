@@ -266,4 +266,46 @@ class ManualCompressTest {
         val keptChars = HardBudgetShrinker.promptChars(charBounded.keptMessages)
         assertTrue("kept chars=" + keptChars, keptChars <= 20_000 + 2_000)
     }
+
+    /**
+     * W124 外审 F2：账行 `cut_after=K` 的唯一值来源必须取**产物实值**，不是全局常量。
+     *
+     * 用非默认的 headBubbleCount（7）构造产物 ⇒ 若写点回退成 `HEAD_ANCHOR_BUBBLES`(=4)，
+     * 本用例必红（这正是 W123 变异 M7 全模块 0 失败所缺的那条判据）。
+     */
+    @Test
+    fun cutAfterComesFromOutcomeNotGlobalConstant() {
+        val compression = SessionCompression(
+            headBubbleCount = 7,
+            droppedFromId = "b2",
+            droppedToId = "b3",
+            summaryText = "摘要",
+            droppedBubbleCount = 2,
+            savingTokens = 10,
+        )
+        val outcome = ManualCompressOutcome(
+            compression = compression,
+            droppedBubbles = 2,
+            droppedMessages = 2,
+            keptMessages = emptyList(),
+            savingTokens = 10,
+            reason = "",
+        )
+        assertEquals(7, cutAfterOf(outcome))
+        assertEquals(compression.headBubbleCount, cutAfterOf(outcome))
+    }
+
+    /** 无损放弃（applied=false，compression=null）⇒ 账行不得拼出假断点。 */
+    @Test
+    fun cutAfterIsNullWhenCompressionAbsent() {
+        val outcome = ManualCompressOutcome(
+            compression = null,
+            droppedBubbles = 0,
+            droppedMessages = 0,
+            keptMessages = emptyList(),
+            savingTokens = 0,
+            reason = MANUAL_COMPRESS_NOOP,
+        )
+        assertNull(cutAfterOf(outcome))
+    }
 }

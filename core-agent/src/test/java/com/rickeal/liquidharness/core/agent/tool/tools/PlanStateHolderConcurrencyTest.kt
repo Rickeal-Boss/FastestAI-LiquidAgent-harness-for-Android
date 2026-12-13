@@ -84,15 +84,16 @@ class PlanStateHolderConcurrencyTest {
         val persister = MemoryPersister()
         val holder = PlanStateHolder(persister)
         val titles = listOf("s1", "s2", "s3", "s4", "s5", "s6")
-        val threads = 8
+        val writers = 8
+        val threads = writers + 1 // W124：8 写者 + 1 纯读者，ready 必须等齐 9 个再发令
         val ready = CountDownLatch(threads)
         val start = CountDownLatch(1)
         val errors = CopyOnWriteArrayList<Throwable>()
         val malformed = CopyOnWriteArrayList<List<PlanStep>>()
         val stop = java.util.concurrent.atomic.AtomicBoolean(false)
 
-        // 4 个写者：偶数线程全量替换，奇数线程对合法 index 置 in_progress/done。
-        val writers = (0 until threads).map { index ->
+        // 8 个写者：偶数线程全量替换，奇数线程对合法 index 置 in_progress/done（W124 订正）。
+        val writerThreads = (0 until writers).map { index ->
             thread {
                 ready.countDown()
                 start.await()
@@ -132,7 +133,7 @@ class PlanStateHolderConcurrencyTest {
         }
         ready.await()
         start.countDown()
-        writers.forEach { it.join(20_000) }
+        writerThreads.forEach { it.join(20_000) }
         stop.set(true)
         reader.join(10_000)
 
@@ -142,6 +143,12 @@ class PlanStateHolderConcurrencyTest {
         // 终态：replace 定规模（6 步）；update 串行化后「唯一当前节点」成立。
         val final = holder.snapshot()
         assertEquals(titles, final.map { it.title })
+        // W124（外审 P3-6）：全 PENDING 的「静默跳过 update」也满足形状/≤1/persist ⇒ 补一条
+        // 「至少一步被真正写过」的必红钉，让「交错写真的生效」可被证伪。
+        assertTrue(
+            "update 必须真生效：终态至少一步非 PENDING，实取 " + final.map { it.status },
+            final.any { it.status != PlanStepStatus.PENDING },
+        )
         assertTrue(
             "唯一当前节点：IN_PROGRESS 至多 1 个，实取 " + final.count { it.status == PlanStepStatus.IN_PROGRESS },
             final.count { it.status == PlanStepStatus.IN_PROGRESS } <= 1,

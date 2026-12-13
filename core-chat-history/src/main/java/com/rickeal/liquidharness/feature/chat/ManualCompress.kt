@@ -206,6 +206,18 @@ private fun systemTokens(systemText: String?): Int {
 }
 
 /**
+ * 账行 `cut_after=K` 的**唯一值来源**（W124 外审 F2 判据）：K 取本次压缩产物的
+ * `headBubbleCount` 实值，applied ⇒ 产物恒非空（`compressBubbles` 的 `applied` 契约）。
+ *
+ * 抽成纯函数的理由：W123 把两处写点直接写成 `outcome.compression?.headBubbleCount`，
+ * 声称「JVM 承重」却没有对应用例，变异回退全局变量全模块 0 失败（外审 M7）。现在写点
+ * 统一调用本函数 ⇒ 一条 JVM 断言即可钉死值来源，变异必红。
+ *
+ * @return applied 产物的头锚气泡数；未 applied（理论上不会进账行）返回 null。
+ */
+fun cutAfterOf(outcome: ManualCompressOutcome): Int? = outcome.compression?.headBubbleCount
+
+/**
  * 手动压缩用的压缩器实例：**与 `ContextBudget` 的默认配置逐字同源**。
  *
  * 刻意不传 `keepRecent`（它已不参与判定，见 `WindowContextCompressor` 的 KDoc），也不
