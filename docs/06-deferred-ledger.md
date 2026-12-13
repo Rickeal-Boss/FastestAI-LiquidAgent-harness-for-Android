@@ -2352,6 +2352,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 
 > **CI push 结构**：主批（代码 + 证据 + 派单/验收/台账/index/numbers）→ 收尾批（绿纸 + spec 指纹
 > 回填）。三术语：BASE = `b322eb1` / 代码树 = 主批 commit / 最终证据树 = 收尾批 commit；W123 最终
-> 证据树 `b716ea3`（收尾批8）由本波 index `prev_final_evidence_tree` 承接。契约㉒ 首笔补登 W123
+> 承接链（⑯-c）：本波 index `prev_final_evidence_tree` = BASE = `b322eb1`（W123 真 tip；首笔误指
+> `b716ea3` 触发 CI index-anchors 三 FAULT，修复批已订正，g8 如实留痕）。契约㉒ 首笔补登 W123
 > 终批 `dafdf3d` 双 run（`49129371313`/`49129371266`）+ 真 tip `b322eb1` Secret run（`49130442901`），
 > 全部公开 API 实取 completed/success/push。W123 九批连环红教训已吸收：证据纸锚主批一次做对。
