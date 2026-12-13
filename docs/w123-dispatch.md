@@ -78,9 +78,9 @@ index `code_tree` 暂指主批 5e74922 ⇒ 锚对**主批旧纸**对比，修复
 `f1fa1a6` = 纸终态所在提交 + `spec-w123` asset 重发 + `MANIFEST_w123` 重生成 + 绿纸终态 +
 修复批双 run 同波补录）——⑯-d 对比对象切至修复批纸（= 工作树终态）⇒ 一致；收尾批含 evidence ⇒
 Build 触发 ⇒ 修复批 run 同波登记（契约㉒ 第三分支）。
-**三术语**：BASE = `0237678` / 代码树 = 修复批 `f1fa1a6`（零功能代码变更，纸终态所在提交；与
-`spec-w123` asset 对账一致）/ 最终证据树 = 本波收尾批 commit（W124 首笔在 index
-`prev_final_evidence_tree` 承接）。
+**三术语**：BASE = `0237678` / 代码树 = `pending`（⑩ attest 死结的如实解：修复批 Build run 已红，
+attest 按 head=code_tree 查询必得红 run；回退 pending 走 W122 同款 NOTE 路径，收尾批回填
+**Build 绿**提交 sha 后 attest 才有对账对象）/ 最终证据树 = 本波收尾批 commit（W124 首笔承接）。
 本波自身 tip run 由 W124 首笔补登记。
 **真值清单节律**：主批推送前 `--emit --code-tree <主批 sha>` → 上传 release `spec-w123` → 各批 CI 各对账
 一次（修复批零代码变更 ⇒ asset 不重发）。

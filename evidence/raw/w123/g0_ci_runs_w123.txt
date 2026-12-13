@@ -84,3 +84,10 @@ W123 本波 run 登记（**三批结构**：主批 5e74922 首推红 → 修复�
                             收尾批5 bump + spec asset v3 重发。
     49123448893  Secret scan  success。
   收尾批5 tip 双 run 由 W124 首笔补登记。
+  收尾批5 51c39e2 双 run（收尾批6 同波补录，公开 API 实取）：
+    49124769122  Build         failure  —— ⑩ attest：按 head=code_tree（f1fa1a6）查询得
+                            修复批红 run（49119659644，⑯-d 历史）⇒ fail-closed；
+                            code_tree 回退 pending 走 NOTE 路径（W122 同款），收尾批
+                            回填 Build 绿提交后 attest 才有对账对象。
+    49124769061  Secret scan  success。
+  收尾批6 tip 双 run 由 W124 首笔补登记。

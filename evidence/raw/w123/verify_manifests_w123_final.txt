@@ -1,7 +1,7 @@
 # verify-manifests 终态绿纸（W123 收尾批终态，随批）
 wave = w123
 head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
-commit = f1fa1a69a216b4a0fa79615002f4f16f24e6979e（W123 修复批 = 代码树/纸终态所在提交）
+commit = pending（index code_tree=pending；绿纸不受 paper-binding 约束，随批留痕）
 dirty = yes（工作树取证）
 cmd  = python3 scripts/verify-manifests.py（无 flag，⑫ 在链）
 at   = 2026-12-13T14:25Z
