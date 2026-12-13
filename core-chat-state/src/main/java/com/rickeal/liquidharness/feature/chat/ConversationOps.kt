@@ -248,9 +248,13 @@ internal class ConversationOps(
                 persist(line)
                 return@launch
             }
-            // W10/S3：尾部摘要前置形态保留头锚 ⇒ 前缀缓存不整段失效（cache_invalidated=false）。
+            // W10/S3：尾部摘要形态保留头锚 ⇒ 前缀缓存**只**在头锚之后分叉。W11-03/W122：
+            // 二值 `cache_invalidated=false`（整段未失效）是过度声明，改 partial + 断点归因
+            // （断点 = 头锚之后，`cut_after=HEAD_ANCHOR_BUBBLES`）。
             val ledger = "auto_compact dropped=" + outcome.droppedMessages +
-                " kept=" + outcome.keptMessages.size + " cache_invalidated=false"
+                " kept=" + outcome.keptMessages.size +
+                " cache_invalidated=partial head_anchor_preserved=true" +
+                " cut_after=" + HEAD_ANCHOR_BUBBLES
             AgentLogStore.info(ledger)
             persist(ledger)
             state.update {
@@ -275,9 +279,10 @@ internal class ConversationOps(
      *
      * ## 代价必须落账
      *
-     * 成功记 `manual_compress dropped=N kept=M cache_invalidated=false`（INFO；头锚保留 ⇒
-     * 前缀缓存对头锚段仍命中）。无损放弃记 WARN + [MANUAL_COMPRESS_NOOP] 错误码 —— 用户点了
-     * 按钮什么都没发生必须有一句话解释。
+     * 成功记 `manual_compress dropped=N kept=M cache_invalidated=partial
+     * head_anchor_preserved=true cut_after=4`（INFO；W11-03/W122 起 partial 而非 false ——
+     * 头锚段仍命中、头锚之后分叉）。无损放弃记 WARN + [MANUAL_COMPRESS_NOOP] 错误码 ——
+     * 用户点了按钮什么都没发生必须有一句话解释。
      */
     fun compressContext(focus: String = "") {
         val snapshot = state.value
@@ -303,14 +308,17 @@ internal class ConversationOps(
                 state.update { it.copy(errorMessage = MANUAL_COMPRESS_NOOP) }
                 return@launch
             }
-            // W10/S3：头锚保留 ⇒ 前缀缓存不整段失效（cache_invalidated=false）。
+            // W10/S3 + W11-03/W122：头锚保留 ⇒ partial（断点 = 头锚之后），不是 false。
             val ledger = "manual_compress dropped=" + outcome.droppedMessages +
                 " kept=" + outcome.keptMessages.size +
-                " cache_invalidated=false"
+                " cache_invalidated=partial head_anchor_preserved=true" +
+                " cut_after=" + HEAD_ANCHOR_BUBBLES
             AgentLogStore.info(ledger)
             persist(ledger)
             state.update {
-                it.copy(compression = outcome.compression)
+                // W122 真机实摔：上一次 noop 留下的 errorMessage 在成功后不清 ⇒ 界面继续显示
+                // 「没有可压缩的内容」而实际已压（本波 32K 档真机复现）。成功路径必须清错。
+                it.copy(compression = outcome.compression, errorMessage = null)
             }
         }
     }
@@ -318,12 +326,17 @@ internal class ConversationOps(
     /**
      * 撤销手动压缩：只清指针，不回滚内容。撤销同样是一次前缀失效事件（history 又变回全量），
      * 所以也落账 —— 排查「缓存为什么又归零」时，两次操作的先后顺序就是全部线索。
+     *
+     * W11-03/W122：与压缩侧同口径 —— 撤销后与压缩态相比仍只在前缀头锚之后分叉 ⇒
+     * `cache_invalidated=partial`（原二值 `true` 同样过度声明，头锚段并未失效）。
      */
     fun undoCompress() {
         if (state.value.compression == null) return
         state.update { it.copy(compression = null) }
-        AgentLogStore.info("manual_compress undone cache_invalidated=true")
-        persist("manual_compress undone cache_invalidated=true")
+        val ledger = "manual_compress undone cache_invalidated=partial" +
+            " head_anchor_preserved=true cut_after=" + HEAD_ANCHOR_BUBBLES
+        AgentLogStore.info(ledger)
+        persist(ledger)
     }
 
     /**

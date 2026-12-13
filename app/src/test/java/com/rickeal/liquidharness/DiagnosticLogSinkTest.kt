@@ -37,8 +37,11 @@ class DiagnosticLogSinkTest {
         assertTrue(DiagnosticLogSink.isProbeLine("prefix fp=ab12 changed=none prompt=13 cached=4096(cumulative)"))
         assertTrue(DiagnosticLogSink.isProbeLine("prefix fp=ab12 changed=history cached=24(cumulative)"))
         assertTrue(DiagnosticLogSink.isProbeLine("auto_compact=noop reason=below_trigger"))
-        assertTrue(DiagnosticLogSink.isProbeLine("auto_compact dropped=9 kept=11 cache_invalidated=false"))
-        assertTrue(DiagnosticLogSink.isProbeLine("manual_compress dropped=9 kept=11 cache_invalidated=false"))
+        // W11-03/W122：cache_invalidated 三值语义（partial）+ 断点归因 cut_after。
+        assertTrue(DiagnosticLogSink.isProbeLine("auto_compact dropped=9 kept=11 cache_invalidated=partial head_anchor_preserved=true cut_after=4"))
+        assertTrue(DiagnosticLogSink.isProbeLine("manual_compress dropped=9 kept=11 cache_invalidated=partial head_anchor_preserved=true cut_after=4"))
+        // 旧的二值形态不再被认领（防「改回 false 也落盘」的静默回归）。
+        assertFalse(DiagnosticLogSink.isProbeLine("auto_compact dropped=9 kept=11 cache_invalidated=false"))
         assertTrue(DiagnosticLogSink.isProbeLine("context_overflow_prevented: chars=59064 cap=50227"))
         assertTrue(DiagnosticLogSink.isProbeLine("run cancelled: chars=120 rounds=3"))
         assertTrue(DiagnosticLogSink.isProbeLine("run failed: request rejected (HTTP 400)"))
@@ -252,7 +255,7 @@ class DiagnosticLogSinkTest {
         assertTrue(DiagnosticLogSink.isProbeLine("compress=disabled_by_policy prompt=59064 budget=50227"))
         assertTrue(DiagnosticLogSink.isProbeLine("layered compress: l1 could not cut (est=40000 budget=20928)"))
         assertTrue(DiagnosticLogSink.isProbeLine("layered compress: mode=L2 dropped=12 droppedTokens=3456 summaryTokens=789"))
-        assertTrue(DiagnosticLogSink.isProbeLine("manual_compress undone cache_invalidated=true"))
+        assertTrue(DiagnosticLogSink.isProbeLine("manual_compress undone cache_invalidated=partial head_anchor_preserved=true cut_after=4"))
         assertTrue(DiagnosticLogSink.isProbeLine("summary truncated: max=1024"))
         assertTrue(DiagnosticLogSink.isProbeLine("run cancelled: chars=120 rounds=3"))
         assertTrue(DiagnosticLogSink.isProbeLine("context_overflow_prevented: chars=59064 cap=50227"))

@@ -13,6 +13,7 @@ import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolSpec
+import com.rickeal.liquidharness.core.model.ThinkingMode
 import com.rickeal.liquidharness.core.net.SseEvent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -250,13 +251,22 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
     private fun applyReasoningStyle(endpoint: RemoteEndpoint, body: JsonObjectBuilder) {
         when (endpoint.reasoningStyle) {
             ReasoningStyle.NONE -> Unit
-            ReasoningStyle.ENABLE_THINKING_BOOL -> body.put("enable_thinking", true)
+            // W122 / 发现 A：两个 bool 形态此前**无条件**写 `true`，用户 `thinkingMode=OFF`
+            // 的意图被静默覆盖（W17 外审「非 OR style 分支内硬编码」潜伏面，W19 定级、W121
+            // 转功能波首候选）。按 `effectiveThinkingMode` 下发：OFF ⇒ false（Qwen3/vLLM
+            // 的文档关闭方式），FOLLOW_PROVIDER / ON / HIDE_ONLY / REASONING_ONLY ⇒ true。
+            // 端点不支持思考（`supportsReasoning=false`）时 effective 恒 FOLLOW_PROVIDER，
+            // 行为与旧版一致（仍发 true），不改老配置的线上字节。
+            ReasoningStyle.ENABLE_THINKING_BOOL ->
+                body.put("enable_thinking", endpoint.effectiveThinkingMode != ThinkingMode.OFF)
             ReasoningStyle.REASONING_EFFORT -> {
                 val effort = endpoint.resolvedEffort()
                 if (effort.wire != null) body.put("reasoning_effort", effort.wire)
             }
             ReasoningStyle.CHAT_TEMPLATE_KWARGS ->
-                body.put("chat_template_kwargs", buildJsonObject { put("enable_thinking", true) })
+                body.put("chat_template_kwargs", buildJsonObject {
+                    put("enable_thinking", endpoint.effectiveThinkingMode != ThinkingMode.OFF)
+                })
             ReasoningStyle.ANTHROPIC_THINKING_BUDGET,
             ReasoningStyle.GEMINI_INCLUDE_THOUGHTS,
             -> Unit

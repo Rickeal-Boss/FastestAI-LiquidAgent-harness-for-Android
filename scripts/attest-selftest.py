@@ -228,6 +228,26 @@ def fetch_job_logs(job_id, token, timeout=60):
             return resp2.read().decode("utf-8", "replace")
 
 
+def select_run(listing, current_run_id):
+    """按 head_sha 查询结果选 Build run（main 的 run 选择路径，W122 抽出可测）。
+
+    返回 ("note", None)：单提交波 —— code_tree 的 Build run 即当前 run，不可自证，
+    调用方按契约㉒ 同款口径 NOTE 跳过；返回 ("run", run)：选中的 run（排除当前 run）；
+    返回 ("none", None)：无可用 Build run（fail-closed 由 attest 判）。
+    🔴 NOTE 判定必须在「排除当前 run」**之前**（先排除再判 ⇒ NOTE 分支恒不可达，
+    单提交波会假红「无 Build run」—— W121 外审 P2-1，W122 修复）。
+    """
+    runs = [r for r in listing.get("workflow_runs", [])
+            if r.get("name") == "Build"]
+    runs.sort(key=lambda r: r.get("created_at") or "", reverse=True)
+    if (runs and current_run_id
+            and str(runs[0].get("id")) == current_run_id):
+        return "note", None
+    runs = [r for r in runs
+            if not (current_run_id and str(r.get("id")) == current_run_id)]
+    return ("run", runs[0]) if runs else ("none", None)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--wave", required=True, help="波号（121 / w121）")
@@ -278,15 +298,9 @@ def main(argv=None):
         else:
             listing = api_get("%s/actions/runs?head_sha=%s&per_page=20"
                               % (API, code_tree), args.token)
-            runs = [r for r in listing.get("workflow_runs", [])
-                    if r.get("name") == "Build"]
             current_run_id = os.environ.get("GITHUB_RUN_ID", "")
-            runs = [r for r in runs
-                    if not (current_run_id and str(r.get("id")) == current_run_id)]
-            runs.sort(key=lambda r: r.get("created_at") or "", reverse=True)
-            run = runs[0] if runs else None
-            if (run is not None and current_run_id
-                    and str(run.get("id")) == current_run_id):
+            verdict, run = select_run(listing, current_run_id)
+            if verdict == "note":
                 print("NOTE  attest-selftest: code_tree 的 Build run 即当前 run"
                       "（单提交波形态），⑩ 轻量 attestation 无法对同 run 并行 job 自证"
                       " —— 按契约㉒「tip run 由下一波声明」同款口径跳过（不写成已对账）")

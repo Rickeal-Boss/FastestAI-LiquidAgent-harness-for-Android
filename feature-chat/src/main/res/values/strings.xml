@@ -85,8 +85,9 @@
     <string name="chat_action_compress">压缩上下文</string>
     <string name="chat_compress_title">压缩这段对话的上下文？</string>
     <!-- ⚠️ 这句是压缩的**代价**，不许删、不许改写成「不影响」：
-         压缩会让提示前缀从第一个字节起变化 ⇒ 下一次请求缓存命中为 0、费用更高。 -->
-    <string name="chat_compress_warning">压缩后本会话的提示缓存会从头重建，下一次请求缓存命中为 0、费用更高。</string>
+         压缩保住最老头锚，但头锚之后的前缀从切点起变化 ⇒ 该段缓存重建、费用更高。
+         W122/W11-03 订正：原文「缓存命中为 0」是二值过度声明（S3 起头锚段仍命中）。 -->
+    <string name="chat_compress_warning">压缩后头锚之后的上下文缓存会重新建立，下一次请求费用更高（最老一段前缀仍可命中）。</string>
     <string name="chat_compress_focus_placeholder">压缩重点（可选）：接下来要记住什么</string>
     <string name="chat_compress_body">较早的消息不再发给模型（模型会忘掉它们），但仍留在本页可展开回看。撤销能把历史还原，已经发生的请求费用不会退。</string>
     <string name="chat_compress_confirm">压缩</string>

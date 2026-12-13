@@ -172,9 +172,16 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
         private val REASON_CODE_LINE = Regex(
             """^(layered compress: mode=[A-Z0-9_]+ reason=[a-z][a-z0-9_-]*|manual_compress=noop reason=manual compress: nothing to drop)$"""
         )
-        /** `auto_compact dropped=N kept=N cache_invalidated=<bool>` 账本行（applied 分支）。 */
+        /**
+         * `auto_compact dropped=N kept=N cache_invalidated=partial head_anchor_preserved=true
+         * cut_after=K` 账本行（applied 分支）。
+         *
+         * W11-03/W122：`cache_invalidated` 由二值改三值语义 —— S3 保留头锚、砍中段、尾部
+         * 追加摘要 ⇒ 前缀只在前 K 条气泡之后分叉，写 `false` 是过度声明。断点归因
+         * `cut_after=K` 让「缓存从哪一位失效」可复算（K = `HEAD_ANCHOR_BUBBLES`）。
+         */
         private val REASON_APPLIED = Regex(
-            """^auto_compact dropped=\d+ kept=\d+ cache_invalidated=(true|false)$"""
+            """^auto_compact dropped=\d+ kept=\d+ cache_invalidated=partial head_anchor_preserved=(?:true|false) cut_after=\d+$"""
         )
 
         private val PROBE_FORMS: List<Regex> = listOf(
@@ -184,9 +191,9 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             REASON_LINE,
             // auto_compact applied 账本行。
             REASON_APPLIED,
-            // manual_compress applied / undone 账本行。
-            Regex("""^manual_compress dropped=\d+ kept=\d+ cache_invalidated=(?:true|false)$"""),
-            Regex("""^manual_compress undone cache_invalidated=true$"""),
+            // manual_compress applied / undone 账本行（W11-03/W122 起 partial + 断点归因）。
+            Regex("""^manual_compress dropped=\d+ kept=\d+ cache_invalidated=partial head_anchor_preserved=(?:true|false) cut_after=\d+$"""),
+            Regex("""^manual_compress undone cache_invalidated=partial head_anchor_preserved=(?:true|false) cut_after=\d+$"""),
             // layered compress：mode=CODE reason=码 / nothing to drop / l1 could not cut / L2 账本。
             REASON_CODE_LINE,
             Regex("""^layered compress: l1 could not cut \(est=\d+ budget=\d+\)$"""),

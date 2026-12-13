@@ -1,0 +1,17 @@
+# MANIFEST W122 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+4936a08637e787fd79ba41eb8aee7b2b139d55382da92d02cbcab68e7931f966  3802  evidence/raw/w122/g0_ci_runs_w122.txt
+74babaf5b88a067d835cde243fbf9b807ee28d336a4b366277f9bf637791c632  389  evidence/raw/w122/g10_number_reconcile_w122.txt
+095ed5c441442822206ad58b594ff0a182c37eabee71cf8c464ddc91efd030c5  7613  evidence/raw/w122/g11_python_tests_w122.txt
+391fe307d0d3fe920ccbba4cc513edd14da53ee5a9e549e9db92c90be1880585  4842  evidence/raw/w122/g1_archguard_w122.txt
+932fb709dc2d8be14df45e809d86ce673061c78e36f3e07f2dd145b65dcc2ae1  595  evidence/raw/w122/g2_w55_w122.txt
+251f25090ebf52a6aef5af365e487b0e2de932b9c4cdbd19e0aed6a4c4ade3c1  33479  evidence/raw/w122/g3_fulltest_w122.txt
+f53091756cef36f8808f9b97187d8173f3b88722caed2de9691b76d895db53af  859  evidence/raw/w122/g4_build_w122.txt
+bce46f66ee734d26a3638a588048be1ee1d2e0406fac9356d07b3ea846ffe979  3323  evidence/raw/w122/g5_device_w122.txt
+245b1092236f62b373bec94ac497f6e7bce461db7cd9686f794828553db1a1fe  6260  evidence/raw/w122/g6_selftest_w122.txt
+6184c1289fa13956126d6539297079005a2a7649b2a0c89821ad888d83a5641d  729  evidence/raw/w122/g7_secretgate_w122.txt
+97bc2af734fde1543c29dd50e48eaca8cf1a45bce73090e45a18e87c1dc01964  1174  evidence/raw/w122/g9_funcshare_w122.txt
+18cf5f4419efde9a9e6c3eda77577ba7327e10dec004b1c205fb9ff892fcc7b6  7182  evidence/raw/w122/index.md
+a6b7041d459d8d641cbe82e669acce5f122ee11968aeccefcf972517c5d3559e  8104  evidence/raw/w122/numbers.json

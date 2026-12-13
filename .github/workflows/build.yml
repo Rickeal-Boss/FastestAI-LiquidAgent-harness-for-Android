@@ -275,7 +275,11 @@ env:
   # W119：-2 +3 = 1117（门闩判据下沉：feature-tools 删 2 条「测试内纯函数替身」，
   #   core-data 增 3 条直接行使生产 `ActiveSessionRegistry.readWhenSettled` 的用例）
   #   ⇒ 1116 - 2 + 3 = 1117。
-  EXPECTED_TESTS: '1117'
+  # W122：+3 = 功能波首批（W121 外审 P1/P2 收口 + W9-03/W11-03 + 发现 A）——
+  #   OpenAiCompatibleAdapterTest 发现 A 2 条（booleanThinkingStylesRespectOffIntent /
+  #   booleanThinkingStyleKeepsLegacyBytesWhenReasoningUnsupported）+
+  #   EndpointCapabilitiesTest canHardOffIsTrueForBooleanThinkingStyles 1 条 ⇒ 1117 + 3 = 1120。
+  EXPECTED_TESTS: '1120'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。
@@ -283,7 +287,7 @@ env:
   #  verify-manifests 用 --expect-wave 断言发现纸的波号（W118 起 check_index_anchors /
   #  ⑭ 占位符扫描 / ⑩″ 证据纸时间线 / ⑮ 措辞锚同样按此波号取目录）。每波随
   #  EXPECTED_TESTS 一起维护；忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
-  CURRENT_WAVE: '121'
+  CURRENT_WAVE: '122'
   # 【数字对账覆盖锚】W117（外审 E-117-04，M12 堵口）：spec 被静默删 check /
   #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w120 numbers.json 维护
   #  （8 check × 5 target = 40；W119 新增 apk_bytes / py_unittests 两键——W118 权威面
@@ -296,7 +300,7 @@ env:
   #  （每条 check 的源 pattern + 每个 target 的 file / pattern / expect_hits，
   #  去空白规范化后排序拼接取 sha256，算法见 number-reconcile.py _spec_fingerprint
   #  docstring）。换靶 / 增删 target / 收窄 pattern / 改命中数声明 ⇒ 指纹变 ⇒ rc=2。
-  RECONCILE_SPEC_SHA: '52ff44f9041c3f5a197bf9e14ff65c618d95e72097d4f7e2fdd9c157fa9969b3'
+  RECONCILE_SPEC_SHA: '2d57912b7a06bb4a1fd738fa46e6fba3f4c3f8f6ccd93274b47fd64d91de7103'
 
 jobs:
   # ===========================================================================

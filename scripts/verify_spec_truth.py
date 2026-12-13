@@ -159,6 +159,12 @@ def main(argv=None):
     wave = str(args.wave).lower().lstrip("w")
     root = args.root
     if args.emit:
+        if args.code_tree and not HEX40.match(args.code_tree):
+            # W121 外审 P3-1：短 sha 会原样进 asset ⇒ CI 全量对账必红（fail-closed
+            # 不是漏洞，但两侧截断前缀相同的错误信息不可读）。emit 时直接拒绝。
+            print("FAULT spec-truth --emit：--code-tree 必须是 40 位完整 hex"
+                  "（收到 %d 位：%s…）" % (len(args.code_tree), args.code_tree[:12]))
+            return 2
         print(json.dumps(build_spec(root, wave, args.code_tree or None),
                          ensure_ascii=False, indent=2))
         return 0

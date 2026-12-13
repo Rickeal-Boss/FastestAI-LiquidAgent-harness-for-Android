@@ -13,8 +13,10 @@ import com.rickeal.liquidharness.core.model.TerminationReason
  * 就是空操作。W10/S3 起压缩形态 = 保头锚 + 砍中段 + 尾部摘要 ⇒ 头锚字节不动，
  * 下一次 `cached_tokens` 对头锚段仍 > 0（前缀缓存不整段失效）。
  * 裁决：**正常结束只作触发时点**，是否真压由体积阈值 + 收益阈值决定；只有
- * `applied=true` 才落账（W10/S3 起该账为 `cache_invalidated=false`：头锚保留、前缀
- * 缓存对头锚段仍命中），未压轮次保留严格前缀单调性。
+ * `applied=true` 才落账（W10/S3 起该账为 `cache_invalidated=partial
+ * head_anchor_preserved=true cut_after=4`：头锚保留 ⇒ 前缀缓存对头锚段仍命中、头锚
+ * 之后分叉；W122 起由二值 `false` 的过度声明改正，见 W11-03），未压轮次保留严格
+ * 前缀单调性。
  *
  * ## 与内核自动压缩是两套机制（复用同一个开关，不复用语义）
  *

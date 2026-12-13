@@ -15,6 +15,13 @@ SPEC = importlib.util.spec_from_file_location("attest_selftest_w121", MODULE_PAT
 AT = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(AT)
 
+# W122 EmitCodeTreeValidationTests 需要 verify_spec_truth（--emit 校验）与仓库根。
+VT_PATH = Path(__file__).resolve().parents[1] / "verify_spec_truth.py"
+VT_SPEC = importlib.util.spec_from_file_location("verify_spec_truth_w121", VT_PATH)
+VT = importlib.util.module_from_spec(VT_SPEC)
+VT_SPEC.loader.exec_module(VT)
+REPO_ROOT = str(Path(__file__).resolve().parents[2])
+
 RUN = {"id": 48986133357, "status": "completed", "conclusion": "success",
        "head_sha": "75d143551913f524c379354d7ee9eeedc2893b05"}
 JOBS = [{"id": 150671911508, "name": "Arch guard (29 guards + mutation selftest)",
@@ -134,6 +141,73 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(
             "75d143551913f524c379354d7ee9eeedc2893b05",
             AT.parse_index_code_tree("# index\ncode_tree = 75d143551913f524c379354d7ee9eeedc2893b05\n"))
+
+
+def _listing(*runs):
+    return {"workflow_runs": list(runs)}
+
+
+def _build_run(run_id, created="2026-12-12T21:48:00Z"):
+    return {"id": run_id, "name": "Build", "created_at": created}
+
+
+class SelectRunTests(unittest.TestCase):
+    """W122（W121 外审 P2-1 修复）：main() 的 run 选择路径 —— 单提交波 NOTE
+    分支在「排除当前 run」之前判定，必须真实可达；两阶段波正常排除当前 run。"""
+
+    def test_single_commit_wave_current_run_is_note(self):
+        # 单提交波：code_tree 的唯一 Build run 就是当前 run ⇒ NOTE（不是假红）。
+        verdict, run = AT.select_run(_listing(_build_run(49030460066)), "49030460066")
+        self.assertEqual("note", verdict)
+        self.assertIsNone(run)
+
+    def test_newest_current_run_two_builds_is_note(self):
+        # 同 head 两条 Build（单提交波 + 重跑）：最新的就是当前 run ⇒ NOTE。
+        old = _build_run(49011111111, "2026-12-12T20:00:00Z")
+        cur = _build_run(49030460066, "2026-12-12T21:48:00Z")
+        verdict, run = AT.select_run(_listing(old, cur), "49030460066")
+        self.assertEqual("note", verdict)
+
+    def test_two_stage_wave_excludes_current_and_picks_latest(self):
+        # 两阶段波：当前 run 是收尾批（head 不同不在此列）；同 head 列表里
+        # 排除当前 run 后取最新 ⇒ 选中的是主批 run。
+        older = _build_run(49011111111, "2026-12-12T20:00:00Z")
+        newer = _build_run(49029885835, "2026-12-12T21:42:10Z")
+        verdict, run = AT.select_run(_listing(older, newer), "49030460066")
+        self.assertEqual("run", verdict)
+        self.assertEqual(49029885835, run["id"])
+
+    def test_no_build_run_after_exclusion_is_none(self):
+        # 只有当前 run 一条 Build 且被排除（current_run_id 不匹配任何 run id，
+        # 例如列表里全是 Secret scan / 其它 head 的 run）⇒ none（fail-closed 由 attest 判）。
+        verdict, run = AT.select_run(
+            _listing({"id": 49030460039, "name": "Secret scan",
+                      "created_at": "2026-12-12T21:48:00Z"}), "49030460066")
+        self.assertEqual("none", verdict)
+        self.assertIsNone(run)
+
+    def test_non_build_workflows_ignored(self):
+        # Secret scan 等非 Build workflow 不参与选择。
+        secret = {"id": 49030460039, "name": "Secret scan",
+                  "created_at": "2026-12-12T21:48:00Z"}
+        build = _build_run(49029885835, "2026-12-12T21:42:10Z")
+        verdict, run = AT.select_run(_listing(secret, build), "")
+        self.assertEqual("run", verdict)
+        self.assertEqual(49029885835, run["id"])
+
+
+class EmitCodeTreeValidationTests(unittest.TestCase):
+    """W122（W121 外审 P3-1 收口）：--emit --code-tree 必须 40hex，短 sha 拒绝。"""
+
+    def test_short_sha_rejected(self):
+        rc = VT.main(["--wave", "121", "--emit", "--code-tree", "f167ba35c995",
+                      "--root", REPO_ROOT])
+        self.assertEqual(2, rc)
+
+    def test_full_sha_accepted(self):
+        rc = VT.main(["--wave", "121", "--emit",
+                      "--code-tree", RUN["head_sha"], "--root", REPO_ROOT])
+        self.assertEqual(0, rc)
 
 
 if __name__ == "__main__":

@@ -95,6 +95,30 @@ class EndpointCapabilitiesTest {
         )
     }
 
+    /** W122 / 发现 A：bool 形态的 `enable_thinking=false` 即该族关闭方式 ⇒ 可真关。 */
+    @Test
+    fun canHardOffIsTrueForBooleanThinkingStyles() {
+        for (style in listOf(
+            ReasoningStyle.ENABLE_THINKING_BOOL,
+            ReasoningStyle.CHAT_TEMPLATE_KWARGS,
+        )) {
+            val endpoint = RemoteEndpoint(
+                supportsReasoning = true,
+                reasoningStyle = style,
+                thinkingMode = ThinkingMode.OFF,
+            )
+            assertTrue(endpoint.canHardOff, "style=$style 应可真关")
+            assertFalse(endpoint.hardOffDowngraded, "已真关时不得谎报降级：style=$style")
+        }
+        // 端点不支持思考 ⇒ 仍不可真关（effective 恒 FOLLOW_PROVIDER）。
+        assertFalse(
+            RemoteEndpoint(
+                supportsReasoning = false,
+                reasoningStyle = ReasoningStyle.ENABLE_THINKING_BOOL,
+            ).canHardOff,
+        )
+    }
+
     // ------------------------------------------------------------ 档位归一
 
     private val allSupported = setOf(

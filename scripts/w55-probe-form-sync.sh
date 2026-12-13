@@ -545,7 +545,13 @@ for f in all_forms:
 #   `syncPlanMirror` 的宿主核验写点；已在 PROBE_FORMS 登记为整行固定形态，两个数字位）。
 #   同波 `conversation_identity_save_failed` 仍为 **2 处**写点（init bootstrap 一处 +
 #   私有 onIdentitySaveFailed 一处，新对话/分支共用后者）⇒ 认领总数 22→23。
-EXPECTED_CLAIMS = 23
+# W122：23→22 = `manual_compress undone cache_invalidated=…` 由**内联字面量调用**
+#   改为与另两条压缩账行同形的 `val ledger = …` + `AgentLogStore.info(ledger)`
+#   （三处写点统一形态，W11-03/W122 落 partial + 断点归因后同步）。本发现器只认
+#   **调用参数里含字面量**的写点，纯变量位按既有口径跳过 ⇒ 认领数 23→22 属形态归因
+#   而非写点消失：该行仍由 PROBE_FORMS（`DiagnosticLogSink.REASON_*`）整行形态认领，
+#   并有三态单测（DiagnosticLogSinkTest）钉住。写点减少一个即 21 ⇒ 仍必红。
+EXPECTED_CLAIMS = 22
 
 # 一次性豁免清单：这些写点当前不是 PROBE_FORMS 账行（自由文本诊断日志 / 不入落盘
 # 白名单的固定形态），首字面量失配不算认领逃逸。按「写点首个字符串字面量」逐条显式

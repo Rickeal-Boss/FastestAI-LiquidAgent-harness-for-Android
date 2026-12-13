@@ -169,6 +169,52 @@ class OpenAiCompatibleAdapterTest {
         assertTrue(kwargs["enable_thinking"]!!.jsonPrimitive.boolean)
     }
 
+    /**
+     * W122 / 发现 A：两个 bool 形态的 `enable_thinking` 必须跟随用户思考意图。
+     *
+     * 旧实现无条件写 `true` ⇒ `thinkingMode=OFF`（且端点声明 supportsReasoning）时
+     * 用户「关思考」被静默覆盖。正控 = ON 仍发 true；负控 = OFF 必须 false。
+     */
+    @Test
+    fun booleanThinkingStylesRespectOffIntent() {
+        val off = endpoint(reasoningStyle = ReasoningStyle.ENABLE_THINKING_BOOL)
+            .copy(supportsReasoning = true, thinkingMode = ThinkingMode.OFF)
+        val offBody = adapter.buildBody(request(endpoint = off))
+        assertFalse(
+            offBody["enable_thinking"]!!.jsonPrimitive.boolean,
+            "thinkingMode=OFF 必须下发 enable_thinking=false（发现 A）",
+        )
+
+        val on = off.copy(thinkingMode = ThinkingMode.ON)
+        assertTrue(
+            adapter.buildBody(request(endpoint = on))["enable_thinking"]!!.jsonPrimitive.boolean,
+            "thinkingMode=ON 正控仍发 true",
+        )
+
+        val kwargsOff = off.copy(reasoningStyle = ReasoningStyle.CHAT_TEMPLATE_KWARGS)
+        val kwargsBody = adapter.buildBody(request(endpoint = kwargsOff))
+        assertFalse(
+            kwargsBody["chat_template_kwargs"]!!.jsonObject["enable_thinking"]!!
+                .jsonPrimitive.boolean,
+            "CHAT_TEMPLATE_KWARGS 同口径：OFF ⇒ false",
+        )
+    }
+
+    /** 端点不支持思考（`supportsReasoning=false`）⇒ effective 恒 FOLLOW_PROVIDER，行为不变。 */
+    @Test
+    fun booleanThinkingStyleKeepsLegacyBytesWhenReasoningUnsupported() {
+        val body = adapter.buildBody(
+            request(
+                endpoint = endpoint(reasoningStyle = ReasoningStyle.ENABLE_THINKING_BOOL)
+                    .copy(supportsReasoning = false, thinkingMode = ThinkingMode.OFF),
+            )
+        )
+        assertTrue(
+            body["enable_thinking"]!!.jsonPrimitive.boolean,
+            "能力位 false ⇒ 意图被归一到 FOLLOW_PROVIDER，线上字节与旧版一致",
+        )
+    }
+
     /** NONE 以及非本族的两种风格都不得写出任何思考字段。 */
     @Test
     fun noneAndForeignStylesEmitNoReasoningField() {

@@ -241,14 +241,33 @@ data class RemoteEndpoint(
         }
 
     /**
-     * 派生：「允许真关思考」是否**可达**。三条件齐备才为真，否则 `OFF` 意图会被 adapter
-     * 降级成 [ThinkingMode.HIDE_ONLY]（不静默发无效字段）；**不落 `reason` 结构化日志**，
-     * 降级事实由 `hardOffDowngraded` 上屏透出（W9-00，日志出口归 W9-07）。
+     * 派生：「允许真关思考」是否**可达**。
+     *
+     * 对象形态（`reasoning: {"enabled": false}`）三条件齐备才为真（`supportsReasoning` +
+     * `allowDisableThinking` + 该 style：`enabled:false` 是否被网关接受由端点声明
+     * `reasoning.mandatory` 取反给出）；否则 `OFF` 意图会被 adapter 降级成
+     * [ThinkingMode.HIDE_ONLY]（不静默发无效字段）。
+     *
+     * W122 / 发现 A：两个 bool 形态（`enable_thinking` 开关）的关闭字段
+     * `enable_thinking=false` 就是该族文档的关闭方式、不受 `mandatory` 声明约束
+     * —— 端点声明支持思考（`supportsReasoning`）即视为可真关。adapter 已按
+     * `effectiveThinkingMode` 下发（`OpenAiCompatibleAdapter.applyReasoningStyle`），
+     * 本派生位与其实况对齐，避免设置页把「已真关」谎报成「已降级」。
+     * **不落 `reason` 结构化日志**，降级事实由 `hardOffDowngraded` 上屏透出。
      */
     val canHardOff: Boolean
-        get() = supportsReasoning &&
-            allowDisableThinking &&
-            reasoningStyle == ReasoningStyle.OPENROUTER_REASONING_OBJECT
+        get() = supportsReasoning && when (reasoningStyle) {
+            ReasoningStyle.ENABLE_THINKING_BOOL,
+            ReasoningStyle.CHAT_TEMPLATE_KWARGS,
+            -> true
+            ReasoningStyle.NONE,
+            ReasoningStyle.REASONING_EFFORT,
+            ReasoningStyle.ANTHROPIC_THINKING_BUDGET,
+            ReasoningStyle.GEMINI_INCLUDE_THOUGHTS,
+            -> false
+            // 对象形态：真关是否可达由端点声明（`mandatory` 取反）决定。
+            else -> allowDisableThinking
+        }
 
     /**
      * 派生：归一后的思考档位 wire 值（可能带降级）。`null` = 本 style 不发 effort 字段。
