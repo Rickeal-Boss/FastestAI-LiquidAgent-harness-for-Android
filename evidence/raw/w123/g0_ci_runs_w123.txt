@@ -77,3 +77,10 @@ W123 本波 run 登记（**三批结构**：主批 5e74922 首推红 → 修复�
                             （权威面不得残留占位符）；已由收尾批4 改写为具体值表述。
     49122621274  Secret scan  success。
   收尾批4 tip 双 run 由 W124 首笔补登记。
+  收尾批4 486713e 双 run（收尾批5 同波补录，公开 API 实取）：
+    49123448945  Build         failure  —— spec-truth 覆盖面指纹不符：build.yml
+                            RECONCILE_SPEC_SHA 常量仍为 W121 旧值（2d57912b），本波
+                            numbers.json 指纹 f7dc8f98 未随波 bump（漏项）；已由
+                            收尾批5 bump + spec asset v3 重发。
+    49123448893  Secret scan  success。
+  收尾批5 tip 双 run 由 W124 首笔补登记。
