@@ -62,3 +62,13 @@ W123 本波 run 登记（**三批结构**：主批 5e74922 首推红 → 修复�
                             白名单）判丢失；收尾批 code_tree 切换修复批（纸终态所在提交）后一致。
     49119659616  Secret scan  success  —— g7 纸词面修正生效。
   收尾批 tip 双 run 由 W124 首笔补登记。
+  收尾批1 71768fc 双 run（收尾批3 同波补录，公开 API 实取）：
+    49120664648  Build         failure  —— paper-binding 三 FAULT 全在 g6 纸（缺 OK G10 行 /
+                            缺 ⑯-b 执行头行 / 纸 commit 与 code_tree 不一致）；已由收尾批2 补齐。
+    49120664712  Secret scan  success。
+  收尾批2 4ccc223 双 run（收尾批3 同波补录，公开 API 实取）：
+    49121659613  Build         failure  —— 差集判据查 BASE_SHA=71768fc 双 run 未登记
+                            （漏录收尾批1 run）；g6 锚行修复本身生效（paper-binding/⑯-d/
+                            spec-truth 全过）。已由本批（收尾批3）补录。
+    49121659742  Secret scan  success。
+  收尾批3 tip 双 run 由 W124 首笔补登记。
