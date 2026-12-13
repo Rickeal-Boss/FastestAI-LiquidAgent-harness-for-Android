@@ -1,12 +1,13 @@
 # g6 — 守卫自测全套（arch-guard-selftest，独占）
 wave = w123
 head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
-commit = 5e74922c67a6ff0d3d50e945539177e3c603cab4（W123 主批交付树）
+commit = f1fa1a69a216b4a0fa79615002f4f16f24e6979e（W123 修复批 = 纸终态所在提交）
 dirty = yes（工作树取证）
 cmd  = TMPDIR=<workspace>/_scratch bash scripts/arch-guard-selftest.sh（仓库根；48 条 CASES + 4 条循环外独立控制 = 52；独占跑，期间不改 scripts/**）
 at   = 2026-12-13T13:33Z
 note = selftest 52/52 PASS（1546s 独占串行；与 fulltest 绝不并发）。CASES 48 + 控制 4 计数口径冻结。
 ---
+arch-guard-selftest: head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372  at = 2026-12-13T13:07:44Z
 ================ arch-guard-selftest（48 个变异自证 case） ================
 repo = <workspace>
 mode = batch   work = <temp>/arch-guard-selftest.XXXXXX（--keep 打印实际路径）
@@ -65,6 +66,7 @@ PASS  G9    模块数一致：LINE_CAPS 缺 core-chat-history 行（行数闸门
 PASS  G9    模块数一致：预算表单边抬高 core-chat-history cap（600→6000）必红
 PASS  G9    模块数一致：LINE_CAPS 与预算表双载体同改 6000 但基线不动必红
 PASS  G9    模块数一致：caps 审阅基线缺失 ⇒ SELF_FAULT（fail-closed）
+  OK    G10   例外行数上限：LiquidBottomTabs 追加即红（W117 cap 锚 1012）（独立控制，成功不占 PASS 口径，见上行注）
 
 -------------------------------------------------------------------
 selftest: 52/52 PASS  （1546s）
