@@ -2,10 +2,10 @@
 
 wave = w122
 head = e9de14188891dcb57cacb613a651cc907987ebeb
-commit = pending（W122 主批交付树，收尾批回填；外审按此取本波改动 diff）
+commit = 7ee98fef819fb2324645de5d66d1ae5f0e0a844a（W122 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（取证于工作树）
 cmd  = python3 scripts/register_late_anchor.py --check-runs evidence/raw/w122/g0_ci_runs_w122.txt
-at   = 2026-12-13T08:00Z
+at   = 2026-12-13T09:10Z
 note = ① 契约㉒ 首笔：W121 收尾批**真 tip** `e9de1418` 双 run 由本波补入 w105 §五（公开 API
        实取 completed/success/push，created 2026-12-12T21:48:00Z，Build 五 job 全 success）；
        ② 差集正控：--check-runs 对本纸 rc=0（unregistered=0）；③ 差集负控：把一个 run id
@@ -48,3 +48,21 @@ W121 收尾批 CI 实取留痕（W121 外审 P2-2：⑩ 轻量 attestation 与�
 
 W122 本波 run 登记：主批双 run 由本波收尾批同波补录（契约㉒ 第三分支：收尾批含 evidence
 ⇒ Build 触发）；收尾批 tip 双 run 由 W123 首笔补登记。
+
+W122 主批 CI 实取（公开 API，completed/success/push@7ee98fef819f，created 2026-12-13T09:03:23Z）：
+  Build 49090455644 五 job 全 success：
+    Arch guard (29 guards + mutation selftest) 151005524367 success
+    Unit tests                                151005524548 success
+    Lint (baseline gate)                      151005524649 success
+    Assemble Debug (JDK 21)                   151005524671 success
+    Secret scan (gitleaks + trufflehog)       151005524681 success
+  Secret scan 49090455612 success（同 head）
+  Unit tests 日志关键行（CI 实际输出，非预演）：
+    summary: manifests=64 rows=815 ok=814 bad=0 selfref=1 faults=0 rc=0
+    selftest-paper: evidence/raw/w122/g6_selftest_w122.txt  head=e9de14188891…  total=52  pass=52  cases=48  自洽 OK
+    summary: wave=w122 checks=8 targets=40 mismatches=0 faults=0 rc=0
+    NOTE  attest-selftest: code_tree 为 pending / 缺失（主批阶段）⇒ ⑩ 待收尾批回填后行使（设计）
+    spec-truth: OK wave=w122 spec_sha=2d57912b7a06… numbers=a6b7041d459d…（仓外只读真值源对账通过）
+  ⇒ `--emit` 40hex 校验在 CI 亦按预期拒绝短 sha（早前日志 `FAULT spec-truth --emit` 为脚本内自测样本，非本波 asset 路径）。
+
+W122 本波收尾批 run（Build+Secret 双行）由 W123 首笔补登记（契约㉒）。

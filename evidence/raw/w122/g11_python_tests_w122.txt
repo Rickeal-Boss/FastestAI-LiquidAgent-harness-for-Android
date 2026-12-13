@@ -1,6 +1,7 @@
 # g11 — Python 判据单测（scripts/tests 全套）
 wave = w122
 head = e9de14188891dcb57cacb613a651cc907987ebeb
+commit = 7ee98fef819fb2324645de5d66d1ae5f0e0a844a（W122 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 at   = 2026-12-13T08:33Z

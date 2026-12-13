@@ -1,11 +1,11 @@
 # verify-manifests 终态绿纸（W122 收尾批终态）
 wave = w122
-head = e9de14188891dcb57cacb613a651cc907987ebeb
+head = 7ee98fef819fb2324645de5d66d1ae5f0e0a844a
 dirty = yes（工作树取证）
 cmd  = python3 scripts/verify-manifests.py（无 flag，⑫ 在链）
-at   = 2026-12-13T09:05Z
+at   = 2026-12-13T09:14Z
 ---
-verify-manifests: head = e9de14188891dcb57cacb613a651cc907987ebeb  ts = 2026-12-13T08:59:23Z
+verify-manifests: head = 7ee98fef819fb2324645de5d66d1ae5f0e0a844a  ts = 2026-12-13T09:09:24Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

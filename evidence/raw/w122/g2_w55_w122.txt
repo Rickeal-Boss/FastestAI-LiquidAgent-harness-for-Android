@@ -1,6 +1,7 @@
 # g2 — w55 写点形态自检（认领 22 / 样本 14 / 哨兵 11）
 wave = w122
 head = e9de14188891dcb57cacb613a651cc907987ebeb
+commit = 7ee98fef819fb2324645de5d66d1ae5f0e0a844a（W122 主批交付树，收尾批回填；外审按此取本波改动 diff）
 dirty = yes（工作树取证）
 cmd  = bash scripts/w55-probe-form-sync.sh
 at   = 2026-12-13T08:27Z

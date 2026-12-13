@@ -1,5 +1,6 @@
 # g4 — 编译与 APK 身份（W122 功能波：非零 Kotlin ⇒ APK 字节必然变化）
 head = e9de14188891dcb57cacb613a651cc907987ebeb
+commit = 7ee98fef819fb2324645de5d66d1ae5f0e0a844a（W122 主批交付树，收尾批回填；外审按此取本波改动 diff）
 at   = 2026-12-13T08:57Z
 cmd  = bash scripts/localbuild.sh :app:assembleDebug
 BUILD SUCCESSFUL in 1m 40s（Gradle :app:assembleDebug，JDK 21，沙箱代理运行时解析）

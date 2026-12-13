@@ -4,7 +4,7 @@
 > 本波一批 = 一套证据链 + 一个台账段（段 96 → 97）+ 一次外审。本波所有「全链零 FAULT」结论均为**声明绑定 + 条件成立时必红（git 可用时）**，不指执行来源验证之外的超额宣称（⑩ 轻量形态只闭合第 1 层）。
 
 base = e9de14188891dcb57cacb613a651cc907987ebeb
-code_tree = pending
+code_tree = 7ee98fef819fb2324645de5d66d1ae5f0e0a844a
 final_evidence_tree = pending
 prev_final_evidence_tree = e9de14188891dcb57cacb613a651cc907987ebeb
 
