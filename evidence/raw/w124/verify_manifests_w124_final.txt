@@ -7,6 +7,6 @@ dirty = yes（工作树取证）
 cmd  = python3 scripts/verify-manifests.py（无 flag，⑫ 在链）
 at   = 2026-12-13T18:30Z
 ---
-summary: manifests=66 rows=841 ok=840 bad=0 selfref=1 faults=0 backslash=31  rc=0
+summary: manifests=66 rows=842 ok=841 bad=0 selfref=1 faults=0 backslash=31  rc=0
 
 （终态 rows 由 gen-manifest 后实跑回填；本纸不进 MANIFEST = late arrival 既定口径。）

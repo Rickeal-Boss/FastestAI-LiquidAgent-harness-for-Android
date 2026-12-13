@@ -2348,7 +2348,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > ⚠️（W125 复核）——沿 W123 残余本波未扩修；W123 治理层 P2/P3 按用户字面忽略；≥70% 累计周期 /
 > 截止波 / 补救待字面；销账三件套 / 隐私重写 / A5 / policy.yaml 格式等挂账维持 OPEN、零销账。
 
-> **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w124/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条、22 模块、G9 十面一致（caps锚=294e1578）、**44078/46000（余 1922）**；`fulltest` **1142/0/0/0**（= EXPECTED_TESTS '1142' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（22/14/11）；`w46` 三路 0（scanned=2086）；verify rows=841；APK **71268704** B；Python 单测 **203** 条；功能占比：本波 55/85 = 64.7%，累计 **278/562 = 49.5%** ⚠️。
+> **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w124/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、29 条、22 模块、G9 十面一致（caps锚=294e1578）、**44078/46000（余 1922）**；`fulltest` **1142/0/0/0**（= EXPECTED_TESTS '1142' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（22/14/11）；`w46` 三路 0（scanned=2086）；verify rows=842；APK **71268704** B；Python 单测 **203** 条；功能占比：本波 55/85 = 64.7%，累计 **278/562 = 49.5%** ⚠️。
 
 > **CI push 结构**：主批（代码 + 证据 + 派单/验收/台账/index/numbers）→ 收尾批（绿纸 + spec 指纹
 > 回填）。三术语：BASE = `b322eb1` / 代码树 = 主批 commit / 最终证据树 = 收尾批 commit；W123 最终

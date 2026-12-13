@@ -39,7 +39,7 @@
 | 编译 / APK | BUILD SUCCESSFUL；APK **71268704** B；sha256 `f268d8af…e228c3`；装机逐字节一致 |
 | w55 | rc=0（22 认领 / 14 样本 / 11 哨兵） |
 | w46 + 端点名 | 三路 0（scanned=2086） |
-| verify-manifests | verify rows=841（rc=0，收尾绿纸） |
+| verify-manifests | verify rows=842（rc=0，收尾绿纸） |
 | number-reconcile | 8/40/0/0 |
 | Python 单测 | **203** OK |
 

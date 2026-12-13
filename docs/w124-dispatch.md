@@ -57,7 +57,7 @@
 | selftest | **52/52 PASS**（独占） | `g6` |
 | 编译 | BUILD SUCCESSFUL；APK **71268704** B；`f268d8af…e228c3` | `g4` |
 | w55 / w46 | 22 认领持平；三路 0（scanned=2086） | `g2` / `g7` |
-| verify-manifests | verify rows=841（rc=0） |
+| verify-manifests | verify rows=842（rc=0） |
 | verify / 对账 / Python | verify rows 见收尾绿纸；8/40/0/0；**203** | 绿纸 / `g10` / `g11` |
 | 功能占比 | 本波 55/85 = 64.7% ⚠️；累计 278/562 = 49.5% ⚠️ | `g9` |
 | Python 单测口径 | Python 单测 203 条（持平） | `g11` |

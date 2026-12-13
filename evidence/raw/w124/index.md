@@ -54,7 +54,7 @@ prev_final_evidence_tree = b322eb16094f39db35fd14f6d65a766d2b7ba0e2
   → 上传 release `spec-w<N>` → 各批 CI 各对账一次（修复批零代码变更 ⇒ asset 不重发）。
 
 **对账锚（供 number-reconcile 转录；数字源 = 各 g 纸）**：全仓 44078/46000；
-fulltest 1142/0/0/0；selftest 52/52 PASS；三路 0（scanned=2086）；verify rows=841；
+fulltest 1142/0/0/0；selftest 52/52 PASS；三路 0（scanned=2086）；verify rows=842；
 APK **71268704** B；Python 单测 **203** 条；累计 278/562 = 49.5%。
 
 ## ④ 证据与制品
