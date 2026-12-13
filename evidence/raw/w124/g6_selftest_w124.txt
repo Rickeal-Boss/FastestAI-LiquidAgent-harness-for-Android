@@ -5,7 +5,7 @@ head = b322eb16094f39db35fd14f6d65a766d2b7ba0e2
 commit = （W124 主批交付树）
 dirty = yes（工作树取证）
 cmd  = TMPDIR=<workspace>/_scratch bash scripts/arch-guard-selftest.sh（仓库根；48 条 CASES + 4 条循环外独立控制 = 52；独占跑，期间不改 scripts/**）
-at   = 2026-12-14T02:24Z
+at   = 2026-12-13T18:24Z
 note = selftest 52/52 PASS（1734s 独占串行；与 fulltest 绝不并发）。CASES 48 + 控制 4 计数口径冻结。
        本波未改任何守卫脚本 ⇒ 48 CASES 全数原有形态；G9 caps 审阅基线锚正控二（删基线 ⇒ SELF_FAULT）
        作为循环外独立控制行使，不计 PASS 口径。

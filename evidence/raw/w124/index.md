@@ -7,7 +7,7 @@
 base = b322eb16094f39db35fd14f6d65a766d2b7ba0e2
 code_tree = pending
 final_evidence_tree = pending
-prev_final_evidence_tree = b716ea3b639aeec83f78eac1ef3f5a2eb0ea6e43
+prev_final_evidence_tree = b322eb16094f39db35fd14f6d65a766d2b7ba0e2
 
 ## ① 基线
 
@@ -16,9 +16,9 @@ prev_final_evidence_tree = b716ea3b639aeec83f78eac1ef3f5a2eb0ea6e43
   `49129371313`（Build）/ `49129371266`（Secret scan），W123 真 tip `b322eb1` Secret run
   `49130442901`（纯 docs ⇒ 仅 Secret 单行，paths-ignore 既定口径），均入 w105 §五；
   g0 差集正控 rc=0（run_ids=5 unregistered=0）、负控 rc=1（unregistered=1）。
-- **最终证据树承接**：W123 最终证据树 = `b716ea3b639aeec83f78eac1ef3f5a2eb0ea6e43`（收尾批8，
-  attest 40hex 修正后全链绿；Build run `49128058134` 五 job 全 success）。本字段由 index 的
-  `prev_final_evidence_tree` 承接，外部真值 = 公开 API run head_sha（g0 实取）。
+- **承接链（⑯-c）**：本波 `prev_final_evidence_tree` = BASE = `b322eb16094f39db35fd14f6d65a766d2b7ba0e2`
+  （W123 真 tip；其 Secret run `49130442901` 已在 w105 §五登记，公开 API 实取 head_sha 全 40 位）。
+  W123 更早的最终证据树 `b716ea3b639aeec83f78eac1ef3f5a2eb0ea6e43`（收尾批8）的双 run 同已在册。
 - 三术语：BASE / 代码树（主批 commit，收尾批回填）/ 最终证据树（收尾批 commit，由下一波承接）。
 
 ## ② 增量

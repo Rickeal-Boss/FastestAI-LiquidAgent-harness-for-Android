@@ -3,15 +3,15 @@
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
 9e34635f0b439c071d31686a4ed0b1d9e261795f0216dc25c27d2ab34add27ba  3016  evidence/raw/w124/g0_ci_runs_w124.txt
-58165a89059960ebd2e45114c8557baa482b58b31906b6ad977630c379961445  695  evidence/raw/w124/g10_number_reconcile_w124.txt
+d3316b2bc7fcf05bb4b17d0a75de4f496a4b213f1ac531076c0a6743bd271d44  695  evidence/raw/w124/g10_number_reconcile_w124.txt
 7239d8b21b76481787d21b2ede7915456f967d39a0b486a4f8d2e320d6838622  263  evidence/raw/w124/g11_python_tests_w124.txt
 d392a7bc2680d47fb17a929acd3cc34b2e13a25b40782c8ce734a086cd6602c1  5015  evidence/raw/w124/g1_archguard_w124.txt
 1d23787ffc0d04e553cc04e44e6ccab29e4299e191eeafc3ebfd955f975ea7c4  671  evidence/raw/w124/g2_w55_w124.txt
 5f50575bbff5b7d07ea62c808b0646e4bcbd2c8355d6dfc6d09e0a5ff015e981  33446  evidence/raw/w124/g3_fulltest_w124.txt
 7b47bc240bff6bf6f01aaa257a62604d811756e3b4f8131a2a000d8bab3a7ff3  468  evidence/raw/w124/g4_build_w124.txt
 0e41ca9f6179f3437385276e71157dd0160625aa8a437f7c76f89b65b0a8e9f0  4385  evidence/raw/w124/g5_device_w124.txt
-05a83b2c4c26e991f8bbaf94dbe0b78aec19fa70d87cd42486851624c246a0ae  6330  evidence/raw/w124/g6_selftest_w124.txt
+335d56e722aa78f28960d5f17f7ad98d2315d7789f5c34ca337a07abcc3bdc52  6330  evidence/raw/w124/g6_selftest_w124.txt
 f2d4abc7b4eea2f70c5dc85c0081d84720005beada2e83186d5b93e0544705aa  750  evidence/raw/w124/g7_secretgate_w124.txt
 499680a59644082a8ac0c2868e2c32b977caca6b8ac2c1d925a9c918c0b37f82  711  evidence/raw/w124/g9_funcshare_w124.txt
-cf22a754cb59f849d1b5779ec1d6f9745aaa9c3b4e4ec919b2030055f678f022  6025  evidence/raw/w124/index.md
+b77fb4322ddeaae61fb0b269a0470362908c786cab76e4ba73e2159fba7785a6  6061  evidence/raw/w124/index.md
 bea3139a2acb2bc86522896559acbd125d7641b98c2eb524ad8c9d520a71a073  8089  evidence/raw/w124/numbers.json
