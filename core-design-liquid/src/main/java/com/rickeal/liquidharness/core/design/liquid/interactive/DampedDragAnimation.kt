@@ -220,9 +220,10 @@ class DampedDragAnimation(
      *
      * ⚠️ **W125 有意偏离上游**（不是笔误，勿"改回上游"）：上游 Kyant0 是 X 轴 0.6 /
      * Y 轴 0.7（两轴相位差产生"果冻"观感）。本仓把 Y 轴 dampingRatio 对齐到 0.6 ——
-     * 用户字面要求「上下回弹与横向一样时长」；60fps 逐帧实测本仓按压纵向微胀、回弹
-     * 拖数拍，参考 app 是 0.08s 量级的短促**对称**回弹。stiffness / visibilityThreshold
-     * 一律不动，只动 dampingRatio 这一个旋钮。
+     * 用户字面要求「上下回弹与横向一样时长」；依据是 W125 探路阶段的 60fps 逐帧
+     * 观测（按压纵向微胀、回弹拖数拍，参考 app 是 0.08s 量级的短促**对称**回弹）；
+     * 改后两轴是否真对称未经高速录屏复测（W125 外审 P3-3 如实登记）。stiffness /
+     * visibilityThreshold 一律不动，只动 dampingRatio 这一个旋钮。
      *
      * **不要**改成 NoBouncy —— 那正是被丢掉的回弹（上游注释同款警告）。
      */
