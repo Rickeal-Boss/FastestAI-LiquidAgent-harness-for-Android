@@ -147,4 +147,21 @@
     <string name="chat_action_branch">从当前对话分支</string>
     <!-- W123：回到父对话（分支单向门收口；仅存在可回退父对话时渲染）。 -->
     <string name="chat_action_return_parent">回到父对话</string>
+    <!-- W126 批B：模型端点抽屉（两段式）。 -->
+    <string name="endpoint_sheet_title">模型与端点</string>
+    <string name="endpoint_sheet_subtitle_endpoints">选择本次对话使用的端点</string>
+    <string name="endpoint_sheet_subtitle_config">当前端点的模型配置</string>
+    <string name="endpoint_sheet_back">返回列表</string>
+    <string name="endpoint_sheet_settings">打开设置</string>
+    <string name="endpoint_sheet_done">完成</string>
+    <string name="endpoint_sheet_active">当前使用</string>
+    <string name="endpoint_sheet_config_entry">模型配置（思考强度 / 上下文档位）</string>
+    <string name="endpoint_sheet_thinking_title">思考强度</string>
+    <string name="endpoint_sheet_thinking_on">当前档位：%1（在设置页端点编辑中调整）</string>
+    <string name="endpoint_sheet_thinking_off">当前端点不支持思考（reasoningStyle=NONE）</string>
+    <string name="endpoint_sheet_cap_title">上下文窗口档位</string>
+    <string name="endpoint_sheet_confirm_title">切换端点</string>
+    <string name="endpoint_sheet_confirm_subtitle">切换到 %1$s？当前会话将使用新端点继续。</string>
+    <string name="endpoint_sheet_confirm_cancel">取消</string>
+    <string name="endpoint_sheet_confirm_switch">切换</string>
 </resources>

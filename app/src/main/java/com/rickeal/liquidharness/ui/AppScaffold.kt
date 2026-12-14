@@ -12,17 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.DrawerState
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -49,9 +44,11 @@ import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberLayerBackd
 import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeil
 import com.rickeal.liquidharness.core.design.liquid.effects.VeilEdge
 import com.rickeal.liquidharness.core.overlay.ConversationDrawer
-import com.rickeal.liquidharness.core.overlay.DRAWER_WIDTH
 import com.rickeal.liquidharness.core.overlay.GlassNavBar
 import com.rickeal.liquidharness.core.overlay.GlassNavRail
+import com.rickeal.liquidharness.core.overlay.LiquidDrawerShell
+import com.rickeal.liquidharness.core.overlay.LiquidDrawerState
+import com.rickeal.liquidharness.core.overlay.rememberLiquidDrawerState
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -87,7 +84,7 @@ internal fun AppScaffold(container: AppContainer) {
     // `finish()` 就变成静默什么都不做 —— 用户按返回没反应，且没有任何报错。
     val activity: Activity? = LocalActivity.current
 
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerState = rememberLiquidDrawerState()
     val drawerScope = rememberCoroutineScope()
 
     val glassCfg = LocalGlassConfig.current
@@ -95,16 +92,10 @@ internal fun AppScaffold(container: AppContainer) {
     // 同一类开销（全屏离屏录制 + 高斯模糊）。
     val overlayBlurEnabled = glassCfg.enableBackdropBlur
     val overlayBlurState = LocalOverlayBlurState.current
-    val drawerWidthPx = with(LocalDensity.current) { DRAWER_WIDTH.toPx() }
-    // 抽屉的模糊强度**直接由它的锚点位移换算**，因此拖拽中 / 开合动画中逐帧同步、
-    // 完全跟手。Closed 锚点 = −抽屉宽度、Open 锚点 = 0（M3 ModalNavigationDrawer 的
-    // updateAnchors），故 progress = 1 + offset/width。
-    // ⚠️ 锚点未初始化时 currentOffset 是 NaN（M3 的语义是返回 offset，不抛异常）——
-    //    必须显式兜 0：兜 NaN 会污染 max()，兜 1 更糟（一进应用背景就是糊的）。
-    val drawerBlurProgress: () -> Float = {
-        val offset = drawerState.currentOffset
-        if (offset.isNaN()) 0f else (1f + offset / drawerWidthPx).coerceIn(0f, 1f)
-    }
+    // 抽屉的模糊强度**直接由它的锚点位移换算**（W126 批C 起由 LiquidDrawerState 内置：
+    // Closed 锚 = −抽屉宽度、Open 锚 = 0 ⇒ progress = 1 + offset/width，NaN 兜 0），
+    // 因此拖拽中 / 开合动画中逐帧同步、完全跟手。旧壳 M3 的换算已随自绘壳内聚。
+    val drawerBlurProgress: () -> Float = { drawerState.blurProgress }
     val shellBlurProgress = rememberOverlayBlurProgress(
         active = { overlayBlurState.shellActive },
         enabled = overlayBlurEnabled,
@@ -122,16 +113,19 @@ internal fun AppScaffold(container: AppContainer) {
     val contentBackdrop = rememberLayerBackdrop()
     val navBarBackdrop = if (recordContent) contentBackdrop else LocalBackdrop.current
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
+    // W126 批C：M3 ModalNavigationDrawer → 自绘 LiquidDrawerShell —— 0.2-0.24s 平滑 ease
+    // （v3 蓝本：背后内容静止、无弹性过冲）+ 跟手拖拽 + scrim 随进度渐入。开合状态由
+    // LiquidDrawerState 持有，返回键 / 模糊进度的语义与旧壳逐字节同源。
+    LiquidDrawerShell(
+        state = drawerState,
         // 抽屉边缘手势只在「对话」页、且非 Rail 形态时触发：宽屏本来就没有抽屉入口
         // （竖栏就是入口），若仍允许边缘手势会在竖栏旁"擦"出一块抽屉，属无谓回归。
         // 横屏手机（Top 形态）必须保留抽屉 —— 它与平板同宽但不是平板。
         gesturesEnabled = tabPlacement != TabBarPlacement.Rail &&
             selected == TopDestination.CHAT,
         drawerContent = {
-            // 宽屏也照常 compose（只是永远关着、且禁用侧滑）：ModalNavigationDrawer
-            // 内部要 measure 它，给空内容会在取首个子项时炸。
+            // 宽屏也照常 compose（只是永远关着、且禁用侧滑）：壳内要 measure 它，
+            // 给空内容会在取首个子项时炸。
             ConversationDrawer(
                 onNewConversation = { drawerScope.launch { drawerState.close() } },
                 onOpenCurrentConversation = { drawerScope.launch { drawerState.close() } },
@@ -295,7 +289,7 @@ private fun ShellContent(
  */
 @Composable
 private fun DrawerBackHandler(
-    drawerState: DrawerState,
+    drawerState: LiquidDrawerState,
     drawerScope: CoroutineScope,
     onTwoStageBack: () -> Unit,
 ) {
