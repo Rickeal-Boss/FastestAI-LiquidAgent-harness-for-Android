@@ -153,7 +153,7 @@
     <string name="endpoint_sheet_title">模型与端点</string>
     <string name="endpoint_sheet_subtitle_endpoints">选择本次对话使用的端点</string>
     <string name="endpoint_sheet_subtitle_config">当前端点的模型配置</string>
-    <string name="endpoint_sheet_back">返回列表</string>
+    <string name="endpoint_sheet_back">返回</string>
     <string name="endpoint_sheet_settings">打开设置</string>
     <string name="endpoint_sheet_done">完成</string>
     <string name="endpoint_sheet_active">当前使用</string>

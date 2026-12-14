@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.feature.chat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -97,22 +98,27 @@ fun ModelEndpointSheet(
             if (section == SECTION_ENDPOINTS) R.string.endpoint_sheet_subtitle_endpoints
             else R.string.endpoint_sheet_subtitle_config,
         ),
+        // 二段三按钮在窄屏会把「完成」挤成省略号（真机实摔）：统一小 padding 压总宽。
         actions = { dismiss ->
+            val compact = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
             if (section == SECTION_CONFIG) {
                 GlassButton(
                     text = stringResource(R.string.endpoint_sheet_back),
                     onClick = { section = SECTION_ENDPOINTS },
                     material = GlassMaterial.THIN,
+                    contentPadding = compact,
                 )
             }
             GlassButton(
                 text = stringResource(R.string.endpoint_sheet_settings),
                 onClick = { dismiss(); onOpenSettings() },
                 material = GlassMaterial.THIN,
+                contentPadding = compact,
             )
             GlassButton(
                 text = stringResource(R.string.endpoint_sheet_done),
                 onClick = dismiss,
+                contentPadding = compact,
             )
         },
     ) {
