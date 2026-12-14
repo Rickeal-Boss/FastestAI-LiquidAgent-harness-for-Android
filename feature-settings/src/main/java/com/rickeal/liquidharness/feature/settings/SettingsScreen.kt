@@ -133,48 +133,20 @@ fun SettingsScreen(
                 }
             }
 
-            GlassCard(contentPadding = PaddingValues(14.dp)) {
-                Column {
-                    GroupTitle(stringResource(R.string.settings_section_context))
-                    Text(
-                        text = stringResource(R.string.settings_context_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    ContextWindowRows(
-                        current = state.maxContextTokens,
-                        onPick = onSetContextWindow,
-                    )
-                }
-            }
+            // 上下文窗口档位卡抽成 ContextCard（G11：SettingsScreen 主函数曾到 127 行）。
+            ContextCard(
+                current = state.maxContextTokens,
+                onPick = onSetContextWindow,
+            )
 
             // W126 批D（⑦ 用户字面）：玻璃质感三预设档。档位是互斥单值 ⇒ GlassSegmented
             //（与模式选择器同一交互形态）；点击即写（DataStore + 进程 override 双写，
             // 由 SettingsViewModel 收口），真机一档就准、可随时回 BALANCED（= W125 现值）。
             if (onSetGlassPreset != null) {
-                GlassCard(contentPadding = PaddingValues(14.dp)) {
-                    Column {
-                        GroupTitle(stringResource(R.string.settings_section_appearance))
-                        Text(
-                            text = stringResource(R.string.settings_glass_preset_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
-                        GlassSegmented(
-                            items = listOf(
-                                stringResource(R.string.settings_glass_preset_translucent),
-                                stringResource(R.string.settings_glass_preset_balanced),
-                                stringResource(R.string.settings_glass_preset_rich),
-                            ),
-                            selectedIndex = glassPresetIndex,
-                            onSelected = { index ->
-                                onSetGlassPreset(GlassMaterialPreset.entries[index].name)
-                            },
-                        )
-                    }
-                }
+                AppearanceCard(
+                    presetIndex = glassPresetIndex,
+                    onPick = { index -> onSetGlassPreset(GlassMaterialPreset.entries[index].name) },
+                )
             }
 
             GlassCard(contentPadding = PaddingValues(14.dp)) {
@@ -193,6 +165,53 @@ fun SettingsScreen(
                     onSetDiagnosticsCapture = onSetDiagnosticsCapture,
                 )
             }
+        }
+    }
+}
+
+/** 上下文窗口档位分组。独立成函数守 G11（SettingsScreen 主函数曾到 127 行）。 */
+@Composable
+private fun ContextCard(
+    current: Int,
+    onPick: ((Int) -> Unit)?,
+) {
+    GlassCard(contentPadding = PaddingValues(14.dp)) {
+        Column {
+            GroupTitle(stringResource(R.string.settings_section_context))
+            Text(
+                text = stringResource(R.string.settings_context_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            ContextWindowRows(current = current, onPick = onPick)
+        }
+    }
+}
+
+/** 外观分组（W126 批D）：玻璃质感三预设档。独立成函数守 G11（SettingsScreen 主函数曾到 145 行）。 */@Composable
+private fun AppearanceCard(
+    presetIndex: Int,
+    onPick: (Int) -> Unit,
+) {
+    GlassCard(contentPadding = PaddingValues(14.dp)) {
+        Column {
+            GroupTitle(stringResource(R.string.settings_section_appearance))
+            Text(
+                text = stringResource(R.string.settings_glass_preset_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            GlassSegmented(
+                items = listOf(
+                    stringResource(R.string.settings_glass_preset_translucent),
+                    stringResource(R.string.settings_glass_preset_balanced),
+                    stringResource(R.string.settings_glass_preset_rich),
+                ),
+                selectedIndex = presetIndex,
+                onSelected = onPick,
+            )
         }
     }
 }
