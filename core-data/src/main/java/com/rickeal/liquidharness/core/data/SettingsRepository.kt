@@ -149,6 +149,20 @@ class SettingsRepository(
     }
 
     /**
+     * W126 批D：玻璃质感三预设档（通透/均衡/浓郁）。存储形态 = 枚举名字符串，
+     * 解析回落 BALANCED（与 `AgentMode.fromStorage` 同款防非法值口径）。
+     * 消费点：`:app` 启动读回灌 `GlassPresetOverride`（进程内立即生效），设置页双写
+     * （DataStore 持久 + override 即时）。
+     */
+    val glassPreset: Flow<String> = safeData().map { prefs ->
+        prefs[KEY_GLASS_PRESET] ?: ""
+    }
+
+    suspend fun setGlassPreset(raw: String) {
+        dataStore.edit { prefs -> prefs[KEY_GLASS_PRESET] = raw }
+    }
+
+    /**
      * W100/批D：**提示词模板**（用户自定义系统指令）。默认 [DEFAULT_PROMPT_TEMPLATE]（空串）。
      *
      * ## 语义是「快照」，不是「实时生效」
@@ -227,6 +241,7 @@ class SettingsRepository(
         private val KEY_AGENT_MODE = stringPreferencesKey("agent_mode")
         private val KEY_PROMPT_TEMPLATE = stringPreferencesKey("prompt_template")
         private val KEY_WORKSPACE_FULL = booleanPreferencesKey("workspace_full_access")
+        private val KEY_GLASS_PRESET = stringPreferencesKey("glass_preset")
 
         /** 与 `AgentPolicy.compressContext` 的默认值同源（true），改一处必须改两处并加断言。 */
         const val DEFAULT_COMPRESS_CONTEXT: Boolean = true

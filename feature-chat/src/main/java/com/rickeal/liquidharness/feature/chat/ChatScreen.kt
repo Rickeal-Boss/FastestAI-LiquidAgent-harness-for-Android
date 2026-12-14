@@ -26,6 +26,7 @@ import com.rickeal.liquidharness.core.agent.approval.ToolApprovalDecision
 import com.rickeal.liquidharness.core.agent.skill.SkillMention
 import com.rickeal.liquidharness.core.design.GlassButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
+import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.design.GlassTextField
 import com.rickeal.liquidharness.core.design.GlassScaffold
 import com.rickeal.liquidharness.core.design.LiquidDialog
@@ -34,6 +35,7 @@ import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.liquid.backdrops.layerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberLayerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeil
+import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeilDefaults
 import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.chat.ChatStatus
 import com.rickeal.liquidharness.core.chat.ChatUiState
@@ -89,6 +91,8 @@ fun ChatScreen(
     onBranchConversation: (() -> Unit)? = null,
     /** W123：回到父对话（单向门收口）。null = 无可回退父对话 ⇒ 不渲染菜单项。 */
     onReturnToParent: (() -> Unit)? = null,
+    /** W126 批B：模型端点抽屉入口（输入栏下角徽标）。null = 宿主不提供，不渲染徽标。 */
+    onOpenEndpointPicker: (() -> Unit)? = null,
 ) {
     // 两个弹层开关都是纯 UI 状态（不进 ChatUiState），不影响任何业务判定。
     var confirmCompress by remember { mutableStateOf(false) }
@@ -127,6 +131,7 @@ fun ChatScreen(
                 renderMarkdown = renderMarkdown,
                 imageInputLocked = imageInputLocked,
                 skillNames = skillNames,
+                onOpenEndpointPicker = onOpenEndpointPicker,
             )
         },
         snackbarHost = {
@@ -207,10 +212,15 @@ private fun ChatVeiledMessageList(
             renderMarkdown = renderMarkdown,
             modifier = if (veilOn) Modifier.layerBackdrop(contentBackdrop) else Modifier,
         )
+        // W126 批D：veil 参数族随玻璃预设档乘算（blurK / alphaK；VeilHeight 是几何不乘）。
+        // BALANCED 全 1.0 = W125 标定值零回归；档位写 GlassPresetOverride（设置页双写）。
+        val veilPreset = GlassPresetOverride.preset
         ProgressiveVeil(
             modifier = Modifier.align(Alignment.TopCenter),
             backdrop = contentBackdrop,
             tint = LocalGlassColors.current.glassTint,
+            blurMax = ProgressiveVeilDefaults.BlurMax * veilPreset.blurK,
+            tintAlpha = ProgressiveVeilDefaults.TintAlpha * veilPreset.alphaK,
             enabled = veilOn,
         )
     }
@@ -340,6 +350,7 @@ private fun ChatBottomSlot(
     renderMarkdown: Boolean,
     imageInputLocked: Boolean,
     skillNames: List<String>,
+    onOpenEndpointPicker: (() -> Unit)? = null,
 ) {
     Column {
         PlanProgress(plan = state.plan)
@@ -354,6 +365,7 @@ private fun ChatBottomSlot(
             renderMarkdown = renderMarkdown,
             imageInputLocked = imageInputLocked,
             skillNames = skillNames,
+            onOpenEndpointPicker = onOpenEndpointPicker,
         )
     }
 }
@@ -412,6 +424,8 @@ internal fun ChatBottomArea(
     renderMarkdown: Boolean,
     imageInputLocked: Boolean,
     skillNames: List<String>,
+    /** W126 批B：模型端点抽屉入口。null = 宿主不提供，不渲染徽标。 */
+    onOpenEndpointPicker: (() -> Unit)? = null,
 ) {
     val status = state.status
     if (status != null) {
@@ -452,5 +466,7 @@ internal fun ChatBottomArea(
         imageInputLocked = imageInputLocked,
         skillNames = skillNames,
         onPickSkill = onPickSkill,
+        onOpenEndpointPicker = onOpenEndpointPicker,
+        endpointLabel = state.endpointLabel,
     )
 }

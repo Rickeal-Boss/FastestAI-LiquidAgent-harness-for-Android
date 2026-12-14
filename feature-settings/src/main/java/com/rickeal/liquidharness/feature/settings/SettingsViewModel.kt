@@ -12,6 +12,8 @@ import com.rickeal.liquidharness.core.agent.context.blockedEndpointIds
 import com.rickeal.liquidharness.core.agent.context.decideSwitch
 import com.rickeal.liquidharness.core.agent.context.evaluateSwitch
 import com.rickeal.liquidharness.core.agent.context.noticeOf
+import com.rickeal.liquidharness.core.design.GlassMaterialPreset
+import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.data.EndpointSaveError
 import com.rickeal.liquidharness.core.data.EndpointSaveException
@@ -287,6 +289,18 @@ class SettingsViewModel(
     fun setMarkdownRender(enabled: Boolean) {
         viewModelScope.launch {
             container.settings.setMarkdownRender(enabled)
+        }
+    }
+
+    /**
+     * W126 批D：玻璃质感三预设档。**双写**：DataStore（持久，下次启动读回）+
+     * `GlassPresetOverride`（进程内即时生效 —— 玻璃 spec 的唯一出口在
+     * `GlassMaterials.of()`，切档立即重算，无需重启）。
+     */
+    fun setGlassPreset(raw: String) {
+        viewModelScope.launch {
+            container.settings.setGlassPreset(raw)
+            GlassPresetOverride.apply(GlassMaterialPreset.fromStorage(raw))
         }
     }
 

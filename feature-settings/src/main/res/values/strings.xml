@@ -7,6 +7,12 @@
     <string name="settings_section_endpoints">端点</string>
     <string name="settings_section_about">关于</string>
     <string name="settings_section_diagnostics">诊断</string>
+    <!-- W126 批D：玻璃质感三预设档。 -->
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_glass_preset_hint">玻璃质感全局档位：通透更薄更显折射，浓郁更糊更实，均衡为当前标定值。</string>
+    <string name="settings_glass_preset_translucent">通透</string>
+    <string name="settings_glass_preset_balanced">均衡</string>
+    <string name="settings_glass_preset_rich">浓郁</string>
     <string name="settings_section_context">上下文窗口</string>
     <string name="settings_context_hint">单次请求允许消耗的输入上限。档位越高，长上下文越能行使，单次费用也越高。</string>
     <string name="settings_context_current">当前 %1$s</string>

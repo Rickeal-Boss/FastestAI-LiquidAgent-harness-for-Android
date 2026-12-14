@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
  * @param onOpenSettings 跳设置页（端点编辑 / 思考档位的完整入口）。
  */
 @Composable
-internal fun ModelEndpointSheet(
+fun ModelEndpointSheet(
     container: AppContainer,
     visible: Boolean,
     onDismiss: () -> Unit,

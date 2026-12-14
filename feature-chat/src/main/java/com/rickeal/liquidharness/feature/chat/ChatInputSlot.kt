@@ -43,6 +43,8 @@ internal fun ChatInputSlot(
     renderMarkdown: Boolean,
     imageInputLocked: Boolean,
     skillNames: List<String>,
+    /** W126 批B：模型端点抽屉入口。null = 宿主不提供，不渲染徽标。 */
+    onOpenEndpointPicker: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
@@ -68,6 +70,7 @@ internal fun ChatInputSlot(
             renderMarkdown = renderMarkdown,
             imageInputLocked = imageInputLocked,
             skillNames = skillNames,
+            onOpenEndpointPicker = onOpenEndpointPicker,
         )
     }
 }

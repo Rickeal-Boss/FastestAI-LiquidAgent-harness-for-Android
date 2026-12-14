@@ -130,6 +130,9 @@ fun NavGraphBuilder.settingsGraph(
                 com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_DIAGNOSTICS_CAPTURE,
             ).value,
             onSetDiagnosticsCapture = viewModel::setDiagnosticsCapture,
+            // W126 批D：玻璃质感三预设档（单一真值源 = DataStore，与 markdownRender 同款直采）。
+            glassPreset = container.settings.glassPreset.collectAsStateWithLifecycle("").value,
+            onSetGlassPreset = viewModel::setGlassPreset,
         )
         // W7 切换守卫：档位切换的 BLOCKED 原因卡与放行二次确认（setMaxContextTokens 内判定）。
         SwitchDialogs(state = state, viewModel = viewModel)

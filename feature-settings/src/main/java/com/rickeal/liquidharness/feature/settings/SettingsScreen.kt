@@ -18,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.CyberJoystickSwitch
 import com.rickeal.liquidharness.core.design.GlassCard
+import com.rickeal.liquidharness.core.design.GlassMaterialPreset
+import com.rickeal.liquidharness.core.design.GlassSegmented
 import com.rickeal.liquidharness.core.design.GlassScaffold
 import com.rickeal.liquidharness.core.design.GlassSettingRow
 import com.rickeal.liquidharness.core.design.GlassTopBar
@@ -70,9 +72,14 @@ fun SettingsScreen(
     /** W99：诊断采集开关（单一真值源 = DataStore）。默认 ON。 */
     diagnosticsCapture: Boolean = true,
     onSetDiagnosticsCapture: ((Boolean) -> Unit)? = null,
+    /** W126 批D：玻璃质感三预设档（通透/均衡/浓郁）。null = 宿主不提供，不渲染外观组。 */
+    glassPreset: String = "",
+    onSetGlassPreset: ((String) -> Unit)? = null,
 ) {
     val tokens = LocalGlassTokens.current
     val activeName = state.endpoints.firstOrNull { it.id == state.activeId }?.name
+    // W126 批D：存储字符串 → 档位序号（非法值回落 BALANCED，与 fromStorage 同源）。
+    val glassPresetIndex = GlassMaterialPreset.fromStorage(glassPreset).ordinal
 
     GlassScaffold(
         modifier = modifier,
@@ -139,6 +146,34 @@ fun SettingsScreen(
                         current = state.maxContextTokens,
                         onPick = onSetContextWindow,
                     )
+                }
+            }
+
+            // W126 批D（⑦ 用户字面）：玻璃质感三预设档。档位是互斥单值 ⇒ GlassSegmented
+            //（与模式选择器同一交互形态）；点击即写（DataStore + 进程 override 双写，
+            // 由 SettingsViewModel 收口），真机一档就准、可随时回 BALANCED（= W125 现值）。
+            if (onSetGlassPreset != null) {
+                GlassCard(contentPadding = PaddingValues(14.dp)) {
+                    Column {
+                        GroupTitle(stringResource(R.string.settings_section_appearance))
+                        Text(
+                            text = stringResource(R.string.settings_glass_preset_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        GlassSegmented(
+                            items = listOf(
+                                stringResource(R.string.settings_glass_preset_translucent),
+                                stringResource(R.string.settings_glass_preset_balanced),
+                                stringResource(R.string.settings_glass_preset_rich),
+                            ),
+                            selectedIndex = glassPresetIndex,
+                            onSelected = { index ->
+                                onSetGlassPreset(GlassMaterialPreset.entries[index].name)
+                            },
+                        )
+                    }
                 }
             }
 

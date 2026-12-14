@@ -25,6 +25,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rickeal.liquidharness.R
 import com.rickeal.liquidharness.core.data.AppContainer
+import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.design.GlassWallpaper
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
@@ -42,6 +43,7 @@ import com.rickeal.liquidharness.core.design.liquid.LocalBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.LayerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberLayerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeil
+import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeilDefaults
 import com.rickeal.liquidharness.core.design.liquid.effects.VeilEdge
 import com.rickeal.liquidharness.core.overlay.ConversationDrawer
 import com.rickeal.liquidharness.core.overlay.GlassNavBar
@@ -227,10 +229,14 @@ private fun ShellContent(
                 // enableBackdropBlur && 非 Rail。底缘垫 LocalBottomBarOverlay(84dp=条高64+上下10×2) 与 GlassNavBar 几何同源。
                 // 排除对话页：其滚动内容在输入栏之上、根本不穿条，雾化带只会糊到固定控件（输入栏下半截）。
                 if (recordBackdrop != null && tabPlacement == TabBarPlacement.Bottom && selected != TopDestination.CHAT) {
+                    // W126 批D：veil 参数族随玻璃预设档乘算（与 ChatScreen 顶落点同一套因子）。
+                    val veilPreset = GlassPresetOverride.preset
                     ProgressiveVeil(
                         backdrop = recordBackdrop,
                         edge = VeilEdge.Bottom,
                         tint = LocalGlassColors.current.glassTint,
+                        blurMax = ProgressiveVeilDefaults.BlurMax * veilPreset.blurK,
+                        tintAlpha = ProgressiveVeilDefaults.TintAlpha * veilPreset.alphaK,
                         modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = LocalBottomBarOverlay.current),
                     )
                 }

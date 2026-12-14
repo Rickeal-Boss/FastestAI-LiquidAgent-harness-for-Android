@@ -187,11 +187,25 @@ object GlassMaterials {
         refractionAmount = 34.dp,
     )
 
-    fun of(material: GlassMaterial): GlassMaterialSpec = when (material) {
-        GlassMaterial.ULTRA_THIN -> UltraThin
-        GlassMaterial.THIN -> Thin
-        GlassMaterial.REGULAR -> Regular
-        GlassMaterial.THICK -> Thick
-        GlassMaterial.OPAQUE -> Opaque
+    fun of(material: GlassMaterial): GlassMaterialSpec {
+        val base = when (material) {
+            GlassMaterial.ULTRA_THIN -> UltraThin
+            GlassMaterial.THIN -> Thin
+            GlassMaterial.REGULAR -> Regular
+            GlassMaterial.THICK -> Thick
+            GlassMaterial.OPAQUE -> Opaque
+        }
+        // W126 批D：三预设档在**唯一出口**乘算（调用点零改动）。BALANCED 全 1.0 快速路径
+        // = W125 标定值零回归；coerce 安全区间防极端档越界（blur 归零会让玻璃失去柔化，
+        // alpha 越界会让底色全透明/全不透明）。veil 参数族（ProgressiveVeil）不在此列：
+        // 它住 core-design-liquid（反向不可依赖），由宿主落点读档后乘算传参。
+        val k = GlassPresetOverride.preset
+        if (k == GlassMaterialPreset.BALANCED) return base
+        return base.copy(
+            blurRadius = (base.blurRadius * k.blurK).coerceIn(1.dp, 24.dp),
+            refractionAmount = (base.refractionAmount * k.refractionK).coerceIn(8.dp, 64.dp),
+            backgroundAlpha = (base.backgroundAlpha * k.alphaK).coerceIn(0.05f, 0.92f),
+            borderAlpha = (base.borderAlpha * k.borderK).coerceIn(0.1f, 1f),
+        )
     }
 }

@@ -12,8 +12,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.rickeal.liquidharness.core.design.GlassBackdropBlurOverride
 import com.rickeal.liquidharness.core.design.GlassConfig
+import com.rickeal.liquidharness.core.design.GlassMaterialPreset
+import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.design.LiquidAgentTheme
 import com.rickeal.liquidharness.ui.HarnessApp
+import kotlinx.coroutines.flow.first
 
 /**
  * 唯一 Activity。
@@ -34,6 +37,14 @@ class MainActivity : ComponentActivity() {
             // 把这里换成 `themeState.enableBackdropBlur` 即可 —— 这正是
             // GlassBackdropBlurOverride 的 KDoc 预留的迁移路径。
             val glassConfig = GlassConfig(enableBackdropBlur = GlassBackdropBlurOverride.enabled)
+            // W126 批D：启动读回玻璃质感预设档（DataStore 单一真值源）灌进程 override。
+            // 首帧在协程读盘前是 BALANCED（= W125 标定值），读盘后切到持久档 —— 与
+            // GlassBackdropBlurOverride 的「进程内有效」语义同款，代价如实登记。
+            LaunchedEffect(Unit) {
+                GlassPresetOverride.apply(
+                    GlassMaterialPreset.fromStorage(container.settings.glassPreset.first()),
+                )
+            }
             LiquidAgentTheme(darkTheme = darkTheme, glassConfig = glassConfig) {
                 SyncSystemBarIcons(darkTheme = darkTheme)
                 HarnessApp(container)
