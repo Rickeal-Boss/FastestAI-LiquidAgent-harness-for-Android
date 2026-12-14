@@ -758,14 +758,14 @@ fun LiquidBottomTabs(
                                 },
                                 onDrawSurface = {
                                     if (config.enableBackdropBlur) {
-                                        // 正常路径：THICK 底色上亮下暗垂直渐变，与 liquidGlass 同一配方。
+                                        // 正常路径：THICK 底色纵向渐变（W125：两端补亮/暗档 ⇒ 栏内有可见梯度）。
                                         val baseAlpha = thick.backgroundAlpha
                                         drawRect(
                                             Brush.verticalGradient(
                                                 colors = listOf(
-                                                    colors.glassTint.copy(alpha = baseAlpha),
-                                                    colors.glassTintElevated
-                                                        .copy(alpha = (baseAlpha * 0.72f).coerceIn(0f, 1f)),
+                                                    Color.White.copy(alpha = 0.10f), colors.glassTint.copy(alpha = baseAlpha),
+                                                    colors.glassTintElevated.copy(alpha = (baseAlpha * 0.72f).coerceIn(0f, 1f)),
+                                                    Color.Black.copy(alpha = 0.06f),
                                                 ),
                                                 startY = 0f,
                                                 endY = size.height,

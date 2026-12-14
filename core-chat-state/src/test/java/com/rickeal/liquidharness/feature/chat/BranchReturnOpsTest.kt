@@ -192,7 +192,78 @@ class BranchReturnOpsTest {
         kotlinx.coroutines.yield()
 
         assertEquals("迟到完成不得把父气泡写进新上下文", 0, f.state.value.bubbles.size)
-        assertTrue("迟到完成不得销毁父快照（可重试）", sut.canReturnToParent.value)
+        // 措辞按实：迟到完成**不**由本方法切断链接，但真实 newConversation 的 rotate 成功分支
+        // 会 clearParentLink ⇒ 「可重试」不成立。此处只断言本方法没有销毁 stash。
+        assertTrue("迟到完成不得由本方法销毁父快照", sut.canReturnToParent.value)
+    }
+
+    /**
+     * W125 外审 P1-1：代次在 `restoreParent` **之前**已失效 ⇒ 前门必须早退，
+     * `restoreParent` 一次都不许被调用（它进去就已经落盘父身份 / 回拨内存身份 / 拨沙箱指针）。
+     *
+     * 变异验证：删掉 `returnToParent` 里 `session.restoreParent` 之前那道
+     * `if (!runGate.isCurrent(generation)) return@launch` ⇒ `restoreCalls` 变 1 ⇒ 本条判红。
+     */
+    @Test
+    fun staleReturnNeverTouchesIdentityOrDisk() = runBlocking {
+        val f = Fixture()
+        val sut = BranchReturnOps(
+            f.state, f.session, f.ops, this, f.gate,
+            resetForNewContext = {
+                f.resets++
+                f.gate.newConversation()
+                f.state.value = ChatUiState(mode = AgentMode.AGENT)
+            },
+            onIdentitySaveFailed = { f.saveFailures++ },
+        )
+        sut.branch()
+        kotlinx.coroutines.yield()
+        assertTrue(sut.canReturnToParent.value)
+
+        sut.returnToParent()
+        // 同步段已结束（switching / peek / reset / generation 已取），launch 体尚未被调度；
+        // 此时代次再 +1 ⇒ 前门判定必然失败（**不 yield**，保证门判定发生在 bump 之后）。
+        f.gate.newConversation()
+        kotlinx.coroutines.yield()
+        kotlinx.coroutines.yield()
+
+        assertEquals("迟到完成不得改身份 / 磁盘 / 沙箱指针", 0, f.session.restoreCalls)
+        assertEquals("迟到完成不得写父气泡", 0, f.state.value.bubbles.size)
+    }
+
+    /**
+     * W125 外审 P3-3：切换在途时菜单项必须消失（否则用户点了被 switching 门静默早退）。
+     *
+     * 变异验证：把 `syncCanReturn` 里的 `&& !switching.value` 去掉（或 `switching` 改回
+     * AtomicBoolean 直连 `parentContext.canReturn`）⇒ 在途断言 `assertFalse` 判红。
+     */
+    @Test
+    fun menuHiddenWhileSwitchingInFlight() = runBlocking {
+        val f = Fixture(branchResult = { true })
+        var paused = false
+        class PausedSession : BranchSessionPort by f.session {
+            override suspend fun branch(onSaveFailed: () -> Unit): Boolean {
+                while (!paused) kotlinx.coroutines.yield()
+                return true
+            }
+        }
+        val sut = BranchReturnOps(
+            f.state, PausedSession(), f.ops, this, f.gate,
+            resetForNewContext = {
+                f.resets++
+                f.gate.newConversation()
+                f.state.value = ChatUiState(mode = AgentMode.AGENT)
+            },
+            onIdentitySaveFailed = { f.saveFailures++ },
+        )
+        sut.branch() // stash 父快照（canReturn=true），随后在 branch() 里挂起
+        kotlinx.coroutines.yield() // 让 launch 调度到 PausedSession.branch 的挂起点
+        assertFalse("切换在途时菜单项必须消失（点击会静默早退）", sut.canReturnToParent.value)
+
+        paused = true
+        kotlinx.coroutines.yield()
+        kotlinx.coroutines.yield()
+        assertTrue("切换完成后菜单项必须回来", sut.canReturnToParent.value)
     }
 
     /** P2-2：切换在途重复 branch ⇒ 早退，不把 reset 后的空快照覆盖成「父」。 */

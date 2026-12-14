@@ -12,8 +12,10 @@ data class GlassTokens(
     // ---- 圆角（连续曲率阶梯；W79 各档约 −15% 收敛，radiusFull 不动）----
     val radiusXs: Dp = 7.dp,
     val radiusSm: Dp = 12.dp,
-    val radiusMd: Dp = 16.dp,
-    val radiusLg: Dp = 24.dp,
+    /** W125 UI 波观感微调：原值 16.dp → 20.dp（非胶囊面板档；radiusFull / radiusXs / Sm 不动）。 */
+    val radiusMd: Dp = 20.dp,
+    /** W125 UI 波观感微调：原值 24.dp → 28.dp（胶囊圆角 = 宽/2 已几何上限，radiusFull 不动）。 */
+    val radiusLg: Dp = 28.dp,
     val radiusXl: Dp = 30.dp,
     val radiusFull: Dp = 999.dp,
     // ---- 描边 / 高光 ----

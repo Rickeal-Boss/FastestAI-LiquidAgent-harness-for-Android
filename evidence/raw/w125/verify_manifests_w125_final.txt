@@ -1,0 +1,12 @@
+# verify-manifests 终态绿纸（W125 收尾批终态，随批）
+
+wave = w125
+head = 2d4cc3d5da5ef52c71842debfeb661beb3d9b25d
+commit = pending（index code_tree=pending；绿纸不受 paper-binding 约束，随批留痕）
+dirty = yes（工作树取证）
+cmd  = python scripts/verify-manifests.py（无 flag，⑫ 在链）
+at   = 2026-12-14T11:42Z
+---
+summary: manifests=67 rows=857 ok=854 bad=0 selfref=1 faults=0 backslash=31  rc=0
+
+（终态 rows 由 gen-manifest 后实跑回填；本纸不进 MANIFEST = late arrival 既定口径。）

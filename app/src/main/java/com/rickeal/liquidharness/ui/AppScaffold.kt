@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
@@ -31,6 +32,7 @@ import com.rickeal.liquidharness.R
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.design.GlassWallpaper
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
+import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.LocalOverlayBlurState
 import com.rickeal.liquidharness.core.design.LocalTopBarOverlay
@@ -44,6 +46,8 @@ import com.rickeal.liquidharness.core.design.liquid.Backdrop
 import com.rickeal.liquidharness.core.design.liquid.LocalBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.LayerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberLayerBackdrop
+import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeil
+import com.rickeal.liquidharness.core.design.liquid.effects.VeilEdge
 import com.rickeal.liquidharness.core.overlay.ConversationDrawer
 import com.rickeal.liquidharness.core.overlay.DRAWER_WIDTH
 import com.rickeal.liquidharness.core.overlay.GlassNavBar
@@ -225,6 +229,17 @@ private fun ShellContent(
                     // 等于「隐藏功能」—— 旧仓用户是靠那枚键发现抽屉的。
                     onOpenDrawer = onOpenDrawer,
                 )
+                // W125 批2（⑨⑪）：页签条**上缘**的渐进雾化带，采样既有 contentBackdrop ⇒ 零新增录制层；非空 ⟺
+                // enableBackdropBlur && 非 Rail。底缘垫 LocalBottomBarOverlay(84dp=条高64+上下10×2) 与 GlassNavBar 几何同源。
+                // 排除对话页：其滚动内容在输入栏之上、根本不穿条，雾化带只会糊到固定控件（输入栏下半截）。
+                if (recordBackdrop != null && tabPlacement == TabBarPlacement.Bottom && selected != TopDestination.CHAT) {
+                    ProgressiveVeil(
+                        backdrop = recordBackdrop,
+                        edge = VeilEdge.Bottom,
+                        tint = LocalGlassColors.current.glassTint,
+                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = LocalBottomBarOverlay.current),
+                    )
+                }
                 // 页签条：底部（竖屏）或**顶部**（横屏手机）。同一枚组件、同一形态，
                 // 只有对齐与 inset 方向不同 —— 不做第二套排版。
                 if (tabPlacement != TabBarPlacement.Rail) {

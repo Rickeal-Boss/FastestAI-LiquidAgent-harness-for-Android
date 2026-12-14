@@ -27,14 +27,14 @@ import androidx.compose.ui.unit.dp
  *
  * ## 「容纳大量文本的容器」该选哪一档（HIG materials：大量文本组件必须用 regular 变体）
  *
- * ULTRA_THIN（blur 3）压不住背后的动态光斑，长文滚动/展开时字面会发飘。判据三条：
+ * ULTRA_THIN（blur 2）压不住背后的动态光斑，长文滚动/展开时字面会发飘。判据三条：
  *
  * 1. **文本量**：容器内正文 **≥3 行**（`maxLines ≥ 3` 或需滚动）→ **禁用 ULTRA_THIN**。
  * 2. **性能**：容器在 `LazyColumn` / `LazyVerticalGrid` 的 **item 内** → 取 **THIN**
  *    （下限达标即止；模糊成本 ×N，逐条渲染下 blur 7 会明显吃帧）。
  *    **独立容器**（协议卡、弹窗、详情正文）→ 取 **REGULAR**。
  *    THIN 与 REGULAR 的 alpha 几乎同量级（0.21 / 0.22，Wave 9 调整后方向已捋正），
- *    真正的差别是 **blur 5 → 7**，这一步才是"把光斑磨平"的关键。
+ *    真正的差别是 **blur 4 → 6**，这一步才是"把光斑磨平"的关键。
  * 3. **豁免**：功能层（顶栏 / 底栏 / 页签 / FAB / 开关 / 分段）、纯图像容器、
  *    单行文本（chip、气泡标题）—— 不适用本判据。功能层本来就该是悬浮玻璃，
  *    按质感选档，不要拿文本量去约束它。
@@ -75,6 +75,8 @@ data class GlassMaterialSpec(
      * 真实背景模糊半径（dp）。直接喂给 `BlurEffect`，
      * 与材质厚度正相关：越厚的玻璃，背景被磨得越平。
      * 静态值 —— 不做逐帧动画（动画半径会逐帧重建 RenderEffect，开销随半径×面积增长）。
+     *
+     * W125 UI 波观感微调：五档各 −1dp（3/5/7/9/12 → 2/4/6/8/11），让折射的像素位移更可见。
      */
     val blurRadius: Dp,
     /** 内描边（顶亮底暗）的峰值 alpha */
@@ -88,18 +90,25 @@ data class GlassMaterialSpec(
     /**
      * 折射带高度（dp）：从边缘向内算，玻璃"厚度渐变"的范围。
      * 逐材质给默认值；具体组件可用 `liquidGlass(refractionHeight = ...)` 覆盖。
+     *
+     * W125 UI 波**刻意不动**：Lens.kt L78 `padding = padding - refractionHeight` 会吃掉背景
+     * 录制留白（留白来自 blur 半径），加高折射带既缩留白又逼近 `size.minDimension / 2`
+     * （窄控件上两侧折射带会互相吃穿）；折射增强改由 [refractionAmount] 承担。
      */
     val refractionHeight: Dp = 12.dp,
     /**
      * 折射强度（dp）：背景被弯折的像素位移量。越大越"鼓"。
      * Kyant0 各组件的 amount 通常 ≥ height（12→24、24→24、10→14、5→10），比例约 1.4~2x；
      * amount < height 会让折射带又窄又弱，看起来没效果。
+     *
+     * W125 UI 波观感微调：五档 +2~4dp（14/18/30/34/32 → 16/20/32/38/34），amount/height
+     * 比例仍落在 1.7~2.0x（未越出上面 1.4~2x 的既有口径）；纯 AGSL uniform，**不**改图层尺寸。
      */
     val refractionAmount: Dp = 24.dp,
 )
 
 object GlassMaterials {
-    // blurRadius：从 14~40 降到 3~12，对齐 Kyant0 的 2~8。
+    // blurRadius：从 14~40 降到 2~11（W125 各档再 −1dp），对齐 Kyant0 的 2~8。
     // 模糊只是柔化，必须轻到让折射的"像素位移"看得见。
     // backgroundAlpha：从 0.14~0.92 降到 0.09~0.72。
     // 底色要薄 —— 它每厚一分，折射就被盖掉一分。
@@ -116,25 +125,25 @@ object GlassMaterials {
     // 同时 refractionAmount 24 → 28（用折射强度补偿底色变薄，而不是简单减底色）。
     val UltraThin = GlassMaterialSpec(
         backgroundAlpha = 0.09f,
-        blurRadius = 3.dp,
+        blurRadius = 2.dp,
         borderAlpha = 0.34f,
         specularAlpha = 0.22f,
         noiseAlpha = 0.016f,
         shadowElevation = 2.dp,
         refractionHeight = 8.dp,
-        refractionAmount = 14.dp,
+        refractionAmount = 16.dp,
     )
     val Thin = GlassMaterialSpec(
         // 0.11 → 0.18（Wave 8 真机反馈）→ 0.21（Wave 9「卡片更实」）。
         // blur / lens / 折射一律不动，只加厚底色这一层。
         backgroundAlpha = 0.21f,
-        blurRadius = 5.dp,
+        blurRadius = 4.dp,
         borderAlpha = 0.44f,
         specularAlpha = 0.28f,
         noiseAlpha = 0.020f,
         shadowElevation = 4.dp,
         refractionHeight = 10.dp,
-        refractionAmount = 18.dp,
+        refractionAmount = 20.dp,
     )
     // 12/24 就是 Kyant0 LiquidButton 的 lens(12f.dp, 24f.dp)，作为全局默认档。
     // 0.16 → 0.22（Wave 9「卡片更实」）：原值比 Thin(0.18) 还薄，是历史倒挂 ——
@@ -145,13 +154,13 @@ object GlassMaterials {
     // 退路：真机嫌折射过头只回退 amount（30 → 24），height 保留。
     val Regular = GlassMaterialSpec(
         backgroundAlpha = 0.22f,
-        blurRadius = 7.dp,
+        blurRadius = 6.dp,
         borderAlpha = 0.58f,
         specularAlpha = 0.36f,
         noiseAlpha = 0.026f,
         shadowElevation = 8.dp,
         refractionHeight = 16.dp,
-        refractionAmount = 30.dp,
+        refractionAmount = 32.dp,
     )
     val Thick = GlassMaterialSpec(
         // 0.26 → 0.34（Wave 8 真机反馈）→ 0.36（Wave 9「卡片更实」）。
@@ -159,23 +168,23 @@ object GlassMaterials {
         // 折射 16/28 → 20/34（2026-09-26）：与 Regular 同轮「边角折射范围加大」
         //（弹层面积大，边缘折射带需要更宽才可见）。
         backgroundAlpha = 0.36f,
-        blurRadius = 9.dp,
+        blurRadius = 8.dp,
         borderAlpha = 0.72f,
         specularAlpha = 0.44f,
         noiseAlpha = 0.030f,
         shadowElevation = 16.dp,
         refractionHeight = 20.dp,
-        refractionAmount = 34.dp,
+        refractionAmount = 38.dp,
     )
     val Opaque = GlassMaterialSpec(
         backgroundAlpha = 0.72f,
-        blurRadius = 12.dp,
+        blurRadius = 11.dp,
         borderAlpha = 0.24f,
         specularAlpha = 0.14f,
         noiseAlpha = 0.014f,
         shadowElevation = 24.dp,
         refractionHeight = 20.dp,
-        refractionAmount = 32.dp,
+        refractionAmount = 34.dp,
     )
 
     fun of(material: GlassMaterial): GlassMaterialSpec = when (material) {

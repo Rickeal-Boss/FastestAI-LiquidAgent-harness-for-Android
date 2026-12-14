@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -22,19 +26,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.rickeal.liquidharness.core.agent.skill.SkillMention
 import com.rickeal.liquidharness.core.design.GlassBottomBar
+import com.rickeal.liquidharness.core.design.GlassDefaults
 import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.GlassImageThumb
 import com.rickeal.liquidharness.core.design.GlassMaterial
+import com.rickeal.liquidharness.core.design.LiquidGlassSurface
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.design.liquidGlass
@@ -91,6 +103,12 @@ internal fun ChatInputBar(
     LaunchedEffect(draft) { skillMenuDismissed = false }
     // Add 按钮的弹出菜单（图片 / 文本文件两项）：点面板外或选中一项即关。
     var attachMenuExpanded by remember { mutableStateOf(false) }
+    // W125 批3：输入框实测高度（px）。玻璃面板要贴在输入框**上方**而不是盖住它 ——
+    // Popup 用 alignment=BottomStart + offset=(0,-高度) 让面板底边正好对齐输入框顶边。
+    // 初值取输入框的最小高度（40.dp），**不是 0**：Popup 的 offset 在组合期读取，
+    // onSizeChanged 要到布局期才回调 —— 初值给 0 会让首帧面板盖住输入框一帧。
+    val inputMinHeightPx = with(LocalDensity.current) { 40.dp.toPx() }.toInt()
+    var inputHeightPx by remember { mutableIntStateOf(inputMinHeightPx) }
     Column(modifier = modifier.fillMaxWidth()) {
         if (attachments.isNotEmpty()) {
             AttachmentStrip(
@@ -133,6 +151,7 @@ internal fun ChatInputBar(
             }
             Box(
                 modifier = Modifier
+                    .onSizeChanged { inputHeightPx = it.height }
                     .weight(1f)
                     .heightIn(min = 40.dp)
                     .padding(horizontal = 6.dp)
@@ -161,23 +180,11 @@ internal fun ChatInputBar(
                     cursorBrush = SolidColor(colors.accent),
                     decorationBox = { innerTextField -> innerTextField() },
                 )
-                if (onPickSkill != null && SkillMention.isTrigger(draft)) {
-                    val query = draft.trimStart().drop(1)
-                    val matched = skillNames.filter { it.contains(query, ignoreCase = true) }
-                    if (matched.isNotEmpty() && !skillMenuDismissed) {
-                        DropdownMenu(
-                            expanded = true,
-                            onDismissRequest = { skillMenuDismissed = true },
-                            modifier = Modifier.heightIn(max = 220.dp),
-                        ) {
-                            for (name in matched.take(8)) {
-                                DropdownMenuItem(
-                                    text = { Text(name, style = MaterialTheme.typography.bodyMedium) },
-                                    onClick = { onPickSkill(name) },
-                                )
-                            }
-                        }
-                    }
+                if (onPickSkill != null) {
+                    SkillMentionPanel(
+                        draft, skillNames, skillMenuDismissed,
+                        { skillMenuDismissed = true }, onPickSkill, inputHeightPx,
+                    )
                 }
             }
             SendButton(
@@ -186,6 +193,57 @@ internal fun ChatInputBar(
                 onSend = onSend,
                 onStop = onStop,
             )
+        }
+    }
+}
+
+/**
+ * skill 引用面板（W125 批3）：M3 `DropdownMenu` → **非模态**玻璃 `Popup`，纯展示层替换。
+ *
+ * 七项语义逐字保留（与换皮前同一份实现）：触发 [SkillMention.isTrigger] / query `trimStart().drop(1)` /
+ * `filter { it.contains(query, ignoreCase = true) }` / `take(8)` / `heightIn(max = 220.dp)` /
+ * `onPickSkill(name)` / 关闭态 [dismissed]。
+ *
+ * 非模态（`focusable = false`）：不抢焦点、点面板外即收起、键盘不被打断 —— 不用 `LiquidDialog`
+ * 的理由与 `ChatTopBar` 一致（模态 scrim + 覆盖层模糊会把「选一项」变成「确认一次」）。
+ */
+@Composable
+private fun SkillMentionPanel(
+    draft: String, skillNames: List<String>, dismissed: Boolean,
+    onDismiss: () -> Unit, onPickSkill: (String) -> Unit, anchorHeightPx: Int,
+) {
+    if (!SkillMention.isTrigger(draft)) return
+    val query = draft.trimStart().drop(1)
+    val matched = skillNames.filter { it.contains(query, ignoreCase = true) }
+    if (matched.isEmpty() || dismissed) return
+    // 面板贴在输入框**上方**（BottomStart + -高度 = 面板底边对齐输入框顶边），不盖住输入框。
+    Popup(
+        alignment = Alignment.BottomStart,
+        offset = IntOffset(0, -anchorHeightPx),
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(focusable = false),
+    ) {
+        // REGULAR：介于底栏（THICK）与输入框（ULTRA_THIN）之间，面板浮在底栏之上不与底栏
+        // 同档糊成一片；非胶囊 ⇒ capsule = false，圆角取 radiusLg。
+        LiquidGlassSurface(
+            modifier = Modifier.padding(bottom = 8.dp).width(280.dp),
+            material = GlassMaterial.REGULAR,
+            cornerRadius = GlassDefaults.RadiusLg,
+            capsule = false,
+            contentPadding = PaddingValues(vertical = 6.dp),
+        ) {
+            // heightIn(max = 220.dp) 逐字保留；verticalScroll 补回 M3 菜单自带的滚动（8 项会超上限）。
+            Column(modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                for (name in matched.take(8)) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalGlassColors.current.onGlass,
+                        modifier = Modifier.fillMaxWidth().clickable { onPickSkill(name) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+            }
         }
     }
 }

@@ -336,10 +336,10 @@ internal class ConversationOps(
      *
      * W11-03/W122：与压缩侧同口径 —— 撤销后与压缩态相比仍只在前缀头锚之后分叉 ⇒
      * `cache_invalidated=partial`（原二值 `true` 同样过度声明，头锚段并未失效）。
-     * W124 外审：`cut_after` 在清指针前读产物 `headBubbleCount` 实值（非全局常量）。
+     * W125 外审 P3-1：`cut_after` 走 [cutAfterOfCompression]（auto/manual/undo 三写点同一入口）。
      */
     fun undoCompress() {
-        val cutAfter = state.value.compression?.headBubbleCount ?: return
+        val cutAfter = cutAfterOfCompression(state.value.compression) ?: return
         state.update { it.copy(compression = null) }
         val ledger = "manual_compress undone cache_invalidated=partial" +
             " head_anchor_preserved=true cut_after=" + cutAfter

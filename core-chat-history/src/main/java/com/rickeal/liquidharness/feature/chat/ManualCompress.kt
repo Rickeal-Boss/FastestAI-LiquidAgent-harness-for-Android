@@ -215,7 +215,20 @@ private fun systemTokens(systemText: String?): Int {
  *
  * @return applied 产物的头锚气泡数；未 applied（理论上不会进账行）返回 null。
  */
-fun cutAfterOf(outcome: ManualCompressOutcome): Int? = outcome.compression?.headBubbleCount
+fun cutAfterOf(outcome: ManualCompressOutcome): Int? = cutAfterOfCompression(outcome.compression)
+
+/**
+ * 同一个值来源的**指针形态**（W125 外审 P3-1）：undo 没有 `ManualCompressOutcome` 可读
+ * （它读的是撤销前 `ChatUiState.compression`），于是走本函数 —— 与 [cutAfterOf] 共用
+ * 同一条取值式 ⇒ auto / manual / undo **三写点同一入口**，undo 不再是第二个取值点。
+ *
+ * W124 只把 undo 从全局常量改成直读 `compression?.headBubbleCount`，写法上仍是独立
+ * 取值点：变异它（M6）时 `:core-chat-state` 全绿，因为没有判据覆盖「undo 读的是谁」。
+ * 现在它只能经由本函数取值，而本函数被 JVM 断言钉死。
+ *
+ * @return 压缩区头锚气泡数；指针已清（null）返回 null。
+ */
+fun cutAfterOfCompression(compression: SessionCompression?): Int? = compression?.headBubbleCount
 
 /**
  * 手动压缩用的压缩器实例：**与 `ContextBudget` 的默认配置逐字同源**。

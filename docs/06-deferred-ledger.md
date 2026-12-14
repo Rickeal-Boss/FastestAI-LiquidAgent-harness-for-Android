@@ -2356,3 +2356,93 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > `b716ea3` 触发 CI index-anchors 三 FAULT，修复批已订正，g8 如实留痕）。契约㉒ 首笔补登 W123
 > 终批 `dafdf3d` 双 run（`49129371313`/`49129371266`）+ 真 tip `b322eb1` Secret run（`49130442901`），
 > 全部公开 API 实取 completed/success/push。W123 九批连环红教训已吸收：证据纸锚主批一次做对。
+
+### W125 段（2026-12-14）— UI 大改波（低风险高观感批）+ W124 外审功能项收口
+
+> **波次定性**：用户字面「读取记忆及上波 handoff……现在启动 W125 UI 大改波（已探路）；老规矩
+> W124 的外审报告（四份），忽略上一次的治理层问题（已告知外审），以及 MCP 不再继续真机测试；
+> 现在专注于 UI 改造；老规矩进行本地功能 adb 调试（工作空间里编译工具），UI 可边视觉看边改准确；
+> 老规矩推仓库及 CI 构建……回灌脱敏（现在可进行截图与回灌脱敏截图）deviceLogTail 以及脱敏截图，
+> 不回灌整段 logcat，不回灌凭据/未打码账号字段。收尾契约验收物」。**UI 大改波 + 外审功能项收口**：
+> 探路件已裁决 11 项可行性，本波取低风险高观感批（⑤⑦⑧ + ⑨⑪ + ②）+ W124 四份外审的 P1-1 /
+> P3-3 / P3-1 三条功能项。src/main Kotlin 净增 **+344 行**（功能 192 / KDoc 141 / 空行 11），
+> `@Test` 1142 → **1145**，Python 单测 **203** 条（持平）。
+
+> **门禁处置（显式越过，如实落账）**：台账「UI 大改放行门禁 = A–E 全类核销」现仍 ⛔。本波用户字面
+> 「现在启动 W125 UI 大改波（已探路）」构成探路件 §6 的**路径 B 显式越过**——用户行使销账权越过
+> 门禁，**不等于 A–E 核销**。本段按「用户显式越过」形态登记，门禁条目维持可见，不写成已核销。
+
+> **批1 三个 S 级视觉项**：**⑤ 弹簧两轴统一** —— `DampedDragAnimation` 的 `scaleY` dampingRatio
+> 0.7 → 0.6（向 `scaleX` 看齐），stiffness / visibilityThreshold 一字未动、**未改 NoBouncy**；
+> 这是**有意偏离上游**，已在 KDoc 写明偏离理由与逐帧实测依据。**⑦ 全局玻璃参数微调** ——
+> `GlassMaterial` 五档 `blurRadius` 各 −1dp（3/5/7/9/12 → 2/4/6/8/11）、`refractionAmount`
+> 各 +2~4dp（14/18/30/34/32 → 16/20/32/38/34）、`refractionHeight` 刻意不动；
+> `GlassTokens.radiusMd` 16→20 / `radiusLg` 24→28（`radiusFull` 不动）；
+> `GlassConfig.overlayBlurRadius` **未动**（覆盖层景深隔离与玻璃自身柔化是两把尺）。
+> **⑧ 底栏纵向梯度** —— `LiquidBottomTabs` 第 1 层玻璃条由两档近白 tint 补成四档纵向渐变
+> （顶白 0.10 / 底黑 0.06），即「栏内无纵向亮度梯度」的根因。
+> **⑧ 底缘 rim 柔化 ⛔ 未做（挂账）** —— 该文件 G10 例外 cap=1012 与 G11 例外 cap=725 均**零余量**，
+> 按铁律「触顶只拆不拓」不改阈值、不压注释腾行；既定出口是 W2U-2 拆分，本波不启动。
+
+> **批2 ⑨⑪ ProgressiveVeil 渐进式微模糊遮盖（含一次真机阻断级缺陷收口）**：新组件
+> `core-design-liquid/effects/ProgressiveVeil.kt`（路线 c = 统一 blur 层 + alpha 渐变 mask，
+> 参数族 `blurMax` 24dp / `veilHeight` 32dp / `tintAlpha` 0.16f / `falloffCurve` smoothstep 顶底共用）。
+> 顶部落点 `ChatScreen`（抽 `ChatVeiledMessageList` 守 G11，叠加层不改布局）+ 底部落点
+> `AppScaffold`（**复用既有 `contentBackdrop` ⇒ 零新增录制层**；仅 Bottom 形态、且排除对话页——
+> 对话页滚动内容在输入栏之上根本不穿条，雾化带只会糊到固定控件）。**面积守卫**：
+> `veilBudgetAllows` 镜像 `GlassLayerBudget`（4096 / 4,000,000），**尺寸未知 ⇒ false**，且守卫同时
+> 门在录制层上（只门遮盖带等于「带不画、照样每帧录全视口」）。
+> 🔴 **真机阻断级缺陷（本波视觉验证拦下）**：两落点各出一条「透明 → 纯黑」渐变带（对话页 y=402
+> lum **4**、设置页 y=2006 lum **2**）。像素反算确证带形状**精确等于 mask alpha**（α=0.797/0.437/
+> 0.114/0.019 ⇒ 预测 192/105/27/4.6，实测 187/103/23/4），且暗侧**永远跟着 mask α=0 一侧走**
+> （两落点方向相反却都对应 α=0）⇒ 内容铺满整条带、坐标映射正确。**根因**：`drawRect(maskBrush,
+> BlendMode.DstIn)` 画进**第二张 GraphicsLayer 的录制**时 alpha 在合成阶段丢失，`drawLayer` 把预乘色
+> 当不透明色上屏。**修法**：去掉第二张层，改用真离屏层 `canvas.saveLayer(Rect(...), Paint())`。
+> 修复后两落点带区全屏扫 `avgLum<200` **零命中**（对话页 300–440 全 236–240；设置页 1980–2110 全
+> 215–239），且行内 min-lum 逐行变浅（带外 18 → 带内 184 → 206 → **226**）证明雾化在跑、非「关掉」。
+
+> **批3 ② @ 弹出玻璃 skill 面板**：`ChatInputBar` 的 M3 `DropdownMenu` → 非模态玻璃 `Popup` +
+> `LiquidGlassSurface`（REGULAR 档 / `radiusLg` 28dp / `capsule=false`），**七项功能语义逐字保留**
+> （触发 / query / 过滤 / `take(8)` / `heightIn(max=220.dp)` / `onPickSkill` / 关闭态）；
+> 补回 M3 菜单自带的 `verticalScroll`（8 项会超 220dp 上限，不补则后几项点不到）；
+> `ChatInputBar()` 是已登记 G11 例外（cap 132），按守卫口径抽 `SkillMentionPanel` 守住。
+
+> **批4 W124 四份外审功能项收口（治理层按用户字面忽略）**：**P1-1（唯一 P1）** 代次门**前移到
+> `restoreParent` 之前** —— 迟到完成不再改身份 / 磁盘 / 沙箱指针（原先只挡 UI 写回）；两道门职责
+> 分写进 KDoc；「可重试」措辞按实订正（真实 `newConversation()` 的 rotate 成功分支会 `clearParentLink`
+> 销毁 stash ⇒ 不承诺可重试）。**P3-3** `canReturnToParent` 取值改 `canReturn && !switching`，
+> `switching` 由 `AtomicBoolean` 改 `MutableStateFlow`（CAS 语义逐字等价）——消除「菜单出现但点击
+> 静默早退」；**刻意不用 `combine().stateIn()`**（异步派生在切换在途那一帧仍会画出菜单项），
+> 改写点同步镜像，`ChatViewModel` 零改动。**P3-1** 抽 `cutAfterOfCompression(compression)` 让
+> undo 与 auto/manual 三写点共用同一可测入口。
+> 🔴 **另修一处既有 flaky（本波 fulltest 实测撞上）**：`PlanStateHolderConcurrencyTest` 的「终态至少
+> 一步非 PENDING」断言把「update 生效过」错绑在**终态**上，而终态可被一次合法 `replace` 清空 ——
+> 正是 W124 外审 P3-6 预言的那条（当时只建议加注释）。`core-agent` **本波零改动**、单独复跑 3/3 绿，
+> 只在全量 20 模块并发负载下翻车。修法 = 并发写者 join 后补一次确定性 `update(DONE)`（用 DONE 不用
+> IN_PROGRESS，避免破坏「IN_PROGRESS ≤ 1」断言）；**生产 `update` 不生效变异实测判红**（断言原文与
+> fulltest 现场逐字一致），还原后复绿。
+
+> **批5 闸门与证据链**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（**44422/46000 余 1578**；
+> `core-design-liquid` **4398/4400 余 2**、`AppScaffold.kt` **347/350 余 3**、`ChatViewModel` /
+> `ConversationOps` 双 500 顶格零改动）；fulltest **1145/0/0/0**（EXPECTED_TESTS '1145' 同笔，
+> 1142 + 编排 2 + F2 1）；selftest **52/52 PASS**（独占）；build APK **71268952** B
+> `4c26d503c2004d4b8d4a66e9b17f298dbd9d571c25241fe77a96166fea4dc99b`（装机 `pm path` → `exec-out cat`
+> → sha256 逐字节一致）；w55 rc=0（22/14/11）；w46 三路 0（scanned=2105）；Python 单测 **203** 条。
+> 🔴 **装机现场如实**：`localbuild.sh` 打印了安装命令但**装机未生效**（设备当时仍是 W124 的
+> `f268d8af…`），改手动 `adb push` + `pm install -r` 后重做身份核验才继续取证。
+> 真机（g5）：ProgressiveVeil 两落点修复前/后全屏像素扫描 + 行内 min-lum 抹平验证 + 遮盖带几何核验
+> （带 y1980–2090 vs 页签 accent y2172–2280 ⇒ 带在页签条上缘之上）；截图 3 张**已脱敏入仓**
+> （端点标识行涂成玻璃底色）；未回灌整段 logcat、未回灌凭据 / 未打码账号字段。
+
+> **未行使（如实）**：⑤ 回弹时长**未做逐帧实测**（需高速录屏比对）；② skill 玻璃面板**未在真机行使**
+> ⇒ IME 之上弹玻璃 Popup 的窗口层级仍未验证；⑧ 底缘 rim 柔化 ⛔ 未做（挂账）；IME 场景 / 帧率 /
+> 平板 410 万 px² 拦截后画面 / `frozen` 路径 / 对话页遮盖带正向抹平（对话页冷启为空态）**均未验证**；
+> W124 治理层 P2/P3 按用户字面忽略、未代裁；≥70% 累计周期 / 截止波 / 补救待字面；销账三件套 /
+> 隐私重写 / A5 / policy.yaml 格式等挂账维持 OPEN、零销账。
+
+> **机器对账锚句（number-reconcile target 用）**：（evidence/raw/w125/`）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、22 模块、`core-design-liquid` 4398/4400（余 2）、`AppScaffold.kt` 347/350（余 3）、**44422/46000（余 1578）**；`fulltest` **1145/0/0/0**（= EXPECTED_TESTS '1145' 同笔）；selftest 全套 **52/52**（独占）；`w55` rc=0（22/14/11）；`w46` 三路 0（scanned=2105）；verify rows=857；APK **71268952** B；Python 单测 **203** 条；功能占比：本波 192/344 = 55.8% ⚠️，累计 **470/906 = 51.9%** ⚠️。
+
+> **CI push 结构**：主批（代码 + 证据 + 派单/验收/台账/index/numbers）→ 收尾批（绿纸 + spec 指纹
+> 回填）。三术语：BASE = `2d4cc3d` / 代码树 = 主批 commit / 最终证据树 = 收尾批 commit。
+> 承接链（⑯-c）：本波 index `prev_final_evidence_tree` = BASE = `2d4cc3d`（W124 终批，纯 docs ⇒
+> 仅 Secret run `49148878285` success，公开 API 实取 completed/success/push）。

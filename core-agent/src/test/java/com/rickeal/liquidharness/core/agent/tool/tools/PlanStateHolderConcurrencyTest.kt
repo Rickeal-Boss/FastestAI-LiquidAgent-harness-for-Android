@@ -140,11 +140,21 @@ class PlanStateHolderConcurrencyTest {
         assertTrue("并发读写不得抛异常: $errors", errors.isEmpty())
         assertTrue("中间态出现坏形状快照: $malformed", malformed.isEmpty())
 
+        // W125（外审 P3-6 兑现）：并发写者全部 join 之后补一次确定性 update。原先「终态至少一步非
+        // PENDING」依赖「奇数线程 400 写 vs 偶数 200 写 ⇒ 末尾必是 update」这条隐含调度不变量，
+        // 一旦偶数线程的 replace 最后落地就把 6 步全重置回 PENDING，正常实现随机判红（fulltest 实测撞上）。
+        // 收尾 update 让终态确定非 PENDING；「update 静默跳过」变异下它同样不生效 ⇒ 断言仍必红。
+        // 用 DONE 不用 IN_PROGRESS：下面「IN_PROGRESS 至多 1 个」断言不能被收尾写破坏。
+        holder.update(0, PlanStepStatus.DONE, null)
+
         // 终态：replace 定规模（6 步）；update 串行化后「唯一当前节点」成立。
         val final = holder.snapshot()
         assertEquals(titles, final.map { it.title })
         // W124（外审 P3-6）：全 PENDING 的「静默跳过 update」也满足形状/≤1/persist ⇒ 补一条
         // 「至少一步被真正写过」的必红钉，让「交错写真的生效」可被证伪。
+        // W125 实况：fulltest 在 20 模块并发负载下实测撞红 —— 某个偶数线程的 replace 最后落地，
+        // 把 6 步全重置回 PENDING。「奇数 400 写 / 偶数 200 写 ⇒ 末尾必是 update」此前被当作
+        // 断言前提，现已降级为历史说明：判据改由上面的收尾 update 确定性化，不再依赖它。
         assertTrue(
             "update 必须真生效：终态至少一步非 PENDING，实取 " + final.map { it.status },
             final.any { it.status != PlanStepStatus.PENDING },

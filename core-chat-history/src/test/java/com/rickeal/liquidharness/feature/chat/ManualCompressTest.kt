@@ -308,4 +308,36 @@ class ManualCompressTest {
         )
         assertNull(cutAfterOf(outcome))
     }
+
+    /**
+     * W125 外审 P3-1：undo 写点必须与 auto / manual **共用同一取值入口**，不能是第二个
+     * 独立取值点（否则变异 undo 改回 `HEAD_ANCHOR_BUBBLES` 时全模块全绿，外审 M6）。
+     *
+     * 钉两件事：① [cutAfterOfCompression] 取指针实值（7），不是全局常量 4；
+     * ② [cutAfterOf] 委派给它 —— 两个入口对同一份产物给出同一个数。
+     */
+    @Test
+    fun undoCutAfterSharesTheSameValueSource() {
+        val compression = SessionCompression(
+            headBubbleCount = 7,
+            droppedFromId = "b2",
+            droppedToId = "b3",
+            summaryText = "摘要",
+            droppedBubbleCount = 2,
+            savingTokens = 10,
+        )
+        val outcome = ManualCompressOutcome(
+            compression = compression,
+            droppedBubbles = 2,
+            droppedMessages = 2,
+            keptMessages = emptyList(),
+            savingTokens = 10,
+            reason = "applied",
+        )
+
+        // 写法与 cutAfterComesFromOutcomeNotGlobalConstant 同款（可空 Int 直比，零重载歧义）。
+        assertEquals(7, cutAfterOfCompression(compression))
+        assertEquals(cutAfterOf(outcome), cutAfterOfCompression(compression))
+        assertNull("指针已清 ⇒ undo 早退不落账", cutAfterOfCompression(null))
+    }
 }

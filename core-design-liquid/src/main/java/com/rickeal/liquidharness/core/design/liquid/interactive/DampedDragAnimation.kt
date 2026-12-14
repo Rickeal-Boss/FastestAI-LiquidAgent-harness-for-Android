@@ -206,24 +206,30 @@ class DampedDragAnimation(
     private val pressAnimatable = Animatable(0f)
 
     // ── 回弹恢复（2026-09-26，对齐上游 Kyant0 catalog/utils/DampedDragAnimation）────
-    // 上游的 scale 是**独立的欠阻尼弹簧**（scaleX dampingRatio=0.6 / scaleY=0.7、
+    // 上游的 scale 是**独立的欠阻尼弹簧**（上游 X 0.6 / Y 0.7，W125 起两轴统一 0.6、
     // stiffness=250），不是 pressProgress 的纯函数 —— 按下微过冲、松手**回弹数拍**
     //（iOS Liquid Glass 的标志性 squash & stretch）。本仓移植时把 scale 写成了
     // `initialScale + (pressedScale - initialScale) * pressProgress`，pressProgress
     // 又是 NoBouncy 临界阻尼 ⇒ 回弹整条丢失（用户以上游 demo 录屏对比实锤）。
-    // 规格逐字取自上游（0.6/0.7/250），initialThreshold 上游用 0.001f。
+    // 规格取自上游（0.6/250；Y 轴 W125 对齐 0.6），initialThreshold 上游用 0.001f。
     private val scaleXAnimatable = Animatable(initialScale, 0.001f)
     private val scaleYAnimatable = Animatable(initialScale, 0.001f)
 
     /**
-     * scale 弹簧规格（上游逐字）：欠阻尼 = 松手回弹的来源。
-     * X 轴 0.6 / Y 轴 0.7：松手时横向先弹过头再收，纵向略收窄，两轴相位差
-     * 产生"果冻"观感。**不要**改成 NoBouncy —— 那正是被丢掉的回弹。
+     * scale 弹簧规格：欠阻尼 = 松手回弹的来源。**两轴同规格**（0.6 / 250 / 0.001）。
+     *
+     * ⚠️ **W125 有意偏离上游**（不是笔误，勿"改回上游"）：上游 Kyant0 是 X 轴 0.6 /
+     * Y 轴 0.7（两轴相位差产生"果冻"观感）。本仓把 Y 轴 dampingRatio 对齐到 0.6 ——
+     * 用户字面要求「上下回弹与横向一样时长」；60fps 逐帧实测本仓按压纵向微胀、回弹
+     * 拖数拍，参考 app 是 0.08s 量级的短促**对称**回弹。stiffness / visibilityThreshold
+     * 一律不动，只动 dampingRatio 这一个旋钮。
+     *
+     * **不要**改成 NoBouncy —— 那正是被丢掉的回弹（上游注释同款警告）。
      */
     private val scaleXAnimationSpec =
         spring(dampingRatio = 0.6f, stiffness = 250f, visibilityThreshold = 0.001f)
     private val scaleYAnimationSpec =
-        spring(dampingRatio = 0.7f, stiffness = 250f, visibilityThreshold = 0.001f)
+        spring(dampingRatio = 0.6f, stiffness = 250f, visibilityThreshold = 0.001f)
 
     // 上游同款：独立的速度动画（spring(0.5f, 300f)，欠阻尼），由 VelocityTracker
     // 对 **value**（页签序号量纲）逐帧采样驱动，而不是直接读 valueAnimatable.velocity
@@ -314,7 +320,7 @@ class DampedDragAnimation(
      */
     val scaleX: Float get() = scaleXAnimatable.value
 
-    /** 同 [scaleX]，Y 轴（阻尼比 0.7，回弹相位与 X 略异 = 果冻感）。 */
+    /** 同 [scaleX]，Y 轴（阻尼比与 X 相同 = 0.6，回弹时长两轴一致；W125 对齐）。 */
     val scaleY: Float get() = scaleYAnimatable.value
 
     /**
@@ -445,7 +451,7 @@ class DampedDragAnimation(
 
     /**
      * 按压 / 释放的三路弹簧：pressProgress（临界阻尼，NoBouncy 与上游一致）+
-     * scaleX / scaleY（欠阻尼 0.6/0.7 —— 回弹来源）。
+     * scaleX / scaleY（欠阻尼 0.6/0.6 —— 回弹来源；W125 起两轴同规格）。
      *
      * ⚠️ 影响面（2026-09-26 回弹恢复申报）：scaleX/scaleY 从 pressProgress 的纯函数
      * 改为独立弹簧，消费方 = LiquidBottomTabs 胶囊 layerBlock、GlassSlider thumb、

@@ -1,7 +1,9 @@
 package com.rickeal.liquidharness.feature.chat
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -13,9 +15,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.agent.approval.ToolApprovalDecision
 import com.rickeal.liquidharness.core.agent.skill.SkillMention
@@ -25,6 +30,10 @@ import com.rickeal.liquidharness.core.design.GlassTextField
 import com.rickeal.liquidharness.core.design.GlassScaffold
 import com.rickeal.liquidharness.core.design.LiquidDialog
 import com.rickeal.liquidharness.core.design.LocalGlassColors
+import com.rickeal.liquidharness.core.design.LocalGlassConfig
+import com.rickeal.liquidharness.core.design.liquid.backdrops.layerBackdrop
+import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberLayerBackdrop
+import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeil
 import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.chat.ChatStatus
 import com.rickeal.liquidharness.core.chat.ChatUiState
@@ -131,14 +140,9 @@ fun ChatScreen(
     ) { _ ->
         // GlassScaffold 的 padding 只带「悬浮页签占位」；本屏没有页签，
         // 内容由 Column 的 weight 撑满，故不透传（旧仓同一处置）。
-        ChatMessageList(
-            bubbles = state.bubbles,
-            streaming = state.streaming,
-            toolTraces = state.toolTraces,
-            isStreaming = state.isStreaming,
-            hasEndpoint = state.endpointLabel != null,
+        ChatVeiledMessageList(
+            state = state,
             onOpenSettings = onOpenSettings,
-            compression = state.compression,
             onUndoCompress = onUndoCompress,
             renderMarkdown = renderMarkdown,
         )
@@ -161,6 +165,73 @@ fun ChatScreen(
         onSetDefaultMode = onSetDefaultMode,
         onDismiss = { showParams = false },
     )
+}
+
+/**
+ * 消息列表 + 顶栏下缘的渐进式微模糊遮盖（W125 批2 / ⑨⑪；抽成独立 composable 守 G11 单方法 120 行）。
+ *
+ * 背景源必须是**消息列表自己**的 `LayerBackdrop`：`LocalBackdrop` 只录壁纸，而本仓默认壁纸是纯色
+ * （`GlassWallpaper` 只画 `solidColor`），只模糊壁纸等于什么都看不见。
+ *
+ * 遮盖带是 Box 里的**叠加兄弟**（`align(TopCenter)`），不改布局、不把列表顶下去；状态栏 inset 已由
+ * `ChatTopBar` 的 `statusBarsPadding()` 吸收 ⇒ 遮盖带起点 = 内容区顶边 = 顶栏玻璃下缘，它自己不再吃 inset。
+ *
+ * ## 面积守卫（W125 批2 收口，主理人裁决）
+ *
+ * 真正的成本不是遮盖带（≈10 万 px²）而是**内容录制层**（视口全尺寸，1080×1800 ≈ 194 万 px²、平板
+ * 2560×1600 ≈ 410 万 px² 超 `GlassLayerBudget` 上限）。`layerBackdrop` 本身**没有**预算守卫，故这里
+ * 把「录制层」与「遮盖带」**同门**：`veilOn` 为假时两者都不发射 ⇒ 回到批2 之前的零额外图层成本。
+ * 尺寸未知（`onSizeChanged` 尚未回调）时 [veilBudgetAllows] 返回 false ⇒ 宁可不画，也不在未知尺寸下开层。
+ */
+@Composable
+private fun ChatVeiledMessageList(
+    state: ChatUiState,
+    onOpenSettings: () -> Unit,
+    onUndoCompress: (() -> Unit)?,
+    renderMarkdown: Boolean,
+) {
+    val contentBackdrop = rememberLayerBackdrop()
+    var contentSize by remember { mutableStateOf(IntSize.Zero) }
+    // 沿用现役降级路径（设置页「背景模糊」开关），不新造 IME 专用开关；再与面积守卫同门。
+    val veilOn = LocalGlassConfig.current.enableBackdropBlur && veilBudgetAllows(contentSize)
+    Box(modifier = Modifier.fillMaxSize().onSizeChanged { contentSize = it }) {
+        ChatMessageList(
+            bubbles = state.bubbles,
+            streaming = state.streaming,
+            toolTraces = state.toolTraces,
+            isStreaming = state.isStreaming,
+            hasEndpoint = state.endpointLabel != null,
+            onOpenSettings = onOpenSettings,
+            compression = state.compression,
+            onUndoCompress = onUndoCompress,
+            renderMarkdown = renderMarkdown,
+            modifier = if (veilOn) Modifier.layerBackdrop(contentBackdrop) else Modifier,
+        )
+        ProgressiveVeil(
+            modifier = Modifier.align(Alignment.TopCenter),
+            backdrop = contentBackdrop,
+            tint = LocalGlassColors.current.glassTint,
+            enabled = veilOn,
+        )
+    }
+}
+
+/**
+ * 内容录制层是否仍在玻璃图层预算内。
+ *
+ * **镜像自 `core-design-liquid` 的 `GlassLayerBudget`**（`MAX_DIMENSION_PX = 4096` /
+ * `MAX_AREA_PX = 4_000_000L` / `allows(widthPx, heightPx)`）—— 它是 `internal object`，feature-chat
+ * 调不到；而 `core-design-liquid` 只剩 4 行余量（4396/4400）故本波不在那里加 public 访问器，改在此处
+ * 镜像。⚠️ 两处数值必须**手工同源**，改任一侧必须同步另一侧。
+ *
+ * 与 `GlassLayerBudget.allows` 的**唯一刻意偏离**：零 / 未知尺寸返回 **false**（`allows` 返回 true，
+ * 为的是不让展开动画首帧闪一次降级形态）。这里必须反过来 —— 首帧尺寸未知时**宁可不画雾化带**，也不在
+ * 未知尺寸下开一个可能超预算的全视口录制层。超预算同样是降级（不发射），不是崩溃。
+ */
+private fun veilBudgetAllows(size: IntSize): Boolean {
+    if (size.width <= 0 || size.height <= 0) return false
+    if (size.width > 4096 || size.height > 4096) return false
+    return size.width.toLong() * size.height.toLong() <= 4_000_000L
 }
 
 /**
