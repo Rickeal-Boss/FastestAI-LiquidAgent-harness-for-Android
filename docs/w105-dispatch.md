@@ -80,6 +80,9 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `48097487858` | Secret scan | `c9acb255d5ab748deea84c8bace01a077dd681ee` | W106 tip（同上） |
 | `48119355752` | Build | `d771e9a79801decd719e762fa3d394c8419ae95d` | W107 tip（W108 首笔补登记；分支① 含 evidence/raw/w107 ⇒ 双行） |
 | `48119355889` | Secret scan | `d771e9a79801decd719e762fa3d394c8419ae95d` | W107 tip（同上） |
+| `49148878285` | Secret scan | `2d4cc3d5da5ef52c71842debfeb661beb3d9b25d` | W124 终批 tip（W125 首笔补登记；纯 docs ⇒ 仅 Secret 单行，paths-ignore 既定口径） |
+| `49279304846` | Build | `eed99a5a1acf0bc49dd0dcd5ae602d4132951d31` | W125 主批 tip（W125 修复批补登记；**failure** —— Verify evidence manifests 三 FAULT：selftest-paper 抬头缺总数声明 / index-anchors 承接链未登记 / claim-wording 未同行限定；Lint / Arch guard / Assemble / Secret 四 job 全绿） |
+| `49279304787` | Secret scan | `eed99a5a1acf0bc49dd0dcd5ae602d4132951d31` | W125 主批 tip（同上） |
 | `48262275497` | Build | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行） |
 | `48262275288` | Secret scan | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（同上） |
 | `48331472320` | Build | `8140b578c839f5cd41ad7b59618109f54d6dcc23` | W109 tip（W111 首笔补登记；分支① 含 evidence/raw/w109 ⇒ 双行） |

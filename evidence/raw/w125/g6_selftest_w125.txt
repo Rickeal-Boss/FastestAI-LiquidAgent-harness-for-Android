@@ -3,8 +3,8 @@ wave = w125
 head = 2d4cc3d5da5ef52c71842debfeb661beb3d9b25d
 commit = （W125 主批交付树）
 at = 2026-12-14T11:41Z
-cmd = bash scripts/arch-guard-selftest.sh
-note = 52/52 PASS（独占；与 fulltest 绝不并发）；caps 审阅基线锚两正控均 PASS。
+cmd = TMPDIR=<workspace>/_scratch bash scripts/arch-guard-selftest.sh（仓库根；48 条 CASES + 4 条循环外独立控制 = 52；独占跑，期间不改 scripts/**）
+note = selftest 52/52 PASS（1700s 独占串行；与 fulltest 绝不并发）。CASES 48 + 控制 4 计数口径冻结；本波未改任何守卫脚本 ⇒ 48 CASES 全数原有形态。
 ---
 arch-guard-selftest: head = 2d4cc3d5da5ef52c71842debfeb661beb3d9b25d  at = 2026-12-14T11:12:36Z
 ================ arch-guard-selftest（48 个变异自证 case） ================
