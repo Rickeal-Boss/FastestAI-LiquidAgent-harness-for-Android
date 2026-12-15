@@ -132,8 +132,10 @@ PAPER_BODY_TS = re.compile(r"\b(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})[:\d]*Z")
 # 纸 52/52、全链零 FAULT）。本锚要求 g6 纸内必须含该 OK 行（形态 = selftest 实际
 # 输出：`  OK    G10   例外行数上限…`）；控制被删 ⇒ 下一波纸缺行 ⇒ FAULT。
 # 清单形态：将来第二个静默控制只需往本表加一项（id + 描述前缀）。
+# W127（A 线 W2U-2 拆分）：G10 例外摘除，控制输出描述改为「G10 例外摘除后：…」；
+# 兼容旧波「例外行数上限」两种形态（--expect-wave 仍钉本波）。
 SILENT_CONTROL_OK_LINES = [
-    re.compile(r"^\s*OK\s+G10\s+例外行数上限"),
+    re.compile(r"^\s*OK\s+G10\s+(?:例外行数上限|G10 例外摘除后)"),
 ]
 
 # W118（判据 ⑭，E-118-01 堵口）：权威交付件占位字面 fail-closed 扫描。

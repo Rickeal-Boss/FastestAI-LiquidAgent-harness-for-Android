@@ -95,6 +95,9 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `49441235296` | Secret scan | `2f7009c710bb62f9615f603d6855b485d81be9fb` | W126 修正批 tip（同上） |
 | `49444605279` | Build | `dc8757c4c4e10a40d13bf56daf67f717303181aa` | W126 修复批2 tip（W126 收尾批补登记；**failure** —— Unit tests：selftest-paper 三循环外控制行缺 + g6 head 绑定 + index-anchors base/prev 缺 40hex；Arch guard / Lint / Assemble / Secret 四 job 全绿） |
 | `49444605298` | Secret scan | `dc8757c4c4e10a40d13bf56daf67f717303181aa` | W126 修复批2 tip（同上） |
+| `49454713226` | Build | `b8ded6e84638d3a7f2f4edd34b9a31e5412940f4` | W126 收尾批 tip（W127 首笔补登记；分支① 含 evidence/raw/w126 ⇒ 双行；五 job 全 success——Build 五 job 与 Secret 同 head） |
+| `49454713365` | Secret scan | `b8ded6e84638d3a7f2f4edd34b9a31e5412940f4` | W126 收尾批 tip（同上） |
+| `49457722408` | Secret scan | `e361916645bfde081199aa1090fed5cb23d1fef4` | W126 文档批 tip（W127 首笔补登记；纯 docs ⇒ 仅 Secret 单行，paths-ignore 既定口径；success） |
 | `48262275497` | Build | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行） |
 | `48262275288` | Secret scan | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（同上） |
 | `48331472320` | Build | `8140b578c839f5cd41ad7b59618109f54d6dcc23` | W109 tip（W111 首笔补登记；分支① 含 evidence/raw/w109 ⇒ 双行） |

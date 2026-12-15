@@ -379,8 +379,8 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
     def _append_silent_ok(self, paper):
         """给合成纸追加 g10-exc 静默控制 OK 行（selftest 实际输出形态）。"""
         with open(str(paper), "a", encoding="utf-8") as f:
-            f.write("  OK    G10   例外行数上限：LiquidBottomTabs 追加即红"
-                    "（W117 cap 锚 1012）（独立控制，成功不占 PASS 口径，见上行注）\n")
+            f.write("  OK    G10   G10 例外摘除后：LiquidBottomTabs.kt 超 600 直红"
+                    "（W2U-2 拆分后无豁免通道）（独立控制，成功不占 PASS 口径，见上行注）\n")
 
     # 判据 ⑩ 负控（M10 堵口）：W114 真纸原样复制成 w116 纸 ⇒ 必须 FAULT。
     def test_copied_old_paper_is_fault(self):

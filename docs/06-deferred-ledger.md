@@ -2546,3 +2546,20 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > `49454713365` success）——g6 在基线 952014a 本地 clone 上重跑（52/52 PASS 1700s）、
 > index 锚 40hex、w105 补 8 行、release `spec-w126` asset 上传后 rerun 收口。
 > 本波 tip（`b8ded6e`）run 由 W127 首笔补登记（契约㉒）。
+
+### W127 段（2026-12-15）— UI 大改波（A/B/C/D 四线合并批）
+
+> **波次定性**：用户字面「现在启动下一 UI大改波，对刚才的 A B C D 进行全面分析及合并解冲突、跑测试、修失败；老规矩进行本地功能 adb调试（工作空间里编译工具），UI 可边视觉看边继续改准确；老规矩推仓库及 CI 构建……回灌脱敏 deviceLogTail 以及脱敏截图……收尾契约验收物」。
+> **合并四线**：`w127-A`（W2U-2 底栏拆分 + 尺寸弹簧基建 + ⑥⑧）、`w127-B`（④ 页签坞收口）、`w128-C`（玻璃视觉修正 + 溢出菜单接入）、`w129-D`（3D 透视转场 + 读侧判据）依次并入 `main`；仅 `.github/workflows/build.yml` 冲突，按四线测试增量求和（1172 + 8 + 9 + 9 + 8 = 1206）。
+
+> **行数硬顶处置**：合并峰值 46619/46000（超 619）、app 1696/1600（超 96）⇒ 硬顶只拆不拓：仅压缩本波新增/修改文件的 KDoc 与注释（功能代码与结构判据锚点零改动）；终态 **45934/46000（余 66）**、app 1552/1600、core-design 8805/12600、core-overlay 705/900、feature-chat 3503/3520。净增 +372（新增 +2001 / 删除 −1629）。
+
+> **判据与证据（`evidence/raw/w127/`）**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（**45934/46000（余 66）**）；fulltest **1206/0/0/0**（EXPECTED_TESTS '1206' 同笔；A +8 / B +9 / C +9 / D +8）；selftest **52/52 PASS**（独占；BASE 克隆 + 合并树内容）；build APK **71129804** B `fee33d25…f2a2`（装机 sha256 逐字节一致）；w55 22 认领持平；w46 三路 0（scanned=2165）；verify manifests=69 rows=899 rc=0；Python 单测 **203** 条；功能占比新增行 **1504/2001 = 75.2%** ✅。真机 7 张脱敏截图 + journal 尾 6 行 + 行使清单（g5）；未回灌整段 logcat / 凭据 / 账号字段。
+
+> **真机巡检**：C 顶栏三段独立 + 溢出菜单 LiquidPopup（右对齐/返回键不退页/点外关）+ 会话抽屉三段/新建胶囊 + LiquidDialog actions 外置 8dp；B 页签坞三态机（展开/不自动收/两次点击切页/点外收/返回键先收坞/输入栏让位联动）；D 页面切换正常（rotationX 中间帧未捕到，如实）；C 设置页标题居中回归 ✅。未捕到：溢出菜单首帧 blob 逐帧 / 0.27s 时长、3D rotationX 中间帧；流式中压缩项置灰未行使。
+
+> **未行使（如实）**：`SizeBudgetHysteresis` 生产挂接未做（core-design-liquid 封死）；D 线 P1-1/P2-1 生产修复仍挂账（读侧判据已补强）；≥6dp 像素梯度未逐像素测量；未发起对话生成。≥70% 累计口径 / 隐私历史重写 / 销账三件套等待字面，零销账、零新增挂账号。
+
+> **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、**45934/46000（余 66）**；`fulltest` **1206/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2165）；APK **71129804** B；Python 单测 **203** 条；功能占比 **1504/2001 = 75.2%**；verify rows=899。
+
+> **CI push 结构**：主批（四线合并 + KDoc 收敛 + 证据 + 派单/验收/交接/台账/index/numbers + build.yml 常量）→ 收尾批（code_tree 回填 + w105 主批 run 登记 + spec 资产更新）。三术语：BASE = `e361916` / 代码树 = 主批 commit / 最终证据树 = 收尾批 commit。承接链（⑯-c）：本波 index `prev_final_evidence_tree` = BASE = `e361916`（W126 文档批 tip）。**契约㉒ 首笔补登**：W126 收尾批 `b8ded6e` 双 run（Build `49454713226` / Secret `49454713365`，五 job success）与 `e361916` Secret 单 run `49457722408` 已入 w105 §五。
