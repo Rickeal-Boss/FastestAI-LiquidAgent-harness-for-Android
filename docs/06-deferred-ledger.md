@@ -2535,3 +2535,14 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 >（绿纸 + spec 指纹回填）。三术语：BASE = `952014a` / 代码树 = 主批 commit / 最终证据树 = 收尾批 commit。
 > 承接链（⑯-c）：本波 index `prev_final_evidence_tree` = BASE = `952014a`（W125 收尾批，
 > Build `49281575534` / Secret `49281575495` 双 success，公开 API 实取）。
+>
+> **CI 实况（四批连环，红链如实）**：主批 `0fd3628` Build `49440227773` **failure**
+>（Unit tests：paper-timeline g9 at 误写本地时间当 UTC + Arch guard G10 feature-chat
+> 3522>3520——真机修复 commit 净 +6 行后未复跑守卫）；修正批 `2f7009c` Build
+> `49441235247` **failure**（spec sha 已对但 G10 / g9 at 未修）；修复批2 `dc8757c`
+> Build `49444605279` **failure**（selftest-paper 循环外控制行缺 + g6 head 绑定 +
+> index-anchors 锚 40hex / w105 承接链未登记；Arch guard 已绿 3518/3520）；收尾批
+> `b8ded6e` **双 run 全绿**（Build `49454713226` 五 job success / Secret
+> `49454713365` success）——g6 在基线 952014a 本地 clone 上重跑（52/52 PASS 1700s）、
+> index 锚 40hex、w105 补 8 行、release `spec-w126` asset 上传后 rerun 收口。
+> 本波 tip（`b8ded6e`）run 由 W127 首笔补登记（契约㉒）。
