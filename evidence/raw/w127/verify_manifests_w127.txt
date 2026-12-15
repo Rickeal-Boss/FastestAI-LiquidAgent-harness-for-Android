@@ -1,11 +1,11 @@
 # verify — manifest 全量复算（W127 主批阶段）
 wave = w127
 head = ab0563ad66940b77faa5dd4b77b8c9db3802d396
-at = 2026-12-15T12:05Z
+at = 2026-12-15T12:15Z
 cmd = python scripts/verify-manifests.py
 note = manifests=69 rows=899 ok=898 bad=0 selfref=1 faults=0 backslash=31 rc=0（W127 MANIFEST 23 rows 入链：18 本波 + 5 A 线 w127-A 件；绿纸 final 由收尾批回填）。
 ---
-verify-manifests: head = ab0563ad66940b77faa5dd4b77b8c9db3802d396  ts = 2026-12-15T12:05:08Z
+verify-manifests: head = 3b127d19579014a544dfde54be26ea85cab80f1d  ts = 2026-12-15T12:15:34Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

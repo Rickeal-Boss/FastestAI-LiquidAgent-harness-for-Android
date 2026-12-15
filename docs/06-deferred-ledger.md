@@ -2563,3 +2563,5 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、**45934/46000（余 66）**；`fulltest` **1206/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2165）；APK **71129804** B；Python 单测 **203** 条；功能占比 **1504/2001 = 75.2%**；verify rows=899。
 
 > **CI push 结构**：主批（四线合并 + KDoc 收敛 + 证据 + 派单/验收/交接/台账/index/numbers + build.yml 常量）→ 收尾批（code_tree 回填 + w105 主批 run 登记 + spec 资产更新）。三术语：BASE = `e361916` / 代码树 = 主批 commit / 最终证据树 = 收尾批 commit。承接链（⑯-c）：本波 index `prev_final_evidence_tree` = BASE = `e361916`（W126 文档批 tip）。**契约㉒ 首笔补登**：W126 收尾批 `b8ded6e` 双 run（Build `49454713226` / Secret `49454713365`，五 job success）与 `e361916` Secret 单 run `49457722408` 已入 w105 §五。
+
+> **CI 实况（W127 主批首推即绿）**：主批 `3b127d1` 双 run `49537037639`（Build，五 job 全 success）/ `49537037683`（Secret scan，success），`created` 2026-12-15T12:11:42Z；首推即绿（Unit tests 含 verify-manifests / @Test 对账 / number-reconcile / verify_spec_truth 与 Arch guard + Mutation selftest 全过）。收尾批本批 tip run 由下一波首笔补登记（契约㉒）；本行 commit 即 W127 **最终证据树**，由下一波 index `prev_final_evidence_tree` 承接。
