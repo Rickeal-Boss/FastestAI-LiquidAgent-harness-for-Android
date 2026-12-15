@@ -61,16 +61,12 @@ enum class GlassIconButtonShape { Circle, Capsule }
  *  2. `indication = null`：液态玻璃自带高光与内阴影，再叠一层 M3 ripple 就成了
  *     "原生按钮贴玻璃纸"。**不要**改回 `LocalIndication.current`。
  *
- * ## [pressOnly]：顶栏专用形态
+ * ## [pressOnly]：免玻璃形态（按钮拆开后已无生产命中）
  *
- * 顶栏图标**位于 [GlassTopBar] 自己的玻璃之上**，再叠一层玻璃会有两个问题：
- *  1. 玻璃叠玻璃 → 观感浑浊；
- *  2. 复现 [GlassTopBar] 记录过的"镜面高光从边缘溢出、盖住标题文字和 action 图标"。
- *
- * 所以 `pressOnly = true` 时**不挂 `liquidGlass`**，只保留交互层：
- * [InteractiveHighlight.modifier]（触摸点高光）+ `gestureModifier`（手势源）
- * + 跟手形变。用户得到的反馈是"按下去这块玻璃跟着手指动、落点亮起来"，
- * 而不是"又贴了一块玻璃"。
+ * 历史上顶栏图标位于 [GlassTopBar] 自己的整条玻璃之上，再叠一层会浑浊，故提供
+ * 本形态跳过玻璃。**按钮拆开 v2（用户裁决）后顶栏不再有容器玻璃**，图标按钮各自
+ * 独立挂玻璃，生产代码已无 `pressOnly = true` 命中；参数保留作退化 / 实验逃生口，
+ * 默认 `false`。
  *
  * ## 退化路径
  *
@@ -91,7 +87,7 @@ enum class GlassIconButtonShape { Circle, Capsule }
  * @param containerColor 容器底色。非空时铺一层实色，并**自动关闭玻璃** ——
  *   本项目强调色不透明（`accent` alpha = FF），玻璃会被完全盖住，叠了只是白付开销。
  *   发送按钮这类"强调色实心圆"用它：保留强调色的可操作性暗示，同时拿到跟手形变。
- * @param pressOnly 见上。顶栏图标传 `true`。
+ * @param pressOnly 见上。按钮拆开后生产代码已无 `true` 命中；保留作逃生口。
  */
 @Composable
 fun GlassIconButton(

@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.feature.chat
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -18,16 +19,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.GlassIconButton
+import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassThinkingIndicator
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalGlassColors
+import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.design.liquidGlass
 
 /**
  * 对话页顶栏：标题 + 端点副标题，右侧「轮次指示器 → 溢出菜单 → 沙箱 → 新对话」。
  *
- * 图标一律 `pressOnly = true`（贴在顶栏自己的玻璃上，再叠一层会浑浊）；刻意不做居中标题
- * （右侧 actions 恒有沙箱键、生成中还有宽度可变的轮次指示器，居中会把标题挤向左侧）。
+ * 按钮拆开 v2（用户裁决）后：顶栏不再有整条容器玻璃，图标按钮各自是独立圆玻璃
+ * （[GlassIconButton] 默认 ULTRA_THIN），与标题条留 8dp；轮次指示器不是按钮，
+ * 补一块独立薄玻璃胶囊保持同一语言。刻意不做居中标题（右侧 actions 恒有沙箱键、
+ * 生成中还有宽度可变的轮次指示器，居中会把标题挤向左侧）。
  *
  * 所有入口的共用纪律：回调为 null = 宿主不提供该能力 ⇒ 不摆一个点了没反应的图标 / 菜单项。
  *
@@ -69,15 +76,27 @@ internal fun ChatTopBar(
                     contentDescription = stringResource(R.string.chat_open_drawer),
                     onClick = open,
                     contentColor = colors.onGlassMuted,
-                    pressOnly = true,
                 )
             }
         },
         actions = {
             if (isStreaming && maxRounds > 0) {
-                GlassThinkingIndicator(
-                    label = stringResource(R.string.chat_round_indicator, round, maxRounds),
-                )
+                // 顶栏拆开后 actions 区没有容器玻璃：思考指示器不是按钮，补一块
+                // 独立薄玻璃胶囊与按钮同语言（裸浮在内容上会与玻璃段不协调）。
+                Box(
+                    modifier = Modifier
+                        .liquidGlass(
+                            material = GlassMaterial.ULTRA_THIN,
+                            capsule = true,
+                            cornerRadius = LocalGlassTokens.current.radiusFull,
+                            dispersion = false,
+                        )
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    GlassThinkingIndicator(
+                        label = stringResource(R.string.chat_round_indicator, round, maxRounds),
+                    )
+                }
             }
             if (onCompressContext != null || onOpenParams != null || onBranch != null ||
                 onReturnToParent != null
@@ -96,7 +115,6 @@ internal fun ChatTopBar(
                     contentDescription = stringResource(R.string.chat_sandbox),
                     onClick = onOpenSandbox,
                     contentColor = colors.onGlassMuted,
-                    pressOnly = true,
                 )
             }
             if (onNewConversation != null) {
@@ -105,7 +123,6 @@ internal fun ChatTopBar(
                     contentDescription = stringResource(R.string.chat_action_new_conversation),
                     onClick = onNewConversation,
                     contentColor = colors.onGlassMuted,
-                    pressOnly = true,
                 )
             }
         },
@@ -133,7 +150,6 @@ private fun ChatOverflowMenu(
             contentDescription = stringResource(R.string.chat_more_actions),
             onClick = { expanded = true },
             contentColor = colors.onGlassMuted,
-            pressOnly = true,
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (onCompressContext != null) {
