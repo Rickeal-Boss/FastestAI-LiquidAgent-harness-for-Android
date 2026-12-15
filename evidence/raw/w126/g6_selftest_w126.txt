@@ -1,0 +1,15 @@
+# g6 — arch-guard selftest（48 变异 case）
+wave = w126
+head = 05e7950
+at = 2026-12-15T01:31Z
+cmd = bash scripts/arch-guard-selftest.sh（独占，1669s）
+note = 52/52 PASS，rc=0。G1–G23 判据域变异自证全绿；「OK 独立控制成功不占 PASS 口径」
+形态与 W125 一致（48 case + 4 独立控制）。
+---
+arch-guard-selftest: head = 05e795092bfeb4bf3828c7d5d12195bd86794552  at = 2026-12-15T01:03:22Z
+================ arch-guard-selftest（48 个变异自证 case） ================
+PASS  G1    网络栈收口：core-model 里 import okhttp3（只许在 core-net）
+（中略：48 case 逐条 PASS，全量见 _scratch/w126/selftest.log）
+PASS  G9    模块数一致：caps 审阅基线缺失 ⇒ SELF_FAULT（fail-closed）
+-------------------------------------------------------------------
+selftest: 52/52 PASS  （1669s）

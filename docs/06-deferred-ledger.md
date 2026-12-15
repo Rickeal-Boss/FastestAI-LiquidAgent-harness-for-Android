@@ -2446,3 +2446,92 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > 回填）。三术语：BASE = `2d4cc3d` / 代码树 = 主批 commit / 最终证据树 = 收尾批 commit。
 > 承接链（⑯-c）：本波 index `prev_final_evidence_tree` = BASE = `2d4cc3d`（W124 终批，纯 docs ⇒
 > 仅 Secret run `49148878285` success，公开 API 实取 completed/success/push）。
+
+### W126 段（2026-12-15）— UI 大改波（结构改动批）+ W125 外审功能小件收口
+
+> **波次定性**：用户字面「现在启动 W126 UI大改波（已探路）；老规矩 W125 的外审报告（四份），
+> 忽略上一次的治理层问题（已告知外审），现在专注于 UI 改造；切 Tab 变两次点击可接受，面板展开后
+> 不自动收起可接受但滑动对话框看上下文则自动收，玻璃参数使用三个预设档可供调节（通透/均衡/浓郁）；
+> 老规矩进行本地功能 adb 调试……老规矩推仓库及 CI 构建……收尾契约验收物」。**UI 结构批**：
+> 探路件 W126 三件（⑩ LiquidPopup + stretch AGSL / ① 端点抽屉两段式 / ③ 抽屉动画自绘壳）
+> + ⑦ 三预设档 + W125 外审功能小件（判据 + KDoc）。.kt 新增 **+1349 / 删除 −205 / 净增 +1144**，
+> `@Test` 1145 → **1172**（+27），Python 单测 **203**（持平）。
+
+> **门禁处置（显式越过，W125 同款续用）**：台账「UI 大改放行门禁 = A–E 全类核销」现仍 ⛔。
+> 用户字面「现在启动 W126 UI大改波（已探路）」构成**路径 B 显式越过**——按「显式越过」形态落账、
+> 门禁条目维持可见，**不写成已核销**。
+
+> **批A ⑩ LiquidPopup + stretch AGSL**：新组件 `core-design/popup/LiquidPopup.kt`（锚点 blob
+> 双轴弹簧展开：纵向先行 40ms / 欠阻尼 0.7 / 横向追赶；内容 late-fade smoothstep 0.35 起；
+> reduceMotion 跳变；点外收起；TransformOrigin 锚点由 onGloballyPositioned 实测，首帧中心兜底）+
+> `StretchRuntimeShader.kt`（Flutter 官方 Apache-2.0 `stretch_effect` 近逐字 AGSL 翻译；
+> `u_max_stretch_intensity` 恢复源未参与运算如实保留声明；minSdk 31 < 33 走 liquid public
+> `isRuntimeShaderSupported()` 门控降级，不造第二套封装）。判据 `LiquidPopupTest` 7 条表驱动。
+> **⑩ 本波为基建、无调用方**（探路件顺序依赖：⑩ 先落、①② 接线后续波），blob 逐帧 / shader 编译
+> 正控随接线波行使，如实登记。
+
+> **批B ① 端点抽屉两段式**：新文件 `feature-chat/ModelEndpointSheet.kt`——一段端点列表
+> （4 端点 + 选中态），切换**走 W7 守卫**（`evaluateSwitch` + `sessionFootprint`，BLOCKED 硬拦 /
+> CONFIRM 二次确认，与 `SettingsViewModel.guardSwitch` 同构不复制状态机，确认框局部 remember
+> 不进 ViewModel state）；二段思考强度**只读回显**（`carriesEffort()` false 置灰说明，编辑留设置页，
+> 如实登记边界）+ 上下文档位 6 档（G6 镜像设置页 presets，注释同源）。入口 = 输入栏下角模型名徽标
+> （截图#5 形态），ChatInputSlot → ChatBottomArea → ChatInputBar 四层穿参；`ChatRoute` 拆独立文件
+> （AppNavHost 349 → 261 行，350 单文件 cap 内）。**真机缺陷拦截一处**：二段 actions 三按钮挤压
+> 「完成」成省略号（截图实锤）→ compact contentPadding + 短文案 → 复测三按钮完整。
+
+> **批C ③ 自绘抽屉壳**：M3 `ModalNavigationDrawer` → `core-overlay/LiquidDrawerShell.kt`
+> （M3 `rememberDrawerState` 不暴露动画 spec ⇒ 自绘）：220ms ease（v3 蓝本 0.2-0.24s 无过冲）+
+> `detectHorizontalDragGestures` 跟手（关闭态仅左缘 40dp 起拖）+ scrim 随进度渐入 +
+> `withFrameNanos` 逐帧回写 offset（壳层模糊进度逐帧跟随）+ `animGen` 防动画叠加；
+> `blurProgress` 与旧壳 **NaN 兜 0 逐字节同语义**（返回键 / 菜单键语义保持）。
+> `AppScaffold` 换壳净 −6 行（347 → 341）。判据 `LiquidDrawerShellTest` 9 条。
+
+> **批D ⑦ 玻璃三预设档（用户字面裁决）**：`GlassMaterialPreset` 枚举——**乘算因子表**而非第二张
+> 参数表（BALANCED 全 1.0 = W125 标定值**零回归**；通透 blur×0.7/refraction×1.25/alpha×0.8/
+> border×0.9；浓郁 ×1.35/×0.85/×1.25/×1.1）+ coerce 安全区间；`GlassMaterials.of()` **唯一出口**
+> 乘算 + BALANCED 快速路径（调用点零改动）；`GlassPresetOverride` 进程级（`GlassBackdropBlurOverride`
+> 同款结构、setter 避 JVM 签名冲突）。`SettingsRepository.glassPreset`（DataStore，agentMode 同款
+> 字符串形态 + 非法值回落）；设置页「外观」GlassCard + GlassSegmented 三档；SettingsViewModel
+> **双写**（DataStore 持久 + override 即时）；MainActivity 启动读回灌 override。**veil 参数族随档**
+> （blurK/alphaK；VeilHeight 几何不乘）——ChatScreen 顶落点 + AppScaffold 底落点读 override 乘算。
+> 真机：三档切换 / 默认 BALANCED / **重启后持久档保持（读回链路 ✅）** / 全局生效 / veil 随档对比。
+
+> **批E W125 外审功能小件**：`veilBudgetAllows` 升 internal + `VeilBudgetAllowsTest` 六态边界
+> （三处同源 KDoc 注记）；`ProgressiveVeilFalloffTest` 表驱动 5 条（端点/斜率/中点/单调/钳制）；
+> ⑤ KDoc「60fps 逐帧实测」→「探路阶段实测」（P3-3 订正）。**P1-1 挂起窗口 + P2-1 三步互斥 ⛔ 本波
+> 不收**（涉 `ConversationOps` 500 顶格 + `SessionStore` 互斥语义重排，独立成波），如实挂账。
+
+> **派单纪律（本波实况）**：三席派单（solution-strategist / android-developer / android-developer-c）
+> **全部 429 零落盘** ⇒ W118 纪律，主理人接手全部实现。期间**越界成员**写入 GlassTopBar / ChatTopBar /
+> LiquidDialog「按钮拆分」系列（不在批结构），经**用户人工指令「恢复源码及不改」**还原，diff 存档
+> 仓外（不入仓）。**守卫两次真实承重**：G11 三方法超 120（拆 EndpointBadge / AttachMenu /
+> SwitchConfirmDialog / AppearanceCard / ContextCard）；G10 feature-chat 超 10（KDoc 压缩至
+> **3516/3520 余 4**）——拆方法不是加注释。
+
+> **批6 闸门与证据链**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（**45572/46000 余 428**；
+> `feature-chat` **3516/3520 余 4**、`core-design` 8570/12600、`core-overlay` 722/900、
+> `AppScaffold.kt` 341/350 余 9）；fulltest **1172/0/0/0**（EXPECTED_TESTS '1172' 同笔，
+> 1145 + LiquidPopup 7 + LiquidDrawerShell 9 + VeilBudgetAllows 6 + ProgressiveVeilFalloff 5）；
+> selftest **52/52 PASS**（独占）；build APK **71043048** B `962fda910deaeb08370dc1e579f0fadf716f9059d7011257cf3a5c08c3022582`
+> （装机 `pm path` → `exec-out cat` → sha256 逐字节一致）；w55 rc=0（22 认领持平）；w46 三路 0
+>（scanned=2131）；verify manifests=68 rows=876 rc=0；Python 单测 203 条；功能占比：新增行分类 **960/1349 = 71.2%** ✅（本波 ≥70%
+> 达标），累计 ⚠️ 不代裁。真机（g5）：8 张脱敏截图 + journal 尾 6 行（形态安全）+ 全行使清单；
+> 未回灌整段 logcat、未回灌凭据 / 未打码账号字段；MSYS 路径转换事故产生的含本机路径截图**未入仓**。
+
+> **未行使（如实）**：⑩ LiquidPopup / StretchRuntimeShader 本波无调用方（blob 逐帧 / shader 编译正控
+> 未行使）；② 「点面板外收起」未获决定性正控（tap 三次均命中面板项触发选中回填；面板关闭语义已由
+> 「选中后关闭」证实）；⑤ 两轴对称性未高速录屏复测；抽屉 220ms 动画中间帧未捕到（打开态 + 关闭路径
+> 证实）；`frozen=true` / 平板拦截 / IME 下 veil 几何沿 W125 未测面维持；① 思考强度档位编辑留设置页。
+> ≥70% 累计周期 / 截止波 / 补救待字面；销账三件套 / 隐私重写 / A5 / policy.yaml 格式等挂账维持 OPEN、
+> 零销账。**④ 交互裁决登记（ⓓ→ⓐ，本波不实施）**：切 Tab 变两次点击可接受；面板展开后不自动收起
+> 可接受，但滑动对话框看上下文则自动收。
+
+> **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、
+> **45572/46000（余 428）**；`fulltest` **1172/0/0/0**（= EXPECTED_TESTS '1172' 同笔）；selftest 全套
+> **52/52**（独占）；`w55` rc=0（22 认领持平）；`w46` 三路 0（scanned=2131）；APK **71043048** B；
+> Python 单测 **203** 条；功能占比：新增行 960/1349 = 71.2%。
+
+> **CI push 结构**：主批（代码 + 证据 + 派单/验收/台账/index/numbers + build.yml 常量）→ 收尾批
+>（绿纸 + spec 指纹回填）。三术语：BASE = `952014a` / 代码树 = 主批 commit / 最终证据树 = 收尾批 commit。
+> 承接链（⑯-c）：本波 index `prev_final_evidence_tree` = BASE = `952014a`（W125 收尾批，
+> Build `49281575534` / Secret `49281575495` 双 success，公开 API 实取）。
