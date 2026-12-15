@@ -64,9 +64,10 @@ class TiltTransitionTest {
     }
 
     @Test
-    fun tiltMagnitudeWithinAgreedRange() {
-        // 用户字面：18°~26° 区间接受，起步取中值 22°。
-        assert(TiltSpec.TILT_MAX_DEG in 18f..26f) { "TILT_MAX_DEG 越出用户接受区间" }
+    fun tiltMagnitudeStartsAtMiddleValue() {
+        // 用户字面接受 18°~26° 区间，起步取中值 22°；区间本身是文档不是判据
+        // （`in 18..26` 对常量恒真，删去避免装饰句；判别力由下面 assertEquals 钉死具体值）。
+        // 变异：把 TILT_MAX_DEG 改成 40f ⇒ 本条必红。
         assertEquals("起步取中值 22°", 22f, TiltSpec.TILT_MAX_DEG, 0f)
     }
 
