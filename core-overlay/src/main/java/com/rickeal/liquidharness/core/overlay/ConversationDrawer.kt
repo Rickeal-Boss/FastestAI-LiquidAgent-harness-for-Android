@@ -38,7 +38,6 @@ import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.LiquidGlassSurface
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
-import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.design.asOverlayColors
 
 /**
@@ -95,7 +94,8 @@ private val inMemoryEntries = listOf(
  *    回到当前这条对话」—— 所以它和点会话行走同一个回调，不编造一个"新建"的假动作；
  *  - 「空间(N)」：无云端空间概念，本仓也没有沙箱目录 → **整块删除**，不摆一个点不动的入口。
  *
- * 抽屉本体走液态玻璃（[LiquidGlassSurface]），内容全部由调用方注入的回调驱动 ——
+ * 抽屉本体走液态玻璃（[LiquidGlassSurface]，header / 列表两段，「新建会话」按钮
+ * 独立胶囊夹在两段之间 —— 按钮拆开 v2 用户裁决），内容全部由调用方注入的回调驱动 ——
  * 这里不认识导航、不认识 AppContainer，方便单独审视。
  *
  * W70 迁入 :core-overlay：`internal` 改 `public`（跨模块），文案走本模块自己的 R；
@@ -111,94 +111,129 @@ fun ConversationDrawer(
     // glassShadow、accent 不被 copy 触碰。嵌套组件在自身组合期读 LocalGlassColors，
     // 由下面的 CompositionLocalProvider 继承。
     val colors = LocalGlassColors.current.asOverlayColors()
-    val tokens = LocalGlassTokens.current
 
-    LiquidGlassSurface(
+    // 按钮拆开 v2（用户裁决）：抽屉玻璃收窄为 header / 列表两段，「新建会话」是
+    // 独立胶囊（header 下方），与两段玻璃各留 8dp —— 玻璃容器不再承载按钮。
+    Column(
         modifier = Modifier
             .fillMaxHeight()
-            .width(DRAWER_WIDTH),
-        material = GlassMaterial.THICK,
-        // 贴左缘、通顶到底的抽屉：直角，不做胶囊。
-        cornerRadius = 0.dp,
-        contentPadding = PaddingValues(0.dp),
-        // 覆盖层面板：柔化白描边与高光，消除深色面板上的"白框"隔开感。
-        overlayPanel = true,
+            .width(DRAWER_WIDTH)
+            // 吃掉抽屉内**空白区**的点击：玻璃面没传 onClick ⇒ 没有 pointerInput 节点，
+            // 点击会穿透到壳层遮罩上，而遮罩的 onClick 就是「关抽屉」⇒ 空白处点一下
+            // 会误关。空 onClick 只为占住这个节点；子项（会话行 / 按钮）先命中，不受影响。
+            .clickable(
+                interactionSource = null,
+                indication = null,
+                onClick = {},
+            ),
     ) {
-        // 覆盖层 scrim：alpha 由 GlassConfig.overlayOpacity 驱动。
-        // 插在表面绘制之后、内容之前：matchParentSize 不占布局测量，纯视觉压暗。
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    colors.glassShadow.copy(alpha = LocalGlassConfig.current.overlayOpacity),
-                ),
-        )
-        CompositionLocalProvider(LocalGlassColors provides colors.asOverlayColors()) {
-            Column(
+        LiquidGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            material = GlassMaterial.THICK,
+            // 贴左缘、通顶的抽屉：直角，不做胶囊（两段同形态）。
+            cornerRadius = 0.dp,
+            contentPadding = PaddingValues(0.dp),
+            // 覆盖层面板：柔化白描边与高光，消除深色面板上的"白框"隔开感。
+            overlayPanel = true,
+        ) {
+            // 覆盖层 scrim：alpha 由 GlassConfig.overlayOpacity 驱动（每段各一份）。
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    // 吃掉抽屉内**空白区**的点击：LiquidGlassSurface 没传 onClick ⇒ 没有
-                    // pointerInput 节点 ⇒ 点击会穿透到 M3 的遮罩上，而遮罩的 onClick 就是
-                    // 「关抽屉」⇒ 在空白处点一下会误关。空 onClick 只为占住这个节点。
-                    // 子项（会话行 / 按钮）先命中，不受影响。
-                    .clickable(
-                        interactionSource = null,
-                        indication = null,
-                        onClick = {},
+                    .matchParentSize()
+                    .background(
+                        colors.glassShadow.copy(alpha = LocalGlassConfig.current.overlayOpacity),
                     ),
-            ) {
-                DrawerHeader(colors = colors)
-                GlassButton(
-                    text = stringResource(R.string.drawer_new_conversation),
-                    onClick = onNewConversation,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = null,
-                            tint = colors.onGlass,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                )
-                Spacer(Modifier.height(tokens.gapMd))
-                Text(
-                    text = stringResource(R.string.drawer_section_conversations),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onGlassMuted,
-                    modifier = Modifier.padding(start = 20.dp, bottom = 4.dp),
-                )
-                if (inMemoryEntries.isEmpty()) {
+            )
+            DrawerHeader(colors = colors)
+        }
+        Spacer(Modifier.height(8.dp))
+        DrawerNewConversationButton(onNewConversation = onNewConversation, colors = colors)
+        Spacer(Modifier.height(8.dp))
+        LiquidGlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            material = GlassMaterial.THICK,
+            cornerRadius = 0.dp,
+            contentPadding = PaddingValues(0.dp),
+            overlayPanel = true,
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        colors.glassShadow.copy(alpha = LocalGlassConfig.current.overlayOpacity),
+                    ),
+            )
+            CompositionLocalProvider(LocalGlassColors provides colors.asOverlayColors()) {
+                Column(modifier = Modifier.fillMaxSize()) {
                     Text(
-                        text = stringResource(R.string.drawer_empty_title),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onGlassSubtle,
-                        modifier = Modifier.padding(start = 20.dp, top = 8.dp),
+                        text = stringResource(R.string.drawer_section_conversations),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onGlassMuted,
+                        modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp),
                     )
-                    Spacer(Modifier.weight(1f))
-                } else {
-                    LazyColumn(modifier = Modifier.weight(1f)) {
-                        items(inMemoryEntries) { entry ->
-                            DrawerEntryRow(
-                                entry = entry,
-                                onClick = onOpenCurrentConversation,
-                            )
+                    if (inMemoryEntries.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.drawer_empty_title),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onGlassSubtle,
+                            modifier = Modifier.padding(start = 20.dp, top = 8.dp),
+                        )
+                        Spacer(Modifier.weight(1f))
+                    } else {
+                        LazyColumn(modifier = Modifier.weight(1f)) {
+                            items(inMemoryEntries) { entry ->
+                                DrawerEntryRow(
+                                    entry = entry,
+                                    onClick = onOpenCurrentConversation,
+                                )
+                            }
                         }
                     }
+                    Text(
+                        text = stringResource(R.string.drawer_persistence_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onGlassSubtle,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                    )
                 }
-                Text(
-                    text = stringResource(R.string.drawer_persistence_note),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onGlassSubtle,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                )
             }
         }
+    }
+}
+
+/**
+ * 「新建会话」独立胶囊（按钮拆开 v2 用户裁决位置：header 下方，与两段玻璃各留 8dp）。
+ *
+ * 独立成函数的理由：① G11；② GlassButton 内部自读 LocalGlassColors（主窗口深字族），
+ * 按钮移出原整块 provider 后需在深色抽屉面板上单独补白族 —— DrawerHeader 走参数色、
+ * 列表段有自己的 provider，均不受影响。
+ */
+@Composable
+private fun DrawerNewConversationButton(
+    onNewConversation: () -> Unit,
+    colors: com.rickeal.liquidharness.core.design.GlassColorScheme,
+) {
+    CompositionLocalProvider(LocalGlassColors provides colors.asOverlayColors()) {
+        GlassButton(
+            text = stringResource(R.string.drawer_new_conversation),
+            onClick = onNewConversation,
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = null,
+                    tint = colors.onGlass,
+                    modifier = Modifier.size(18.dp),
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        )
     }
 }
 

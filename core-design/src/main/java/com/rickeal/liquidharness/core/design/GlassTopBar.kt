@@ -21,30 +21,32 @@ import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.liquid.interactive.InteractiveHighlight
 
 /**
- * 悬浮玻璃顶栏（iOS 27 风格：栏是"浮"在内容上的一块玻璃，不是一条实色横条）。
+ * 悬浮玻璃顶栏（iOS 27 风格）—— **按钮拆开 v2（用户裁决）**后的分段形态：
  *
- * **刻意保持全宽、不改成胶囊**：顶栏横跨整个屏幕宽度，做成胶囊（两端半圆）会把
- * 标题和 actions 挤到圆角里。这里用 `radiusFull`（999dp）让上下边缘圆到半高，
- * 观感上已经是"浮起来的一条玻璃"，不需要胶囊。
+ *  - 导航图标与 actions 按钮各自是**独立圆玻璃**（[GlassIconButton] 自带
+ *    ULTRA_THIN），与任何玻璃容器之间留 8dp 空隙 —— 玻璃容器不再承载按钮，
+ *    「玻璃叠玻璃 → 边缘浑浊、按钮描边被容器吞掉」从结构上消失；
+ *  - 只有**标题段**保留一整块玻璃条（`weight(1f)`），材质 / 折射 / 按压高光
+ *    与旧整条一致；上下边缘用 `radiusFull` 圆到半高，观感仍是"浮起的一条"；
+ *  - 顶栏/标题条间隙 8dp（用户裁决值），actions 按钮之间同为 8dp。
  *
- * ## 标题对齐（[titleAlignment]，Wave 24）
+ * ## 标题对齐（[titleAlignment]）
  *
  * 默认 [Alignment.Start]，与历史行为**完全一致**（签名向后兼容，旧调用点零改动）。
  * 有返回钮、左右两侧图标宽度相近的页面可传 [Alignment.CenterHorizontally]。
  *
- * **已知局限（available-region 居中，不是屏幕绝对居中）**：标题在 `weight(1f)` 的
- * 可用区里居中，而该可用区 = 顶栏内宽 − 左侧 navigationIcon 槽 − 右侧 actions 槽。
- * 两侧槽宽不等时，可用区中心会偏离屏幕几何中心（偏差 ≈ |左槽−右槽| / 2）。因此：
- *  - **ChatScreen 不居中**：右侧 actions 恒有「参数 + 新对话」（生成中还多一个
- *    「N/M 轮」指示器，宽度可变），而左侧 navigationIcon 只有 1 个图标（48dp）。
- *    两侧显著不等宽，居中会让标题被挤向左侧、并可能与 actions 贴在一起。
- *  - **ModelsScreen 不居中**：该页 `navigationIcon = null`（左槽 0dp），右侧有 1 个
- *    刷新 action（48dp）。可用区整体左移，若居中则标题落在屏幕中线左侧，与下方
- *    双列网格的左对齐锚点不一致；保持 Start 更稳。
+ * **已知局限（保留，如实声明）**：标题条仍是 `weight(1f)` 可用区，其中心 =
+ * 顶栏内宽 − 左槽 − 右槽的中点；两侧槽宽不等时仍偏离屏幕几何中心。拆开改变的是
+ * 视觉分组（标题在自己的玻璃条内自洽），不是这个几何事实：
+ *  - **ChatScreen 不居中**：右侧 actions 恒有「轮次指示器 + 溢出菜单 + 沙箱 +
+ *    新对话」（生成中指示器宽度可变），左侧只有 1 个图标；两侧显著不等宽，
+ *    居中会让标题被挤向左侧。
+ *  - **ModelsScreen 不居中**：左槽 0dp、右侧 1 个刷新 action，可用区整体左移；
+ *    保持 Start 与下方双列网格的左对齐锚点一致。
  *
  * 两处偏离均经实读调用点确认（见 `ChatScreen.kt:180`、`ModelsScreen.kt:111`）。
  *
- * @param titleAlignment 标题（含 subtitle）在可用区内的横向对齐；默认 Start。
+ * @param titleAlignment 标题（含 subtitle）在标题条内的横向对齐；默认 Start。
  */
 @Composable
 fun GlassTopBar(
@@ -57,11 +59,9 @@ fun GlassTopBar(
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
-    // 顶栏恒定超薄材质：它是**功能层**（控制 / 导航 / 悬浮层），
-    // 见 GlassMaterial 文件头 KDoc 的豁免条款 —— 功能层不按"文本量"选档，
-    // 标题只有单行，也没有长文容器需要压光斑。
-    // （原实现有 scrollFraction → collapsed → THIN + 分隔线的折叠分支，
-    //   7 个调用点 0 处传参 ⇒ 该分支恒为 false，属死代码，已整链删除。）
+    // 标题条恒定超薄材质：它是**功能层**（控制 / 导航 / 悬浮层），见 GlassMaterial
+    // 文件头 KDoc 的豁免条款 —— 功能层不按"文本量"选档。按钮玻璃由 GlassIconButton
+    // 自带（ULTRA_THIN 圆玻璃），不在此处统一给。
     val material = GlassMaterial.ULTRA_THIN
     val animationScope = rememberCoroutineScope()
     // reduceMotion 必须进 remember key：只当参数传进去的话，用户在设置页翻开关时
@@ -80,63 +80,75 @@ fun GlassTopBar(
         Row(
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 6.dp)
-                .heightIn(min = tokens.topBarHeight)
-                .liquidGlass(
-                    material = material,
-                    cornerRadius = tokens.radiusFull,
-                    // 逐组件折射：顶栏比按钮大得多，折射带要给足才有厚度感
-                    // （对齐 Kyant0 LiquidBottomTabs 的 lens(24, 24)）。
-                    refractionHeight = 24.dp,
-                    refractionAmount = 24.dp,
-                    // 全宽大面积容器：色散 7 次采样扛不住，必须关。折射仍开。
-                    dispersion = false,
-                    // 触摸/拖动顶栏时玻璃"变实"（模糊减弱 + 折射增强 + 高光变亮）。
-                    pressProgress = { interactiveHighlight.pressProgress },
-                    layerBlock = pressLayerBlock(
-                        interactiveHighlight = interactiveHighlight,
-                        maxScale = 4.dp
-                    ),
-                )
-                // ⚠️ 刻意**不**挂 InteractiveHighlight 的高光修饰器，只挂 gestureModifier：
-                // 那个修饰器会在玻璃之后画一层**镜面高光**，半径 = min(w,h) * 0.9 ——
-                // 顶栏是全宽 × 56dp，半径算出来 ≈ 50dp，会从边缘溢出去盖住标题文字
-                // 和右侧 action 图标（drawWithContent 在玻璃之后绘制，压在内容之上）。
-                // 设置行（全宽 × 48dp）是同一类问题，见 GlassSettingRow 的注释。
-                .then(interactiveHighlight.gestureModifier)
-                .padding(horizontal = 10.dp),
+                .heightIn(min = tokens.topBarHeight),
+            // 按钮拆开：三段之间 8dp（用户裁决值，在 ≥6dp 空隙规则之上）。
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (navigationIcon != null) {
-                Box(modifier = Modifier.padding(end = 4.dp)) { navigationIcon() }
+                // 独立圆玻璃由内容自带（GlassIconButton 默认形态）；这里不再包玻璃，
+                // 也不再加 end padding —— 间隙由 spacedBy 统一。
+                Box { navigationIcon() }
             }
-            Column(
+            Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 6.dp),
-                horizontalAlignment = titleAlignment,
+                    .heightIn(min = tokens.topBarHeight)
+                    .liquidGlass(
+                        material = material,
+                        cornerRadius = tokens.radiusFull,
+                        // 标题条仍是顶栏最宽的玻璃段：折射带给足（对齐 lens(24, 24)）。
+                        refractionHeight = 24.dp,
+                        refractionAmount = 24.dp,
+                        // 大面积容器：色散 7 次采样扛不住，必须关。折射仍开。
+                        dispersion = false,
+                        // 触摸标题条时玻璃"变实"（模糊减弱 + 折射增强 + 高光变亮）。
+                        pressProgress = { interactiveHighlight.pressProgress },
+                        layerBlock = pressLayerBlock(
+                            interactiveHighlight = interactiveHighlight,
+                            maxScale = 4.dp
+                        ),
+                    )
+                    // ⚠️ 刻意**不**挂 InteractiveHighlight 的高光修饰器，只挂 gestureModifier：
+                    // 那个修饰器会在玻璃之后画一层**镜面高光**，半径 = min(w,h) * 0.9 ——
+                    // 标题条是宽扁段，半径算出来会从边缘溢出去盖住标题文字（旧整条时代
+                    // 的结论；拆开后条宽只小幅收窄，结论维持）。设置行同类问题见
+                    // GlassSettingRow 的注释。
+                    .then(interactiveHighlight.gestureModifier)
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onGlass,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = titleAlignment.toTextAlign(),
-                )
-                if (!subtitle.isNullOrBlank()) {
+                Column(
+                    // 占满标题条宽：titleAlignment（SettingsScreen 居中）需要剩余空间
+                    // 才生效——wrap content 的 Column 里对齐参数是空操作。
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                    horizontalAlignment = titleAlignment,
+                ) {
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onGlassSubtle,
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onGlass,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = titleAlignment.toTextAlign(),
                     )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onGlassSubtle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = titleAlignment.toTextAlign(),
+                        )
+                    }
                 }
             }
             if (actions != null) {
+                // 按钮各自独立玻璃（思考指示器在调用点补独立胶囊）；8dp 间距与
+                // 三段间隙同值。
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     content = actions,
                 )

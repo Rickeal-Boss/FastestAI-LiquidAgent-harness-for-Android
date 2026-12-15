@@ -2,11 +2,15 @@ package com.rickeal.liquidharness.core.design
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -44,6 +49,7 @@ import com.rickeal.liquidharness.core.design.liquid.drawBackdrop
 import com.rickeal.liquidharness.core.design.liquid.highlight.Highlight
 import com.rickeal.liquidharness.core.design.liquid.shadow.InnerShadow
 import com.rickeal.liquidharness.core.design.liquid.shadow.Shadow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -98,7 +104,9 @@ import kotlinx.coroutines.launch
  * @param dismissOnClickOutside 点击弹窗外部是否关闭。返回键恒可关闭。
  * @param actions 动作区。**回调参数 `dismiss` 必须用它关闭**（它先播完出场动画再
  *   真正 dismiss），否则调用方直接翻转自己的显隐 state 会让弹窗"瞬间消失"。
- *   动作区已被包进右对齐 Row（间距 10dp）—— 直接平铺按钮，不要再嵌套 Row。
+ *   动作区在玻璃面板**外**（按钮拆开 v2 用户裁决：独立玻璃胶囊 + 8dp 间隔 +
+ *   按钮组错峰淡入，见 [DialogActions]），包进右对齐 Row（间距 10dp）——
+ *   直接平铺按钮，不要再嵌套 Row。
  */
 @Composable
 fun LiquidDialog(
@@ -126,6 +134,8 @@ fun LiquidDialog(
     // 「覆盖层不透明度」）。在组合期取值——draw 阶段的 lambda 里不能读
     // CompositionLocal（不在组合上下文，读取点必须像这里一样前移）。
     val overlayOpacity = LocalGlassConfig.current.overlayOpacity
+    // 动作区错峰淡入要跟随无障碍开关（reduceMotion 直达）。
+    val reduceMotion = LocalGlassConfig.current.reduceMotion
     // 覆盖层背景深度模糊（2026-09-27 用户需求）的**登记令牌**。
     // 本弹窗跑在独立窗口里，没法模糊主窗口的背景 —— 只能在这里登记「我开着」，
     // 由 MainShell 那侧把整块背景糊上（OverlayBlurScope.SHELL）。
@@ -189,16 +199,12 @@ fun LiquidDialog(
             val radius = tokens.radiusXl
             val radiusPx = with(density) { radius.toPx() }
             val hasHeader = icon != null || title != null || subtitle != null
-            // W88 横屏修正：取窗口高 90%，留 10% 让遮罩仍可见（否则弹窗贴满上下边，
-            // 用户会以为整屏都是弹窗）。短内容弹窗触发不到，行为零变化。
-            @Suppress("ConfigurationScreenWidthHeight")
-            val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.9f)
 
-            LiquidDialogPanel(
+            // 面板 + actions 的总容器（外提见 [DialogShell]）。
+            DialogShell(
                 modifier = modifier,
                 radius = radius,
                 radiusPx = radiusPx,
-                maxDialogHeight = maxDialogHeight,
                 hasHeader = hasHeader,
                 icon = icon,
                 title = title,
@@ -207,6 +213,7 @@ fun LiquidDialog(
                 spec = spec,
                 overlayOpacity = overlayOpacity,
                 appear = appear,
+                reduceMotion = reduceMotion,
                 actions = actions,
                 onDismiss = { requestDismiss() },
                 content = content,
@@ -216,18 +223,16 @@ fun LiquidDialog(
 }
 
 /**
- * 弹窗面板：玻璃表面 + 头部 / 可滚内容 / 动作区。
- *
- * 外提的唯一理由是方法体积闸门 G11（原 `LiquidDialog()` 227 行 > 上限 120）。
- * 绘制层序与视觉参数**逐字未动**：drawBackdrop（表面）→ drawBehind（scrim）→
- * 内边距 → 内容。
+ * 弹窗总容器（外提理由：G11）：左右各 20dp、高度上限（W88，面板 + actions 整体
+ * ≤ 90% 窗口高）+ 玻璃面板 + 面板外动作区。覆盖层白族文字色 provider 在这层 ——
+ * 面板玻璃本体不读 LocalGlassColors（liquid 全链不读），content 与面板外的
+ * actions 都继承白族文本色。
  */
 @Composable
-private fun LiquidDialogPanel(
+private fun DialogShell(
     modifier: Modifier,
     radius: Dp,
     radiusPx: Float,
-    maxDialogHeight: Dp,
     hasHeader: Boolean,
     icon: ImageVector?,
     title: String?,
@@ -236,17 +241,107 @@ private fun LiquidDialogPanel(
     spec: GlassMaterialSpec,
     overlayOpacity: Float,
     appear: Animatable<Float, AnimationVector1D>,
+    reduceMotion: Boolean,
     actions: (@Composable (dismiss: () -> Unit) -> Unit)?,
     onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    // W88 横屏修正：取窗口高 90%，留 10% 让遮罩仍可见（否则弹窗贴满上下边，
+    // 用户会以为整屏都是弹窗）。短内容弹窗触发不到，行为零变化。
+    @Suppress("ConfigurationScreenWidthHeight")
+    val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.9f)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .heightIn(max = maxDialogHeight),
+    ) {
+        CompositionLocalProvider(LocalGlassColors provides colors.asOverlayColors()) {
+            LiquidDialogPanel(
+                modifier = Modifier.weight(1f, fill = false),
+                radius = radius,
+                radiusPx = radiusPx,
+                hasHeader = hasHeader,
+                icon = icon,
+                title = title,
+                subtitle = subtitle,
+                colors = colors,
+                spec = spec,
+                overlayOpacity = overlayOpacity,
+                appear = appear,
+                content = content,
+            )
+            if (actions != null) {
+                Spacer(Modifier.height(8.dp))
+                DialogActions(
+                    onDismiss = onDismiss,
+                    reduceMotion = reduceMotion,
+                    actions = actions,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 弹窗动作区（按钮拆开 v2 用户裁决）：独立玻璃胶囊按钮组，在玻璃面板**外**、
+ * 与面板留 8dp，右对齐；按钮组错峰淡入（面板先成形，延 50ms 后 180ms 淡入，
+ * reduceMotion 直达）。
+ *
+ * 单独成函数的理由：① G11；② 结构判据锚点 —— `actions` 的消费必须在
+ * `drawBackdrop` 面板函数之外（GlassSplitStructureTest 钉此形态）。
+ */
+@Composable
+private fun DialogActions(
+    onDismiss: () -> Unit,
+    reduceMotion: Boolean,
+    actions: @Composable (dismiss: () -> Unit) -> Unit,
+) {
+    val actionAlpha = remember { Animatable(0f) }
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            actionAlpha.snapTo(1f)
+        } else {
+            delay(50)
+            actionAlpha.animateTo(1f, tween(durationMillis = 180, easing = FastOutSlowInEasing))
+        }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { alpha = actionAlpha.value },
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+    ) {
+        // 把内部 dismiss 入口交给动作区：调用方用它关闭才能保住出场动画。
+        actions { onDismiss() }
+    }
+}
+
+/**
+ * 弹窗玻璃面板：头部 / 可滚内容（actions 已移到面板外，见 [DialogActions]）。
+ *
+ * 外提理由：方法体积闸门 G11 + 结构判据（actions 必须在 drawBackdrop 面板之外）。
+ * 绘制层序与视觉参数**逐字未动**：drawBackdrop（表面）→ drawBehind（scrim）→
+ * 内边距 → 内容。
+ */
+@Composable
+private fun LiquidDialogPanel(
+    modifier: Modifier,
+    radius: Dp,
+    radiusPx: Float,
+    hasHeader: Boolean,
+    icon: ImageVector?,
+    title: String?,
+    subtitle: String?,
+    colors: GlassColorScheme,
+    spec: GlassMaterialSpec,
+    overlayOpacity: Float,
+    appear: Animatable<Float, AnimationVector1D>,
     content: @Composable () -> Unit,
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            // 屏幕左右各留 20dp：玻璃只覆盖弹窗本体，不铺满全屏。
-            .padding(horizontal = 20.dp)
-            // 高度上限（见上）：短内容弹窗触发不到，行为零变化。
-            .heightIn(max = maxDialogHeight)
             .drawBackdrop(
                 backdrop = EmptyBackdrop,
                 shape = { RoundedCornerShape(radius) },
@@ -285,42 +380,24 @@ private fun LiquidDialogPanel(
             }
             .padding(20.dp),
     ) {
-        // 覆盖层文字恒白（UI-1019 Batch 1）：drawBackdrop 在 modifier 上，provider
-        // 放 Column 内不会碰到玻璃本体取色。向子树再提供一份，让 content / actions
-        // 里在自身组合期读 LocalGlassColors 的嵌套组件继承白族文本色。
-        CompositionLocalProvider(
-            LocalGlassColors provides colors.asOverlayColors(),
+        if (hasHeader) {
+            LiquidDialogHeader(
+                icon = icon,
+                title = title,
+                subtitle = subtitle,
+                colors = colors,
+            )
+        }
+        // 内容区可滚 + 弹性占位（W88）：超过上限时**只有内容区**滚动，
+        // 头部与 actions 恒在可视区内（这是"够不到按钮"的真正解法）。
+        // weight(fill = false)：内容短时保持原高度（不拉伸），长时吃掉剩余空间。
+        Box(
+            modifier = Modifier
+                .padding(top = if (hasHeader) 12.dp else 0.dp)
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
         ) {
-            if (hasHeader) {
-                LiquidDialogHeader(
-                    icon = icon,
-                    title = title,
-                    subtitle = subtitle,
-                    colors = colors,
-                )
-            }
-            // 内容区可滚 + 弹性占位（W88）：超过上限时**只有内容区**滚动，
-            // 头部与 actions 恒在可视区内（这是"够不到按钮"的真正解法）。
-            // weight(fill = false)：内容短时保持原高度（不拉伸），长时吃掉剩余空间。
-            Box(
-                modifier = Modifier
-                    .padding(top = if (hasHeader) 12.dp else 0.dp)
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                content()
-            }
-            if (actions != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-                ) {
-                    // 把内部 dismiss 入口交给动作区：调用方用它关闭才能保住出场动画。
-                    actions { onDismiss() }
-                }
-            }
+            content()
         }
     }
 }
