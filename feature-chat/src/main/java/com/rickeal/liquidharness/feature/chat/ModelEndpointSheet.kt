@@ -371,5 +371,5 @@ private fun capLabel(tokens: Int): String = when {
 private const val SECTION_ENDPOINTS = 0
 private const val SECTION_CONFIG = 1
 
-/** 上下文档位 presets：与设置页 ContextWindowRows 同一套（G6 镜像，改任一侧必须同步另一侧）。 */
+/** 上下文档位 presets：模型端点抽屉二段唯一入口（W129 设置页重复分组已移除）。 */
 private val CAP_PRESETS = listOf(32_000, 128_000, 192_000, 256_000, 512_000, 1_000_000)

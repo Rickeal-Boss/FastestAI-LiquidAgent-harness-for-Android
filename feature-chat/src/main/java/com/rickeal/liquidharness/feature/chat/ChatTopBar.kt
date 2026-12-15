@@ -37,6 +37,7 @@ import com.rickeal.liquidharness.core.design.popup.LiquidPopup
 
 /**
  * 对话页顶栏：标题 + 端点副标题，右侧「轮次指示器 → 溢出菜单 → 沙箱 → 新对话」。
+ * W129：标题 Liquid 胶囊即端点切换入口（原输入栏下角徽标已移除）。
  * 按钮拆开 v2（用户裁决）：图标按钮各自独立圆玻璃、与标题条留 8dp；回调 null = 不渲染该入口。
  * @param compressEnabled 在途 run 置 false（压缩会改写本次 run 已发出的历史副本）。
  */
@@ -57,6 +58,8 @@ internal fun ChatTopBar(
     onBranch: (() -> Unit)? = null,
     /** W123：回到父对话（分支单向门收口）。null = 无可回退父对话 ⇒ 不渲染菜单项。 */
     onReturnToParent: (() -> Unit)? = null,
+    /** W129：端点切换入口 = 顶部 Liquid 标题胶囊（点击开端点抽屉）。null = 宿主不提供。 */
+    onOpenEndpointPicker: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalGlassColors.current
@@ -64,6 +67,8 @@ internal fun ChatTopBar(
         title = title,
         subtitle = subtitle,
         modifier = modifier.statusBarsPadding(),
+        onTitleClick = onOpenEndpointPicker,
+        titleClickLabel = stringResource(R.string.chat_endpoint_picker),
         // 抽屉入口放在标题左侧：这是旧仓的位置，也是用户唯一能「看见」的入口
         // （只剩边缘滑手势 = 功能被藏起来）。
         navigationIcon = onOpenDrawer?.let { open ->

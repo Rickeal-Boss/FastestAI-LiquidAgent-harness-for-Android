@@ -13,10 +13,6 @@
     <string name="settings_glass_preset_translucent">通透</string>
     <string name="settings_glass_preset_balanced">均衡</string>
     <string name="settings_glass_preset_rich">浓郁</string>
-    <string name="settings_section_context">上下文窗口</string>
-    <string name="settings_context_hint">单次请求允许消耗的输入上限。档位越高，长上下文越能行使，单次费用也越高。</string>
-    <string name="settings_context_current">当前 %1$s</string>
-    <string name="settings_context_selected">已选</string>
 
     <!-- 设置首页行 -->
     <string name="settings_manage_endpoints">端点管理</string>

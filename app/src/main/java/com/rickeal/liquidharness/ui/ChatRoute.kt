@@ -110,7 +110,7 @@ internal fun ChatRoute(
         // W101/P1-2：走 ViewModel 的写口 —— 它同时刷新 `defaultMode` 缓存并写盘（此前直写
         // DataStore，`newConversation()` 读到的仍是 init 时的旧值）。
         onSetDefaultMode = viewModel::setDefaultMode,
-        // W126 批B：模型端点抽屉入口（徽标在输入栏下角）。
+        // W129：端点抽屉入口改到顶栏 Liquid 标题胶囊（ChatTopBar）。
         onOpenEndpointPicker = { showEndpointSheet = true },
     )
     if (showEndpointSheet) {

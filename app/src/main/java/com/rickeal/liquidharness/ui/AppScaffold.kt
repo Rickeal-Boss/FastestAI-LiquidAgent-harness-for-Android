@@ -33,6 +33,7 @@ import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.design.GlassWallpaper
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalDockLeadingInset
+import com.rickeal.liquidharness.core.design.LocalDockProgress
 import com.rickeal.liquidharness.core.design.LiquidTabDockState
 import com.rickeal.liquidharness.core.design.TabDockButtonSize
 import com.rickeal.liquidharness.core.design.rememberLiquidTabDockState
@@ -233,40 +234,34 @@ private fun ShellContent(
                 modifier = Modifier.fillMaxHeight(),
             )
         }
-        // 悬浮页签占位：底部 84dp = 条高 64 + 上下内边距 10×2（Bottom 形态锚定 TabDockHost
-        // 面板的 padding(vertical = 10.dp)，W127 批2d 起不再走 GlassNavBar）；
-        // 顶部 72dp = 64 + 4×2（Top 形态仍锚定 GlassNavBar 的 verticalPadding 4.dp）。
+        // 悬浮页签占位：底部 84dp = 条高 64 + 上下内边距 10×2（锚定 TabDockHost 面板）；
+        // 顶部 72dp = 64 + 4×2（Top 形态锚定 GlassNavBar 的 verticalPadding 4.dp）。
         CompositionLocalProvider(
-            LocalBottomBarOverlay provides
-                if (tabPlacement == TabBarPlacement.Bottom) 84.dp else 0.dp,
-            LocalTopBarOverlay provides
-                if (tabPlacement == TabBarPlacement.Top) 72.dp else 0.dp,
+            LocalBottomBarOverlay provides if (tabPlacement == TabBarPlacement.Bottom) 84.dp else 0.dp,
+            LocalTopBarOverlay provides if (tabPlacement == TabBarPlacement.Top) 72.dp else 0.dp,
         ) {
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                // ④（W127 批2c）：输入栏左缘让位通道 —— 仅 Bottom 形态提供（竖屏坞在输入栏
-                // 左下）；布局阶段现读坞进度（D1 方案 B：逐帧只失效 measure），收起时让出一个
-                // [TabDockButtonSize]、展开时归零。Rail / Top 形态提供 null（输入栏原样全宽）。
+                // W127 批2c：输入栏左缘让位（Bottom 提供，收起让出 48dp、展开归零；Rail/Top 为 null）。
                 val dockLeading: (() -> Float)? = if (tabPlacement == TabBarPlacement.Bottom) {
                     val collapsedPx = with(LocalDensity.current) { TabDockButtonSize.toPx() }
                     remember(dockState, collapsedPx) { { collapsedPx * (1f - dockState.progress) } }
                 } else {
                     null
                 }
-                CompositionLocalProvider(LocalDockLeadingInset provides dockLeading) {
+                // W129：底垫随坞展开进度抬升（布局阶段现读；无坞为 null）与左缘让位同步提供。
+                val dockProgress: (() -> Float)? = dockLeading?.let { { dockState.progress } }
+                CompositionLocalProvider(
+                    LocalDockLeadingInset provides dockLeading,
+                    LocalDockProgress provides dockProgress,
+                ) {
                     AppNavHost(
                         navController = navController,
                         container = container,
                         reduceMotion = reduceMotion,
                         recordBackdrop = recordBackdrop,
-                        // 抽屉入口：顶栏左侧菜单键。手势（边缘滑）也在，但只有手势
-                        // 等于「隐藏功能」—— 旧仓用户是靠那枚键发现抽屉的。
                         onOpenDrawer = onOpenDrawer,
                     )
                 }
-                // W125 批2（⑨⑪）：页签条**上缘**的渐进雾化带，采样既有 contentBackdrop ⇒ 零新增录制层；非空 ⟺
-                // enableBackdropBlur && 非 Rail。底缘垫 LocalBottomBarOverlay(84dp=条高64+上下10×2)：
-                // W127 批2d 起 Bottom 形态锚定 TabDockHost 面板几何（面板同高，垫值未动）。
-                // 排除对话页：其滚动内容在输入栏之上、根本不穿条，雾化带只会糊到固定控件（输入栏下半截）。
                 if (recordBackdrop != null && tabPlacement == TabBarPlacement.Bottom && selected != TopDestination.CHAT) {
                     // W126 批D：veil 参数族随玻璃预设档乘算（与 ChatScreen 顶落点同一套因子）。
                     val veilPreset = GlassPresetOverride.preset
@@ -275,20 +270,14 @@ private fun ShellContent(
                         edge = VeilEdge.Bottom,
                         tint = LocalGlassColors.current.glassTint,
                         blurMax = ProgressiveVeilDefaults.BlurMax * veilPreset.blurK,
-                        // W128：底缘带保底 0.16（通透档 0.128 时坞内标签不可读）。
                         tintAlpha = (ProgressiveVeilDefaults.TintAlpha * veilPreset.alphaK).coerceAtLeast(0.16f),
-                        // W128：遮盖带延伸覆盖坞带（原 padding(bottom=84dp) 在坞上方硬截断）。
                         veilHeight = LocalBottomBarOverlay.current + ProgressiveVeilDefaults.VeilHeight,
                         modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
                     )
                 }
-                // 页签条：底部（竖屏）= ④ 页签坞（单按钮 ↔ blob 面板，W127 批2d）；
-                // 顶部（横屏手机）= 常驻条（④ 收口不覆盖横屏，留真机波裁决）。
                 val onSelectTab: (Int) -> Unit = { index ->
                     val destination = TopDestination.entries[index]
-                    if (destination != selected) {
-                        navController.navigateTop(destination.route)
-                    }
+                    if (destination != selected) navController.navigateTop(destination.route)
                 }
                 if (tabPlacement == TabBarPlacement.Bottom) {
                     TabDockHost(

@@ -110,7 +110,6 @@ fun NavGraphBuilder.settingsGraph(
             onManageMemory = { navController.navigate(MemoryRoute.ROUTE) },
             onManageTools = onOpenTools,
             onManageSandbox = onOpenSandbox,
-            onSetContextWindow = viewModel::setMaxContextTokens,
             // 会话导入的落点是对话页的 ChatViewModel，而 feature ↛ feature 是 G6 硬边
             // ⇒ 与 onOpenTools 同一套做法：由外壳注入「解析好的消息该交给谁」。
             onImportSession = onImportSession,
@@ -134,7 +133,7 @@ fun NavGraphBuilder.settingsGraph(
             glassPreset = container.settings.glassPreset.collectAsStateWithLifecycle("").value,
             onSetGlassPreset = viewModel::setGlassPreset,
         )
-        // W7 切换守卫：档位切换的 BLOCKED 原因卡与放行二次确认（setMaxContextTokens 内判定）。
+        // W7 切换守卫：设为当前端点的 BLOCKED 原因卡与放行确认（W129 窗口档位入口已移出设置页）。
         SwitchDialogs(state = state, viewModel = viewModel)
     }
     // 子图拆分只为守 G11（单方法 ≤120 行）；路由语义不变，仍挂在同一个 graph 下。

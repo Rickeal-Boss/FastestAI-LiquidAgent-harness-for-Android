@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Stop
@@ -83,10 +82,6 @@ internal fun ChatInputBar(
     /** W16 后用户追加：可被 `@`/`/` 引用的 skill 名；输入以触发符开头时弹引用面板。 */
     skillNames: List<String> = emptyList(),
     onPickSkill: ((String) -> Unit)? = null,
-    /** W126 批B：模型端点抽屉入口（输入栏下角的模型名徽标）。null = 宿主不提供。 */
-    onOpenEndpointPicker: (() -> Unit)? = null,
-    /** 当前端点显示名（`ChatUiState.endpointLabel`）；null = 未配置端点。 */
-    endpointLabel: String? = null,
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
@@ -161,44 +156,6 @@ internal fun ChatInputBar(
                 onStop = onStop,
             )
         }
-        // W126 批B（①）：输入栏下角的模型名徽标（截图#5 形态：模型名 + 下拉箭头）。
-        // 低频入口压到输入框下方一条 24dp 细带，不与发送前最需要看到的内容争视觉带。
-        if (onOpenEndpointPicker != null) {
-            EndpointBadge(
-                label = endpointLabel,
-                onClick = onOpenEndpointPicker,
-            )
-        }
-    }
-}
-
-/** 输入栏下角的模型名徽标（W126 批B / ①）：模型名 + 下拉箭头，点击开端点抽屉。无 ripple（玻璃上贴塑料的既有口径）。 */
-@Composable
-private fun EndpointBadge(
-    label: String?,
-    onClick: () -> Unit,
-) {
-    val colors = LocalGlassColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // W128：随坞让位一起平移（与输入栏左缘对齐；原来停在 20dp 处错位 39dp）。
-            .dockLeadingInset()
-            .clickable(interactionSource = null, indication = null, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label ?: stringResource(R.string.chat_endpoint_none),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onGlassMuted,
-        )
-        Icon(
-            imageVector = Icons.Filled.ArrowDropDown,
-            contentDescription = stringResource(R.string.chat_endpoint_picker),
-            tint = colors.onGlassMuted,
-            modifier = Modifier.size(16.dp),
-        )
     }
 }
 

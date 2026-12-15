@@ -20,6 +20,7 @@ import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.LiquidBottomTabs
 import com.rickeal.liquidharness.core.design.LiquidTabDockState
 import com.rickeal.liquidharness.core.design.LocalGlassColors
+import com.rickeal.liquidharness.core.design.TabDockButtonBottomMargin
 import com.rickeal.liquidharness.core.design.TabDockPhase
 import com.rickeal.liquidharness.core.design.TabSpec
 import com.rickeal.liquidharness.core.design.liquid.Backdrop
@@ -83,7 +84,7 @@ internal fun TabDockHost(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .navigationBarsPadding()
-                        .padding(start = 14.dp, bottom = 10.dp)
+                        .padding(start = 14.dp, bottom = TabDockButtonBottomMargin)
                         .graphicsLayer { alpha = (1f - state.progress) },
                 )
             }

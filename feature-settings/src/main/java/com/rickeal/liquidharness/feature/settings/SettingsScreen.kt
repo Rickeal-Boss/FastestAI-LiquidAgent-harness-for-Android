@@ -48,8 +48,9 @@ import com.rickeal.liquidharness.core.model.ChatMessage
 
 /**
  * 设置首页（一级目的地，无返回钮；页签在 `:app` 外壳）。分组只列真实能力：端点 / 能力入口 /
- * 上下文档位 / 外观预设（W126 批D）/ 关于 / 诊断。无状态：数据来自 [SettingsUiState]，动作走回调。
+ * 外观预设（W126 批D）/ 关于 / 诊断。无状态：数据来自 [SettingsUiState]，动作走回调。
  * 回调 null = 本构建没有该页：不渲染行（不摆假入口）。
+ * W129：上下文窗口分组整体移除（与端点抽屉二段档位重复且 6 行玻璃渲染成本高）。
  */
 @Composable
 fun SettingsScreen(
@@ -62,7 +63,6 @@ fun SettingsScreen(
     onManageMemory: (() -> Unit)? = null,
     onManageTools: (() -> Unit)? = null,
     onManageSandbox: (() -> Unit)? = null,
-    onSetContextWindow: ((Int) -> Unit)? = null,
     onImportSession: ((List<ChatMessage>) -> Unit)? = null,
     onSetCompressContext: ((Boolean) -> Unit)? = null,
     /** W8：定稿气泡 Markdown 渲染（单一真值源 = DataStore，由 SettingsRoute collect 注入）。 */
@@ -133,10 +133,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            ContextCard(
-                current = state.maxContextTokens,
-                onPick = onSetContextWindow,
-            )
             // W126 批D：玻璃质感三预设档（互斥单值；写 DataStore + 进程 override 双写）。
             if (onSetGlassPreset != null) {
                 AppearanceCard(
@@ -206,27 +202,8 @@ private fun SettingsHeader(
     )
 }
 
-/** 上下文窗口档位分组。独立成函数守 G11（SettingsScreen 主函数曾到 127 行）。 */
+/** 外观分组（W126 批D）：玻璃质感三预设档。独立成函数守 G11（SettingsScreen 主函数曾到 145 行）。 */
 @Composable
-private fun ContextCard(
-    current: Int,
-    onPick: ((Int) -> Unit)?,
-) {
-    GlassCard(contentPadding = PaddingValues(14.dp)) {
-        Column {
-            GroupTitle(stringResource(R.string.settings_section_context))
-            Text(
-                text = stringResource(R.string.settings_context_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-            ContextWindowRows(current = current, onPick = onPick)
-        }
-    }
-}
-
-/** 外观分组（W126 批D）：玻璃质感三预设档。独立成函数守 G11（SettingsScreen 主函数曾到 145 行）。 */@Composable
 private fun AppearanceCard(
     presetIndex: Int,
     onPick: (Int) -> Unit,
@@ -408,47 +385,4 @@ private fun ValueText(text: String) {
         style = MaterialTheme.typography.labelMedium,
         color = colors.onGlassSubtle,
     )
-}
-
-/**
- * 上下文窗口档位（W4）。
- *
- * ## 为什么是六个档位而不是一个输入框
- *
- * 这个数字直接决定单次请求的**费用上限**（1M 档在 $0.15/M 的端点上约 ¥1/次）。
- * 自由输入框会让用户在不知道代价的情况下填一个七位数；六个档位把「能力 / 代价」
- * 的取舍摊开在选择面上，且每个档位都能被截图核对。
- * （W7 用户追加：192K / 256K 两档 —— 免费节点常见声明窗口落在 128K–512K 之间，
- * 原四档跨度过粗。）
- *
- * 当前档位用「已选」标出而不是高亮整行：`GlassSettingRow` 没有选中态，
- * 为一个只在此处用到的样式再加一套行样式不划算。
- */
-@Composable
-private fun ContextWindowRows(current: Int, onPick: ((Int) -> Unit)?) {
-    val presets = listOf(32_000, 128_000, 192_000, 256_000, 512_000, 1_000_000)
-    presets.forEachIndexed { index, value ->
-        GlassSettingRow(
-            title = windowLabel(value),
-            modifier = if (index == 0) Modifier else Modifier.padding(top = 8.dp),
-            subtitle = if (value == current) {
-                stringResource(R.string.settings_context_current, windowLabel(value))
-            } else {
-                null
-            },
-            enabled = onPick != null,
-            onClick = onPick?.let { pick -> { pick(value) } },
-            trailing = if (value == current) {
-                { ValueText(stringResource(R.string.settings_context_selected)) }
-            } else {
-                null
-            },
-        )
-    }
-}
-
-/** `32000 -> 32K`、`1000000 -> 1M`。纯 ASCII，不做本地化（单位不随语言变）。 */
-private fun windowLabel(tokens: Int): String = when {
-    tokens >= 1_000_000 -> (tokens / 1_000_000).toString() + "M"
-    else -> (tokens / 1_000).toString() + "K"
 }

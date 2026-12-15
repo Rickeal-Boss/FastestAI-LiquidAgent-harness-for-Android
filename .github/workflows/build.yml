@@ -304,7 +304,8 @@ env:
   #   读侧 characterization 判据）⇒ 1172 + 8 = 1180。
   # W127-129 merge 批终值：1172 + 8(A) + 9(B) + 9(C) + 8(D) = 1206（实跑 @Test 全仓 1206）。
   # W128 修复波：+6 = GlassMaterialPresetTest 4 + LiquidPopupTest 2 ⇒ 1212（实跑 @Test 全仓 1212）。
-  EXPECTED_TESTS: '1212'
+  # W129 界面回馈波：+4 = DockInsetTest 3（底垫插值/钳制/非负）+ SettingsContractTest 1（去重复窗口分组）⇒ 1216。
+  EXPECTED_TESTS: '1216'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。
@@ -312,7 +313,7 @@ env:
   #  verify-manifests 用 --expect-wave 断言发现纸的波号（W118 起 check_index_anchors /
   #  ⑭ 占位符扫描 / ⑩″ 证据纸时间线 / ⑮ 措辞锚同样按此波号取目录）。每波随
   #  EXPECTED_TESTS 一起维护；忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
-  CURRENT_WAVE: '128'
+  CURRENT_WAVE: '129'
   # 【数字对账覆盖锚】W117（外审 E-117-04，M12 堵口）：spec 被静默删 check /
   #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w120 numbers.json 维护
   #  （8 check × 5 target = 40；W119 新增 apk_bytes / py_unittests 两键——W118 权威面
@@ -325,7 +326,7 @@ env:
   #  （每条 check 的源 pattern + 每个 target 的 file / pattern / expect_hits，
   #  去空白规范化后排序拼接取 sha256，算法见 number-reconcile.py _spec_fingerprint
   #  docstring）。换靶 / 增删 target / 收窄 pattern / 改命中数声明 ⇒ 指纹变 ⇒ rc=2。
-  RECONCILE_SPEC_SHA: 'd1358c6a39a43505adc4d55e9e086b03239964e2fbec12b32723386612a21247'
+  RECONCILE_SPEC_SHA: 'd3cc43b32666a7d1736e9101455af915fc42dee393f06e364630020ba1b6b038'
 jobs:
   # ===========================================================================
   # Job 1：出 debug 包

@@ -738,7 +738,7 @@
 > `EXPECTED_TESTS 845→849`（E5b/E5c/E5d/A5 四条），同提交对账。
 > 四闸门（本地实跑）：G1 编译 rc=0；G2 arch-guard OK=27 VACUOUS=1 VIOLATION=0（G20 141 ID）；
 > G3 selftest 30/30；G4 fulltest tests=849 failures=0。行数未触顶、LINE_CAPS/TOTAL 未调。
-> 真机：E01 NV Lightning echo 逐字 PASS（1.8k in/415 out）；F2 file_write 审批+设备侧落盘
+> 真机：E01 当前端点名ning echo 逐字 PASS（1.8k in/415 out）；F2 file_write 审批+设备侧落盘
 > `W40OK` PASS；F3 @ 菜单两 asset skill 可见 PASS（推翻 W39 vacuous）；F5 手动压缩确认框走完+
 > noop PARTIAL；E02/E03 dots3/north HTTP 404 归端点侧（非 harness 回归）；W9-01 本波
 > autoCompact 评估日志在案。回灌级别：脱敏 UI dump 文本判据 + deviceLogTail，不回灌整段 logcat。
@@ -2579,3 +2579,13 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **CI 实况**：主批与收尾批 run 由收尾批同波补登 / 下一波首笔补登（契约㉒）；本段在收尾批追加实况（见下行）。
 
 > **CI 实况（W128 主批首推即绿）**：主批 `7f8c6d2`（`49584287942` Build 五 job 全 success / `49584287194` Secret scan success，`created` 2026-12-15T16:04:18Z）；首推即绿（Unit tests 含 verify-manifests / @Test 对账 / number-reconcile / verify_spec_truth 与 Arch guard + Mutation selftest 全过）。收尾批 `code_tree` 回填本行主批 sha 并登记主批双 run；本波收尾批 tip run 由下一波首笔补登记（契约㉒）。
+
+### W129 段（2026-12-15）— 界面回馈波（去端点徽标 / 输入栏贴按钮 / 顶栏胶囊入口 / 设置页去重）
+
+> **波次定性**：用户字面「去除对话框下面的端点显示及文字（当前端点名），将对话框下移动至与按钮齐平（注意可能出现重叠，对话框可继续微缩小。然后动画大概率需要重新计算）。端点切换改为顶部 Liquid 胶囊（LiquidHarness……）为入口；把设置页面的上下文窗口整个全部移除（功能重复且能够降低渲染负载）」；老规矩本地编译 + 真机 adb 视觉行使 + 推送 CI。
+> **BASE = `b410955`（W128 收尾批 / 最终证据树）**；W128 收尾批双 run（Build `49586031170` / Secret `49586030838`）本波主批首笔补登 w105 §五。
+> **行数**：硬顶 46000 只拆不拓；本波相对 BASE 新增 +93 / 删除 −186 / 净增 −93，终态 **45851/46000（余 149）**；app 1550/1600、core-design 8839/12600、core-design-liquid 4343/4400、core-overlay 715/900、feature-chat 3464/3520、feature-settings 3271/3500、core-chat-state 1417/1500。
+> **判据与证据（`evidence/raw/w129/`）**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；**45851/46000（余 149）**；fulltest **1216/0/0/0**（EXPECTED_TESTS '1216' 同笔；+4）；selftest **52/52 PASS**（独占；BASE 克隆 + 工作树内容）；w55 22 认领持平；w46 三路 0（scanned=2197）；APK **72007664** B（`13db30a4c1c7e1dc5e006579072d7d8b07789ee5307a990a38519cb057cdca81`，装机逐字节一致）；Python 单测 **203** 条；功能占比 **67/93 = 72.0%**；verify manifests=71 rows=934。
+> **真机行使**：7 张裁切脱敏截图：输入栏贴底对齐无徽标、顶栏 Liquid 胶囊、抽屉头部（端点行未入证据）、坞展开动画中段、展开终态、设置页顶/滚动态（端点名与当前端点行马赛克）。
+> **未行使（如实）**：顶栏胶囊按压高光/弹簧逐帧未高速录屏；坞展开中段为设备端单帧采样；对话生成与端点切换刷新链路未重跑；累计 ≥70% 口径 / 隐私历史重写 / 销账三件套等待字面。
+> **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**45851/46000（余 149）**；`fulltest` **1216/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2197）；APK **72007664** B；Python 单测 **203** 条；功能占比 **72.0%**。

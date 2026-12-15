@@ -185,6 +185,20 @@ class SettingsContractTest {
         }
     }
 
+    /**
+     * W129：上下文窗口分组已整体从设置页移除（与端点抽屉二段档位重复且 6 行玻璃成本高）。
+     * 变异：把 ContextCard / onSetContextWindow / settings_section_context 恢复回设置页 ⇒ 本条红。
+     */
+    @Test
+    fun settingsScreenHasNoDuplicateContextWindowSection() {
+        val source = File("src/main/java/com/rickeal/liquidharness/feature/settings/SettingsScreen.kt").readText()
+        assertFalse(source.contains("ContextCard"), "设置页不得再渲染上下文窗口分组")
+        assertFalse(source.contains("ContextWindowRows"), "设置页不得再保留窗口档位行")
+        assertFalse(source.contains("onSetContextWindow"), "设置页入口参数须一并移除")
+        val strings = File("src/main/res/values/strings.xml").readText()
+        assertFalse(strings.contains("settings_section_context"), "上下文窗口分组文案须移除")
+    }
+
     /** 编辑页带 id ⇒ 走查询段；新增 ⇒ 不带任何查询段。 */
     @Test
     fun endpointEditRouteBuildsIdIntoQuerySegment() {

@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** ④ 页签坞三相位：收起（单按钮）/ 展开中（双向过渡）/ 面板（不自动收起）。 */
 enum class TabDockPhase {
@@ -100,12 +101,20 @@ class LiquidTabDockState {
 
 /** 坞按钮直径 —— 触摸目标 48dp 纪律（GlassIconButton 默认同值）。 */
 val TabDockButtonSize = 48.dp
+/** 坞按钮距导航栏上沿的底距（W129：TabDockHost 与输入栏贴底对齐共用）。 */
+val TabDockButtonBottomMargin = 10.dp
 
 @Composable
 fun rememberLiquidTabDockState(): LiquidTabDockState = remember { LiquidTabDockState() }
 
 /** 输入栏左缘让位量下发通道（收起让出 [TabDockButtonSize]，展开归零；默认 null = 无坞）。 */
 val LocalDockLeadingInset = compositionLocalOf<(() -> Float)?> { null }
+/** 坞展开进度下发表（W129：输入栏底垫随 progress 从贴按钮底抬到让出面板；null = 无坞）。 */
+val LocalDockProgress = compositionLocalOf<(() -> Float)?> { null }
+
+/** W129 输入栏底垫插值（px）：收起贴坞按钮底、展开让出坞面板带；progress 钳 0..1、结果非负。 */
+fun dockBottomReservePx(collapsedPx: Float, expandedPx: Float, progress: Float): Int =
+    (collapsedPx + (expandedPx - collapsedPx) * progress.coerceIn(0f, 1f)).roundToInt().coerceAtLeast(0)
 
 /** 把 [LocalDockLeadingInset] 施加到本节点（`layout{}` 测量阶段现读闭包，不重组调用方）。 */
 @Composable

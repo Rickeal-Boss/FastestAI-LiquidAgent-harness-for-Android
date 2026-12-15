@@ -43,7 +43,7 @@ data class GlassTokens(
     // ---- 控件尺寸 ----
     val minTouchTarget: Dp = 48.dp,
     val topBarHeight: Dp = 56.dp,
-    val bottomBarHeight: Dp = 72.dp,
+    val bottomBarHeight: Dp = 56.dp,
     val fabSize: Dp = 56.dp,
 )
 

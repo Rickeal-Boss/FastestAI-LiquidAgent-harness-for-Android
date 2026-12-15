@@ -147,7 +147,6 @@
     <string name="chat_action_branch">从当前对话分支</string>
     <!-- W123：回到父对话（分支单向门收口；仅存在可回退父对话时渲染）。 -->
     <string name="chat_action_return_parent">回到父对话</string>
-    <string name="chat_endpoint_none">未配置端点</string>
     <string name="chat_endpoint_picker">选择模型与端点</string>
     <!-- W126 批B：模型端点抽屉（两段式）。 -->
     <string name="endpoint_sheet_title">模型与端点</string>
