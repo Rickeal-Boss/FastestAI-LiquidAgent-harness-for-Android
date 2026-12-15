@@ -1,6 +1,6 @@
 # g5 — 真机行使（W126 批A-⑩基建 / 批B-① / 批C-③ / 批D-⑦ / ② 补课）
 wave = w126
-head = 05e7950
+head = 05e795092bfeb4bf3828c7d5d12195bd86794552
 commit = （W126 主批交付树）
 at = 2026-12-14T17:46Z
 cmd = adb（工作区绝对路径 _j2env/sdk/platform-tools/adb.exe）；screencap + run-as journal

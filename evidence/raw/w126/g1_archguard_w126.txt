@@ -1,6 +1,6 @@
 # g1 — arch-guard（29 条）
 wave = w126
-head = 2f7009c
+head = 2f7009c710bb62f9615f603d6855b485d81be9fb
 at = 2026-12-15T02:06Z
 cmd = bash scripts/arch-guard.sh（仓库根）
 note = PASS ok=28 vacuous=1 violation=0 fault=0；全仓 45562/46000（余 438）；feature-chat 3518/3520（余 2）；

@@ -1,6 +1,6 @@
 # g4 — 编译与出包身份
 wave = w126
-head = 05e7950
+head = 05e795092bfeb4bf3828c7d5d12195bd86794552
 commit = （W126 主批交付树）
 at = 2026-12-14T17:30Z
 cmd = bash scripts/localbuild.sh

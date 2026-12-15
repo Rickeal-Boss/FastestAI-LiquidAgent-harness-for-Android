@@ -2,16 +2,16 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-4c6c0bdaf5d391a66433ab7c2e76ce2114836851f8c53e5a29e35bab1edb7425  228  evidence/raw/w126/g10_python_tests_w126.txt
-1dc6de37edf7be7d81c41864965ccc60b3a1651a7866e9e0926041a068fa644c  3261  evidence/raw/w126/g1_archguard_w126.txt
-c6d0e2a50e9c2454df80dd71d9216f3e7a3211b17e6958ccdb9056c6251a771b  520  evidence/raw/w126/g2_w55_w126.txt
-54654f2d6933a7cad2751e1b1f301120d160458fc2404ec0c427810ed4a2c275  1976  evidence/raw/w126/g3_fulltest_w126.txt
-6755141e984fa93a0154001f88ef8cac4ad6d2838cfce03dcfe9c7fa35bae203  662  evidence/raw/w126/g4_build_w126.txt
-7817f94cdcf4f41a09a6a472bb2e014b5209ed040e413927b3034ef120cfd033  3506  evidence/raw/w126/g5_device_w126.txt
-11ca094b0d7567e00cf524f755e0076e3b20822a2ba811e1b24c49b1cc9a47fc  857  evidence/raw/w126/g6_selftest_w126.txt
-818642003978b298c387c541dc53bcfaff7786d52134ac8c7a3c1434e06326b4  444  evidence/raw/w126/g7_secretgate_w126.txt
-6c08b22367e39915911ea1f2979914dddbe383d52e8912967a7dd22351cffd29  544  evidence/raw/w126/g9_funcshare_w126.txt
-d225383ed701d19321ccad14d54f748031f65dfba1afee6e9502baa651cb7641  6945  evidence/raw/w126/index.md
+02e81ec2963d566a65e7a372f55b4dceb53285f25c02bcae7d357394797cc22e  261  evidence/raw/w126/g10_python_tests_w126.txt
+0c5f893f023185e381ab4af457adb33bb81b3e1ded731775f2425036bec7d12e  3294  evidence/raw/w126/g1_archguard_w126.txt
+20cc2b6188cb780dfc5f390bef7c4274fc4825820d88d9903df0be4d415ef982  553  evidence/raw/w126/g2_w55_w126.txt
+db86748dbb9831b32314f765d1b0dcb55508ad8eaf6ca77ec8a66151c42aa173  2009  evidence/raw/w126/g3_fulltest_w126.txt
+f91092e98d54ee1502b5c73b0a97fa67d1fdac3e3aff295f86c7ba9ec3665bdd  695  evidence/raw/w126/g4_build_w126.txt
+0ab8c68e68d85411e4b9682b104003ac5f82bc01bbd8cd971634a27f89dee374  3539  evidence/raw/w126/g5_device_w126.txt
+5cbaa5df0b886a64b653913f4bf90f98c36f2da29b6cfce6d65f60d885a7e8a0  6165  evidence/raw/w126/g6_selftest_w126.txt
+a152c2b333fdb07972ac4f286ef4e62448e9abd3c366093366fb4ecac25a41fa  477  evidence/raw/w126/g7_secretgate_w126.txt
+4ffac4025c9f77508b08c250ae7c0bb26abc38ccbe30e8afbad323da0c8b4508  577  evidence/raw/w126/g9_funcshare_w126.txt
+af6e6e3e5aa3bc9152e02839a4a920fe10c330ce0a6914ad301d46a95a176576  7011  evidence/raw/w126/index.md
 d4b2f1d0fa325199fc2e982494b4967346dcdbdb69528da6601e58a0bcb6f325  6166  evidence/raw/w126/numbers.json
 ced24f4e762834a3f4105a86a727ccc53e70e68e1eedb4235a77fbf4b0a00235  62753  evidence/raw/w126/shot_w126_actions_fixed.png
 fe21f0cca72df6b0931ba5a7d974f541340ed034bf38cbdf8cabfa048bea22a5  198297  evidence/raw/w126/shot_w126_chat_badge.png

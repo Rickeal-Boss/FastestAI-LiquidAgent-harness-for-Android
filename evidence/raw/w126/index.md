@@ -3,10 +3,10 @@
 > 唯一外审入口。五段形态（① 基线 ② 增量 ③ 已裁决常量与判据谱系 ④ 证据与制品 ⑤ 外审意见回执）。
 > 本波一批 = 一套证据链 + 一个台账段（100 → 101）+ 一次外审。
 
-base = 952014a
+base = 952014a9a59146924d906d2a7ed108da62cca269
 code_tree = pending
 final_evidence_tree = pending
-prev_final_evidence_tree = 952014a
+prev_final_evidence_tree = 952014a9a59146924d906d2a7ed108da62cca269
 
 ## ① 基线
 

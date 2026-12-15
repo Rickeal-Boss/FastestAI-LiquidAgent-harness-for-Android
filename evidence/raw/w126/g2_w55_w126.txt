@@ -1,6 +1,6 @@
 # g2 — w55 写点形态自检
 wave = w126
-head = 05e7950
+head = 05e795092bfeb4bf3828c7d5d12195bd86794552
 at = 2026-12-14T17:50Z
 cmd = bash scripts/w55-probe-form-sync.sh
 note = 22 认领持平；rc=0。

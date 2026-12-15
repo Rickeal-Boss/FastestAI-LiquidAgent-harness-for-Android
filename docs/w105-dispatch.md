@@ -87,6 +87,14 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `49280417473` | Secret scan | `8bb47f7c8160ab643585d6ca391188156a2209dd` | W125 修复批 tip（同上） |
 | `49280964590` | Build | `deec4bbae158c3d17a4d9d6e2feb60838594a99a` | W125 修复批2 tip（W125 收尾批补登记；**failure** —— Verify evidence manifests：UNREGISTERED_RUN 49280417469 / 49280417473，即上一批 tip 双 run 未登记；其余四 job 全绿） |
 | `49280964684` | Secret scan | `deec4bbae158c3d17a4d9d6e2feb60838594a99a` | W125 修复批2 tip（同上） |
+| `49281575534` | Build | `952014a9a59146924d906d2a7ed108da62cca269` | W125 收尾批 tip（W126 首笔补登记；分支① 含 evidence/raw/w125 ⇒ 双行；五 job 全 success） |
+| `49281575495` | Secret scan | `952014a9a59146924d906d2a7ed108da62cca269` | W125 收尾批 tip（同上） |
+| `49440227773` | Build | `0fd3628dc8e3d9d14850b3e382c6f20308790f3c` | W126 主批 tip（W126 修复批2 补登记；**failure** —— Unit tests：paper-timeline g9 at 写未来 + Arch guard G10 feature-chat 3522>3520；Lint / Assemble / Secret 三 job 全绿） |
+| `49440227719` | Secret scan | `0fd3628dc8e3d9d14850b3e382c6f20308790f3c` | W126 主批 tip（同上） |
+| `49441235247` | Build | `2f7009c710bb62f9615f603d6855b485d81be9fb` | W126 修正批 tip（W126 修复批2 补登记；**failure** —— Unit tests / Arch guard 同主批两红因（spec sha 已对但 G10 未修）；Lint / Assemble / Secret 全绿） |
+| `49441235296` | Secret scan | `2f7009c710bb62f9615f603d6855b485d81be9fb` | W126 修正批 tip（同上） |
+| `49444605279` | Build | `dc8757c4c4e10a40d13bf56daf67f717303181aa` | W126 修复批2 tip（W126 收尾批补登记；**failure** —— Unit tests：selftest-paper 三循环外控制行缺 + g6 head 绑定 + index-anchors base/prev 缺 40hex；Arch guard / Lint / Assemble / Secret 四 job 全绿） |
+| `49444605298` | Secret scan | `dc8757c4c4e10a40d13bf56daf67f717303181aa` | W126 修复批2 tip（同上） |
 | `48262275497` | Build | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行） |
 | `48262275288` | Secret scan | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（同上） |
 | `48331472320` | Build | `8140b578c839f5cd41ad7b59618109f54d6dcc23` | W109 tip（W111 首笔补登记；分支① 含 evidence/raw/w109 ⇒ 双行） |
