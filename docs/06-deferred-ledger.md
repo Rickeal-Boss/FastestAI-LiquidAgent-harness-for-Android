@@ -2589,3 +2589,5 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使**：7 张裁切脱敏截图：输入栏贴底对齐无徽标、顶栏 Liquid 胶囊、抽屉头部（端点行未入证据）、坞展开动画中段、展开终态、设置页顶/滚动态（端点名与当前端点行马赛克）。
 > **未行使（如实）**：顶栏胶囊按压高光/弹簧逐帧未高速录屏；坞展开中段为设备端单帧采样；对话生成与端点切换刷新链路未重跑；累计 ≥70% 口径 / 隐私历史重写 / 销账三件套等待字面。
 > **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**45851/46000（余 149）**；`fulltest` **1216/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2197）；APK **72007664** B；Python 单测 **203** 条；功能占比 **72.0%**。
+
+> **CI 实况（W129 主批首推即绿）**：主批 `0b07a27`（`49606308786` Build 五 job 全 success / `49606308973` Secret scan success，`created` 2026-12-15T17:45:13Z）；首推即绿（Unit tests 含 verify-manifests / @Test 对账 / number-reconcile / verify_spec_truth 与 Arch guard + Mutation selftest 全过）。收尾批 `code_tree` 回填本行主批 sha 并登记主批双 run；本波收尾批 tip run 由下一波首笔补登记（契约㉒）。
