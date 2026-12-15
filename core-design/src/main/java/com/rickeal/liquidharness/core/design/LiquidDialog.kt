@@ -199,45 +199,85 @@ fun LiquidDialog(
             val radius = tokens.radiusXl
             val radiusPx = with(density) { radius.toPx() }
             val hasHeader = icon != null || title != null || subtitle != null
-            // W88 横屏修正：取窗口高 90%，留 10% 让遮罩仍可见（否则弹窗贴满上下边，
-            // 用户会以为整屏都是弹窗）。短内容弹窗触发不到，行为零变化。
-            @Suppress("ConfigurationScreenWidthHeight")
-            val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.9f)
 
-            // 面板 + actions 的总容器：高度上限（W88）在这层管整体，左右各留 20dp。
-            Column(
-                modifier = modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .heightIn(max = maxDialogHeight),
-            ) {
-                // 覆盖层文字恒白（UI-1019 Batch 1）：provider 放这层，面板玻璃本体
-                // 不读 LocalGlassColors（liquid 全链不读），content 与面板外的 actions
-                // 都继承白族文本色。
-                CompositionLocalProvider(LocalGlassColors provides colors.asOverlayColors()) {
-                    LiquidDialogPanel(
-                        modifier = Modifier.weight(1f, fill = false),
-                        radius = radius,
-                        radiusPx = radiusPx,
-                        hasHeader = hasHeader,
-                        icon = icon,
-                        title = title,
-                        subtitle = subtitle,
-                        colors = colors,
-                        spec = spec,
-                        overlayOpacity = overlayOpacity,
-                        appear = appear,
-                        content = content,
-                    )
-                    if (actions != null) {
-                        Spacer(Modifier.height(8.dp))
-                        DialogActions(
-                            onDismiss = { requestDismiss() },
-                            reduceMotion = reduceMotion,
-                            actions = actions,
-                        )
-                    }
-                }
+            // 面板 + actions 的总容器（外提见 [DialogShell]）。
+            DialogShell(
+                modifier = modifier,
+                radius = radius,
+                radiusPx = radiusPx,
+                hasHeader = hasHeader,
+                icon = icon,
+                title = title,
+                subtitle = subtitle,
+                colors = colors,
+                spec = spec,
+                overlayOpacity = overlayOpacity,
+                appear = appear,
+                reduceMotion = reduceMotion,
+                actions = actions,
+                onDismiss = { requestDismiss() },
+                content = content,
+            )
+        }
+    }
+}
+
+/**
+ * 弹窗总容器（外提理由：G11）：左右各 20dp、高度上限（W88，面板 + actions 整体
+ * ≤ 90% 窗口高）+ 玻璃面板 + 面板外动作区。覆盖层白族文字色 provider 在这层 ——
+ * 面板玻璃本体不读 LocalGlassColors（liquid 全链不读），content 与面板外的
+ * actions 都继承白族文本色。
+ */
+@Composable
+private fun DialogShell(
+    modifier: Modifier,
+    radius: Dp,
+    radiusPx: Float,
+    hasHeader: Boolean,
+    icon: ImageVector?,
+    title: String?,
+    subtitle: String?,
+    colors: GlassColorScheme,
+    spec: GlassMaterialSpec,
+    overlayOpacity: Float,
+    appear: Animatable<Float, AnimationVector1D>,
+    reduceMotion: Boolean,
+    actions: (@Composable (dismiss: () -> Unit) -> Unit)?,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    // W88 横屏修正：取窗口高 90%，留 10% 让遮罩仍可见（否则弹窗贴满上下边，
+    // 用户会以为整屏都是弹窗）。短内容弹窗触发不到，行为零变化。
+    @Suppress("ConfigurationScreenWidthHeight")
+    val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.9f)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .heightIn(max = maxDialogHeight),
+    ) {
+        CompositionLocalProvider(LocalGlassColors provides colors.asOverlayColors()) {
+            LiquidDialogPanel(
+                modifier = Modifier.weight(1f, fill = false),
+                radius = radius,
+                radiusPx = radiusPx,
+                hasHeader = hasHeader,
+                icon = icon,
+                title = title,
+                subtitle = subtitle,
+                colors = colors,
+                spec = spec,
+                overlayOpacity = overlayOpacity,
+                appear = appear,
+                content = content,
+            )
+            if (actions != null) {
+                Spacer(Modifier.height(8.dp))
+                DialogActions(
+                    onDismiss = onDismiss,
+                    reduceMotion = reduceMotion,
+                    actions = actions,
+                )
             }
         }
     }

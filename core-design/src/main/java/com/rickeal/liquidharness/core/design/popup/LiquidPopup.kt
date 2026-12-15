@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.core.design.popup
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -185,12 +186,6 @@ fun LiquidPopup(
     val scaleYAnim = remember { Animatable(if (visible) 1f else LiquidPopupProgress.SCALE_FLOOR) }
     val scaleXAnim = remember { Animatable(if (visible) 1f else LiquidPopupProgress.SCALE_FLOOR) }
     val reduceMotion = LocalGlassConfig.current.reduceMotion
-    // 面板左上角的窗口坐标与尺寸（用于把 anchor 换算成面板内的 TransformOrigin）。
-    var panelOrigin by remember { mutableStateOf(Offset.Zero) }
-    var panelSize by remember { mutableStateOf(Offset.Zero) }
-    // 弹出层全屏根的实测窗口坐标与尺寸（P1 坐标系修正 + placeAtAnchor 放置基准）。
-    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
-    var rootSize by remember { mutableStateOf(IntSize.Zero) }
 
     LaunchedEffect(visible) {
         when {
@@ -234,76 +229,115 @@ fun LiquidPopup(
     }
     if (!render) return
 
-    // placeAtAnchor：面板右缘对齐 anchor.x、顶边 = anchor.y + gap（TopEnd 基准）。
-    // 首帧 rootSize 未实测时回退 popupOffset —— 此时 scale 在 SCALE_FLOOR、面板
-    // alpha 为 0，一帧跳变不可见（见 KDoc）。
-    val resolvedOffset: IntOffset = if (placeAtAnchor && rootSize != IntSize.Zero) {
-        LiquidPopupProgress.placementOffsetTopEnd(
-            anchorX = anchor.x,
-            anchorY = anchor.y,
-            rootWidthPx = rootSize.width,
-            gapPx = with(LocalDensity.current) { anchorGap.toPx() },
-        )
-    } else {
-        popupOffset
-    }
-    val resolvedAlignment = if (placeAtAnchor) Alignment.TopEnd else alignment
-
     Popup(
         alignment = Alignment.TopStart,
         offset = IntOffset.Zero,
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = focusable),
     ) {
-        // P0：Popup 是独立窗口，主窗口录制的壁纸层在这里对不齐也用不上（与
-        // LiquidDialog 同一结论）⇒ 恒 EmptyBackdrop，玻璃退化为 tint+rim。
-        CompositionLocalProvider(LocalBackdrop provides EmptyBackdrop) {
-            // 全屏透明层：点面板外 = 收起（占住点击，防止穿透到底下内容）。
+        LiquidPopupContent(
+            anchor = anchor,
+            onDismiss = onDismiss,
+            modifier = modifier,
+            alignment = alignment,
+            popupOffset = popupOffset,
+            panelModifier = panelModifier,
+            placeAtAnchor = placeAtAnchor,
+            anchorGap = anchorGap,
+            scaleYAnim = scaleYAnim,
+            scaleXAnim = scaleXAnim,
+            content = content,
+        )
+    }
+}
+
+/**
+ * [LiquidPopup] 的弹出层内容（外提理由：G11）。独立窗口 backdrop 修正
+ * （恒 EmptyBackdrop）、全屏根实测（rootOrigin / rootSize，P1 坐标系修正 +
+ * placeAtAnchor 放置基准）与 blob 面板都在这里。
+ */
+@Composable
+private fun LiquidPopupContent(
+    anchor: Offset,
+    onDismiss: () -> Unit,
+    modifier: Modifier,
+    alignment: Alignment,
+    popupOffset: IntOffset,
+    panelModifier: Modifier,
+    placeAtAnchor: Boolean,
+    anchorGap: Dp,
+    scaleYAnim: Animatable<Float, AnimationVector1D>,
+    scaleXAnim: Animatable<Float, AnimationVector1D>,
+    content: @Composable () -> Unit,
+) {
+    // P0：Popup 是独立窗口，主窗口录制的壁纸层在这里对不齐也用不上（与
+    // LiquidDialog 同一结论）⇒ 恒 EmptyBackdrop，玻璃退化为 tint+rim。
+    CompositionLocalProvider(LocalBackdrop provides EmptyBackdrop) {
+        // 弹出层全屏根的实测窗口坐标与尺寸（P1 坐标系修正 + placeAtAnchor 放置基准）。
+        var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+        var rootSize by remember { mutableStateOf(IntSize.Zero) }
+        // 面板左上角的窗口坐标与尺寸（用于把 anchor 换算成面板内的 TransformOrigin）。
+        var panelOrigin by remember { mutableStateOf(Offset.Zero) }
+        var panelSize by remember { mutableStateOf(Offset.Zero) }
+        // placeAtAnchor：面板右缘对齐 anchor.x、顶边 = anchor.y + gap（TopEnd 基准）。
+        // 首帧 rootSize 未实测时回退 popupOffset —— 此时 scale 在 SCALE_FLOOR、面板
+        // alpha 为 0，一帧跳变不可见（见 LiquidPopup KDoc）。
+        val resolvedOffset: IntOffset = if (placeAtAnchor && rootSize != IntSize.Zero) {
+            LiquidPopupProgress.placementOffsetTopEnd(
+                anchorX = anchor.x,
+                anchorY = anchor.y,
+                rootWidthPx = rootSize.width,
+                gapPx = with(LocalDensity.current) { anchorGap.toPx() },
+            )
+        } else {
+            popupOffset
+        }
+        val resolvedAlignment = if (placeAtAnchor) Alignment.TopEnd else alignment
+        // 全屏透明层：点面板外 = 收起（占住点击，防止穿透到底下内容）。
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .onGloballyPositioned { coords ->
+                    rootOrigin = coords.positionInWindow()
+                    rootSize = coords.size
+                }
+                .clickable(interactionSource = null, indication = null, onClick = onDismiss),
+        ) {
+            val origin = LiquidPopupProgress.pivotFractionOf(
+                anchor = anchor,
+                rootOrigin = rootOrigin,
+                panelOrigin = panelOrigin,
+                panelSize = panelSize,
+            )
+            val scale = minOf(scaleXAnim.value, scaleYAnim.value)
             Box(
-                modifier = modifier
-                    .fillMaxSize()
+                modifier = panelModifier
+                    .align(resolvedAlignment)
+                    .offset { resolvedOffset }
                     .onGloballyPositioned { coords ->
-                        rootOrigin = coords.positionInWindow()
-                        rootSize = coords.size
+                        panelOrigin = coords.positionInWindow()
+                        panelSize = Offset(coords.size.width.toFloat(), coords.size.height.toFloat())
                     }
-                    .clickable(interactionSource = null, indication = null, onClick = onDismiss),
+                    .graphicsLayer {
+                        transformOrigin = origin
+                        scaleX = scaleXAnim.value
+                        scaleY = scaleYAnim.value
+                        // 收回「落到按钮块再淡出」：到下限时面板已全透明。
+                        alpha = LiquidPopupProgress.panelAlpha(scale)
+                    },
             ) {
-                val origin = LiquidPopupProgress.pivotFractionOf(
-                    anchor = anchor,
-                    rootOrigin = rootOrigin,
-                    panelOrigin = panelOrigin,
-                    panelSize = panelSize,
-                )
-                val scale = minOf(scaleXAnim.value, scaleYAnim.value)
-                Box(
-                    modifier = panelModifier
-                        .align(resolvedAlignment)
-                        .offset { resolvedOffset }
-                        .onGloballyPositioned { coords ->
-                            panelOrigin = coords.positionInWindow()
-                            panelSize = Offset(coords.size.width.toFloat(), coords.size.height.toFloat())
-                        }
-                        .graphicsLayer {
-                            transformOrigin = origin
-                            scaleX = scaleXAnim.value
-                            scaleY = scaleYAnim.value
-                            // 收回「落到按钮块再淡出」：到下限时面板已全透明。
-                            alpha = LiquidPopupProgress.panelAlpha(scale)
-                        },
+                LiquidGlassSurface(
+                    modifier = Modifier,
+                    material = GlassMaterial.REGULAR,
+                    cornerRadius = GlassDefaults.RadiusLg,
+                    capsule = false,
                 ) {
-                    LiquidGlassSurface(
-                        modifier = Modifier,
-                        material = GlassMaterial.REGULAR,
-                        cornerRadius = GlassDefaults.RadiusLg,
-                        capsule = false,
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            alpha = LiquidPopupProgress.contentAlpha(scale)
+                        },
                     ) {
-                        Box(
-                            modifier = Modifier.graphicsLayer {
-                                alpha = LiquidPopupProgress.contentAlpha(scale)
-                            },
-                        ) {
-                            content()
-                        }
+                        content()
                     }
                 }
             }
