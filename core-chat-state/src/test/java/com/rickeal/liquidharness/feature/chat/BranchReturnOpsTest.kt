@@ -232,6 +232,59 @@ class BranchReturnOpsTest {
     }
 
     /**
+     * W129/D1 缺口暴露（characterization —— ⚠️ 如实钉住现状，**不是通过判据**）。
+     *
+     * `restoreParent` 的 `sessionStore.save()` 是挂起点：前门在**调用前**判 current，但 save
+     * 挂起期间用户开新对话 ⇒ 代次失效；save 完成后后门只挡 UI 写回与清链接，**不挡
+     * restoreParent 内部已发生的落盘 / 身份回拨 / 沙箱指针拨动**（W126 挂账 P1-1「挂起窗口」
+     * + P2-1「三步互斥」的真实所指，W125 的前门只覆盖了调用前窗口）。
+     *
+     * 本条把现状钉死：测试桩里 `persistCalls++` **模拟** save 副作用（真实落盘由域外
+     * SessionStore.save 执行，测试桩触达不到）=1 证明代次失效时 restoreParent 仍被调用；
+     * 而后门仍能挡住 UI/链接。
+     * **完整修复必须把「代次检查 + SessionStore.save」原子化**（落 `core-data.SessionStore`，
+     * D 线独占域 = core-chat-state + app 导航，不越界）——修复落地后本条的 `persistCalls`
+     * 断言会变红，届时须改写为「归位未发生」的判据。本波只补读侧判据 + 如实挂 ⓓ，
+     * 不冒进做域外的部分修复（否则留下「磁盘=父 / 内存=新会话」的重启沙箱失联）。
+     */
+    @Test
+    fun staleReturnStillInvokesRestoreDuringSaveWindow() = runBlocking {
+        val f = Fixture()
+        var resumeRestore = false
+        var persistCalls = 0
+        val session = object : BranchSessionPort by f.session {
+            override suspend fun restoreParent(parent: ConversationIdentity, onSaveFailed: () -> Unit): Boolean {
+                persistCalls++ // 模拟 SessionStore.save(parent) 的落盘副作用（在挂起点之前）
+                while (!resumeRestore) kotlinx.coroutines.yield()
+                return true
+            }
+        }
+        val sut = BranchReturnOps(
+            f.state, session, f.ops, this, f.gate,
+            resetForNewContext = {
+                f.resets++
+                f.gate.newConversation()
+                f.state.value = ChatUiState(mode = AgentMode.AGENT)
+            },
+            onIdentitySaveFailed = { f.saveFailures++ },
+        )
+        sut.branch()
+        kotlinx.coroutines.yield()
+        assertTrue(sut.canReturnToParent.value)
+
+        sut.returnToParent() // launch 进入 restoreParent，persistCalls=1 后挂在 yield 循环
+        kotlinx.coroutines.yield()
+        f.gate.newConversation() // save 挂起期间代次失效
+        resumeRestore = true
+        kotlinx.coroutines.yield()
+        kotlinx.coroutines.yield()
+
+        assertEquals("save 挂起窗口内代次失效，父身份落盘副作用仍已发生（缺口如实钉住）", 1, persistCalls)
+        assertEquals("后门仍挡住 UI 写回", 0, f.state.value.bubbles.size)
+        assertTrue("后门仍保留父链接（未被本方法销毁）", sut.canReturnToParent.value)
+    }
+
+    /**
      * W125 外审 P3-3：切换在途时菜单项必须消失（否则用户点了被 switching 门静默早退）。
      *
      * 变异验证：把 `syncCanReturn` 里的 `&& !switching.value` 去掉（或 `switching` 改回

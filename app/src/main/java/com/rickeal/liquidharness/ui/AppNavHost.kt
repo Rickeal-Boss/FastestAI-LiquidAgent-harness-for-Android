@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.ui
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -93,14 +94,7 @@ internal fun AppNavHost(
         popExitTransition = { popExit(reduceMotion) },
     ) {
         composable(CHAT_ROUTE) {
-            ChatRoute(
-                container = container,
-                onOpenSettings = { navController.navigateTop(SettingsRoute.ROUTE) },
-                // W91：顶栏的沙箱出口（普通路由压栈，回来时回到对话页原位）。
-                onOpenSandbox = { navController.navigate(SandboxFilesRoute.ROUTE) },
-                onOpenDrawer = onOpenDrawer,
-                pendingImport = pendingImport,
-            )
+            ChatTiltedDestination(navController, container, reduceMotion, onOpenDrawer, pendingImport)
         }
         settingsGraph(
             navController = navController,
@@ -138,20 +132,14 @@ internal fun AppNavHost(
             workspaceFullAccess = container.settings.workspaceFullAccess,
             onSetWorkspaceFullAccess = { container.settings.setWorkspaceFullAccess(it) },
         )
-        // W101/批F：技能页（`:feature-skills`，从设置模块拆出）。
+        // 技能页（:feature-skills，W101 从设置拆出）。
         skillsGraph(
             navController = navController,
             container = container,
         )
         // W99 诊断导出页（已迁 :feature-chat）：产物目录与两个 app 内部符号仍留 :app，lambda 注入。
         composable(DiagnosticsRoute.ROUTE) {
-            DiagnosticsScreen(
-                container = container,
-                appVersion = appVersion,
-                isProbeLine = { com.rickeal.liquidharness.DiagnosticLogSink.isProbeLine(it) },
-                onShare = { file -> com.rickeal.liquidharness.shareDiagnostics(context, file) },
-                onBack = { navController.popBackStack() },
-            )
+            DiagnosticsTiltedDestination(navController, container, reduceMotion, appVersion, context)
         }
     }
     if (pendingRecovery.value != null) {
@@ -258,4 +246,52 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
             easing = FastOutSlowInEasing,
         ),
     ) + fadeOut(tween(if (reduceMotion) 0 else PUSH_FADE_OUT_MS))
+}
+
+/* ------------------------------------------------- W129/D2 目的地（拆自 AppNavHost，守 G11） */
+
+/**
+ * 对话页目的地：3D 透视转场包装（与 slide/fade 正交，删 [TiltedPage] 即回退纯 slide）。
+ *
+ * 从 [AppNavHost] 抽出只为守 G11（单方法 ≤120 行）：wrapper 必须在 composable 作用域内联，
+ * 但**目的地 body 本身**可外提——它同样运行在 `composable()` 的 receiver 作用域里。
+ */
+@Composable
+private fun AnimatedContentScope.ChatTiltedDestination(
+    navController: NavHostController,
+    container: AppContainer,
+    reduceMotion: Boolean,
+    onOpenDrawer: () -> Unit,
+    pendingImport: MutableState<List<ChatMessage>?>,
+) {
+    TiltedPage(reduceMotion) {
+        ChatRoute(
+            container = container,
+            onOpenSettings = { navController.navigateTop(SettingsRoute.ROUTE) },
+            // W91：顶栏的沙箱出口（普通路由压栈，回来时回到对话页原位）。
+            onOpenSandbox = { navController.navigate(SandboxFilesRoute.ROUTE) },
+            onOpenDrawer = onOpenDrawer,
+            pendingImport = pendingImport,
+        )
+    }
+}
+
+/** 诊断导出页目的地：与 [ChatTiltedDestination] 同款 wrapper，产物/符号仍由 :app lambda 注入。 */
+@Composable
+private fun AnimatedContentScope.DiagnosticsTiltedDestination(
+    navController: NavHostController,
+    container: AppContainer,
+    reduceMotion: Boolean,
+    appVersion: String,
+    context: android.content.Context,
+) {
+    TiltedPage(reduceMotion) {
+        DiagnosticsScreen(
+            container = container,
+            appVersion = appVersion,
+            isProbeLine = { com.rickeal.liquidharness.DiagnosticLogSink.isProbeLine(it) },
+            onShare = { file -> com.rickeal.liquidharness.shareDiagnostics(context, file) },
+            onBack = { navController.popBackStack() },
+        )
+    }
 }
