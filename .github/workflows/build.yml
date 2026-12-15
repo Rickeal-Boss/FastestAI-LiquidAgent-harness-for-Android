@@ -299,8 +299,11 @@ env:
   #   GlassSplitStructureTest 2（topBar 玻璃分段 / dialog actions 在面板外的
   #   源码形态钉）+ PressOnlyZeroHitTest 1（pressOnly=true 生产命中归零全扫）
   #   ⇒ 1172 + 9 = 1181。
-  # W127-129 merge 批（A+B+C 中间态）：1172 + 8 + 9 + 9 = 1198（D 并入后统一终值）。
-  EXPECTED_TESTS: '1198'
+  # W129 D 线：+8 = TiltTransitionTest 7（3D 透视转场参数/三分支/reduceMotion，
+  #   7/7 必红变异实测）+ BranchReturnOpsTest 1（staleReturnStillInvokesRestoreDuringSaveWindow，
+  #   读侧 characterization 判据）⇒ 1172 + 8 = 1180。
+  # W127-129 merge 批终值：1172 + 8(A) + 9(B) + 9(C) + 8(D) = 1206（实跑 @Test 全仓 1206）。
+  EXPECTED_TESTS: '1206'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。

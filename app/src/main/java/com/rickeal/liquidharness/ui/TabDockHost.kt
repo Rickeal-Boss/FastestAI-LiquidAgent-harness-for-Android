@@ -26,30 +26,11 @@ import com.rickeal.liquidharness.core.design.liquid.Backdrop
 import com.rickeal.liquidharness.core.design.liquid.LocalBackdrop
 
 /**
- * ④ 页签坞壳层浮层（W127 批2d / B 线）。
- *
- * 替换竖屏（Bottom 形态）的常驻 `GlassNavBar`：**日常 = 一枚悬浮单按钮**
- * （[GlassIconButton]，住页签悬浮区左下）；按 = 自按钮方向以 ⑩ blob 形变展开
- * 完整页签条（[LiquidBottomTabs] 现役四层结构，背景源走 `panelBackdrop` 与旧条同源）。
- *
- * ## 交互契约（W126 用户字面裁决，三态机 [LiquidTabDockState] 承载）
- *
- *  - 切页 = 两次点击：第一次展开面板、第二次选页签；**选完即收**。
- *  - 面板展开后**不自动收起**（无计时器）。
- *  - 点内容区 / 滑动对话框（任意拖拽）⇒ 自动收（[DockCaptureLayer]，仅非收起态在场）。
- *
- * ## 形变（⑩ 接线）
- *
- * blob = [com.rickeal.liquidharness.core.design.popup.LiquidPopupProgress] 双轴不对称
- * 弹簧（纵向先行 40ms = 蛋形；收回两轴同步 tween180 无过冲）——与 `LiquidPopup`
- * 同规格、**同窗口 overlay**（不经 Popup 窗口，故无 backdrop / 焦点缺口）。
- * 面板自按钮侧（`TransformOrigin(0f, 1f)` 左下）生长，按钮同步淡出 ⇒ 视觉上
- * 按钮被面板吸收（「位移弹簧」以 pivot 吸收实现，真机波再定按钮→原 Tab 位的
- * 位移形变）。
- *
- * @param expanded 目标态（由外壳 [AppScaffold] 持有并经 `LaunchedEffect` 驱动
- *   [LiquidTabDockState]；本组件只发 [onExpandedChange]，不直写三态机）。
- * @param panelBackdrop 页签条的背景采样源（与旧 `GlassNavBar` 同一个 `navBarBackdrop`）。
+ * ④ 页签坞壳层浮层（W127 批2d / B 线）：替换竖屏 Bottom 常驻 `GlassNavBar`。
+ * 日常 = 悬浮单按钮 [GlassIconButton]；按 = 双轴 blob 形变展开完整 [LiquidBottomTabs]
+ * （同窗口 overlay，背景源 `panelBackdrop` 与旧条同源）。交互契约：两次点击切页、
+ * 选完即收；展开后不自动收起；点外/滑动收起（[DockCaptureLayer]）；状态机见
+ * [LiquidTabDockState]。
  */
 @Composable
 internal fun TabDockHost(
@@ -110,12 +91,7 @@ internal fun TabDockHost(
     }
 }
 
-/**
- * 点外捕获层（与 `LiquidPopup` 全屏透明层同一手法）：tap 或任意拖拽 ⇒ 收起。
- *
- * 拖拽触发 = 「滑动对话框看上下文则自动收」的落点：覆盖层在场时第一指先收面板，
- * 内容滚动从第二指开始。z 序在面板之下（先声明先绘制），面板自身区域不归它管。
- */
+/** 点外捕获层（全屏透明）：tap 或任意拖拽 ⇒ 收起（z 序在面板之下）。 */
 @Composable
 private fun DockCaptureLayer(onCollapse: () -> Unit) {
     Box(

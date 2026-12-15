@@ -46,21 +46,13 @@ import com.rickeal.liquidharness.core.design.liquid.shadow.Shadow
 import kotlinx.coroutines.CoroutineScope
 import kotlin.math.roundToInt
 
-/**
- * ⑧ 底缘 rim 柔化半径（起步值，真机批次校准）：v7 实测玻璃胶囊**底缘亮 rim 硬边**，
- * v8 目标 = 边缘渐变过渡柔和。用下偏 [InnerShadow] 压暗底缘内侧、与 0.5dp 亮边形成过渡。
- */
+/** ⑧ 底缘 rim 柔化半径（起步值，真机校准）：下偏 [InnerShadow] 压暗底缘内侧。 */
 internal val RIM_SOFTEN_RADIUS = 8.dp
 
-/** ⑧ 底缘 rim 柔化强度（起步值，真机批次校准）。 */
+/** ⑧ 底缘 rim 柔化强度（起步值，真机校准）。 */
 internal const val RIM_SOFTEN_ALPHA = 0.5f
 
-/**
- * 按压高光（白色径向）：中心跟随"胶囊当前位置"而不是手指落点 —— 手指在哪不重要，
- * 玻璃胶囊滑到哪，高光就在哪。
- *
- * reduceMotion 进 remember key：翻开关时要重建实例，否则按压/归位仍旧走弹簧。
- */
+/** 按压高光（白色径向）：中心跟随胶囊当前位置；reduceMotion 进 remember key。 */
 @Composable
 internal fun rememberTabHighlight(
     animationScope: CoroutineScope,
@@ -89,16 +81,8 @@ internal fun rememberTabHighlight(
 }
 
 /**
- * 拖动期可见行高亮跟随**胶囊当前位置**（而不是 currentIndex）。
- *
- * ⚠️ **有意引入的拖动期视觉变更**（不属于"行为零变化"范畴 —— 勿误判为回归）：拖动中
- * currentIndex 要到松手才更新，可见行的选中高亮会留在旧格、而胶囊已滑到新格 ⇒ 用户报的
- * "双重叠加态"（两处高亮同时亮）。改用 highlightIndex（拖动中 = 胶囊最近格）后可见行
- * 高亮随胶囊走，松手由 currentIndex 接管。非拖动期恒等于 currentIndex ⇒ 与旧行为逐帧
- * 一致（derivedStateOf 只在 roundToInt 跨格时变化，不是每帧重组）。
- *
- * 📌 只改**显示**用的 selected；onClick / onSelected / 导航不受影响。
- * 📌 真机验收项：拖动时可见行高亮是否随胶囊走、松手是否无跳变。
+ * 拖动期可见行高亮跟随胶囊当前位置（非拖动期恒等 currentIndex，derivedStateOf 只在
+ * roundToInt 跨格时变化）。有意引入的拖动期视觉变更（「双重叠加态」回归的修复）。
  */
 @Composable
 internal fun rememberTabHighlightIndex(
@@ -116,10 +100,8 @@ internal fun rememberTabHighlightIndex(
 }
 
 /**
- * 两行（可见 / 回显）共用的页签内容。⚠️ 带一个 [isEchoRow] 参数：两行对
- * [LiquidBottomTab.scaleWithPress] 的取值不同 —— 回显行**全格**参与折射缩放（整行都是
- * 折射素材，上游同款）；可见行只有「真选中格且胶囊压在其上」参与（黑色内容恒定）。
- * 颜色 / 语义的 selected 两行同源（highlightIndex / 由 tint 层染色）。
+ * 两行（可见 / 回显）共用页签内容：回显行全格参与折射缩放；可见行仅「选中格且胶囊压在其上」
+ * （2026-09-26 裁定：其余格恒不缩放）。
  */
 @Composable
 internal fun RowScope.LiquidTabRowContent(
@@ -153,14 +135,8 @@ internal fun RowScope.LiquidTabRowContent(
 }
 
 /**
- * 第 1 层：滑动指示面板（可见玻璃条）—— Row + Capsule + vibrancy/blur(8)/lens(24,24)。
- *
- * ⚠️ 双影注册（2026-09-26，条件已按真机裁定收紧）：可见行也消费
- * [LocalLiquidBottomTabScale] —— 但**只有「真选中格且胶囊压在其上」**以折射拷贝同一
- * compound 缩放注册（lerp(1,1.2,p) × scaleY），按压选中页签时真实内容与回显行折射拷贝
- * 逐帧对齐；拖动经过未选中格时可见行**一格都不缩放**（黑色内容恒定，2026-09-26 裁定）。
- *
- * ⑧ 底缘 rim 柔化：见 [RIM_SOFTEN_RADIUS]（起步值，真机批次校准）。
+ * 第 1 层：滑动指示面板（玻璃条）—— Row + Capsule + vibrancy/blur(8)/lens(24,24)。
+ * ⑧ 底缘 rim 柔化见 [RIM_SOFTEN_RADIUS]（起步值，真机校准）。
  */
 @Composable
 internal fun LiquidTabPanelLayer(
@@ -254,13 +230,8 @@ internal fun LiquidTabPanelLayer(
 }
 
 /**
- * 第 2 层：隐形回显行 —— 同一份页签内容再渲染一遍，`alpha(0f)` 屏幕上不可见，
- * 但被 `layerBackdrop` 录进 [tabsBackdrop]，并整体 tint 成强调色。它是第 3 层折射的
- * 素材：胶囊里看到的"发光页签"就是它。
- *
- * 回显行高光（2026-09-26 回归上游 L221）：这圈白色径向光被 layerBackdrop **录进
- * tabsBackdrop**（录制发生在 alpha(0f) 的内层，alpha 只作用于本节点合成到父级），于是
- * 胶囊折射里能看到「跟着胶囊滑动的白色光晕」。纯 drawWithContent，零指针事件。
+ * 第 2 层：隐形回显行（alpha(0f) 不可见，被 layerBackdrop 录入 tabsBackdrop 并 tint 成
+ * 强调色，作为第 3 层折射素材）；纯 drawWithContent，零指针事件。
  */
 @Composable
 internal fun LiquidTabEchoLayer(
@@ -344,18 +315,9 @@ internal fun LiquidTabEchoLayer(
 }
 
 /**
- * 第 3 层：滑动指示胶囊 —— 高光手势 + 折射在这层；拖动手势在静态宿主
- * （[LiquidTabDragHostSurface]，坐标反馈修复）。
- *
- * - 背景 = 壁纸 + 回显行：折射同时弯折壁纸与染色的页签内容。
- - 胶囊小（1/tabsCount 宽），7 次采样扛得住 —— 色散开（Kyant0 在指示胶囊上唯一开色散）。
- * - layerBlock：按压缩放（独立欠阻尼弹簧，松手回弹）+ 速度各向异性（拖得快沿运动方向
- *   拉长、垂直压扁）。velocity 来源已改为 VelocityTracker 逐帧采样 + 独立欠阻尼速度弹簧
- *   （2026-09-26 回弹恢复），拖动中拉伸有真实来源、松手带弹性拖尾。
- * - onDrawSurface：正常路径刻意**不用** THICK 底色（面板已是 THICK，再叠会盖掉回显行的
- *   强调色、"发光"就没了）—— 只压一层薄对比色把胶囊从面板里衬出来（Kyant0 原配方）。
- *   退化路径：折射没了，"选中"信号改由**常驻底色 + accent 描边**承担（描边用
- *   drawRoundRect + Stroke，半径 = min(w,h)/2，与 Capsule.createOutline 公式一致）。
+ * 第 3 层：滑动指示胶囊 —— 只挂按压高光手势（拖动在静态宿主）；背景 = 壁纸 + 回显行，
+ * 唯一开色散层；layerBlock 按压缩放（速度各向异性）；正常路径不叠 THICK 底色，
+ * 退化路径走常驻底色 + accent 描边。
  */
 @Composable
 internal fun LiquidTabCapsuleLayer(

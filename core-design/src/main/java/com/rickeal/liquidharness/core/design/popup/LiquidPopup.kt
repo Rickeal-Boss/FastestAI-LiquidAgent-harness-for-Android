@@ -43,46 +43,28 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * blob 弹出的内容淡入映射与弹簧规格（W126 批A / ⑩）。
- *
- * v1 蓝本（MIUI 相册筛选菜单，8 帧 @30fps ≈ 0.27s）：触发点圆点 → 纵向拉长蛋形 →
- * 圆角面板，内容延迟淡入。「蛋形」来自**两轴弹簧不同步**（纵向先行 40ms、纵向刚度
- * 更大），「圆点感」来自 scale 很小时 `radiusLg` 圆角在视觉上退化为半圆 —— 两者都
- * 由 [LiquidPopup] 的双 `Animatable` 直接驱动，这里只沉淀可判据化的纯函数与常量。
+ * blob 弹出的内容淡入映射与弹簧规格（W126 批A / ⑩）：双轴弹簧不同步形成「蛋形」，
+ * 内容延迟淡入；纯函数与常量供 JVM 判据（LiquidPopupTest）。
  */
 object LiquidPopupProgress {
 
-    /** 纵向先行量（ms）：两轴的相位差就是「纵向蛋形」的来源，0 = 无 blob 感。 */
+    /** 纵向先行量（ms）：两轴相位差 = 「纵向蛋形」来源。 */
     const val SCALE_Y_LEAD_MS: Int = 40
 
-    /** 内容 late-fade 起点：两轴最小 scale 达到该值后才开始渐显（形没定内容先现 = 穿帮）。 */
+    /** 内容 late-fade 起点（两轴最小 scale 达该值后才渐显）。 */
     const val CONTENT_ALPHA_START: Float = 0.35f
 
-    /**
-     * 起跳 / 收回的可见 scale 下限（溢出菜单接线时引入）。参考视频（v9 连拍）首帧是
-     * 「触发钮大小的可见圆角块」而不是零尺寸点 —— 从 0 起跳会多出一段"从无到有"的
-     * 空窗，与蓝本不符。≈ 48dp 触发钮 / ~260dp 面板宽的比值。
-     */
+    /** 起跳 / 收回的可见 scale 下限（首帧 = 触发钮大小的圆角块，不是零尺寸点）。 */
     const val SCALE_FLOOR: Float = 0.18f
 
-    /**
-     * 面板整体不透明度：scale 从 [SCALE_FLOOR] 到 1 的线性映射。收回时「落到按钮块
-     * 再淡出」—— 到达下限时面板已完全透明，与 render=false 的移除无缝衔接。
-     */
+    /** 面板整体不透明度：scale 从 [SCALE_FLOOR] 到 1 的线性映射（到下限即全透明）。 */
     fun panelAlpha(scale: Float): Float =
         ((scale - SCALE_FLOOR) / (1f - SCALE_FLOOR)).coerceIn(0f, 1f)
 
     /**
-     * anchor（触发点在**主窗口坐标系**的 px）→ 面板内 [TransformOrigin]。
-     *
-     * P1 坐标系修正：[rootOrigin] = 弹出层全屏根 Box 的 `onGloballyPositioned` 实测
-     * 窗口坐标，[panelOrigin] / [panelSize] = 面板在 popup 窗口内的实测位置与尺寸。
-     * 当前形态（TopStart + offset 0 + 全屏根）popup 窗口与主窗口原点重合，
-     * rootOrigin 实测为 (0,0) ⇒ anchor 可直接与 panelOrigin 同系相减；若将来改为
-     * 非全屏 anchor 定位，须先把 anchor 换算进 popup 坐标系（已知边界，接线时复核）。
-     *
-     * panelSize 为 0（首帧未布局）兜底中心；越界 clamp 到 [0,1] —— 锚点在面板外时
-     * 贴边展开，与历史行为一致。
+     * anchor（主窗口坐标 px）→ 面板内 [TransformOrigin]（P1 坐标系修正）：
+     * 全屏根实测 rootOrigin + 面板实测 panelOrigin/panelSize；panelSize=0 兜底中心，
+     * 越界 clamp 到 [0,1]。
      */
     fun pivotFractionOf(
         anchor: Offset,
@@ -98,11 +80,7 @@ object LiquidPopupProgress {
         )
     }
 
-    /**
-     * 右对齐放置（溢出菜单形态，[LiquidPopup] 的 `placeAtAnchor = true`）：
-     * 面板**右缘**对齐 anchor.x、**顶边** = anchor.y + gap。rootWidthPx = 弹出层
-     * 全屏根的实测宽度（alignment TopEnd 的基准边在右）。
-     */
+    /** 右对齐放置：面板右缘对齐 anchor.x、顶边 = anchor.y + gap（TopEnd 基准）。 */
     fun placementOffsetTopEnd(
         anchorX: Float,
         anchorY: Float,
@@ -113,58 +91,35 @@ object LiquidPopupProgress {
         y = (anchorY + gapPx).roundToInt(),
     )
 
-    /**
-     * 内容 alpha：两轴最小 scale 从 [CONTENT_ALPHA_START] 到 1f 的 smoothstep。
-     * 端点斜率为 0 ⇒ 内容出现时没有速度突变；表驱动判据见 LiquidPopupTest。
-     */
+    /** 内容 alpha：两轴最小 scale 从 [CONTENT_ALPHA_START] 到 1f 的 smoothstep（端点斜率 0）。 */
     fun contentAlpha(scale: Float): Float {
         val t = ((scale - CONTENT_ALPHA_START) / (1f - CONTENT_ALPHA_START)).coerceIn(0f, 1f)
         return t * t * (3f - 2f * t)
     }
 
-    /** 纵向弹簧：刚度更大 + 欠阻尼 ⇒ 先到位且过冲更明显（液体「窜出去再落位」）。 */
+    /** 纵向弹簧：刚度更大 + 欠阻尼 ⇒ 先到位且过冲更明显。 */
     fun scaleYSpec() = spring<Float>(dampingRatio = 0.7f, stiffness = 500f)
 
     /** 横向弹簧：稍软一档，追赶纵向形成蛋形窗口。 */
     fun scaleXSpec() = spring<Float>(dampingRatio = 0.7f, stiffness = 400f)
 
-    /** 收回：两轴同步临界Tween —— 收回不要过冲（往回弹像「吐出来」，观感差）。 */
+    /** 收回：两轴同步临界 tween（无过冲）。 */
     fun dismissSpec() = tween<Float>(durationMillis = 180, easing = FastOutSlowInEasing)
 }
 
 /**
  * ⑩ LiquidPopup：从触发锚点以 blob 形变展开的玻璃弹出面板。
+ * - 面板从 [anchor]（窗口坐标 px）以 TransformOrigin 做不对称双轴弹簧 scale，内容按
+ *   两轴最小 scale 延迟淡入；reduceMotion 跳过动画；点面板外 = [onDismiss]。
+ * - 关闭流程：调用方把 [visible] 置 false → 播收回动画 → 结束才停止组合（调用方须保持
+ *   本组件持续组合，不要外面套 `if (visible)` 短路）。
+ * - 独立窗口 backdrop：Popup 跑在独立窗口，玻璃恒退化为 tint+rim
+ *   （`LocalBackdrop provides EmptyBackdrop`）。
  *
- * ## 形态（v1 蓝本的映射）
- *
- * 面板从 [anchor]（窗口坐标 px）以 `TransformOrigin` 锚点做**不对称双轴弹簧 scale**：
- * 纵向先行（[LiquidPopupProgress.SCALE_Y_LEAD_MS]）且刚度更大，横向追赶，欠阻尼过冲
- * 即液体感；内容按两轴最小 scale 经 [LiquidPopupProgress.contentAlpha] 延迟淡入。
- * 圆角不做独立动画 —— scale 很小时 `radiusLg` 在视觉上自动退化为圆，与蓝本一致。
- *
- * ## 降级与纪律
- *
- *  - `LocalGlassConfig.reduceMotion` = true 时跳过动画直接到位（无障碍）。
- *  - 点面板外空白 = [onDismiss]（全屏透明层占住点击，与 ConversationDrawer 空白占位同一手法）。
- *  - 本组件是**叠加层，不改调用方布局**；面板最终位置由 [alignment] + [popupOffset] 决定
- *    （与 `Popup` 同语义）。锚点相对面板的位置由 `onGloballyPositioned` 实测，首帧用
- *    面板中心兜底 —— scale 很小时原点误差不可见。
- *  - 关闭流程：调用方把 [visible] 置 false → 本组件播收回动画 → 动画结束才停止组合。
- *    所以调用方必须保持本组件持续组合（不要在外面套 `if (visible)` 短路），直到收回完成。
- *  - **独立窗口 backdrop**：Popup 跑在独立窗口里，主窗口录制的壁纸层在这里对不齐也
- *    用不上（与 `LiquidDialog` 同一结论）⇒ 内容恒被包进
- *    `LocalBackdrop provides EmptyBackdrop`，玻璃退化为 tint+rim —— 恰近参考视频
- *    的浅白半透卡片，不依赖真折射。
- *
- * @param anchor 触发点在**窗口坐标系**的 px 位置（调用方用 `onGloballyPositioned` 实测）。
- * @param focusable popup 是否抢占焦点。被替换的 M3 `DropdownMenu` 是焦点型（返回键
- *   先关菜单、TalkBack 可达）—— 溢出菜单传 `true`；非模态展示面板（skill 引用等）
- *   保持默认 `false`，不打断键盘。
- * @param placeAtAnchor 锚定放置：面板**右缘**对齐 anchor.x、**顶边** = anchor.y +
- *   [anchorGap]（alignment 强制 TopEnd）。`false` 时用 [alignment] + [popupOffset]
- *   的通用语义。首帧 rootSize 未实测时回退 popupOffset —— 此时 scale 在
- *   [LiquidPopupProgress.SCALE_FLOOR]、面板 alpha 为 0，一帧跳变不可见。
- * @param anchorGap 面板顶边与锚点的间距（placeAtAnchor 时生效），默认 6dp。
+ * @param anchor 触发点在窗口坐标系的 px 位置。
+ * @param focusable 是否抢占焦点（溢出菜单传 true，非模态面板默认 false）。
+ * @param placeAtAnchor 右缘对齐 anchor.x、顶边 = anchor.y + anchorGap。
+ * @param anchorGap 面板顶边与锚点的间距（默认 6dp）。
  */
 @Composable
 fun LiquidPopup(
@@ -251,11 +206,7 @@ fun LiquidPopup(
     }
 }
 
-/**
- * [LiquidPopup] 的弹出层内容（外提理由：G11）。独立窗口 backdrop 修正
- * （恒 EmptyBackdrop）、全屏根实测（rootOrigin / rootSize，P1 坐标系修正 +
- * placeAtAnchor 放置基准）与 blob 面板都在这里。
- */
+/** [LiquidPopup] 的弹出层内容（外提守 G11）：EmptyBackdrop + 全屏根实测 + blob 面板。 */
 @Composable
 private fun LiquidPopupContent(
     anchor: Offset,

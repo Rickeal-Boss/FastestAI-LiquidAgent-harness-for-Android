@@ -33,33 +33,12 @@ import com.rickeal.liquidharness.core.design.liquid.interactive.InteractiveHighl
 import kotlinx.coroutines.Job
 
 /**
- * 真·LiquidBottomTabs：**选中指示胶囊随选中项横向滑动**的底部页签。
- *
- * 结构对齐 Kyant0 `catalog/components/LiquidBottomTabs`（Apache-2.0）的四层
- * （W2U-2 起按层拆分：几何常量在 `LiquidTabGeometry.kt`，拖拽宿主在
- * `LiquidTabDragHost.kt`，四层渲染在 `LiquidTabLayers.kt`）：
- *
- *  1. **滑动指示面板**（可见玻璃条）—— [LiquidTabPanelLayer]。
- *  2. **隐形回显行** —— [LiquidTabEchoLayer]，录进 [tabsBackdrop] 图层并整体
- *     tint 成强调色；它是第 3 层折射的素材。
- *  3. **滑动指示胶囊** —— [LiquidTabCapsuleLayer]；**只挂**按压高光手势，
- *     拖动手势已迁到静态宿主 [LiquidTabDragHostSurface]（坐标反馈修复）。
- *  4. **选中格图标随按压复合缩放（条件注册）** —— [LocalLiquidBottomTabScale]
- *     下发，见 `LiquidTabGeometry.kt` 的 KDoc。
- *
- * ## 与 Kyant0 原版的 API 差异（全部是等价替换，结构不变）
- *
- *  - 原版 `backdrop: Backdrop` 入参 → 读 [LocalBackdrop]（宿主提供的背景录制层；
- *    本组件不知道也不关心背景是壁纸还是页面内容），并尊重 [GlassConfig.enableBackdropBlur]
- *    （UI-07 性能开关：用户关掉背景模糊后，这里退化为底色 + 高光，与 `liquidGlass`
- *    门面行为一致）。
- *  - 原版 `content: RowScope.() -> Unit` 自由内容 → `tabs: List<TabSpec>` 强类型页签，
- *    内部生成内容（两行共用同一个 lambda，保证逐帧一致）。
- *  - 玻璃底色用 [GlassMaterial.THICK] 的 `backgroundAlpha`（0.34）—— 真机反馈
- *    "透明度不要太高"，导航栏是常驻组件，底色要压得住复杂背景。
- *
- * 拖拽状态机 / 起手门禁 / 点击观察 / 数据流（onSelected 只在用户位点发）的完整机理
- * 见 [rememberTabDragAnimation] 的 KDoc。
+ * 真·LiquidBottomTabs：选中指示胶囊随选中项横向滑动的底部页签（四层结构）：
+ *  1. 滑动指示面板 [LiquidTabPanelLayer]；2. 隐形回显行 [LiquidTabEchoLayer]（tint 强调色，
+ *  第 3 层折射素材）；3. 滑动指示胶囊 [LiquidTabCapsuleLayer]（只挂按压高光手势，拖动在
+ *  静态宿主 [LiquidTabDragHostSurface]）；4. 选中格图标按压缩放 [LocalLiquidBottomTabScale]。
+ * W2U-2 拆分：几何常量在 `LiquidTabGeometry.kt`，拖拽宿主在 `LiquidTabDragHost.kt`，
+ * 四层渲染在 `LiquidTabLayers.kt`；拖拽状态机机理见 [rememberTabDragAnimation] KDoc。
  */
 @Composable
 fun LiquidBottomTabs(
@@ -179,13 +158,9 @@ fun LiquidBottomTabs(
 }
 
 /**
- * 壳的布局半区（W2U-2 拆分引入，守住主函数 G11 ≤120）：Box + BoxWithConstraints +
- * 格宽推导 + 内层 wrapper（只承载 panelOffset 平移）+ 三层渲染 + 静态手势宿主。
- *
- * ⚠️ 结构纪律（Wave 10 Phase 2d 坐标反馈修复的落点）：外层 Box 只承载调用方 modifier、
- * **静态**；panelOffset 平移只挂在**只包视觉三层的内层 wrapper** 一个 graphicsLayer 上；
- * 手势宿主是 BoxWithConstraints 的**另一个子节点**且必须是**最后一个兄弟**（z 序最上）
- * —— 三者分属不同节点，坐标反馈的因果链才被切断（见 [rememberTabDragAnimation] KDoc）。
+ * 壳的布局半区（守住主函数 G11 ≤120）：Box + BoxWithConstraints + 格宽推导 + 内层
+ * wrapper 平移 + 三层渲染 + 静态手势宿主。外层 Box 静态；panelOffset 只挂内层 wrapper；
+ * 手势宿主是最后一个兄弟（z 序最上）—— 三者分属不同节点（坐标反馈纪律）。
  */
 @Composable
 private fun LiquidBottomTabsLayout(
@@ -212,19 +187,15 @@ private fun LiquidBottomTabsLayout(
         BoxWithConstraints(
             contentAlignment = Alignment.CenterStart,
         ) {
-            // 容器左右各 TabPad 内边距（三层都带同一内衬），可用宽 = maxWidth − 2×TabPad。
-            // ⚠️ 必须写成 `TabPad * 2f` 而不是字面量 `8f.dp`：这个 tabWidth 同时喂给**起手门禁**
-            // 与**胶囊 translationX**，而真实格宽由 `.padding(horizontal = TabPad)` 决定 ——
-            // 若这里另有一份字面量来源，改 TabPad 时两者会一起**静默漂移**且不报错。
+            // 格宽由 padding(horizontal = TabPad) 决定 ⇒ 这里必须用 TabPad * 2f 单一来源，
+            // 否则改 TabPad 时与胶囊 translationX 静默漂移。
             val tabWidth = with(density) {
                 (constraints.maxWidth.toFloat() - (TabPad * 2f).toPx()) / tabsCount
             }
-            // Wave4 审查（B-P0-3/P1-3）：5 项后窄容器（分屏 / 自由窗口可低至 ~206dp）单项
-            // 宽度跌破 48dp 触摸标准且文字被 Clip 成半个字。先用「窄容器退化为纯图标」缓解。
-            // ⚠️ 这里的 `56.dp` 是**单项最小宽度**阈值（宽度量），与 TabCapsuleHeight
-            // （高度量，同为 56dp）只是**数值巧合、语义无关** —— 勿"顺手清理"合并。
+            // 窄容器（分屏 / 自由窗口）单项宽度跌破 48dp 触摸标准时退化为纯图标
+            // （此处 56.dp 是最小宽度阈值，与 TabCapsuleHeight 仅数值巧合）。
             val compactTabs = with(density) { (tabWidth.toDp()) < 56.dp }
-            // 带守卫的写入：值没变不触发失效，不会造成"组合期写状态"的重组循环。
+            // 带守卫的写入：值没变不触发失效（避免组合期写状态的重组循环）。
             if (tabWidthState.floatValue != tabWidth) tabWidthState.floatValue = tabWidth
             val maxWidthPx = constraints.maxWidth.toFloat()
             if (containerWidthState.floatValue != maxWidthPx) containerWidthState.floatValue = maxWidthPx

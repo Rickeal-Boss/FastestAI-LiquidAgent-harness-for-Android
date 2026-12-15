@@ -17,27 +17,14 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * ④ 页签坞的三个相位（W127 批2 / B 线）。
- *
- *  - [Collapsed]：收起 —— 只有一枚悬浮单按钮（日常态）。
- *  - [Expanding]：展开中 —— 双向过渡都算（面板→收起也经此相位）。
- *  - [Expanded]：面板 —— 完整页签条在位（不自动收起，见 [LiquidTabDockState]）。
- */
+/** ④ 页签坞三相位：收起（单按钮）/ 展开中（双向过渡）/ 面板（不自动收起）。 */
 enum class TabDockPhase {
     Collapsed,
     Expanding,
     Expanded,
 }
 
-/**
- * 相位推导（纯函数，JVM 可测，判据见 [LiquidTabDockStateTest]）。
- *
- * 规则：进度贴下沿且目标非展开 ⇒ 收起；进度贴上沿且目标展开 ⇒ 面板；
- * 其余一律 [TabDockPhase.Expanding]（双向过渡不经复位——展开/收起是同一条动画轴）。
- * **收起 ⇒ 面板必经 Expanding**，除非调用方一次 snap 到位（reduceMotion 直达，
- * 与 [LiquidPopupProgress] 同款无障碍纪律）。
- */
+/** 相位推导纯函数：进度贴下沿且目标非展开 ⇒ 收起；贴上沿且目标展开 ⇒ 面板；其余 Expanding。 */
 fun dockPhase(expanded: Boolean, progress: Float): TabDockPhase {
     val settled = progress.coerceIn(0f, 1f)
     return when {
@@ -48,32 +35,12 @@ fun dockPhase(expanded: Boolean, progress: Float): TabDockPhase {
 }
 
 /**
- * ④ Tab 单按钮收口的三态机（W127 批2 / B 线）。
- *
- * ## 契约（W126 交互裁决）
- *
- *  - 日常 = 单按钮；按 = 展开为页签面板（**两次点击切页**：展开一次、选页一次）。
- *  - 面板展开后**不自动收起**（无计时器）；选任一页签后收起、点面板外/滑动内容后收起
- *    （触发方在宿主 `TabDockHost`，本类只提供 [collapse] 与相位）。
- *  - 形变复用 ⑩ [LiquidPopupProgress]：展开 = 双轴不对称弹簧（纵向先行 40ms、
- *    纵向刚度更大 = 蛋形），收回 = 两轴同步 `tween(180)`（无过冲）。页签条的玻璃与
- *    内容一体，**不分层** ⇒ LiquidPopup 的 contentAlpha（内容晚于形）在本件无落点，
- *    不暴露以免造判据空转；真机逐帧判据由宿主波的 ⑩ 接线行使。
- *
- * ## 并发纪律
- *
- * [setExpanded] 幂等可重入： newExpanded 开头取消上一拍的纵向先行 Job（leadJob），
- * 防止「展开 → 立即收起」时被取消的 40ms 延迟回马一枪把横轴再推向 1。两轴
- * `Animatable` 各自也会取消在途动画（同实例 animateTo 语义）。宿主另应以
- * `LaunchedEffect(目标态)` 键控，保证一次只有一个 [setExpanded] 在途。
- *
- * ## D1（方案 B）
- *
- * 几何路径在布局/绘制阶段经 lambda 现读进度（[LocalDockLeadingInset] 的 `layout{}`、
- * 宿主的 `graphicsLayer`）⇒ 动画逐帧只失效测量/绘制。组合期读取面（宿主 `if (state.active)`、
- * `BackHandler(enabled=...)`）不直接读进度，而走 [phase]/[active] 的 `derivedStateOf`：
- * 动画窗口内 phase 恒为 Expanding、active 恒为 true ⇒ 每次动画仅首末两拍失效宿主，
- * 不逐帧重组（与 `LiquidBottomTabs` 的 `highlightIndex` 同一范式）。
+ * ④ Tab 单按钮收口三态机（W127 / B 线）：两次点击切页（展开一次、选页一次），
+ * 选完即收 / 点外或滑动收起；形变复用 ⑩ [LiquidPopupProgress]（纵向先行 40ms 蛋形、
+ * 收回两轴同步 tween180）。
+ * 并发：取消上一拍 leadJob 防「展开→立即收起」横轴回马一枪；reduceMotion snap 直达。
+ * 组合期读取面（phase/active）走 derivedStateOf（动画窗口内恒 Expanding/true），
+ * 几何路径 layout{}/graphicsLayer 现读不变。
  */
 class LiquidTabDockState {
 
@@ -97,13 +64,10 @@ class LiquidTabDockState {
     /** 当前相位（派生，见 [dockPhase]；derivedStateOf ⇒ 动画窗口内恒为 Expanding，宿主仅首末两拍重组）。 */
     val phase: TabDockPhase by derivedStateOf { dockPhase(expanded, progress) }
 
-    /** 是否占用返回键 / 点外捕获层：任何非完全收起态都算（derivedStateOf，不逐帧失效宿主）。 */
+    /** 是否占用返回键 / 点外捕获层（derivedStateOf）。 */
     val active: Boolean by derivedStateOf { expanded || progress > 0f }
 
-    /**
-     * 切到目标态。`reduceMotion = true` 时两轴 snap 到位（无障碍纪律：
-     * 是「去掉动画」不是「放慢动画」，与 [LiquidPopupProgress] 同款）。
-     */
+    /** 切到目标态；reduceMotion = true 时两轴 snap 到位（无障碍）。 */
     suspend fun setExpanded(newExpanded: Boolean, reduceMotion: Boolean) {
         expanded = newExpanded
         leadJob?.cancel()
@@ -140,17 +104,10 @@ val TabDockButtonSize = 48.dp
 @Composable
 fun rememberLiquidTabDockState(): LiquidTabDockState = remember { LiquidTabDockState() }
 
-/**
- * 输入栏左缘让位量（④ 联动形变的下发通道）：宿主提供「当前应留 px」的闭包，
- * 收起时让出一个 [TabDockButtonSize]，展开（progress → 1f）时归零
- * （「对话框让位 → 变长」的视觉）。默认 null = 无坞（Rail 形态 / 预览 / 测试）。
- */
+/** 输入栏左缘让位量下发通道（收起让出 [TabDockButtonSize]，展开归零；默认 null = 无坞）。 */
 val LocalDockLeadingInset = compositionLocalOf<(() -> Float)?> { null }
 
-/**
- * 把 [LocalDockLeadingInset] 施加到本节点：`layout{}` **测量阶段**现读闭包
- * （D1 方案 B —— 进度变化只失效本节点 measure，不触发调用方重组）。
- */
+/** 把 [LocalDockLeadingInset] 施加到本节点（`layout{}` 测量阶段现读闭包，不重组调用方）。 */
 @Composable
 fun Modifier.dockLeadingInset(): Modifier {
     val provider = LocalDockLeadingInset.current

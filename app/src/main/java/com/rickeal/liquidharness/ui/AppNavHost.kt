@@ -52,10 +52,8 @@ import com.rickeal.liquidharness.feature.tools.ToolsRoute
 import com.rickeal.liquidharness.feature.tools.toolsGraph
 
 /**
- * 导航宿主：两个一级目的地（对话 / 设置）+ 设置子路由图（[settingsGraph]）。
- * 旧仓空路由整块删除 —— 指向空屏的路由比没有路由更糟（用户看到白屏而非「入口不存在」）。
- * @param recordBackdrop 非 null 时录进该 LayerBackdrop 供悬浮页签做背景模糊；竖栏传 null
- *   （录制是逐帧开销，没人消费就不挂）。
+ * 导航宿主：一级目的地（对话 / 设置）+ 子图（settingsGraph / toolsGraph / skillsGraph）
+ * 与诊断导出页。@param recordBackdrop 非 null 时录进该 LayerBackdrop（竖栏传 null）。
  */
 @Composable
 internal fun AppNavHost(
@@ -165,25 +163,13 @@ internal fun AppNavHost(
     }
 }
 
-/**
- * 本安装包是否 debuggable。
- *
- * 用 `ApplicationInfo.FLAG_DEBUGGABLE` 而不是 `BuildConfig.DEBUG`：`:app` 的
- * `buildFeatures` 没开 `buildConfig`（AGP 8 默认关），而**库模块**的 `BuildConfig.DEBUG`
- * 反映的是库自己的变体、与安装包无关（`rememberAppVersion` 的 KDoc 已就同一件事踩过）。
- * manifest 里的 `debuggable` 标志是唯一与「装到设备上的这个包」同源的事实。
- */
+/** 本安装包是否 debuggable（读 manifest 标志，不用库模块 BuildConfig）。 */
 @Suppress("DEPRECATION")
 private fun isDebuggable(context: Context): Boolean = runCatching {
     (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 }.getOrDefault(false)
 
-/**
- * 取应用版本名（设置页「关于」行展示用）。
- *
- * 不在 `:feature-settings` 里读 `BuildConfig.VERSION_NAME`：那是**库模块**自己的
- * BuildConfig（且 AGP 默认不生成），显示出来会是一个与安装包无关的值。
- */
+/** 取安装包版本名（packageManager 而非库模块 BuildConfig）。 */
 @Suppress("DEPRECATION")
 @Composable
 private fun rememberAppVersion(context: Context): String =
@@ -250,12 +236,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
 
 /* ------------------------------------------------- W129/D2 目的地（拆自 AppNavHost，守 G11） */
 
-/**
- * 对话页目的地：3D 透视转场包装（与 slide/fade 正交，删 [TiltedPage] 即回退纯 slide）。
- *
- * 从 [AppNavHost] 抽出只为守 G11（单方法 ≤120 行）：wrapper 必须在 composable 作用域内联，
- * 但**目的地 body 本身**可外提——它同样运行在 `composable()` 的 receiver 作用域里。
- */
+/** 对话页目的地：3D 透视转场包装（AppNavHost 外提守 G11；wrapper 与 slide/fade 正交）。 */
 @Composable
 private fun AnimatedContentScope.ChatTiltedDestination(
     navController: NavHostController,
@@ -276,7 +257,7 @@ private fun AnimatedContentScope.ChatTiltedDestination(
     }
 }
 
-/** 诊断导出页目的地：与 [ChatTiltedDestination] 同款 wrapper，产物/符号仍由 :app lambda 注入。 */
+/** 诊断导出页目的地：同款 wrapper，产物/符号由 :app lambda 注入。 */
 @Composable
 private fun AnimatedContentScope.DiagnosticsTiltedDestination(
     navController: NavHostController,

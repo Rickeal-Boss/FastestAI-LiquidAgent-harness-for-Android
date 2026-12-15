@@ -14,34 +14,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 
 /**
- * 3D 透视转场参数族（W129 / D2）。
- *
- * 形态（探路件 v2 实证 + MIUI apk anim 佐证）：页面节点绕 X 轴 `rotationX` 起手倾斜 →
- * 归零；顶/底悬浮玻璃遮盖层在 NavHost 之外（兄弟节点）不随转，内容从遮盖层「穿出」。
- *
- * ## 与现役转场正交
- *
- * `NavHost` 的 `enterTransition`/`exitTransition`（slide 视差 + fade）**保留不动** ——
- * [TiltedPage] 是页面 content 内的 `graphicsLayer` 附加层，出问题可单独删 wrapper 回退，
- * 不动导航框架时序。`animateFloat` 是 `transition` 的伴随子动画 ⇒ 与 slide/fade 同一
- * playtime 天然同步，且支持预测性返回 seek（自驱动 `Animatable` 做不到）。
- *
- * ## 参数来源
- *
- * - [TILT_MAX_DEG] = 22f：18°~26° 区间中值起步（用户字面接受该区间），真机一档就准再微调；
- * - [TILT_MS] = 300：与现役 slide 260ms 同量级、略慢给透视留读图时间；转场用 tween
- *   不用欠阻尼 spring（CircularReveal 铁律：过冲会干扰下一动作起点）；
- * - [ORIGIN] = (0.5, 0.25)：上 1/4 锚点，翻转视点偏上（MIUI pivot 佐证），居中锚点上下
- *   对称不像「页面上扬」；
- * - [CAMERA_MULTIPLIER] = 8f × density = Compose `DefaultCameraDistance`（仓内先例
- *   `CyberJoystickSwitch.kt` 同值），真机上调候选 8~16×density。
- *
- * ## 背景采样
- *
- * `graphicsLayer { rotationX }` 是祖先层变换；`DrawBackdropNode` 录的是子树未变换绘制 ⇒
- * 玻璃/veil 采样到的是旋转前的内容（残影）。veil 在转场期间 `frozen=true` 的挂接属
- * **跨线尾项**（ChatScreen 顶落点属 B 线 / AppScaffold 底落点属 B 线），待 B 线 merge
- * 后 rebase，本文件不触碰。
+ * 3D 透视转场参数族（W129 / D2）：页面绕 X 轴 `rotationX` 起手倾斜 22° → 0（300ms
+ * tween，与 slide/fade 同一 playtime 天然同步，支持预测性返回 seek）。
+ * 与现役 NavHost slide/fade 正交：删 [TiltedPage] 即回退纯 slide。
+ * 背景采样见 `DrawBackdropNode`（旋转前内容 ⇒ 残影；veil frozen 挂接属跨线尾项）。
  */
 internal object TiltSpec {
     const val TILT_MAX_DEG: Float = 22f
@@ -65,9 +41,7 @@ internal object TiltSpec {
     fun durationMs(reduceMotion: Boolean): Int = if (reduceMotion) 0 else TILT_MS
 }
 
-/**
- * 取当前页在转场 playtime 上的倾斜角（伴随子动画，与 slide/fade 同步）。
- */
+/** 取当前页在转场 playtime 上的倾斜角（伴随子动画）。 */
 @Composable
 internal fun AnimatedContentScope.rememberTilt(reduceMotion: Boolean): State<Float> =
     transition.animateFloat(
@@ -75,12 +49,7 @@ internal fun AnimatedContentScope.rememberTilt(reduceMotion: Boolean): State<Flo
         label = "pageTilt",
     ) { state -> TiltSpec.angleFor(state, reduceMotion) }
 
-/**
- * 页面节点的透视转场包装。只包 NavHost**直属**目的地（CHAT / Diagnostics）；子图
- * （settings / tools / skills）目的地在 `feature-*` 模块，属跨模块尾项，不在本线改。
- *
- * 删掉本 wrapper 即回退纯 slide/fade —— 与导航框架零耦合。
- */
+/** 页面节点的透视转场包装（只包 NavHost 直属目的地；子图属跨模块尾项）。 */
 @Composable
 internal fun AnimatedContentScope.TiltedPage(
     reduceMotion: Boolean,
