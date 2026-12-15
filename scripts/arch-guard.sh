@@ -424,18 +424,11 @@ HANDOFF_GLOB="docs/handoff-*.md"
 
 # ---- 例外登记表（键 = 守卫 ID，值 = 允许的命中行正则）
 # 只登记**已知且已论证**的例外，并写清理由；新增例外必须同时写理由。
+# W2U-2 已落地（W127 A 线分支 w127-A）：LiquidBottomTabs.kt（1012 行 / 731 行方法）拆为
+# LiquidTabGeometry / LiquidTabDragHost / LiquidTabLayers / 壳 四文件，G10/G11 的
+# LiquidBottomTabs 例外正则与 G10_EXCEPTION_CAPS / G11_EXCEPTION_CAPS 对应条目随之摘除
+# ——拆分承诺兑现，该例外的「例外面不许再长」cap 机制随例外一并退役（W117 控件已同步改写）。
 declare -A EXCEPTIONS=(
-  # ---- W2U 登记例外（每条都必须能说出「为什么现在不能修」和「什么时候修」）----
-  #
-  # G10：LiquidBottomTabs.kt 单文件 1012 行 > 600。
-  #   理由：该文件是旧仓 1095 行原样搬入（液态页签是 90 波真机打磨的资产），
-  #   拆分需要把 731 行的 LiquidBottomTabs() 按视觉三层外提，属 W2U-2 的活；
-  #   本轮已尝试一次并造成编译破损（外提时把 DampedDragAnimation 的回调状态切错），
-  #   故先登记、后拆分。**模块总量已按实测校准到 12600，不再上调**。
-  ["G10"]='^core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs\.kt = [0-9]+ 行 > 单文件上限 600'
-  #
-  # G11：同一个 LiquidBottomTabs() = 731 行 > 120。
-  #   与 G10 同源同因，同一波修（W2U-2）。
   #
   # W99 续波 P0（形态扩面后的历史例外）：G11 识别式从「裸 fun」扩到全修饰符后，
   #   一次暴露 6 个 W99 之前就存在的方法体积超标。它们是历史代码、非本波引入，
@@ -443,7 +436,8 @@ declare -A EXCEPTIONS=(
   #   先登记后拆分）。**这里只豁免这 6 个具名方法**：正则锚定「文件:方法名+行数」，
   #   任何其他方法（含这 6 个被改大、或新增的 private/suspend fun）仍必红，
   #   selftest 四条形态变异 + 表达式体正控证明判据对新增真响。
-  ["G11"]='^core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs\.kt:[0-9]+  LiquidBottomTabs\(\)|^core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine\.kt:[0-9]+  runAttempt\(\)|^core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/GenerationRound\.kt:[0-9]+  attemptOnce\(\)|^core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSegmented\.kt:[0-9]+  SegmentedIndicator\(\)|^core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSlider\.kt:[0-9]+  LiquidSliderTrack\(\)|^feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar\.kt:[0-9]+  ChatInputBar\(\)|^core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/interactive/DampedDragAnimationGesture\.kt:[0-9]+  gestureModifier\(\)'
+  #   （LiquidBottomTabs() 原为第 7 个豁免项，W2U-2 拆分后摘除。）
+  ["G11"]='^core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine\.kt:[0-9]+  runAttempt\(\)|^core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/GenerationRound\.kt:[0-9]+  attemptOnce\(\)|^core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSegmented\.kt:[0-9]+  SegmentedIndicator\(\)|^core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSlider\.kt:[0-9]+  LiquidSliderTrack\(\)|^feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar\.kt:[0-9]+  ChatInputBar\(\)|^core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/interactive/DampedDragAnimationGesture\.kt:[0-9]+  gestureModifier\(\)'
   #
   # G18：两个**架构上合法**的引擎调用点。
   #   - RemoteEngineBridge.kt：core-agent 的 LlmEngine 端口 → core-engine 的委托实现，
@@ -459,7 +453,6 @@ declare -A EXCEPTIONS=(
 # 这里给每个具名豁免登记「当时的实测行数」：超过上限即判红（= 豁免面收窄到「不许再长」），
 # 缩短不受影响（≤ 上限即允许）。键 = <文件相对路径>|<方法名>，值为登记时行数。
 declare -A G11_EXCEPTION_CAPS=(
-  ["core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs.kt|LiquidBottomTabs"]=725
   ["core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt|runAttempt"]=196
   ["core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/GenerationRound.kt|attemptOnce"]=142
   ["core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSegmented.kt|SegmentedIndicator"]=381
@@ -481,28 +474,10 @@ g11_cap_ok() {
   [ "$n" -le "$cap" ]
 }
 
-# ---- G10 例外行数上限（W117，外审 EXT-F 发现1）----------------------------
-# 为什么需要这一张表：EXCEPTIONS["G10"] 的正则只锚「文件 = N 行 > 单文件上限 600」，
-# **不含行数** ⇒ 给 LiquidBottomTabs.kt 继续追加代码，命中行仍匹配正则、仍被当作
-# 例外跳过 ⇒ 豁免成了「永久免检」（与 G11 侧 W100 补 G11_EXCEPTION_CAPS 同型）。
-# 这里登记「当时的实测行数」：超过上限即判红（= 豁免面收窄到「不许再长」），
-# 缩短不受影响（≤ 上限即允许）。键 = 文件相对路径，值为登记时行数。
-# 拆分承诺（W2U-2）已在台账登记（W117-01 行）：本 cap 只防「例外面继续长」，
-# 出口仍是按视觉三层外提拆分。
-declare -A G10_EXCEPTION_CAPS=(
-  ["core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidBottomTabs.kt"]=1012
-)
-
-# G10 违规行还要求「实测行数 ≤ 登记上限」。解析失败一律返回 1（= 不放行）。
-g10_cap_ok() {
-  local ln="$1" n path cap
-  n=$(printf '%s' "$ln" | sed -n 's/.* = \([0-9][0-9]*\) 行.*/\1/p')
-  path=$(printf '%s' "$ln" | sed -n 's/^\(.*\.kt\) = [0-9].*/\1/p')
-  [ -n "$n" ] && [ -n "$path" ] || return 1
-  cap="${G10_EXCEPTION_CAPS[$path]:-}"
-  [ -n "$cap" ] || return 1
-  [ "$n" -le "$cap" ]
-}
+# ---- G10 例外行数上限（W117，外审 EXT-F 发现1）→ 已随 W2U-2 拆分退役（W127 A 线）----
+# 原表只登记 LiquidBottomTabs.kt（cap 1012）。拆分落地后 G10 例外正则已从 EXCEPTIONS
+# 摘除 ⇒ 本表与 g10_cap_ok 一并删除（无例外即无 cap 需求；历史形态见 git）。
+# 若将来新登记 G10 例外，须同批补回 cap 表 + selftest 控件（W117 先例）。
 
 # =============================================================================
 # 基础设施
@@ -670,9 +645,9 @@ guard_violation() {
       '⇒ '*) hints+=("$ln"); continue ;;
     esac
     if [ -n "$pat" ] && printf '%s\n' "$ln" | grep -qE -- "$pat"; then
-      # G11/G10 追加行数上限（W100 / W117）：命中例外正则还不够，还必须不超过登记行数。
-      if { [ "$id" = "G11" ] && ! g11_cap_ok "$ln"; } \
-         || { [ "$id" = "G10" ] && ! g10_cap_ok "$ln"; }; then
+      # G11 追加行数上限（W100）：命中例外正则还不够，还必须不超过登记行数。
+      # （G10 侧 cap 已随 W2U-2 拆分退役（W127 A 线）—— 例外与 cap 同生共死。）
+      if [ "$id" = "G11" ] && ! g11_cap_ok "$ln"; then
         kept+=("$ln")
       else
         skipped=$((skipped + 1))
