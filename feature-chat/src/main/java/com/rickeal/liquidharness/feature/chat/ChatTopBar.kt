@@ -1,15 +1,17 @@
 package com.rickeal.liquidharness.feature.chat
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.GlassIconButton
@@ -27,21 +32,21 @@ import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.design.liquidGlass
+import com.rickeal.liquidharness.core.design.popup.LiquidPopup
 
 /**
  * 对话页顶栏：标题 + 端点副标题，右侧「轮次指示器 → 溢出菜单 → 沙箱 → 新对话」。
  *
- * 按钮拆开 v2（用户裁决）后：顶栏不再有整条容器玻璃，图标按钮各自是独立圆玻璃
- * （[GlassIconButton] 默认 ULTRA_THIN），与标题条留 8dp；轮次指示器不是按钮，
- * 补一块独立薄玻璃胶囊保持同一语言。刻意不做居中标题（右侧 actions 恒有沙箱键、
- * 生成中还有宽度可变的轮次指示器，居中会把标题挤向左侧）。
+ * 按钮拆开 v2（用户裁决）：顶栏无整条容器玻璃，图标按钮各自独立圆玻璃（ULTRA_THIN），
+ * 与标题条留 8dp；轮次指示器补独立薄玻璃胶囊。刻意不做居中标题（右侧 actions 恒有
+ * 沙箱键、生成中还有宽度可变的指示器，居中会把标题挤向左侧）。
  *
- * 所有入口的共用纪律：回调为 null = 宿主不提供该能力 ⇒ 不摆一个点了没反应的图标 / 菜单项。
+ * 回调为 null = 宿主不提供该能力 ⇒ 不摆一个点了没反应的图标 / 菜单项。
  *
  * @param onCompressContext 非空才渲染溢出菜单（手动压缩的唯一入口）。
- * @param compressEnabled 在途 run 时置 false：压缩会改写「本次 run 已发出的历史」，而 run
+ * @param compressEnabled 在途 run 时置 false：压缩改写「本次 run 已发出的历史」，而 run
  *   手里是另一份副本 ⇒ 允许它只会造出「界面已压缩、这次请求没压」的不一致。
- * @param onBranch W110 批4：从当前对话分支（新 conversationId + 同 sandboxId）。
+ * @param onBranch 从当前对话分支（新 conversationId + 同 sandboxId）。
  */
 @Composable
 internal fun ChatTopBar(
@@ -81,21 +86,13 @@ internal fun ChatTopBar(
         },
         actions = {
             if (isStreaming && maxRounds > 0) {
-                // 顶栏拆开后 actions 区没有容器玻璃：思考指示器不是按钮，补一块
-                // 独立薄玻璃胶囊与按钮同语言（裸浮在内容上会与玻璃段不协调）。
+                // 拆开后无容器玻璃：指示器非按钮，补独立薄玻璃胶囊（不裸浮）。
                 Box(
                     modifier = Modifier
-                        .liquidGlass(
-                            material = GlassMaterial.ULTRA_THIN,
-                            capsule = true,
-                            cornerRadius = LocalGlassTokens.current.radiusFull,
-                            dispersion = false,
-                        )
+                        .liquidGlass(GlassMaterial.ULTRA_THIN, LocalGlassTokens.current.radiusFull, capsule = true)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 ) {
-                    GlassThinkingIndicator(
-                        label = stringResource(R.string.chat_round_indicator, round, maxRounds),
-                    )
+                    GlassThinkingIndicator(label = stringResource(R.string.chat_round_indicator, round, maxRounds))
                 }
             }
             if (onCompressContext != null || onOpenParams != null || onBranch != null ||
@@ -130,9 +127,11 @@ internal fun ChatTopBar(
 }
 
 /**
- * 顶栏溢出菜单。用 Material3 `DropdownMenu` 而非自绘玻璃面板：`LiquidDialog` 是模态（带
- * scrim，会把「选一项」变「确认一次」），自绘浮层要处理定位/锚点/动画（core-design 的活）。
- * 若将来玻璃化，替换点只有本函数一处。
+ * 顶栏溢出菜单：玻璃 blob 弹出（按钮拆开 v2 同批，A 案接仓内基建）。
+ *
+ * 原 M3 `DropdownMenu` → [LiquidPopup]（W126 基建首个消费方）：双轴弹簧 blob 展开，
+ * 右缘对齐触发钮、顶边其下 6dp；`focusable = true` 对齐 DropdownMenu 语义（返回键
+ * 先关菜单不退页、TalkBack 可达）。回调 null 的项不渲染；先收菜单再回调。
  */
 @Composable
 private fun ChatOverflowMenu(
@@ -144,72 +143,58 @@ private fun ChatOverflowMenu(
 ) {
     val colors = LocalGlassColors.current
     var expanded by remember { mutableStateOf(false) }
+    // 触发钮右下角的窗口坐标：面板右缘对齐钮右缘、顶边贴钮底 + 6dp。
+    var anchor by remember { mutableStateOf(Offset.Zero) }
     Box {
         GlassIconButton(
             icon = Icons.Filled.MoreVert,
             contentDescription = stringResource(R.string.chat_more_actions),
             onClick = { expanded = true },
             contentColor = colors.onGlassMuted,
+            modifier = Modifier.onGloballyPositioned { coords ->
+                val bounds = coords.boundsInWindow()
+                anchor = Offset(bounds.right, bounds.bottom)
+            },
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            if (onCompressContext != null) {
-                DropdownMenuItem(
-                    enabled = compressEnabled,
-                    text = {
-                        Text(
-                            text = stringResource(R.string.chat_action_compress),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    },
-                    onClick = {
-                        // 先收菜单再回调：确认对话框是模态窗口，菜单若还开着会叠在它下面。
-                        expanded = false
-                        onCompressContext()
-                    },
-                )
-            }
-            if (onOpenParams != null) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(R.string.chat_params_open),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onOpenParams()
-                    },
-                )
-            }
-            if (onBranch != null) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(R.string.chat_action_branch),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onBranch()
-                    },
-                )
-            }
-            if (onReturnToParent != null) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(R.string.chat_action_return_parent),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onReturnToParent()
-                    },
-                )
+        LiquidPopup(
+            visible = expanded,
+            anchor = anchor,
+            onDismiss = { expanded = false },
+            focusable = true,
+            placeAtAnchor = true,
+            panelModifier = Modifier.width(240.dp),
+        ) {
+            // 占住面板本体点击：点条目空隙不穿透到收起层（同 ConversationDrawer 空白占位）。
+            Column(modifier = Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = {})) {
+                // 回调 null = 宿主不提供该项 ⇒ 不渲染（与顶栏入口共用纪律）。
+                onCompressContext?.let { OverflowItem(stringResource(R.string.chat_action_compress), compressEnabled, { expanded = false }, it) }
+                onOpenParams?.let { OverflowItem(stringResource(R.string.chat_params_open), onDismiss = { expanded = false }, action = it) }
+                onBranch?.let { OverflowItem(stringResource(R.string.chat_action_branch), onDismiss = { expanded = false }, action = it) }
+                onReturnToParent?.let { OverflowItem(stringResource(R.string.chat_action_return_parent), onDismiss = { expanded = false }, action = it) }
             }
         }
     }
+}
+
+/** 溢出菜单项：禁用态 onGlass ×0.38 不可点（流式中「压缩上下文」）；先收菜单再回调。 */
+@Composable
+private fun OverflowItem(
+    label: String,
+    enabled: Boolean = true,
+    onDismiss: () -> Unit,
+    action: () -> Unit,
+) {
+    val colors = LocalGlassColors.current
+    Text(
+        text = label,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (enabled) colors.onGlass else colors.onGlass.copy(alpha = 0.38f),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, interactionSource = null, indication = null) {
+                onDismiss()
+                action()
+            }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    )
 }
