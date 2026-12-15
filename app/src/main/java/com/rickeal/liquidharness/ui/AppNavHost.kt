@@ -67,47 +67,46 @@ internal fun AppNavHost(
 ) {
     val context = LocalContext.current
     val appVersion = rememberAppVersion(context)
-    // 会话导入一次性信箱（W6）：UI 载荷不放容器（否则 8 MiB 挂到进程结束）；提升到 NavHost 之上。
+    // 会话导入信箱（W6）：UI 载荷不入容器（否则 8 MiB 挂到进程结束），提升到 NavHost 之上。
     val pendingImport = remember { mutableStateOf<List<ChatMessage>?>(null) }
-    // W61/R5 恢复卡：读落盘 journal 找未结算 run（内存 buffer 重启即空）；正文不落盘，
-    // 「继续」只清标记，不冒充还原（诚实四态）。
+    // W61/R5 恢复卡：读落盘 journal 找未结算 run；正文不落盘，「继续」只清标记不冒充还原。
     val pendingRecovery = remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { pendingRecovery.value = container.runRecovery.findUnsettled() }
     val importEnabled = remember(context) { isDebuggable(context) }
 
     NavHost(
         navController = navController,
-        // 必须与 composable 注册的 route 同源，否则 navigateTop 的 popUpTo 静默失效
-        // （见 CHAT_ROUTE 的 KDoc）。
+        // 与 composable 注册 route 同源：否则 navigateTop 的 popUpTo 静默失效。
         startDestination = CHAT_ROUTE,
         modifier = modifier
             .fillMaxSize()
             .then(
                 if (recordBackdrop != null) Modifier.layerBackdrop(recordBackdrop) else Modifier,
             ),
-        // 页签切换 = iOS push/pop 视差；四个方向都显式给值，不依赖 NavHost 版本默认值。
-        // reduceMotion 时 tween(0) —— 近瞬时切页，保留层级变化、去掉位移。
+        // 页签切换 = iOS push/pop 视差，四方向显式给值；reduceMotion 时 tween(0) 近瞬时切页。
         enterTransition = { pushEnter(reduceMotion) },
         exitTransition = { pushExit(reduceMotion) },
         popEnterTransition = { popEnter(reduceMotion) },
         popExitTransition = { popExit(reduceMotion) },
     ) {
         composable(CHAT_ROUTE) {
-            ChatRoute(
-                container = container,
-                onOpenSettings = { navController.navigateTop(SettingsRoute.ROUTE) },
-                // W91：顶栏的沙箱出口（普通路由压栈，回来时回到对话页原位）。
-                onOpenSandbox = { navController.navigate(SandboxFilesRoute.ROUTE) },
-                onOpenDrawer = onOpenDrawer,
-                pendingImport = pendingImport,
-            )
+            // W129/D2：3D 透视转场包装（与 slide/fade 正交，删本 wrapper 即回退纯 slide）。
+            TiltedPage(reduceMotion) {
+                ChatRoute(
+                    container = container,
+                    onOpenSettings = { navController.navigateTop(SettingsRoute.ROUTE) },
+                    // W91：顶栏的沙箱出口（普通路由压栈，回来时回到对话页原位）。
+                    onOpenSandbox = { navController.navigate(SandboxFilesRoute.ROUTE) },
+                    onOpenDrawer = onOpenDrawer,
+                    pendingImport = pendingImport,
+                )
+            }
         }
         settingsGraph(
             navController = navController,
             container = container,
             appVersion = appVersion,
-            // 工具页 / 沙箱页在 :feature-tools（W4 因 G10 行数闸门从设置模块拆出）。
-            // feature ↛ feature 是 G6 硬边 ⇒ 由外壳把「跳到那一页」作为回调注入设置页。
+            // 工具/沙箱页在 :feature-tools（G6 硬边 ⇒ 外壳以回调注入）。
             onOpenTools = { navController.navigate(ToolsRoute.ROUTE) },
             onOpenSandbox = { navController.navigate(SandboxFilesRoute.ROUTE) },
             // W99 诊断导出：预览页已迁 :feature-chat，设置模块仍只留一行入口 —— 与上面两个入口同一套回调注入。
@@ -138,20 +137,22 @@ internal fun AppNavHost(
             workspaceFullAccess = container.settings.workspaceFullAccess,
             onSetWorkspaceFullAccess = { container.settings.setWorkspaceFullAccess(it) },
         )
-        // W101/批F：技能页（`:feature-skills`，从设置模块拆出）。
+        // 技能页（:feature-skills，W101 从设置拆出）。
         skillsGraph(
             navController = navController,
             container = container,
         )
         // W99 诊断导出页（已迁 :feature-chat）：产物目录与两个 app 内部符号仍留 :app，lambda 注入。
         composable(DiagnosticsRoute.ROUTE) {
-            DiagnosticsScreen(
-                container = container,
-                appVersion = appVersion,
-                isProbeLine = { com.rickeal.liquidharness.DiagnosticLogSink.isProbeLine(it) },
-                onShare = { file -> com.rickeal.liquidharness.shareDiagnostics(context, file) },
-                onBack = { navController.popBackStack() },
-            )
+            TiltedPage(reduceMotion) {
+                DiagnosticsScreen(
+                    container = container,
+                    appVersion = appVersion,
+                    isProbeLine = { com.rickeal.liquidharness.DiagnosticLogSink.isProbeLine(it) },
+                    onShare = { file -> com.rickeal.liquidharness.shareDiagnostics(context, file) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
         }
     }
     if (pendingRecovery.value != null) {
