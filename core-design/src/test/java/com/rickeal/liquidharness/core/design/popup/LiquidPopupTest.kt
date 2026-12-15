@@ -160,6 +160,17 @@ class LiquidPopupTest {
     }
 
     @Test
+    fun contentAlphaEndpointsHaveZeroSlope() {
+        val start = LiquidPopupProgress.CONTENT_ALPHA_START
+        val eps = 0.05f
+        val nearStart = LiquidPopupProgress.contentAlpha(start + eps) - LiquidPopupProgress.contentAlpha(start)
+        // smoothstep 端点斜率 0（实测增量 ≈0.017）；线性实现同处 = eps/(1-start) ≈ 0.077。
+        assertTrue("start slope must be near zero (smoothstep)", nearStart < 0.03f)
+        val nearEnd = LiquidPopupProgress.contentAlpha(1f) - LiquidPopupProgress.contentAlpha(1f - eps)
+        assertTrue("end slope must be near zero (smoothstep)", nearEnd < 0.03f)
+    }
+
+    @Test
     fun placementOffsetTopEndAlignsRightEdgeBelowAnchor() {
         // TopEnd 基准边在 rootWidth：offset.x = anchor.x - rootWidth（负值把右缘拉回
         // anchor.x）；offset.y = anchor.y + gap（顶边 = 锚点下方 6dp）。
@@ -167,9 +178,26 @@ class LiquidPopupTest {
             anchorX = 1000f,
             anchorY = 200f,
             rootWidthPx = 1080,
+            panelWidthPx = 720,
             gapPx = 18f,
+            marginPx = 48f,
         )
         assertEquals(-80, offset.x)
         assertEquals(218, offset.y)
+    }
+
+    @Test
+    fun placementOffsetTopEndClampsLeftEdgeIntoMargin() {
+        // W128 回归：anchorX=708 / 720px 面板（240dp@3x）原始左缘 = -12px ⇒ clamp 到 48px 边距。
+        val offset = LiquidPopupProgress.placementOffsetTopEnd(
+            anchorX = 708f,
+            anchorY = 281f,
+            rootWidthPx = 1080,
+            panelWidthPx = 720,
+            gapPx = 18f,
+            marginPx = 48f,
+        )
+        assertEquals(48 - (1080 - 720), offset.x)
+        assertEquals(299, offset.y)
     }
 }

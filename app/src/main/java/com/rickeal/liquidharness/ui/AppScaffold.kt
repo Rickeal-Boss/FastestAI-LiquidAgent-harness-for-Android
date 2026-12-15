@@ -275,8 +275,11 @@ private fun ShellContent(
                         edge = VeilEdge.Bottom,
                         tint = LocalGlassColors.current.glassTint,
                         blurMax = ProgressiveVeilDefaults.BlurMax * veilPreset.blurK,
-                        tintAlpha = ProgressiveVeilDefaults.TintAlpha * veilPreset.alphaK,
-                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = LocalBottomBarOverlay.current),
+                        // W128：底缘带保底 0.16（通透档 0.128 时坞内标签不可读）。
+                        tintAlpha = (ProgressiveVeilDefaults.TintAlpha * veilPreset.alphaK).coerceAtLeast(0.16f),
+                        // W128：遮盖带延伸覆盖坞带（原 padding(bottom=84dp) 在坞上方硬截断）。
+                        veilHeight = LocalBottomBarOverlay.current + ProgressiveVeilDefaults.VeilHeight,
+                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
                     )
                 }
                 // 页签条：底部（竖屏）= ④ 页签坞（单按钮 ↔ blob 面板，W127 批2d）；

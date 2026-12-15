@@ -84,7 +84,9 @@ fun ConversationDrawer(
                 interactionSource = null,
                 indication = null,
                 onClick = {},
-            ),
+            )
+            // W128：三段之间 8dp 缝隙的底（否则绕过 scrim 露出亮壁纸横带）。
+            .background(colors.glassShadow.copy(alpha = 0.5f)),
     ) {
         LiquidGlassSurface(
             modifier = Modifier.fillMaxWidth(),

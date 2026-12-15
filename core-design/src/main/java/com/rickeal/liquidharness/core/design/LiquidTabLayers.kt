@@ -148,6 +148,8 @@ internal fun LiquidTabPanelLayer(
     colors: GlassColorScheme,
     interactiveHighlight: InteractiveHighlight,
 ) {
+    // W128：三档预设（通透/均衡/浓郁）必须在页签面板上生效 —— blur/lens 同口径乘算。
+    val preset = GlassPresetOverride.preset
     CompositionLocalProvider(
         LocalLiquidBottomTabScale provides { registered ->
             if (registered) {
@@ -169,9 +171,11 @@ internal fun LiquidTabPanelLayer(
                     effects = {
                         if (config.enableBackdropBlur) {
                             vibrancy(saturation = TabVibrancySaturation)
-                            blur(8f.dp.toPx())
-                            // 导航栏比按钮大，折射带要给足（Kyant0 Tabs：24,24）。
-                            lens(refractionHeight = 24f.dp.toPx(), refractionAmount = 24f.dp.toPx())
+                            blur(8f.dp.toPx() * preset.blurK)
+                            lens(
+                                refractionHeight = 24f.dp.toPx() * preset.refractionK,
+                                refractionAmount = 24f.dp.toPx() * preset.refractionK,
+                            )
                         }
                     },
                     layerBlock = {
@@ -184,7 +188,8 @@ internal fun LiquidTabPanelLayer(
                     onDrawSurface = {
                         if (config.enableBackdropBlur) {
                             // 正常路径：THICK 底色纵向渐变（W125：两端补亮/暗档 ⇒ 栏内有可见梯度）。
-                            val baseAlpha = thick.backgroundAlpha
+                            // W128：再叠一次 alphaK ⇒ 通透 0.23 / 均衡 0.36 / 浓郁 0.56，三档通透率可辨。
+                            val baseAlpha = thick.backgroundAlpha * preset.alphaK
                             drawRect(
                                 Brush.verticalGradient(
                                     colors = listOf(
@@ -244,6 +249,7 @@ internal fun LiquidTabEchoLayer(
     colors: GlassColorScheme,
     interactiveHighlight: InteractiveHighlight,
 ) {
+    val preset = GlassPresetOverride.preset
     CompositionLocalProvider(
         // 签名随 (Boolean) -> Float 走：回显行所有格统一按 1.2p 缩放
         //（不管 selected —— 回显行本来就是折射素材，行为逐帧不变）。
@@ -266,10 +272,10 @@ internal fun LiquidTabEchoLayer(
                         val progress = dampedDragAnimation.pressProgress
                         if (config.enableBackdropBlur) {
                             vibrancy(saturation = TabVibrancySaturation)
-                            blur(8f.dp.toPx())
+                            blur(8f.dp.toPx() * preset.blurK)
                             lens(
-                                refractionHeight = 24f.dp.toPx() * progress,
-                                refractionAmount = 24f.dp.toPx() * progress,
+                                refractionHeight = 24f.dp.toPx() * progress * preset.refractionK,
+                                refractionAmount = 24f.dp.toPx() * progress * preset.refractionK,
                             )
                         }
                     },
@@ -284,7 +290,7 @@ internal fun LiquidTabEchoLayer(
                     },
                     onDrawSurface = {
                         if (config.enableBackdropBlur) {
-                            val baseAlpha = thick.backgroundAlpha
+                            val baseAlpha = thick.backgroundAlpha * preset.alphaK
                             drawRect(
                                 Brush.verticalGradient(
                                     colors = listOf(
@@ -358,9 +364,10 @@ internal fun LiquidTabCapsuleLayer(
                 effects = {
                     val progress = dampedDragAnimation.pressProgress
                     if (config.enableBackdropBlur) {
+                        val refractionK = GlassPresetOverride.preset.refractionK
                         lens(
-                            refractionHeight = 10f.dp.toPx() * progress,
-                            refractionAmount = 14f.dp.toPx() * progress,
+                            refractionHeight = 10f.dp.toPx() * progress * refractionK,
+                            refractionAmount = 14f.dp.toPx() * progress * refractionK,
                             chromaticAberration = true,
                         )
                     }

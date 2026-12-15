@@ -294,7 +294,9 @@ private fun LiquidDialogPanel(
             // —— 绘制层序上位于玻璃表面之上、内容之下，且覆盖整个面板（含内边距带）。
             // 用 drawBehind 而非 wrap Box：本文件层级是 Column 非 BoxScope。
             .drawBehind {
-                drawRect(colors.glassShadow.copy(alpha = overlayOpacity))
+                // W128：双 Dialog 叠加实测上层透出下层文字（THICK tint .36 + scrim .45 仅遮挡 ~65%）；
+                // scrim 保底 0.8（cfg overlayOpacity 仍可更高）。
+                drawRect(colors.glassShadow.copy(alpha = maxOf(overlayOpacity, 0.9f)))
             }
             .padding(20.dp),
     ) {

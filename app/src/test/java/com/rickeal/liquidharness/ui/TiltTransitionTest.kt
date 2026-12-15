@@ -78,7 +78,7 @@ class TiltTransitionTest {
     }
 
     @Test
-    fun cameraDistanceUsesComposeDefault() {
+    fun cameraDistanceUsesCustomMultiplier() {
         // 8f × density = Compose DefaultCameraDistance（CyberJoystickSwitch 同值）。
         assertEquals("cameraDistance 倍率 = 8f", 8f, TiltSpec.CAMERA_MULTIPLIER, 0f)
     }

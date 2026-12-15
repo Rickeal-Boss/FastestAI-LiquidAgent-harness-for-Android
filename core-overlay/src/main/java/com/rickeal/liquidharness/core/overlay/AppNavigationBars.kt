@@ -55,8 +55,9 @@ import com.rickeal.liquidharness.core.design.pressLayerBlock
  * @param onSelect 选中页签下标回调。
  * @param verticalPadding 条的外层纵向内边距（W89）：竖屏底部 10dp、横屏顶部 4dp。
  *   只压内边距、**不动 64dp 条高**（横屏可用高度只有 308~344dp）。
- *   ⚠️ 改它必须同步 :app 的 AppScaffold 里 `LocalBottomBarOverlay` / `LocalTopBarOverlay`
- *   的 84.dp / 72.dp —— 两处是"条高 + 上下内边距"的手工同源。
+ *   ⚠️ W127 起 Bottom 形态已脱钩本组件（改锚 TabDockHost 面板 = 84dp）；Top 形态仍锚
+ *   本组件 4dp —— 改 verticalPadding / 条高必须同步 :app 的 LocalTopBarOverlay(72dp) 与
+ *   TabDockHost 面板几何（W128 修正注释漂移）。
  */
 @Composable
 fun GlassNavBar(

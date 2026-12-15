@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">设置</string>
-    <string name="settings_subtitle">端点 · 关于</string>
+    <string name="settings_subtitle">端点 · 上下文 · 外观 · 关于</string>
 
     <!-- 分组 -->
     <string name="settings_section_endpoints">端点</string>

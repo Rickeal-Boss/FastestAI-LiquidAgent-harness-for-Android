@@ -17,7 +17,7 @@
     <string name="chat_empty_body">在设置里填 baseUrl、模型名和 API Key，然后回来开始对话。</string>
     <string name="chat_empty_action">去设置</string>
     <string name="chat_start_title">开始一段对话</string>
-    <string name="chat_start_body">在下方输入问题，回复会边生成边显示。</string>
+    <string name="chat_start_body">在下方输入问题，回复边生成边显示。</string>
 
     <!-- 输入栏 -->
     <string name="chat_input_hint">问点什么…</string>
@@ -157,13 +157,15 @@
     <string name="endpoint_sheet_settings">打开设置</string>
     <string name="endpoint_sheet_done">完成</string>
     <string name="endpoint_sheet_active">当前使用</string>
-    <string name="endpoint_sheet_config_entry">模型配置（思考强度 / 上下文档位）</string>
+    <string name="endpoint_sheet_config_entry">模型配置</string>
     <string name="endpoint_sheet_thinking_title">思考强度</string>
     <string name="endpoint_sheet_thinking_on">当前档位：%1（在设置页端点编辑中调整）</string>
-    <string name="endpoint_sheet_thinking_off">当前端点不支持思考（reasoningStyle=NONE）</string>
+    <string name="endpoint_sheet_thinking_off">当前端点不支持思考</string>
     <string name="endpoint_sheet_cap_title">上下文窗口档位</string>
     <string name="endpoint_sheet_confirm_title">切换端点</string>
     <string name="endpoint_sheet_confirm_subtitle">切换到 %1$s？当前会话将使用新端点继续。</string>
+    <string name="endpoint_sheet_confirm_cap_title">切换上下文窗口</string>
+    <string name="endpoint_sheet_confirm_cap_subtitle">将窗口档位切到 %1$s？当前会话将按新上限继续。</string>
     <string name="endpoint_sheet_confirm_cancel">取消</string>
     <string name="endpoint_sheet_confirm_switch">切换</string>
 </resources>

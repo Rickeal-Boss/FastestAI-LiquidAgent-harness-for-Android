@@ -28,8 +28,8 @@ internal object TiltSpec {
     /**
      * `EnterExitState` 三分支映射到起手角度。reduceMotion 时全分支 0f（现役四转场同款）。
      *
-     * 变异自证：把 [EnterExitState.Visible] 分支改成非 0 ⇒ 判据 `tiltAngleThreeBranchMapping` 红；
-     * 把 reduceMotion 分支改成非零 ⇒ `reduceMotionZeroesAngleAndDuration` 红。
+     * 变异自证：把 [EnterExitState.Visible] 分支改成非 0 ⇒ 判据 `visibleStateIsFlat` 红；
+     * 把 reduceMotion 分支改成非零 ⇒ `reduceMotionForcesFlatAndInstant` 红。
      */
     fun angleFor(state: EnterExitState, reduceMotion: Boolean): Float =
         if (reduceMotion) 0f else when (state) {

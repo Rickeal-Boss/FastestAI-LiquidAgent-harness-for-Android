@@ -6,10 +6,12 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -34,6 +37,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.rickeal.liquidharness.core.design.GlassDefaults
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.LiquidGlassSurface
+import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.liquid.EmptyBackdrop
 import com.rickeal.liquidharness.core.design.liquid.LocalBackdrop
@@ -80,16 +84,24 @@ object LiquidPopupProgress {
         )
     }
 
-    /** 右对齐放置：面板右缘对齐 anchor.x、顶边 = anchor.y + gap（TopEnd 基准）。 */
+    /**
+     * 右对齐放置 + 屏内 clamp：面板右缘对齐 anchor.x、顶边 = anchor.y + gap（TopEnd 基准）；
+     * x 夹在 [margin, rootWidth − margin] 内（W128：W127 溢出菜单左缘被裁 4dp 的回归）。
+     */
     fun placementOffsetTopEnd(
         anchorX: Float,
         anchorY: Float,
         rootWidthPx: Int,
+        panelWidthPx: Int,
         gapPx: Float,
-    ): IntOffset = IntOffset(
-        x = (anchorX - rootWidthPx).roundToInt(),
-        y = (anchorY + gapPx).roundToInt(),
-    )
+        marginPx: Float,
+    ): IntOffset {
+        val rawX = anchorX - rootWidthPx
+        val minOffset = marginPx - (rootWidthPx - panelWidthPx)
+        val maxOffset = panelWidthPx - marginPx
+        val x = if (minOffset <= maxOffset) rawX.coerceIn(minOffset, maxOffset) else rawX
+        return IntOffset(x = x.roundToInt(), y = (anchorY + gapPx).roundToInt())
+    }
 
     /** 内容 alpha：两轴最小 scale 从 [CONTENT_ALPHA_START] 到 1f 的 smoothstep（端点斜率 0）。 */
     fun contentAlpha(scale: Float): Float {
@@ -102,6 +114,9 @@ object LiquidPopupProgress {
 
     /** 横向弹簧：稍软一档，追赶纵向形成蛋形窗口。 */
     fun scaleXSpec() = spring<Float>(dampingRatio = 0.7f, stiffness = 400f)
+
+    /** 面板距屏幕左右缘的最小留白（W128 溢出菜单左缘被裁的 clamp）。 */
+    val SCREEN_MARGIN: Dp = 16.dp
 
     /** 收回：两轴同步临界 tween（无过冲）。 */
     fun dismissSpec() = tween<Float>(durationMillis = 180, easing = FastOutSlowInEasing)
@@ -223,34 +238,40 @@ private fun LiquidPopupContent(
 ) {
     // P0：Popup 是独立窗口，主窗口录制的壁纸层在这里对不齐也用不上（与
     // LiquidDialog 同一结论）⇒ 恒 EmptyBackdrop，玻璃退化为 tint+rim。
+    val colors = LocalGlassColors.current
+    val view = LocalView.current
     CompositionLocalProvider(LocalBackdrop provides EmptyBackdrop) {
-        // 弹出层全屏根的实测窗口坐标与尺寸（P1 坐标系修正 + placeAtAnchor 放置基准）。
+        // 弹出层全屏根的屏幕坐标与尺寸（W128：placeAtAnchor 的 anchor 也是屏幕坐标）。
         var rootOrigin by remember { mutableStateOf(Offset.Zero) }
         var rootSize by remember { mutableStateOf(IntSize.Zero) }
         // 面板左上角的窗口坐标与尺寸（用于把 anchor 换算成面板内的 TransformOrigin）。
         var panelOrigin by remember { mutableStateOf(Offset.Zero) }
         var panelSize by remember { mutableStateOf(Offset.Zero) }
-        // placeAtAnchor：面板右缘对齐 anchor.x、顶边 = anchor.y + gap（TopEnd 基准）。
-        // 首帧 rootSize 未实测时回退 popupOffset —— 此时 scale 在 SCALE_FLOOR、面板
-        // alpha 为 0，一帧跳变不可见（见 LiquidPopup KDoc）。
-        val resolvedOffset: IntOffset = if (placeAtAnchor && rootSize != IntSize.Zero) {
+        // placeAtAnchor：面板右缘对齐 anchor.x、顶边 = anchor.y + gap（TopEnd 基准），x 屏内 clamp。
+        // 首帧未实测时回退 popupOffset —— 此时 scale 在 SCALE_FLOOR、面板 alpha 为 0，一帧跳变不可见。
+        val resolvedOffset: IntOffset = if (placeAtAnchor && rootSize != IntSize.Zero && panelSize.x > 0f) {
             LiquidPopupProgress.placementOffsetTopEnd(
-                anchorX = anchor.x,
-                anchorY = anchor.y,
+                anchorX = anchor.x - rootOrigin.x,
+                anchorY = anchor.y - rootOrigin.y,
                 rootWidthPx = rootSize.width,
+                panelWidthPx = panelSize.x.roundToInt(),
                 gapPx = with(LocalDensity.current) { anchorGap.toPx() },
+                marginPx = with(LocalDensity.current) { LiquidPopupProgress.SCREEN_MARGIN.toPx() },
             )
         } else {
             popupOffset
         }
         val resolvedAlignment = if (placeAtAnchor) Alignment.TopEnd else alignment
-        // 全屏透明层：点面板外 = 收起（占住点击，防止穿透到底下内容）。
+        // 全屏透明层：点面板外 = 收起（占住点击，防止穿透到底下内容）；轻量 scrim 压暗底层。
         Box(
             modifier = modifier
                 .fillMaxSize()
+                .background(colors.glassShadow.copy(alpha = 0.28f))
                 .onGloballyPositioned { coords ->
-                    rootOrigin = coords.positionInWindow()
                     rootSize = coords.size
+                    val loc = IntArray(2)
+                    view.getLocationOnScreen(loc)
+                    rootOrigin = Offset(loc[0].toFloat(), loc[1].toFloat())
                 }
                 .clickable(interactionSource = null, indication = null, onClick = onDismiss),
         ) {
@@ -277,6 +298,13 @@ private fun LiquidPopupContent(
                         alpha = LiquidPopupProgress.panelAlpha(scale)
                     },
             ) {
+                // W128：独立窗口只能走退化玻璃（tint 0.22 近透明）⇒ 补一层实底防底层文字穿透。
+                Box(
+                    modifier = Modifier.matchParentSize().background(
+                        colors.glassTint.copy(alpha = 0.96f),
+                        RoundedCornerShape(GlassDefaults.RadiusLg),
+                    ),
+                )
                 LiquidGlassSurface(
                     modifier = Modifier,
                     material = GlassMaterial.REGULAR,

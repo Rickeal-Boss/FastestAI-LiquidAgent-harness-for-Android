@@ -70,8 +70,8 @@ fun lightGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     // （THICK 玻璃 + 内 scrim + 平台 dim，overlayOpacity 全量程几乎相同），
     // 深色 onGlass 在其上对比度仅约 3.9:1。理由与判据见 onOverlay 的 KDoc。
     onOverlay = Color(0xFFFFFFFF),
-    onOverlayMuted = Color(0xB3FFFFFF),
-    onOverlaySubtle = Color(0x8FFFFFFF),
+    onOverlayMuted = Color(0xCCFFFFFF),
+    onOverlaySubtle = Color(0xA6FFFFFF),
     accent = Color(0xFF2B6BFF),
     accentMuted = Color(0x332B6BFF),
     onAccent = Color(0xFFFFFFFF),
@@ -102,8 +102,8 @@ fun darkGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     // dark 原 onGlass 本就是白族（#F4F5FA / 0xB3 / 0x80），统一为纯白族后
     // 主文本 #F4F5FA→#FFFFFF、弱文本 0x80→0x8F，亮度微升，属刻意收敛。
     onOverlay = Color(0xFFFFFFFF),
-    onOverlayMuted = Color(0xB3FFFFFF),
-    onOverlaySubtle = Color(0x8FFFFFFF),
+    onOverlayMuted = Color(0xCCFFFFFF),
+    onOverlaySubtle = Color(0xA6FFFFFF),
     accent = Color(0xFF6E9BFF),
     accentMuted = Color(0x3D6E9BFF),
     onAccent = Color(0xFF0B0D12),

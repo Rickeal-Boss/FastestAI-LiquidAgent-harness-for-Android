@@ -15,17 +15,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.rickeal.liquidharness.core.design.liquid.interactive.InteractiveHighlight
 
-/**
- * 悬浮玻璃顶栏 —— 按钮拆开 v2（用户裁决）：导航图标 / 标题条 / actions 三段独立，
- * 段间 8dp 空隙；只有标题段保留整块玻璃条（weight(1f)）。按钮各自自带圆玻璃。
- * [titleAlignment] 默认 Start（向后兼容）；标题条中心 = 可用区中心（两侧槽宽不等时
- * 仍偏离屏幕几何中心，已知局限）。
- */
+/** 悬浮玻璃顶栏：导航 / 标题 / actions 三段独立（段间 8dp），标题段可关玻璃并做折叠动效。 */
 @Composable
 fun GlassTopBar(
     title: String,
@@ -34,6 +33,10 @@ fun GlassTopBar(
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     titleAlignment: Alignment.Horizontal = Alignment.Start,
+    /** false = 标题段不挂液体玻璃（只留文字；设置页无玻璃大标题 W128）。 */
+    titleGlass: Boolean = true,
+    /** 非 null = 折叠动效：0f 标题居中 → 1f 左对齐且副标题淡出（逐帧现读，无重组）。 */
+    collapseProgress: (() -> Float)? = null,
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
@@ -53,7 +56,7 @@ fun GlassTopBar(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp)
                 .heightIn(min = tokens.topBarHeight),
             // 按钮拆开：三段之间 8dp（用户裁决值，在 ≥6dp 空隙规则之上）。
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -63,31 +66,46 @@ fun GlassTopBar(
                 // 独立圆玻璃由内容自带，间隙由 spacedBy 统一。
                 Box { navigationIcon() }
             }
+            val titleSurface = if (titleGlass) {
+                // 只挂 gestureModifier（高光半径 min(w,h)*0.9 会溢出宽扁条）。
+                Modifier.liquidGlass(
+                    material = material,
+                    cornerRadius = tokens.radiusFull,
+                    refractionHeight = 24.dp,
+                    refractionAmount = 24.dp,
+                    dispersion = false,
+                    pressProgress = { interactiveHighlight.pressProgress },
+                    layerBlock = pressLayerBlock(interactiveHighlight = interactiveHighlight, maxScale = 4.dp),
+                ).then(interactiveHighlight.gestureModifier)
+            } else {
+                Modifier
+            }
             Row(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = tokens.topBarHeight)
-                    .liquidGlass(
-                        material = material,
-                        cornerRadius = tokens.radiusFull,
-                        refractionHeight = 24.dp,
-                        refractionAmount = 24.dp,
-                        dispersion = false,
-                        pressProgress = { interactiveHighlight.pressProgress },
-                        layerBlock = pressLayerBlock(
-                            interactiveHighlight = interactiveHighlight,
-                            maxScale = 4.dp
-                        ),
-                    )
-                    // 只挂 gestureModifier：高光修饰器半径 = min(w,h)*0.9 会溢出宽扁条。
-                    .then(interactiveHighlight.gestureModifier)
-                    .padding(horizontal = 10.dp),
+                    .then(titleSurface)
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val collapse = collapseProgress
+                // 无折叠时占满标题条宽让 titleAlignment 生效；有折叠时按内容宽测量，
+                // 布局阶段现读进度把文字块从居中平移到左对齐（只重测量、不重组）。
+                val columnModifier = if (collapse == null) {
+                    Modifier.fillMaxWidth().padding(horizontal = 2.dp)
+                } else {
+                    Modifier.padding(horizontal = 2.dp).layout { measurable, constraints ->
+                        val maxW = constraints.maxWidth
+                        val p = collapse().coerceIn(0f, 1f)
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = maxW))
+                        layout(maxW, placeable.height) {
+                            placeable.place(((maxW - placeable.width) * 0.5f * (1f - p)).roundToInt(), 0)
+                        }
+                    }
+                }
                 Column(
-                    // 占满标题条宽，titleAlignment 才生效。
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-                    horizontalAlignment = titleAlignment,
+                    modifier = columnModifier,
+                    horizontalAlignment = if (collapse == null) titleAlignment else Alignment.Start,
                 ) {
                     Text(
                         text = title,
@@ -95,7 +113,7 @@ fun GlassTopBar(
                         color = colors.onGlass,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = titleAlignment.toTextAlign(),
+                        textAlign = if (collapse == null) titleAlignment.toTextAlign() else TextAlign.Start,
                     )
                     if (!subtitle.isNullOrBlank()) {
                         Text(
@@ -104,7 +122,10 @@ fun GlassTopBar(
                             color = colors.onGlassSubtle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            textAlign = titleAlignment.toTextAlign(),
+                            textAlign = if (collapse == null) titleAlignment.toTextAlign() else TextAlign.Start,
+                            modifier = if (collapse == null) Modifier else Modifier.graphicsLayer {
+                                alpha = 1f - collapse().coerceIn(0f, 1f)
+                            },
                         )
                     }
                 }

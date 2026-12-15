@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.GlassIconButton
@@ -36,17 +37,8 @@ import com.rickeal.liquidharness.core.design.popup.LiquidPopup
 
 /**
  * 对话页顶栏：标题 + 端点副标题，右侧「轮次指示器 → 溢出菜单 → 沙箱 → 新对话」。
- *
- * 按钮拆开 v2（用户裁决）：顶栏无整条容器玻璃，图标按钮各自独立圆玻璃（ULTRA_THIN），
- * 与标题条留 8dp；轮次指示器补独立薄玻璃胶囊。刻意不做居中标题（右侧 actions 恒有
- * 沙箱键、生成中还有宽度可变的指示器，居中会把标题挤向左侧）。
- *
- * 回调为 null = 宿主不提供该能力 ⇒ 不摆一个点了没反应的图标 / 菜单项。
- *
- * @param onCompressContext 非空才渲染溢出菜单（手动压缩的唯一入口）。
- * @param compressEnabled 在途 run 时置 false：压缩改写「本次 run 已发出的历史」，而 run
- *   手里是另一份副本 ⇒ 允许它只会造出「界面已压缩、这次请求没压」的不一致。
- * @param onBranch 从当前对话分支（新 conversationId + 同 sandboxId）。
+ * 按钮拆开 v2（用户裁决）：图标按钮各自独立圆玻璃、与标题条留 8dp；回调 null = 不渲染该入口。
+ * @param compressEnabled 在途 run 置 false（压缩会改写本次 run 已发出的历史副本）。
  */
 @Composable
 internal fun ChatTopBar(
@@ -126,13 +118,7 @@ internal fun ChatTopBar(
     )
 }
 
-/**
- * 顶栏溢出菜单：玻璃 blob 弹出（按钮拆开 v2 同批，A 案接仓内基建）。
- *
- * 原 M3 `DropdownMenu` → [LiquidPopup]（W126 基建首个消费方）：双轴弹簧 blob 展开，
- * 右缘对齐触发钮、顶边其下 6dp；`focusable = true` 对齐 DropdownMenu 语义（返回键
- * 先关菜单不退页、TalkBack 可达）。回调 null 的项不渲染；先收菜单再回调。
- */
+/** 顶栏溢出菜单：玻璃 blob 弹出（[LiquidPopup]，focusable=true 返回键先关菜单不减页）。 */
 @Composable
 private fun ChatOverflowMenu(
     onCompressContext: (() -> Unit)?,
@@ -142,8 +128,9 @@ private fun ChatOverflowMenu(
     onReturnToParent: (() -> Unit)? = null,
 ) {
     val colors = LocalGlassColors.current
+    val view = LocalView.current
     var expanded by remember { mutableStateOf(false) }
-    // 触发钮右下角的窗口坐标：面板右缘对齐钮右缘、顶边贴钮底 + 6dp。
+    // 触发钮右下角的屏幕坐标（W128：Popup 独立窗口起点在状态栏下 ⇒ 统一屏幕坐标，防双重状态栏偏移）。
     var anchor by remember { mutableStateOf(Offset.Zero) }
     Box {
         GlassIconButton(
@@ -153,7 +140,9 @@ private fun ChatOverflowMenu(
             contentColor = colors.onGlassMuted,
             modifier = Modifier.onGloballyPositioned { coords ->
                 val bounds = coords.boundsInWindow()
-                anchor = Offset(bounds.right, bounds.bottom)
+                val loc = IntArray(2)
+                view.getLocationOnScreen(loc)
+                anchor = Offset(loc[0] + bounds.right, loc[1] + bounds.bottom)
             },
         )
         LiquidPopup(

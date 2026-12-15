@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.feature.chat
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,14 +60,9 @@ import com.rickeal.liquidharness.core.model.AttachmentKind
 import com.rickeal.liquidharness.core.chat.ChatUiState
 
 /**
- * 底部输入栏：一枚浮玻璃底栏（THICK），内嵌 `ULTRA_THIN` 输入框，两级材质「陷下去」一格。
- * 附件入口（W10/S4）受端点视觉能力闸门；skill 引用下拉（W16/W17）：draft 以 `/` 或 `@`
- * 开头弹出、点外关闭、继续输入重弹（见 [SkillMentionPanel]）。
- * ④（W127 批2c）：底栏左缘随页签坞联动让位（[dockLeadingInset]，布局阶段现读坞进度 ——
- * 收起时让出一个按钮宽、展开时归零），无坞时（Rail / 预览）原样全宽。
- *
- * @param canSend 由 [ChatUiState.canSend] 传入——不能只看 `draft.isNotBlank()`：没端点时
- *   按下发送什么都不会发生。
+ * 底部输入栏：THICK 浮玻璃底栏 + ULTRA_THIN 输入框 + 附件入口 + skill 引用下拉；
+ * ④（W127）：左缘随页签坞联动让位（[dockLeadingInset]），Rail / 预览原样全宽。
+ * @param canSend 没端点时不可发送（不能只看 `draft.isNotBlank()`）。
  */
 @Composable
 internal fun ChatInputBar(
@@ -93,17 +90,12 @@ internal fun ChatInputBar(
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
-    // skill 下拉的「已关闭」标志（外审 A4/SM-1：原实现 DropdownMenu expanded 恒 true 且
-    // onDismissRequest 为空 ⇒ 点外部关不掉、该次点击被吃掉）。draft 变化即重置 ——
-    // 用户继续打字（过滤词变了）理应重新看到匹配面板；选中回填也会走这条重置。
+    // skill 下拉「已关闭」标志；draft 变化即重置（继续打字重弹、选中回填也走这条）。
     var skillMenuDismissed by remember { mutableStateOf(false) }
     LaunchedEffect(draft) { skillMenuDismissed = false }
     // Add 按钮的弹出菜单（图片 / 文本文件两项）：点面板外或选中一项即关。
     var attachMenuExpanded by remember { mutableStateOf(false) }
-    // W125 批3：输入框实测高度（px）。玻璃面板要贴在输入框**上方**而不是盖住它 ——
-    // Popup 用 alignment=BottomStart + offset=(0,-高度) 让面板底边正好对齐输入框顶边。
-    // 初值取输入框的最小高度（40.dp），**不是 0**：Popup 的 offset 在组合期读取，
-    // onSizeChanged 要到布局期才回调 —— 初值给 0 会让首帧面板盖住输入框一帧。
+    // 输入框实测高度（px）：面板贴输入框上方；初值 40dp（非 0，防首帧盖住输入框）。
     val inputMinHeightPx = with(LocalDensity.current) { 40.dp.toPx() }.toInt()
     var inputHeightPx by remember { mutableIntStateOf(inputMinHeightPx) }
     Column(modifier = modifier.fillMaxWidth()) {
@@ -190,6 +182,8 @@ private fun EndpointBadge(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // W128：随坞让位一起平移（与输入栏左缘对齐；原来停在 20dp 处错位 39dp）。
+            .dockLeadingInset()
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -249,14 +243,8 @@ private fun AttachMenu(
 }
 
 /**
- * skill 引用面板（W125 批3）：M3 `DropdownMenu` → **非模态**玻璃 `Popup`，纯展示层替换。
- *
- * 七项语义逐字保留（与换皮前同一份实现）：触发 [SkillMention.isTrigger] / query `trimStart().drop(1)` /
- * `filter { it.contains(query, ignoreCase = true) }` / `take(8)` / `heightIn(max = 220.dp)` /
- * `onPickSkill(name)` / 关闭态 [dismissed]。
- *
- * 非模态（`focusable = false`）：不抢焦点、点面板外即收起、键盘不被打断 —— 不用 `LiquidDialog`
- * 的理由与 `ChatTopBar` 一致（模态 scrim + 覆盖层模糊会把「选一项」变成「确认一次」）。
+ * skill 引用面板（W125）：非模态玻璃 `Popup`（focusable=false，点外收起、不抢焦点）；
+ * 触发 [SkillMention.isTrigger] / query trimStart().drop(1) / take(8) / max 220dp 逐字保留。
  */
 @Composable
 private fun SkillMentionPanel(
@@ -276,8 +264,15 @@ private fun SkillMentionPanel(
     ) {
         // REGULAR：介于底栏（THICK）与输入框（ULTRA_THIN）之间，面板浮在底栏之上不与底栏
         // 同档糊成一片；非胶囊 ⇒ capsule = false，圆角取 radiusLg。
+        // W128：宽 264dp（280 时右缘贴屏裁角）+ 实底（退化玻璃 0.22 透字）。
         LiquidGlassSurface(
-            modifier = Modifier.padding(bottom = 8.dp).width(280.dp),
+            modifier = Modifier
+                .padding(bottom = 8.dp)
+                .width(256.dp)
+                .background(
+                    LocalGlassColors.current.glassTint.copy(alpha = 0.96f),
+                    RoundedCornerShape(GlassDefaults.RadiusLg),
+                ),
             material = GlassMaterial.REGULAR,
             cornerRadius = GlassDefaults.RadiusLg,
             capsule = false,
@@ -299,13 +294,7 @@ private fun SkillMentionPanel(
     }
 }
 
-/**
- * 待发送附件的缩略条。
- *
- * 只渲染图片（W3 的文本附件走同一入口但没有缩略图 —— 用文件名 chip 表示）。
- * 删除键叠在缩略图右上角：单张图 56dp，整条高度 64dp，比输入栏本身还矮，
- * 不会把键盘顶出去。
- */
+/** 待发送附件缩略条：仅图片有缩略图；56dp 方 + 右上删除键（比输入栏矮，不顶键盘）。 */
 @Composable
 private fun AttachmentStrip(
     attachments: List<Attachment>,
@@ -349,12 +338,7 @@ private fun AttachmentStrip(
     }
 }
 
-/**
- * 发送 / 停止二合一。
- *
- * `containerColor != null` 会自动关掉玻璃（强调色不透明，叠了看不见），但仍保留跟手形变
- * —— 这正是「液态」的部分。流式中恒可点（停止必须随时可用）。
- */
+/** 发送 / 停止二合一：containerColor 非空自动关玻璃；流式中恒可点（停止随时可用）。 */
 @Composable
 private fun SendButton(
     isStreaming: Boolean,

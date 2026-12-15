@@ -41,33 +41,13 @@ import com.rickeal.liquidharness.core.chat.SessionCompression
 import com.rickeal.liquidharness.core.chat.StreamingState
 import com.rickeal.liquidharness.core.chat.ToolTrace
 
-/**
- * 传给 `scrollToItem` 的 scrollOffset：一个「足够大」的值，把列表顶到最底部。
- *
- * 默认 0 会把目标 item 的**顶部**对齐视口顶部 —— 流式气泡不断变高后，最新那几个
- * token 正好被顶出屏幕外，等于没跟随。不给 `Int.MAX_VALUE`：target 是整数相加算出来的，
- * 极端情况下会溢出成负数，反而跳到列表顶部。1e6 px 远超任何真实会话的内容高度。
- */
+/** `scrollToItem` 的 scrollOffset 松量：足够大把列表顶到底（防最新 token 被顶出屏外）。 */
 private const val SCROLL_TO_TAIL_SLACK = 1_000_000
 
 /**
- * 消息列表。
- *
- * 三段式：空态 → 已定稿气泡 → （流式中）工具轨迹 + 在途气泡。在途气泡由 [StreamingState]
- * 现场拼出、不落进 [bubbles] —— 单一真源，定稿时才由归约器生成真正的气泡。
- *
- * ## 手动压缩区（W6）
- *
- * [compression] 非空时列表顶部插一张**分隔卡**，被压缩区段的气泡默认**收起**（可展开回看）：
- * ① 收起是「点压缩」的可见结果（否则用户以为按钮坏了）；② 气泡一条没删 ⇒ 「展开查看」是
- * 真实的；③ 收起状态是**纯 UI 状态**（`remember`），不进 `ChatUiState`。分隔卡固定在顶部
- * 而不是切点处：切点之前的全部气泡正是列表开头那一段，收起后顶部就是切点，语义等价。
- *
- * ## 滚动跟随（旧仓同一口径）
- *
- * 只在用户**贴着底部**时跟随（回看历史时不被拽到底）；例外是最新一条是自己发的 ——
- * 发消息的人必然想看到它。「是否贴底」用 `derivedStateOf` 包住（`layoutInfo` 每帧更新，
- * 直接在组合里读会让整个列表跟着每一帧滚动重组）。
+ * 消息列表：空态 → 已定稿气泡 →（流式）工具轨迹 + 在途气泡（[StreamingState] 现场拼出）。
+ * 手动压缩区（W6）：[compression] 非空时顶部插入分隔卡、被压缩区段默认收起（纯 UI 状态）。
+ * 滚动跟随：仅贴底时跟随（例外：最新一条是自己发的）；贴底判定用 derivedStateOf。
  */
 @Composable
 fun ChatMessageList(

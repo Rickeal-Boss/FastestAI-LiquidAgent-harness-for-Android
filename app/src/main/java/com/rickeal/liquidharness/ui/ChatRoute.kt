@@ -6,7 +6,9 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rickeal.liquidharness.core.data.AppContainer
@@ -72,6 +74,7 @@ internal fun ChatRoute(
     val visionEnabled = endpointGate?.supportsVision == true
     // W126 批B（①）：模型端点抽屉（输入栏下角徽标入口；sheet 挂在路由层，container 在此）。
     var showEndpointSheet by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     ChatScreen(
         state = state,
         onInputChange = viewModel::onInputChange,
@@ -116,6 +119,8 @@ internal fun ChatRoute(
             visible = showEndpointSheet,
             onDismiss = { showEndpointSheet = false },
             onOpenSettings = onOpenSettings,
+            // W128 P1-1：端点/窗口档位写盘后刷新 ChatViewModel（顶栏 / 徽标 / contextLimit）。
+            onEndpointChanged = { scope.launch { viewModel.refreshEndpoint() } },
         )
     }
 }

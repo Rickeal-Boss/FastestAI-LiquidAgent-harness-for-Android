@@ -38,89 +38,33 @@ import kotlinx.coroutines.launch
  */
 
 /**
- * 按压进度弹簧：上游规格 `spring(0.5f, 300f, 0.001f)` —— **欠阻尼**。
- *
- * 2026-09-26 果冻回弹恢复：本仓此前写成 NoBouncy/StiffnessMedium（临界阻尼），
- * "按实"程度是单调到位的，一按下去没有"先过一点再回"的弹动。上游 0.5 阻尼比会
- * 让按压进度在 1 附近小幅过冲收敛 —— 这是果冻手感的第一个来源。
+ * 按压进度弹簧（W128：0.5/300 → 0.65/480，收敛加快、仍欠阻尼）。上游规格 `spring(0.5f, 300f)`。
  */
 private val PressSpring = spring<Float>(
-    dampingRatio = 0.5f,
-    stiffness = 300f,
+    dampingRatio = 0.65f,
+    stiffness = 480f,
     visibilityThreshold = 0.001f,
 )
 
 /**
- * 跟手偏移的**归位**弹簧：上游规格 `spring(0.5f, 300f)` —— **欠阻尼**。
- *
- * 拖动中是瞬时跟手（上游 `snapTo`），松手才走这条弹簧回零 —— 回零路上欠阻尼
- * 过冲 ⇒ 元素"弹回去再稳住"，这是果冻手感的第二个来源。
- *
- * ⚠️ 拖动中**不**用它：本仓旧实现拖动中也走弹簧（且是 NoBouncy + StiffnessLow
- * = 又软又无弹动），结果是"位移迟钝"而不是"果冻"。上游口径：拖动手起手落、松手才弹。
+ * 跟手偏移的**归位**弹簧（W128：0.5/300 → 0.72/540，缩短松手后拉伸态滞留尾巴；仍带轻微回弹）。
  */
 private val OffsetSettleSpring = spring<Float>(
-    dampingRatio = 0.5f,
-    stiffness = 300f,
+    dampingRatio = 0.72f,
+    stiffness = 540f,
     visibilityThreshold = 0.001f,
 )
 
-/**
- * 判定"纵向意图"的阈值：tan(30°) = 0.577。
- *
- * 与 foundation 1.10.3 `DragGestureNode.processAwaitTouchSlop` 的分轴规则对齐：
- *   `atan2(x = |dx|, y = |dy|)` → Horizontal: `angle <= 30`；Vertical: `30 < angle <= 90`
- * 换算成可直接比较的形式即 `|dy| > |dx| * tan(30°)`。
- *
- * ⚠️ 不要"简化"成 `|dy| > |dx|`（那等于把分界放到 45°），
- * 否则 30°~45° 的斜滑会出现「Compose 认为父级该滚、我们却判横向并消费」的死区。
- */
+/** 纵向意图阈值：tan(30°) = 0.577（对齐 foundation 分轴：`|dy| > |dx| * tan30°`；勿简化为 45°）。 */
 private const val VERTICAL_INTENT_TAN30 = 0.577f
 
 /**
- * 交互高光：把「按压进度」+「跟手拖拽偏移」打包成一个对象，供 `layerBlock` 读。
+ * 交互高光：`pressProgress`（按下 0→1，玻璃按实）与 `offset`（拖拽偏移，tanh 阻尼位移 +
+ * 各向异性拉伸）供 layerBlock 读。`.clickable(...)` 必须在前、`.then(gestureModifier)` 在后。
  *
- * Kyant0 的每个交互组件都在 `layerBlock` 里读它的两个值：
- *  - [pressProgress]：按下 0→1，用来把玻璃"按实"（组件侧再拿它去调 blur / lens）
- *  - [offset]：手指拖动的累计偏移，用 `tanh` 阻尼后做跟手位移 + 各向异性拉伸
- *
- * 两个 Modifier 的分工（**顺序不能调换**）：
- *  - [modifier]：尺寸跟踪 + 触摸点高光。纯视觉。
- *  - [gestureModifier]：`pointerInput` 手势源。
- *
- * ⚠️ 与 `clickable` 组合时，Kyant0 原序是 `.clickable(...)` **在前**、
- * `.then(gestureModifier)` **在后**。调换后 `clickable` 会先吃掉手势，
- * 玻璃的跟手位移就没了（静态截图看不出来，真机一按就露馅）。
- *
- * ## 纵向意图：两条路径（UI-1019 Batch 5）
- *
- * 上游 Kyant0 的 `InteractiveHighlight` 用 `inspectDragGestures` —— 它**从不消费**
- * 事件、也**不按轴向打断**：手指往哪儿拖都继续跟手，直到抬手才归位。本仓旧实现
- * 在判定纵向意图时直接 `break`，于是「手指往竖向拖出控件范围」的那一刻按压高光
- * 与跟手位移一起消失（Liquid Button 上最明显，真机用户反馈）。
- *
- * 但"不打断"不能无条件套到所有控件：滑块 / 开关的拖动会**改数值**，一边滚页面
- * 一边改数值是明确要避免的（见下方轴向锁定注释）。所以拆成两条路径：
- *  - [continuousOnVertical] = false（默认，滑块/开关/页签等）：保持旧语义 ——
- *    纵向意图即 `break`，让位给父级滚动；
- *  - [continuousOnVertical] = true（纯视觉控件：按钮 / Chip / FAB / 图标钮 /
- *    设置行）：纵向意图时**不消费也不 break**，继续跟手（只影响视觉），父级滚动
- *    照常接管；抬手才归位。点击不会被误触发 —— 父级滚动容器消费事件后，
- *    `clickable` 的 Final pass 复查消费态会取消按压（与旧 break 路径同一条
- *    取消机制）。
- *
- * @param position 高光中心的计算方式。默认跟随手指落点；
- *   需要让高光跟随**别的状态**（例如 BottomTabs 跟随选中项而不是手指）时传入自定义实现。
- * @param continuousOnVertical 纵向拖动时是否保持跟手（见上）。纯视觉控件传 true。
- * @param reduceMotion 是否去掉按压/归位的弹簧动画（见 [setPressed] 与 [gestureModifier]
- *   的 `finally` 分支）。**默认 false = 逐字节保持既有行为**；所有调用点必须显式传
- *   `LocalGlassConfig.current.reduceMotion` —— 默认值只作编译兜底，勿依赖。
- *
- *   ⚠️ 刻意**不**把 `LiquidMotionSpec` 做成构造参数（方案 1.3-A② 的原写法）：`PressSpring` /
- *   `OffsetSettleSpring` 的 `spring(0.5f, 300f)` 是 2026-09-26 真机验证过的果冻手感，
- *   任何"默认值 = 现值"的等价改写都只能靠注释保证；一旦默认值与现值不等（例如默认取
- *   `LiquidMotion.Default` 的 400/0.82），忘记传参的调用点就会**静默变手感**。
- *   这里只加一个布尔开关，弹簧数值一个字不动。
+ * 纵向意图两条路径：`continuousOnVertical = false`（滑块/开关/页签，break 让位滚动）；
+ * `true`（纯视觉控件：按钮/Chip/FAB/图标钮/设置行，不消费不 break，继续跟手，父级滚动照常）。
+ * `reduceMotion` 去掉按压/归位弹簧；默认值只作编译兜底，调用点必须显式传配置值。
  */
 @Stable
 class InteractiveHighlight(

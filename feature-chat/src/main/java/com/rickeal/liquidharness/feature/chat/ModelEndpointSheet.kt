@@ -22,8 +22,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.rickeal.liquidharness.core.agent.context.SwitchAction
 import com.rickeal.liquidharness.core.agent.context.decideSwitch
 import com.rickeal.liquidharness.core.agent.context.evaluateSwitch
 import com.rickeal.liquidharness.core.data.AppContainer
@@ -40,12 +42,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 模型端点抽屉（W126 批B / ①，两段式）。一段（端点列表）：点击 = 切换活跃端点，**走 W7 切换守卫**
- * （[evaluateSwitch] + `container.sessionFootprint`，与设置页同一判定式）：BLOCKED 硬拦上屏原因，
- * 其余经 [decideSwitch] 显式二次确认不硬绿（确认框是本组件局部 `remember`）。二段（模型配置）：
- * 思考强度**只读回显**（`carriesEffort()` false 置灰，编辑留设置页）+ 上下文档位（G6 禁 feature 互依，
- * presets 本文件内镜像改须同步），点击写 `SettingsRepository.maxContextTokens`。
- *
+ * 模型端点抽屉（W126 批B / ①，两段式）：一段端点列表（切换走 W7 守卫：BLOCKED 上屏原因、
+ * 其余二次确认）；二段模型配置（思考强度只读 + 上下文档位走同一守卫）。
+ * 写盘后回调 [onEndpointChanged] 通知宿主刷新 ChatViewModel（W128 修复 P1-1）。
  * @param onOpenSettings 跳设置页（端点编辑 / 思考档位的完整入口）。
  */
 @Composable
@@ -54,6 +53,7 @@ fun ModelEndpointSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
     onOpenSettings: () -> Unit,
+    onEndpointChanged: () -> Unit = {},
 ) {
     if (!visible) return
     var section by remember { mutableStateOf(SECTION_ENDPOINTS) }
@@ -62,6 +62,7 @@ fun ModelEndpointSheet(
     var cap by remember { mutableStateOf(SettingsRepository.DEFAULT_MAX_CONTEXT_TOKENS) }
     var blockedReason by remember { mutableStateOf<String?>(null) }
     var pendingConfirm by remember { mutableStateOf<RemoteEndpoint?>(null) }
+    var pendingCap by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -70,21 +71,81 @@ fun ModelEndpointSheet(
         cap = contextWindowCap(container)
     }
 
-    fun pick(endpoint: RemoteEndpoint) {
+    // 写盘后必须回调宿主刷新（W128 P1-1）：否则顶栏/徽标/contextLimit 仍是旧端点。
+    fun writeCap(tokens: Int) {
+        scope.launch {
+            container.settings.setMaxContextTokens(tokens)
+            cap = tokens
+            blockedReason = null
+            onEndpointChanged()
+        }
+    }
+    // W7 切换守卫（与设置页同一判定式）：BLOCKED 原因上屏，其余显式二次确认。
+    fun guard(target: RemoteEndpoint, window: Int, confirmed: () -> Unit) {
         scope.launch {
             val committed = container.sessionFootprint.current()
-            val verdict = evaluateSwitch(committed, endpoint, cap, 0f)
+            val verdict = evaluateSwitch(committed, target, window, 0f)
             when (decideSwitch(verdict).action) {
-                // BLOCKED 硬拦：原因上屏（诊断串，与设置页同一口径）。
-                com.rickeal.liquidharness.core.agent.context.SwitchAction.BLOCK ->
-                    blockedReason = verdict.reason
-                // 其余（含 VACUOUS）显式二次确认，确认后才切换。
-                com.rickeal.liquidharness.core.agent.context.SwitchAction.CONFIRM ->
-                    pendingConfirm = endpoint
+                SwitchAction.BLOCK -> blockedReason = verdict.reason
+                SwitchAction.CONFIRM -> confirmed()
             }
         }
     }
 
+    EndpointSheetPanel(
+        section = section, endpoints = endpoints, activeId = activeId, cap = cap,
+        blockedReason = blockedReason, onDismiss = onDismiss, onOpenSettings = onOpenSettings,
+        onSection = { section = it },
+        onPick = { endpoint ->
+            if (endpoint.id != activeId) guard(endpoint, cap) { pendingConfirm = endpoint }
+        },
+        onPickCap = { value ->
+            val target = endpoints.firstOrNull { it.id == activeId }
+            // 无活跃端点：同设置页口径，档位只是钱包上限，直接写。
+            if (target == null) writeCap(value) else guard(target, value) { pendingCap = value }
+        },
+    )
+
+    // VACUOUS / 放行的二次确认：不进任何 ViewModel state（EndpointEditScreen 同款纪律）。
+    pendingConfirm?.let { endpoint ->
+        EndpointConfirmDialog(
+            title = stringResource(R.string.endpoint_sheet_confirm_title),
+            subtitle = stringResource(R.string.endpoint_sheet_confirm_subtitle, endpoint.name),
+            onDismiss = { pendingConfirm = null },
+            onConfirm = {
+                scope.launch {
+                    container.settings.setActiveEndpointId(endpoint.id)
+                    activeId = endpoint.id
+                    blockedReason = null
+                    onEndpointChanged()
+                }
+            },
+        )
+    }
+    pendingCap?.let { tokens ->
+        EndpointConfirmDialog(
+            title = stringResource(R.string.endpoint_sheet_confirm_cap_title),
+            subtitle = stringResource(R.string.endpoint_sheet_confirm_cap_subtitle, capLabel(tokens)),
+            onDismiss = { pendingCap = null },
+            onConfirm = { writeCap(tokens) },
+        )
+    }
+}
+
+/** 弹窗与动作区（外提守 G11）：二段内容 + blockedReason 两种 section 都可见。 */
+@Composable
+private fun EndpointSheetPanel(
+    section: Int,
+    endpoints: List<RemoteEndpoint>,
+    activeId: String?,
+    cap: Int,
+    blockedReason: String?,
+    onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onSection: (Int) -> Unit,
+    onPick: (RemoteEndpoint) -> Unit,
+    onPickCap: (Int) -> Unit,
+) {
     LiquidDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.endpoint_sheet_title),
@@ -98,7 +159,7 @@ fun ModelEndpointSheet(
             if (section == SECTION_CONFIG) {
                 GlassButton(
                     text = stringResource(R.string.endpoint_sheet_back),
-                    onClick = { section = SECTION_ENDPOINTS },
+                    onClick = { onSection(SECTION_ENDPOINTS) },
                     material = GlassMaterial.THIN,
                     contentPadding = compact,
                 )
@@ -116,18 +177,24 @@ fun ModelEndpointSheet(
             )
         },
     ) {
-        if (section == SECTION_ENDPOINTS) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (endpoint in endpoints) {
-                    EndpointRow(
-                        endpoint = endpoint,
-                        active = endpoint.id == activeId,
-                        onClick = {
-                            if (endpoint.id != activeId) pick(endpoint)
-                        },
-                    )
+        Column {
+            if (section == SECTION_ENDPOINTS) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (endpoint in endpoints) {
+                        EndpointRow(
+                            endpoint = endpoint,
+                            active = endpoint.id == activeId,
+                            onClick = { onPick(endpoint) },
+                        )
+                    }
+                    ConfigEntryRow(onOpen = { onSection(SECTION_CONFIG) })
                 }
-                ConfigEntryRow(onOpen = { section = SECTION_CONFIG })
+            } else {
+                ConfigSection(
+                    endpoint = endpoints.firstOrNull { it.id == activeId },
+                    cap = cap,
+                    onPickCap = onPickCap,
+                )
             }
             blockedReason?.let {
                 Text(
@@ -137,53 +204,24 @@ fun ModelEndpointSheet(
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
-        } else {
-            val active = endpoints.firstOrNull { it.id == activeId }
-            ConfigSection(
-                container = container,
-                endpoint = active,
-                cap = cap,
-                onPickCap = { value ->
-                    scope.launch {
-                        container.settings.setMaxContextTokens(value)
-                        cap = value
-                    }
-                },
-            )
         }
-    }
-
-    // VACUOUS / 放行的二次确认：不进任何 ViewModel state（EndpointEditScreen 同款纪律）。
-    pendingConfirm?.let { endpoint ->
-        SwitchConfirmDialog(
-            endpoint = endpoint,
-            onDismiss = { pendingConfirm = null },
-            onConfirm = {
-                scope.launch {
-                    container.settings.setActiveEndpointId(endpoint.id)
-                    activeId = endpoint.id
-                    blockedReason = null
-                    pendingConfirm = null
-                }
-            },
-        )
     }
 }
 
-/** 切换端点的二次确认框（W126 批B）：W7 守卫 CONFIRM 动作落点；独立成函数守 G11。 */
+/** 二次确认框（W128：端点切换与窗口档位共用；「切换」先确认再 dismiss 留住出场动画）。 */
 @Composable
-private fun SwitchConfirmDialog(
-    endpoint: RemoteEndpoint,
+private fun EndpointConfirmDialog(
+    title: String,
+    subtitle: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
     LiquidDialog(
         onDismissRequest = onDismiss,
-        title = stringResource(R.string.endpoint_sheet_confirm_title),
-        subtitle = stringResource(
-            R.string.endpoint_sheet_confirm_subtitle,
-            endpoint.name,
-        ),
+        // W128：次级确认框横向缩进 24dp（与下层主面板区分层级）。
+        modifier = Modifier.padding(horizontal = 24.dp),
+        title = title,
+        subtitle = subtitle,
         actions = { dismiss ->
             GlassButton(
                 text = stringResource(R.string.endpoint_sheet_confirm_cancel),
@@ -192,7 +230,7 @@ private fun SwitchConfirmDialog(
             )
             GlassButton(
                 text = stringResource(R.string.endpoint_sheet_confirm_switch),
-                onClick = onConfirm,
+                onClick = { onConfirm(); dismiss() },
             )
         },
     ) {}
@@ -223,7 +261,8 @@ private fun EndpointRow(
                 Text(
                     text = stringResource(R.string.endpoint_sheet_active),
                     style = MaterialTheme.typography.labelSmall,
-                    color = colors.accent,
+                    // W128：accent 蓝在深色面板上对比度仅 ~1.3:1 ⇒ 文本取白族。
+                    color = colors.onGlass,
                 )
             }
         }
@@ -231,7 +270,7 @@ private fun EndpointRow(
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = colors.accent,
+                tint = if (colors.isDark) colors.accent else Color(0xFFC9DDFF),
             )
         }
     }
@@ -262,10 +301,9 @@ private fun ConfigEntryRow(onOpen: () -> Unit) {
     }
 }
 
-/** 二段：思考强度（只读 / 置灰）+ 上下文档位（可切换，写 DataStore）。 */
+/** 二段：思考强度（只读 / 置灰）+ 上下文档位（可切换，走 W7 守卫后写 DataStore）。 */
 @Composable
 private fun ConfigSection(
-    container: AppContainer,
     endpoint: RemoteEndpoint?,
     cap: Int,
     onPickCap: (Int) -> Unit,

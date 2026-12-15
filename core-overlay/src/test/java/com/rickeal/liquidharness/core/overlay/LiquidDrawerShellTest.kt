@@ -56,11 +56,11 @@ class LiquidDrawerShellTest {
     }
 
     @Test
-    fun scrimAlphaIsThirtyTwoPercentOfProgress() {
+    fun scrimAlphaIsTwentyFourPercentOfProgress() {
         val open = stateOf(width = 900f, offset = 0f)
-        assertEquals(0.32f, open.scrimAlpha, 1e-6f)
+        assertEquals(0.24f, open.scrimAlpha, 1e-6f)
         val half = stateOf(width = 900f, offset = -450f)
-        assertEquals(0.16f, half.scrimAlpha, 1e-4f)
+        assertEquals(0.12f, half.scrimAlpha, 1e-4f)
     }
 
     @Test
@@ -78,9 +78,13 @@ class LiquidDrawerShellTest {
     fun widthChangeKeepsOffsetAnchored() {
         val state = LiquidDrawerState().apply { onWidthChanged(900f) }
         assertEquals(-900f, state.offset, 1e-6f)
-        // 宽度变化（旋转 / 分屏）：未初始化完成的偏移随宽度重锚，不会闪出半截抽屉。
+        // 宽度变化（旋转 / 分屏）：按比例重锚（关闭仍贴 -w，半开保持半开）。
         state.onWidthChanged(1200f)
-        assertTrue(abs(state.offset - (-1200f)) < 1e-6f || state.offset <= 0f)
+        assertEquals(-1200f, state.offset, 1e-6f)
+        state.dragBy(600f) // -1200 → -600（半开）
+        assertEquals(-600f, state.offset, 1e-4f)
+        state.onWidthChanged(800f)
+        assertEquals(-400f, state.offset, 1e-4f)
     }
 
     @Test

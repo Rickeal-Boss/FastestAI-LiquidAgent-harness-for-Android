@@ -1,9 +1,11 @@
 package com.rickeal.liquidharness.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -12,43 +14,42 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.CyberJoystickSwitch
 import com.rickeal.liquidharness.core.design.GlassCard
 import com.rickeal.liquidharness.core.design.GlassMaterialPreset
+import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.design.GlassSegmented
 import com.rickeal.liquidharness.core.design.GlassScaffold
 import com.rickeal.liquidharness.core.design.GlassSettingRow
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
+import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.design.liquid.Backdrop
+import com.rickeal.liquidharness.core.design.liquid.backdrops.layerBackdrop
+import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberLayerBackdrop
+import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeil
+import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeilDefaults
+import com.rickeal.liquidharness.core.design.liquid.effects.VeilEdge
 import com.rickeal.liquidharness.core.model.ChatMessage
 
 /**
- * 设置首页（一级目的地，竖屏是底部页签 / 横屏是顶部横条，因此**没有返回钮**）。
- *
- * ## 只有三组，且每组都对应真实能力
- *
- * 旧仓设置页有外观 / 推理参数 / 记忆 / 存储 / 工具 / 通知等十余组，本仓 W1/W2
- * 只有「端点」「关于」「诊断」三组 —— 页面结构沿用旧仓的玻璃分组与行样式
- * （`GlassCard` 包 `GroupTitle` + `GlassSettingRow`），但**不搬做不到的设置项**：
- * 摆一个点了没反应的开关，比没有这个开关更糟。
- *
- *  - **端点**：跳「端点管理」子页，副标题显示当前活跃端点（真实读自 state）。
- *  - **关于**：应用名 + 版本（版本由 `:app` 从 PackageManager 读出后传入 —— 库模块的
- *    `BuildConfig.VERSION_NAME` 是库自己的版本，与安装包无关）。
- *  - **诊断**：日志行**只读展示**（`enabled = false`）。本仓还没有诊断页，这里如实
- *    说明"日志仅保存在本机"，不摆一个点不动的「打开诊断」入口。
- *    该组还挂着**会话导入**（W6 调试通道）：仅当宿主注入回调时渲染，见 [SessionImportRow]。
- *
- * 无状态：所有数据从 [SettingsUiState] / 参数来，动作走回调 —— UI 测试不需要 ViewModel。
- *
- * @param onImportSession 非空才渲染「导入会话（调试）」行。null = 本构建不提供该通道
- *   （`:app` 只在 debuggable 安装包上传入回调）。与其它入口同一条纪律：不摆假入口。
+ * 设置首页（一级目的地，无返回钮；页签在 `:app` 外壳）。分组只列真实能力：端点 / 能力入口 /
+ * 上下文档位 / 外观预设（W126 批D）/ 关于 / 诊断。无状态：数据来自 [SettingsUiState]，动作走回调。
+ * 回调 null = 本构建没有该页：不渲染行（不摆假入口）。
  */
 @Composable
 fun SettingsScreen(
@@ -80,27 +81,29 @@ fun SettingsScreen(
     val activeName = state.endpoints.firstOrNull { it.id == state.activeId }?.name
     // W126 批D：存储字符串 → 档位序号（非法值回落 BALANCED，与 fromStorage 同源）。
     val glassPresetIndex = GlassMaterialPreset.fromStorage(glassPreset).ordinal
+    val scrollState = rememberScrollState()
+    val collapsePx = with(LocalDensity.current) { 72.dp.toPx() }
+    val collapse = { (scrollState.value / collapsePx).coerceIn(0f, 1f) }
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
+    val veilOn = LocalGlassConfig.current.enableBackdropBlur && viewport.width.toLong() * viewport.height <= 4_000_000L
+    val contentBackdrop = rememberLayerBackdrop()
+    val headerHeight = tokens.topBarHeight + 12.dp
 
-    GlassScaffold(
-        modifier = modifier,
-        topBar = {
-            GlassTopBar(
-                title = stringResource(R.string.settings_title),
-                subtitle = stringResource(R.string.settings_subtitle),
-                modifier = Modifier.statusBarsPadding(),
-                titleAlignment = Alignment.CenterHorizontally,
-            )
-        },
-    ) { _ ->
+    GlassScaffold(modifier = modifier) { _ ->
+        Box(modifier = Modifier.fillMaxSize().onSizeChanged { viewport = it }) {
+            Box(
+                modifier = Modifier.fillMaxSize()
+                    .then(if (veilOn) Modifier.layerBackdrop(contentBackdrop) else Modifier),
+            ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-                // 悬浮页签占位：加在滚动内容**之内**，末尾条目能滚出页签区；
-                // 内容本体仍从玻璃页签底下穿过（见 LocalBottomBarOverlay 的 KDoc）。
-                .padding(bottom = LocalBottomBarOverlay.current),
+                .verticalScroll(scrollState)
+                .padding(top = headerHeight + 12.dp, start = 14.dp, end = 14.dp, bottom = 12.dp)
+                // 滚动内容**之内**垫悬浮页签 + 24dp 让收起态悬浮钮（3 键导航下钮顶≈106dp > 84dp）。
+                .padding(bottom = LocalBottomBarOverlay.current + 24.dp),
             verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
         ) {
             GlassCard(contentPadding = PaddingValues(14.dp)) {
@@ -117,12 +120,10 @@ fun SettingsScreen(
                     )
                 }
             }
-
             GlassCard(contentPadding = PaddingValues(14.dp)) {
                 Column {
                     GroupTitle(stringResource(R.string.settings_section_capabilities))
-                    // 五个入口都由宿主注入回调：null 表示「本构建没有这个页面」，
-                    // 不渲染行 —— 摆一个点了没反应的入口比没有更糟（本文件类头同一纪律）。
+                    // 回调 null = 本构建没有该页：不渲染行（不摆假入口）。
                     CapabilityRows(
                         onManageSkills = onManageSkills,
                         onManageMcp = onManageMcp,
@@ -132,27 +133,20 @@ fun SettingsScreen(
                     )
                 }
             }
-
-            // 上下文窗口档位卡抽成 ContextCard（G11：SettingsScreen 主函数曾到 127 行）。
             ContextCard(
                 current = state.maxContextTokens,
                 onPick = onSetContextWindow,
             )
-
-            // W126 批D（⑦ 用户字面）：玻璃质感三预设档。档位是互斥单值 ⇒ GlassSegmented
-            //（与模式选择器同一交互形态）；点击即写（DataStore + 进程 override 双写，
-            // 由 SettingsViewModel 收口），真机一档就准、可随时回 BALANCED（= W125 现值）。
+            // W126 批D：玻璃质感三预设档（互斥单值；写 DataStore + 进程 override 双写）。
             if (onSetGlassPreset != null) {
                 AppearanceCard(
                     presetIndex = glassPresetIndex,
                     onPick = { index -> onSetGlassPreset(GlassMaterialPreset.entries[index].name) },
                 )
             }
-
             GlassCard(contentPadding = PaddingValues(14.dp)) {
                 AboutCard(appVersion)
             }
-
             GlassCard(contentPadding = PaddingValues(14.dp)) {
                 DiagnosticsCard(
                     compressContext = state.compressContext,
@@ -166,7 +160,50 @@ fun SettingsScreen(
                 )
             }
         }
+            }
+            SettingsHeader(
+                collapse = collapse,
+                backdrop = contentBackdrop,
+                veilOn = veilOn,
+                headerHeight = headerHeight,
+                preset = GlassPresetOverride.preset,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
     }
+}
+
+/**
+ * W128 设置页大标题：无玻璃只留文字 + 顶部微模糊（ProgressiveVeil 录滚动内容视口；面积超
+ * GlassLayerBudget 或背景模糊关闸时整组不发射）。0f 居中 → 滚动 72dp 左对齐、副标题淡出。
+ */
+@Composable
+private fun SettingsHeader(
+    collapse: () -> Float,
+    backdrop: Backdrop,
+    veilOn: Boolean,
+    headerHeight: Dp,
+    preset: GlassMaterialPreset,
+    modifier: Modifier = Modifier,
+) {
+    ProgressiveVeil(
+        backdrop = backdrop,
+        edge = VeilEdge.Top,
+        tint = LocalGlassColors.current.glassTint,
+        blurMax = ProgressiveVeilDefaults.BlurMax * preset.blurK,
+        tintAlpha = ProgressiveVeilDefaults.TintAlpha * preset.alphaK,
+        veilHeight = headerHeight,
+        enabled = veilOn,
+        modifier = modifier.statusBarsPadding(),
+    )
+    GlassTopBar(
+        title = stringResource(R.string.settings_title),
+        subtitle = stringResource(R.string.settings_subtitle),
+        modifier = modifier.fillMaxWidth().statusBarsPadding(),
+        titleAlignment = Alignment.CenterHorizontally,
+        titleGlass = false,
+        collapseProgress = collapse,
+    )
 }
 
 /** 上下文窗口档位分组。独立成函数守 G11（SettingsScreen 主函数曾到 127 行）。 */

@@ -54,7 +54,7 @@ private const val VELOCITY_PROJECTION = 0.15f
 @Stable
 class LiquidDrawerState {
 
-    /** 抽屉宽度（px），由壳层 `onSizeChanged` 回填；0 = 未测量。 */
+    /** 抽屉宽度（px），由壳层按 [DRAWER_WIDTH] 回填；0 = 未测量（W128：曾误接屏幕宽）。 */
     var widthPx: Float by mutableFloatStateOf(0f)
         internal set
 
@@ -78,13 +78,18 @@ class LiquidDrawerState {
             return if (o.isNaN() || widthPx <= 0f) 0f else (1f + o / widthPx).coerceIn(0f, 1f)
         }
 
-    /** scrim 透明度：跟手 0..1，旧壳的 M3 scrim 是恒定 32%，本壳改为随进度渐入。 */
-    val scrimAlpha: Float get() = 0.32f * blurProgress
+    /** scrim 透明度：跟手 0..1（W128：0.32→0.24，外审「右侧几乎全灰」回调）。 */
+    val scrimAlpha: Float get() = 0.24f * blurProgress
 
     internal fun onWidthChanged(w: Float) {
-        if (widthPx != w) {
-            widthPx = w
-            if (offset.isNaN()) offset = -w
+        if (w <= 0f || widthPx == w) return
+        val prev = widthPx
+        widthPx = w
+        // 首帧初始化到关闭锚；已初始化则按宽度比例重锚（0 仍 0、-prev → -w，半开保持半开）。
+        offset = when {
+            offset.isNaN() -> -w
+            prev > 0f -> offset * (w / prev)
+            else -> offset.coerceIn(-w, 0f)
         }
     }
 
@@ -161,12 +166,14 @@ fun LiquidDrawerShell(
 ) {
     val density = LocalDensity.current
     val edgeSwipePx = with(density) { EDGE_SWIPE_WIDTH.toPx() }
+    // W128 P2-2：宽度 = 抽屉宽（DRAWER_WIDTH），不是壳层全屏根宽（曾把屏宽接成抽屉宽）。
+    val drawerWidthPx = with(density) { DRAWER_WIDTH.toPx() }
     val scope = rememberCoroutineScope()
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .onSizeChanged { state.onWidthChanged(it.width.toFloat()) }
+            .onSizeChanged { state.onWidthChanged(drawerWidthPx) }
             .pointerInput(gesturesEnabled, state.widthPx) {
                 if (!gesturesEnabled || state.widthPx <= 0f) return@pointerInput
                 var dragActive = false
