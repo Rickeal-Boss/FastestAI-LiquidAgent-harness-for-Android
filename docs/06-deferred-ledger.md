@@ -2506,10 +2506,10 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > LiquidDialog「按钮拆分」系列（不在批结构），经**用户人工指令「恢复源码及不改」**还原，diff 存档
 > 仓外（不入仓）。**守卫两次真实承重**：G11 三方法超 120（拆 EndpointBadge / AttachMenu /
 > SwitchConfirmDialog / AppearanceCard / ContextCard）；G10 feature-chat 超 10（KDoc 压缩至
-> **3516/3520 余 4**）——拆方法不是加注释。
+> **3518/3520 余 2**）——拆方法不是加注释。
 
-> **批6 闸门与证据链**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（**45572/46000 余 428**；
-> `feature-chat` **3516/3520 余 4**、`core-design` 8570/12600、`core-overlay` 722/900、
+> **批6 闸门与证据链**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（**45562/46000 余 438**；
+> `feature-chat` **3518/3520 余 2**、`core-design` 8570/12600、`core-overlay` 722/900、
 > `AppScaffold.kt` 341/350 余 9）；fulltest **1172/0/0/0**（EXPECTED_TESTS '1172' 同笔，
 > 1145 + LiquidPopup 7 + LiquidDrawerShell 9 + VeilBudgetAllows 6 + ProgressiveVeilFalloff 5）；
 > selftest **52/52 PASS**（独占）；build APK **71043048** B `962fda910deaeb08370dc1e579f0fadf716f9059d7011257cf3a5c08c3022582`
@@ -2527,7 +2527,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > 可接受，但滑动对话框看上下文则自动收。
 
 > **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0、
-> **45572/46000（余 428）**；`fulltest` **1172/0/0/0**（= EXPECTED_TESTS '1172' 同笔）；selftest 全套
+> **45562/46000（余 438）**；`fulltest` **1172/0/0/0**（= EXPECTED_TESTS '1172' 同笔）；selftest 全套
 > **52/52**（独占）；`w55` rc=0（22 认领持平）；`w46` 三路 0（scanned=2131）；APK **71043048** B；
 > Python 单测 **203** 条；功能占比：新增行 960/1349 = 71.2%。
 

@@ -3,16 +3,16 @@
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
 4c6c0bdaf5d391a66433ab7c2e76ce2114836851f8c53e5a29e35bab1edb7425  228  evidence/raw/w126/g10_python_tests_w126.txt
-9de2764fe08b1be3718a6f5fb77d5e138daf3db853584ab51d2e8cebfec8b3b9  2632  evidence/raw/w126/g1_archguard_w126.txt
+1dc6de37edf7be7d81c41864965ccc60b3a1651a7866e9e0926041a068fa644c  3261  evidence/raw/w126/g1_archguard_w126.txt
 c6d0e2a50e9c2454df80dd71d9216f3e7a3211b17e6958ccdb9056c6251a771b  520  evidence/raw/w126/g2_w55_w126.txt
 54654f2d6933a7cad2751e1b1f301120d160458fc2404ec0c427810ed4a2c275  1976  evidence/raw/w126/g3_fulltest_w126.txt
 6755141e984fa93a0154001f88ef8cac4ad6d2838cfce03dcfe9c7fa35bae203  662  evidence/raw/w126/g4_build_w126.txt
 7817f94cdcf4f41a09a6a472bb2e014b5209ed040e413927b3034ef120cfd033  3506  evidence/raw/w126/g5_device_w126.txt
 11ca094b0d7567e00cf524f755e0076e3b20822a2ba811e1b24c49b1cc9a47fc  857  evidence/raw/w126/g6_selftest_w126.txt
 818642003978b298c387c541dc53bcfaff7786d52134ac8c7a3c1434e06326b4  444  evidence/raw/w126/g7_secretgate_w126.txt
-7419dd801d8b1322ae64d6f84d1bd954854dd9c22ed6a5e63ffbcbab56b0e87e  544  evidence/raw/w126/g9_funcshare_w126.txt
-c3da703a1173ca579d2dbd4db15cff59bef99102b84732554b96c4e302a471be  6945  evidence/raw/w126/index.md
-3380bbfd176416ec8f4c1cfe8f991eee2d5faff71cb9c0e358ba438e22d22625  6166  evidence/raw/w126/numbers.json
+6c08b22367e39915911ea1f2979914dddbe383d52e8912967a7dd22351cffd29  544  evidence/raw/w126/g9_funcshare_w126.txt
+d225383ed701d19321ccad14d54f748031f65dfba1afee6e9502baa651cb7641  6945  evidence/raw/w126/index.md
+d4b2f1d0fa325199fc2e982494b4967346dcdbdb69528da6601e58a0bcb6f325  6166  evidence/raw/w126/numbers.json
 ced24f4e762834a3f4105a86a727ccc53e70e68e1eedb4235a77fbf4b0a00235  62753  evidence/raw/w126/shot_w126_actions_fixed.png
 fe21f0cca72df6b0931ba5a7d974f541340ed034bf38cbdf8cabfa048bea22a5  198297  evidence/raw/w126/shot_w126_chat_badge.png
 7a9d3bfb0ddc51d057ffa974e3eff1edca93464f618c2edb525ec5c6411d3fec  268458  evidence/raw/w126/shot_w126_config.png

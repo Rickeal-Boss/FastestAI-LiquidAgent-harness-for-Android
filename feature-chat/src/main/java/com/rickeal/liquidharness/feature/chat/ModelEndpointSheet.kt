@@ -40,17 +40,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 模型端点抽屉（W126 批B / ①，两段式）。
- *
- * **一段（端点列表）**：点击 = 切换活跃端点，**走 W7 切换守卫**（[evaluateSwitch] +
- * `container.sessionFootprint`，与设置页同一判定式）：BLOCKED 硬拦上屏原因，其余经
- * `decideSwitch` 显式二次确认，不硬绿；确认框是本组件局部 `remember`（不进任何
- * ViewModel state，与 `EndpointEditScreen` 同款纪律）。
- *
- * **二段（模型配置）**：思考强度**只读回显**（`carriesEffort()` 为 false 时置灰说明，
- * 现役全池 NONE ⇒ 常态置灰；档位编辑留设置页，如实登记为边界）+ 上下文档位（与设置页
- * `ContextWindowRows` 同一套 presets —— G6 禁 feature 互依，本文件内镜像，改须同步），
- * 点击写 `SettingsRepository.maxContextTokens`。
+ * 模型端点抽屉（W126 批B / ①，两段式）。**一段（端点列表）**：点击 = 切换活跃端点，
+ * **走 W7 切换守卫**（[evaluateSwitch] + `container.sessionFootprint`，与设置页同一判定式）：
+ * BLOCKED 硬拦上屏原因，其余经 `decideSwitch` 显式二次确认不硬绿；确认框是本组件局部
+ * `remember`（不进 ViewModel state，与 `EndpointEditScreen` 同款纪律）。**二段（模型配置）**：
+ * 思考强度**只读回显**（`carriesEffort()` false 置灰，编辑留设置页，如实登记为边界）+
+ * 上下文档位（G6 禁 feature 互依，presets 本文件内镜像改须同步），点击写
+ * `SettingsRepository.maxContextTokens`。
  *
  * @param onOpenSettings 跳设置页（端点编辑 / 思考档位的完整入口）。
  */

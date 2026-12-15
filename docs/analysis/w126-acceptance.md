@@ -20,7 +20,7 @@
 
 | # | 事项 | 终态 |
 |---|---|---|
-| 1 | 行数 46000 冻结 | **45572/46000（余 428）**；`feature-chat` **3516/3520（余 4）**、`core-design` 8570/12600、`core-overlay` 722/900、`AppScaffold.kt` 341/350（余 9） |
+| 1 | 行数 46000 冻结 | **45562/46000（余 438）**；`feature-chat` **3518/3520（余 2）**、`core-design` 8570/12600、`core-overlay` 722/900、`AppScaffold.kt` 341/350（余 9） |
 | 2 | tip run 递归死结 | W125 tip `952014a` 双 run（Build `49281575534` / Secret `49281575495` 全绿）本波首笔补登；本波 tip 由 W127 首笔补 |
 | 3 | 销账三件套 | 维持挂账、零销账 |
 | 4 | 隐私历史重写 | 不动、不 force-push；截图脱敏入仓 |
@@ -33,7 +33,7 @@
 
 | 闸 | 实测 | 件 |
 |---|---|---|
-| arch-guard | PASS ok=28 vacuous=1 violation=0 fault=0；**45572/46000** | `g1` |
+| arch-guard | PASS ok=28 vacuous=1 violation=0 fault=0；**45562/46000** | `g1` |
 | fulltest | **1172/0/0/0**（+27：LiquidPopupTest 7 / LiquidDrawerShellTest 9 / VeilBudgetAllowsTest 6 / ProgressiveVeilFalloffTest 5） | `g3` |
 | selftest | **52/52 PASS**（独占） | `g6` |
 | 编译/装机 | BUILD SUCCESSFUL；APK **71043048** B；`962fda91…c3022582`；装机 sha256 逐字节一致 | `g4` |
@@ -45,7 +45,7 @@
 ## 四、守卫真实承重（本波两次拦下）
 
 1. **G11 方法体积**：ChatInputBar 158 / ModelEndpointSheet 129 / SettingsScreen 145 超 120 ⇒ 拆 `EndpointBadge` / `AttachMenu` / `SwitchConfirmDialog` / `AppearanceCard` / `ContextCard`（**拆方法不是加注释**），复测全过。
-2. **G10 模块顶**：feature-chat 3530 > 3520 ⇒ KDoc 压缩（行为零变更）至 **3516/3520（余 4）**。
+2. **G10 模块顶**：feature-chat 3530 > 3520 ⇒ KDoc 压缩（行为零变更）至 **3518/3520（余 2）**。
 
 ## 五、未行使面（如实，全部不冒充）
 

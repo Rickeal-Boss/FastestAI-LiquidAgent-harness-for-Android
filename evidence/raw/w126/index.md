@@ -46,7 +46,7 @@ prev_final_evidence_tree = 952014a
 - **真机缺陷拦截一处**：① 二段 actions 三按钮挤压「完成」成省略号（截图实锤）→ compact padding +
   短文案 → 复测三按钮完整。
 - **守卫两次真实承重**：G11 三方法超 120 → 拆方法（EndpointBadge / AttachMenu / SwitchConfirmDialog /
-  AppearanceCard / ContextCard）；G10 feature-chat 超 10 → KDoc 压缩至 3516/3520（余 4）。
+  AppearanceCard / ContextCard）；G10 feature-chat 超 10 → KDoc 压缩至 3518/3520（余 2）。
 - **派单纪律实况**：三席派单全部 429 零落盘 ⇒ W118 纪律，主理人接手全部实现；越界成员「按钮拆分」
   系列写入经**用户人工指令「恢复源码及不改」**还原（diff 仓外存档，不入仓）。
 
@@ -66,7 +66,7 @@ prev_final_evidence_tree = 952014a
 
 | 件 | 内容 |
 |---|---|
-| `g1_archguard_w126.txt` | arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；**45572/46000（余 428）**；feature-chat 3516/3520（余 4） |
+| `g1_archguard_w126.txt` | arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；**45562/46000（余 438）**；feature-chat 3518/3520（余 2） |
 | `g3_fulltest_w126.txt` | **1172/0/0/0**（EXPECTED_TESTS '1172' 同笔；+27 归因） |
 | `g6_selftest_w126.txt` | **52/52 PASS**（独占） |
 | `g4_build_w126.txt` | BUILD SUCCESSFUL；APK **71043048** B；`962fda91…c3022582`；装机 sha256 逐字节一致 |

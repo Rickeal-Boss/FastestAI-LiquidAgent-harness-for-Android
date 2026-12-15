@@ -9,27 +9,27 @@
    "targets": [
     {
      "file": "docs/w126-dispatch.md",
-     "pattern": "(45572)/46000",
+     "pattern": "(45562)/46000",
      "expect_hits": 3
     },
     {
      "file": "docs/analysis/w126-acceptance.md",
-     "pattern": "(45572)/46000",
+     "pattern": "(45562)/46000",
      "expect_hits": 2
     },
     {
      "file": "docs/handoff-20261215-wave126.md",
-     "pattern": "(45572)/46000",
+     "pattern": "(45562)/46000",
      "expect_hits": 4
     },
     {
      "file": "evidence/raw/w126/index.md",
-     "pattern": "(45572)/46000",
+     "pattern": "(45562)/46000",
      "expect_hits": 1
     },
     {
      "file": "docs/06-deferred-ledger.md",
-     "pattern": "(45572)/46000",
+     "pattern": "(45562)/46000",
      "expect_hits": 2
     }
    ]

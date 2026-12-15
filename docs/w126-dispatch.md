@@ -2,14 +2,14 @@
 
 > **波次定性**：用户字面「读取记忆及上波 handoff……现在启动 W126 UI大改波（已探路）；老规矩 W125 的外审报告（四份），忽略上一次的治理层问题（已告知外审），现在专注于 UI 改造；切 Tab 变两次点击可接受，面板展开后不自动收起可接受但滑动对话框看上下文则自动收，玻璃参数使用三个预设档可供调节（通透/均衡/浓郁）；老规矩进行本地功能 adb 调试（工作空间里编译工具），UI 可边视觉看边改准确；老规矩推仓库及 CI 构建……回灌脱敏（现在可进行截图与回灌脱敏截图）deviceLogTail 以及脱敏截图，不回灌整段 logcat，不回灌凭据/未打码账号字段。收尾契约验收物」。
 > **本波 = UI 结构批**：探路件 W126 结构批三件（⑩ LiquidPopup + stretch AGSL / ① 端点抽屉两段式 / ③ 抽屉动画自绘壳）+ 用户字面裁决的 ⑦ 玻璃三预设档 + W125 外审功能小件（判据 + KDoc）。
-> **BASE = `952014a`（W125 收尾批）**。src/main .kt 新增 **+1349 / 删除 −205 / 净增 +1144**（arch-guard 口径 45572/46000），`@Test` 1145 → **1172**（+27），Python 单测 **203**（持平）。
+> **BASE = `952014a`（W125 收尾批）**。src/main .kt 新增 **+1349 / 删除 −205 / 净增 +1144**（arch-guard 口径 45562/46000），`@Test` 1145 → **1172**（+27），Python 单测 **203**（持平）。
 > 三术语：BASE = `952014a` / 代码树 = 主批 commit（收尾批回填 Build 绿 run）/ 最终证据树 = 收尾批 commit。
 
 ## 〇、常驻八件表（权威面 = 本表 = 验收物 §二 = 交接 §五 = 台账 W126 段）
 
 | # | 事项 | 终态 | 本波处置 |
 |---|---|---|---|
-| 1 | 行数 46000 冻结（绝对硬顶） | 触顶只拆不拓 | **45572/46000（余 428）**；本波 .kt 净增 +1144（新增 +1349 / 删除 −205）；`feature-chat` **3516/3520（余 4）**、`core-design` 8570/12600、`core-overlay` 722/900；`AppScaffold.kt` 341/350（余 9） |
+| 1 | 行数 46000 冻结（绝对硬顶） | 触顶只拆不拓 | **45562/46000（余 438）**；本波 .kt 净增 +1144（新增 +1349 / 删除 −205）；`feature-chat` **3518/3520（余 2）**、`core-design` 8570/12600、`core-overlay` 722/900；`AppScaffold.kt` 341/350（余 9） |
 | 2 | tip run 递归死结 | 执行口径维持 | W125 tip `952014a` 双 run（Build `49281575534` / Secret `49281575495` 全绿）本波首笔补登（w105 §五）；本波 tip 由 W127 首笔补 |
 | 3 | 销账三件套 | 呈字面、不代裁 | 维持挂账、零销账 |
 | 4 | 隐私历史重写 | 三选项待裁 | 不动、不 force-push；本波截图脱敏入仓 |
@@ -56,13 +56,13 @@
 ## 四、派单纪律（实际执行）
 
 - 本波三席派单（solution-strategist / android-developer / android-developer-c）**全部 429 零落盘**（7-40 分钟）⇒ W118 纪律生效，主理人接手全部实现；期间**越界成员**写入 GlassTopBar / ChatTopBar / LiquidDialog「按钮拆分」系列改动（有理有据但不在批结构），经**用户人工指令**「恢复源码及不改」后还原，diff 存档 `_scratch/w126/discarded-topbar-member.diff`（不入仓）。成员产物曾混入 `_w125-ui-probe/discarded-w126-misdispatch/`（仓外），主理人文件经该目录两次恢复。
-- 行数闸门两次拦下（G11 三方法超 120 → 拆 EndpointBadge/AttachMenu/SwitchConfirmDialog/AppearanceContextCard；G10 feature-chat 超 10 → KDoc 压缩 3516/3520）——**拆方法不是加注释**，守卫真实承重。
+- 行数闸门两次拦下（G11 三方法超 120 → 拆 EndpointBadge/AttachMenu/SwitchConfirmDialog/AppearanceContextCard；G10 feature-chat 超 10 → KDoc 压缩 3518/3520）——**拆方法不是加注释**，守卫真实承重。
 
 ## 五、判据与证据（`evidence/raw/w126/`）
 
 | 闸 | 结果 | 件 |
 |---|---|---|
-| arch-guard | PASS ok=28 vacuous=1 violation=0 fault=0；**45572/46000（余 428）** | `g1` |
+| arch-guard | PASS ok=28 vacuous=1 violation=0 fault=0；**45562/46000（余 438）** | `g1` |
 | fulltest | **1172/0/0/0**（EXPECTED_TESTS '1172' 同笔） | `g3` |
 | selftest | **52/52 PASS**（独占） | `g6` |
 | 编译 | BUILD SUCCESSFUL；APK **71043048** B；`962fda91…c3022582`；装机逐字节一致 | `g4` |
