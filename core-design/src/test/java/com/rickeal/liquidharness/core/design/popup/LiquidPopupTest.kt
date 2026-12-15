@@ -1,17 +1,20 @@
 package com.rickeal.liquidharness.core.design.popup
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * [LiquidPopupProgress] 表驱动判据（W126 批A / ⑩）。
+ * [LiquidPopupProgress] 表驱动判据（W126 批A / ⑩；溢出菜单接线批补 P1 纯函数）。
  *
  * 钉的是纯函数与弹簧规格：contentAlpha 的端点 / 单调性 / smoothstep 中点、两轴弹簧
- * 的欠阻尼与刚度差（蛋形相位差的来源）、纵向先行量。绘制形态（blob 观感）由真机
- * 逐帧截图判据负责，本类不冒充。
+ * 的欠阻尼与刚度差（蛋形相位差的来源）、纵向先行量；接线批补 SCALE_FLOOR /
+ * panelAlpha / pivotFractionOf（P1 坐标系修正的落点）/ 右对齐放置。绘制形态
+ * （blob 观感）由真机逐帧截图判据负责，本类不冒充。
  */
 class LiquidPopupTest {
 
@@ -77,5 +80,96 @@ class LiquidPopupTest {
         // 收回无过冲：FastOutSlowIn 端点值收敛到 1 且末端斜率为 0。
         assertEquals(1f, FastOutSlowInEasing.transform(1f), 1e-6f)
         assertTrue(abs(FastOutSlowInEasing.transform(0.9f) - 1f) < 0.05f)
+    }
+
+    // ── 溢出菜单接线批（P1 修正落点）────────────────────────────────────────
+
+    @Test
+    fun scaleFloorIsVisibleBlockBelowContentAlphaStart() {
+        assertEquals(0.18f, LiquidPopupProgress.SCALE_FLOOR, 1e-6f)
+        // 起跳块必须早于内容淡入：内容在 SCALE_FLOOR 时仍完全透明。
+        assertTrue(
+            "SCALE_FLOOR 必须 < CONTENT_ALPHA_START，否则首帧内容先于形出现",
+            LiquidPopupProgress.SCALE_FLOOR < LiquidPopupProgress.CONTENT_ALPHA_START,
+        )
+    }
+
+    @Test
+    fun panelAlphaIsZeroAtFloorAndOneWhenSettled() {
+        assertEquals(0f, LiquidPopupProgress.panelAlpha(LiquidPopupProgress.SCALE_FLOOR), 1e-6f)
+        assertEquals(1f, LiquidPopupProgress.panelAlpha(1f), 1e-6f)
+        // 越界钳制：过冲（>1）与异常值（<floor）都收敛到端点。
+        assertEquals(1f, LiquidPopupProgress.panelAlpha(1.5f), 1e-6f)
+        assertEquals(0f, LiquidPopupProgress.panelAlpha(0f), 1e-6f)
+    }
+
+    @Test
+    fun pivotFractionOfFallsBackToCenterOnEmptyPanel() {
+        // 首帧未布局（panelSize = 0）兜底中心，不得除零产生 NaN。
+        val origin = LiquidPopupProgress.pivotFractionOf(
+            anchor = Offset(100f, 100f),
+            rootOrigin = Offset.Zero,
+            panelOrigin = Offset.Zero,
+            panelSize = Offset.Zero,
+        )
+        assertEquals(0.5f, origin.pivotFractionX, 1e-6f)
+        assertEquals(0.5f, origin.pivotFractionY, 1e-6f)
+    }
+
+    @Test
+    fun pivotFractionOfClampsOutsideAnchorToEdges() {
+        // 锚点在面板左上外侧 → (0,0)；右下外侧 → (1,1)。贴边展开与历史行为一致。
+        val tl = LiquidPopupProgress.pivotFractionOf(
+            anchor = Offset(-50f, -50f),
+            rootOrigin = Offset.Zero,
+            panelOrigin = Offset(100f, 100f),
+            panelSize = Offset(200f, 100f),
+        )
+        assertEquals(0f, tl.pivotFractionX, 1e-6f)
+        assertEquals(0f, tl.pivotFractionY, 1e-6f)
+        val br = LiquidPopupProgress.pivotFractionOf(
+            anchor = Offset(500f, 400f),
+            rootOrigin = Offset.Zero,
+            panelOrigin = Offset(100f, 100f),
+            panelSize = Offset(200f, 100f),
+        )
+        assertEquals(1f, br.pivotFractionX, 1e-6f)
+        assertEquals(1f, br.pivotFractionY, 1e-6f)
+    }
+
+    @Test
+    fun pivotFractionOfMapsAnchorInsidePanelLinearly() {
+        // 面板 origin=(100,100)、尺寸 (200,100)：anchor=(200,150) → (0.5, 0.5)。
+        val mid = LiquidPopupProgress.pivotFractionOf(
+            anchor = Offset(200f, 150f),
+            rootOrigin = Offset.Zero,
+            panelOrigin = Offset(100f, 100f),
+            panelSize = Offset(200f, 100f),
+        )
+        assertEquals(0.5f, mid.pivotFractionX, 1e-6f)
+        assertEquals(0.5f, mid.pivotFractionY, 1e-6f)
+        // 非零 rootOrigin 先平移锚点：rootOrigin=(50,50) → anchorInPopup=(150,100) → (0.25, 0)。
+        val shifted = LiquidPopupProgress.pivotFractionOf(
+            anchor = Offset(200f, 150f),
+            rootOrigin = Offset(50f, 50f),
+            panelOrigin = Offset(100f, 100f),
+            panelSize = Offset(200f, 100f),
+        )
+        assertEquals(0.25f, shifted.pivotFractionX, 1e-6f)
+        assertEquals(0f, shifted.pivotFractionY, 1e-6f)
+    }
+
+    @Test
+    fun placementOffsetTopEndAlignsRightEdgeBelowAnchor() {
+        // TopEnd 基准边在 rootWidth：offset.x = anchor.x - rootWidth（负值把右缘拉回
+        // anchor.x）；offset.y = anchor.y + gap（顶边 = 锚点下方 6dp）。
+        val offset = LiquidPopupProgress.placementOffsetTopEnd(
+            anchorX = 1000f,
+            anchorY = 200f,
+            rootWidthPx = 1080,
+            gapPx = 18f,
+        )
+        assertEquals(-80, offset.x)
+        assertEquals(218, offset.y)
     }
 }

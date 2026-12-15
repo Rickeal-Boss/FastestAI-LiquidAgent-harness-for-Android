@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,16 +23,23 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.rickeal.liquidharness.core.design.GlassDefaults
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.LiquidGlassSurface
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
+import com.rickeal.liquidharness.core.design.liquid.EmptyBackdrop
+import com.rickeal.liquidharness.core.design.liquid.LocalBackdrop
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * blob 弹出的内容淡入映射与弹簧规格（W126 批A / ⑩）。
@@ -48,6 +56,61 @@ object LiquidPopupProgress {
 
     /** 内容 late-fade 起点：两轴最小 scale 达到该值后才开始渐显（形没定内容先现 = 穿帮）。 */
     const val CONTENT_ALPHA_START: Float = 0.35f
+
+    /**
+     * 起跳 / 收回的可见 scale 下限（溢出菜单接线时引入）。参考视频（v9 连拍）首帧是
+     * 「触发钮大小的可见圆角块」而不是零尺寸点 —— 从 0 起跳会多出一段"从无到有"的
+     * 空窗，与蓝本不符。≈ 48dp 触发钮 / ~260dp 面板宽的比值。
+     */
+    const val SCALE_FLOOR: Float = 0.18f
+
+    /**
+     * 面板整体不透明度：scale 从 [SCALE_FLOOR] 到 1 的线性映射。收回时「落到按钮块
+     * 再淡出」—— 到达下限时面板已完全透明，与 render=false 的移除无缝衔接。
+     */
+    fun panelAlpha(scale: Float): Float =
+        ((scale - SCALE_FLOOR) / (1f - SCALE_FLOOR)).coerceIn(0f, 1f)
+
+    /**
+     * anchor（触发点在**主窗口坐标系**的 px）→ 面板内 [TransformOrigin]。
+     *
+     * P1 坐标系修正：[rootOrigin] = 弹出层全屏根 Box 的 `onGloballyPositioned` 实测
+     * 窗口坐标，[panelOrigin] / [panelSize] = 面板在 popup 窗口内的实测位置与尺寸。
+     * 当前形态（TopStart + offset 0 + 全屏根）popup 窗口与主窗口原点重合，
+     * rootOrigin 实测为 (0,0) ⇒ anchor 可直接与 panelOrigin 同系相减；若将来改为
+     * 非全屏 anchor 定位，须先把 anchor 换算进 popup 坐标系（已知边界，接线时复核）。
+     *
+     * panelSize 为 0（首帧未布局）兜底中心；越界 clamp 到 [0,1] —— 锚点在面板外时
+     * 贴边展开，与历史行为一致。
+     */
+    fun pivotFractionOf(
+        anchor: Offset,
+        rootOrigin: Offset,
+        panelOrigin: Offset,
+        panelSize: Offset,
+    ): TransformOrigin {
+        if (panelSize.x <= 0f || panelSize.y <= 0f) return TransformOrigin(0.5f, 0.5f)
+        val anchorInPopup = anchor - rootOrigin
+        return TransformOrigin(
+            pivotFractionX = ((anchorInPopup.x - panelOrigin.x) / panelSize.x).coerceIn(0f, 1f),
+            pivotFractionY = ((anchorInPopup.y - panelOrigin.y) / panelSize.y).coerceIn(0f, 1f),
+        )
+    }
+
+    /**
+     * 右对齐放置（溢出菜单形态，[LiquidPopup] 的 `placeAtAnchor = true`）：
+     * 面板**右缘**对齐 anchor.x、**顶边** = anchor.y + gap。rootWidthPx = 弹出层
+     * 全屏根的实测宽度（alignment TopEnd 的基准边在右）。
+     */
+    fun placementOffsetTopEnd(
+        anchorX: Float,
+        anchorY: Float,
+        rootWidthPx: Int,
+        gapPx: Float,
+    ): IntOffset = IntOffset(
+        x = (anchorX - rootWidthPx).roundToInt(),
+        y = (anchorY + gapPx).roundToInt(),
+    )
 
     /**
      * 内容 alpha：两轴最小 scale 从 [CONTENT_ALPHA_START] 到 1f 的 smoothstep。
@@ -87,8 +150,20 @@ object LiquidPopupProgress {
  *    面板中心兜底 —— scale 很小时原点误差不可见。
  *  - 关闭流程：调用方把 [visible] 置 false → 本组件播收回动画 → 动画结束才停止组合。
  *    所以调用方必须保持本组件持续组合（不要在外面套 `if (visible)` 短路），直到收回完成。
+ *  - **独立窗口 backdrop**：Popup 跑在独立窗口里，主窗口录制的壁纸层在这里对不齐也
+ *    用不上（与 `LiquidDialog` 同一结论）⇒ 内容恒被包进
+ *    `LocalBackdrop provides EmptyBackdrop`，玻璃退化为 tint+rim —— 恰近参考视频
+ *    的浅白半透卡片，不依赖真折射。
  *
  * @param anchor 触发点在**窗口坐标系**的 px 位置（调用方用 `onGloballyPositioned` 实测）。
+ * @param focusable popup 是否抢占焦点。被替换的 M3 `DropdownMenu` 是焦点型（返回键
+ *   先关菜单、TalkBack 可达）—— 溢出菜单传 `true`；非模态展示面板（skill 引用等）
+ *   保持默认 `false`，不打断键盘。
+ * @param placeAtAnchor 锚定放置：面板**右缘**对齐 anchor.x、**顶边** = anchor.y +
+ *   [anchorGap]（alignment 强制 TopEnd）。`false` 时用 [alignment] + [popupOffset]
+ *   的通用语义。首帧 rootSize 未实测时回退 popupOffset —— 此时 scale 在
+ *   [LiquidPopupProgress.SCALE_FLOOR]、面板 alpha 为 0，一帧跳变不可见。
+ * @param anchorGap 面板顶边与锚点的间距（placeAtAnchor 时生效），默认 6dp。
  */
 @Composable
 fun LiquidPopup(
@@ -99,16 +174,23 @@ fun LiquidPopup(
     alignment: Alignment = Alignment.BottomStart,
     popupOffset: IntOffset = IntOffset.Zero,
     panelModifier: Modifier = Modifier,
+    focusable: Boolean = false,
+    placeAtAnchor: Boolean = false,
+    anchorGap: Dp = 6.dp,
     content: @Composable () -> Unit,
 ) {
     // render：是否仍要组合（含收回动画期间）。
     var render by remember { mutableStateOf(visible) }
-    val scaleYAnim = remember { Animatable(if (visible) 1f else 0f) }
-    val scaleXAnim = remember { Animatable(if (visible) 1f else 0f) }
+    // 起跳 / 收回都落到可见下限（参考视频首帧是按钮大小的圆角块，不是零尺寸点）。
+    val scaleYAnim = remember { Animatable(if (visible) 1f else LiquidPopupProgress.SCALE_FLOOR) }
+    val scaleXAnim = remember { Animatable(if (visible) 1f else LiquidPopupProgress.SCALE_FLOOR) }
     val reduceMotion = LocalGlassConfig.current.reduceMotion
     // 面板左上角的窗口坐标与尺寸（用于把 anchor 换算成面板内的 TransformOrigin）。
     var panelOrigin by remember { mutableStateOf(Offset.Zero) }
     var panelSize by remember { mutableStateOf(Offset.Zero) }
+    // 弹出层全屏根的实测窗口坐标与尺寸（P1 坐标系修正 + placeAtAnchor 放置基准）。
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+    var rootSize by remember { mutableStateOf(IntSize.Zero) }
 
     LaunchedEffect(visible) {
         when {
@@ -128,12 +210,22 @@ fun LiquidPopup(
             }
             render -> {
                 if (reduceMotion) {
-                    scaleYAnim.snapTo(0f)
-                    scaleXAnim.snapTo(0f)
+                    scaleYAnim.snapTo(LiquidPopupProgress.SCALE_FLOOR)
+                    scaleXAnim.snapTo(LiquidPopupProgress.SCALE_FLOOR)
                 } else {
                     coroutineScope {
-                        launch { scaleYAnim.animateTo(0f, LiquidPopupProgress.dismissSpec()) }
-                        launch { scaleXAnim.animateTo(0f, LiquidPopupProgress.dismissSpec()) }
+                        launch {
+                            scaleYAnim.animateTo(
+                                LiquidPopupProgress.SCALE_FLOOR,
+                                LiquidPopupProgress.dismissSpec(),
+                            )
+                        }
+                        launch {
+                            scaleXAnim.animateTo(
+                                LiquidPopupProgress.SCALE_FLOOR,
+                                LiquidPopupProgress.dismissSpec(),
+                            )
+                        }
                     }
                 }
                 render = false
@@ -142,55 +234,76 @@ fun LiquidPopup(
     }
     if (!render) return
 
+    // placeAtAnchor：面板右缘对齐 anchor.x、顶边 = anchor.y + gap（TopEnd 基准）。
+    // 首帧 rootSize 未实测时回退 popupOffset —— 此时 scale 在 SCALE_FLOOR、面板
+    // alpha 为 0，一帧跳变不可见（见 KDoc）。
+    val resolvedOffset: IntOffset = if (placeAtAnchor && rootSize != IntSize.Zero) {
+        LiquidPopupProgress.placementOffsetTopEnd(
+            anchorX = anchor.x,
+            anchorY = anchor.y,
+            rootWidthPx = rootSize.width,
+            gapPx = with(LocalDensity.current) { anchorGap.toPx() },
+        )
+    } else {
+        popupOffset
+    }
+    val resolvedAlignment = if (placeAtAnchor) Alignment.TopEnd else alignment
+
     Popup(
         alignment = Alignment.TopStart,
         offset = IntOffset.Zero,
         onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = false),
+        properties = PopupProperties(focusable = focusable),
     ) {
-        // 全屏透明层：点面板外 = 收起（占住点击，防止穿透到底下内容）。
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .clickable(interactionSource = null, indication = null, onClick = onDismiss),
-        ) {
-            val origin = if (panelSize == Offset.Zero) {
-                TransformOrigin(0.5f, 0.5f)
-            } else {
-                TransformOrigin(
-                    pivotFractionX = ((anchor.x - panelOrigin.x) / panelSize.x).coerceIn(0f, 1f),
-                    pivotFractionY = ((anchor.y - panelOrigin.y) / panelSize.y).coerceIn(0f, 1f),
-                )
-            }
-            val scale = minOf(scaleXAnim.value, scaleYAnim.value)
+        // P0：Popup 是独立窗口，主窗口录制的壁纸层在这里对不齐也用不上（与
+        // LiquidDialog 同一结论）⇒ 恒 EmptyBackdrop，玻璃退化为 tint+rim。
+        CompositionLocalProvider(LocalBackdrop provides EmptyBackdrop) {
+            // 全屏透明层：点面板外 = 收起（占住点击，防止穿透到底下内容）。
             Box(
-                modifier = panelModifier
-                    .align(alignment)
-                    .offset { popupOffset }
+                modifier = modifier
+                    .fillMaxSize()
                     .onGloballyPositioned { coords ->
-                        panelOrigin = coords.positionInWindow()
-                        panelSize = Offset(coords.size.width.toFloat(), coords.size.height.toFloat())
+                        rootOrigin = coords.positionInWindow()
+                        rootSize = coords.size
                     }
-                    .graphicsLayer {
-                        transformOrigin = origin
-                        scaleX = scaleXAnim.value
-                        scaleY = scaleYAnim.value
-                        // 收回末期整体淡出，避免 scale→0 时残影突兀消失。
-                        alpha = scale.coerceIn(0f, 1f)
-                    },
+                    .clickable(interactionSource = null, indication = null, onClick = onDismiss),
             ) {
-                LiquidGlassSurface(
-                    modifier = Modifier,
-                    material = GlassMaterial.REGULAR,
-                    cornerRadius = GlassDefaults.RadiusLg,
-                    capsule = false,
-                ) {
-                    Box(
-                        modifier = Modifier.graphicsLayer {
-                            alpha = LiquidPopupProgress.contentAlpha(scale)
+                val origin = LiquidPopupProgress.pivotFractionOf(
+                    anchor = anchor,
+                    rootOrigin = rootOrigin,
+                    panelOrigin = panelOrigin,
+                    panelSize = panelSize,
+                )
+                val scale = minOf(scaleXAnim.value, scaleYAnim.value)
+                Box(
+                    modifier = panelModifier
+                        .align(resolvedAlignment)
+                        .offset { resolvedOffset }
+                        .onGloballyPositioned { coords ->
+                            panelOrigin = coords.positionInWindow()
+                            panelSize = Offset(coords.size.width.toFloat(), coords.size.height.toFloat())
+                        }
+                        .graphicsLayer {
+                            transformOrigin = origin
+                            scaleX = scaleXAnim.value
+                            scaleY = scaleYAnim.value
+                            // 收回「落到按钮块再淡出」：到下限时面板已全透明。
+                            alpha = LiquidPopupProgress.panelAlpha(scale)
                         },
+                ) {
+                    LiquidGlassSurface(
+                        modifier = Modifier,
+                        material = GlassMaterial.REGULAR,
+                        cornerRadius = GlassDefaults.RadiusLg,
+                        capsule = false,
                     ) {
-                        content()
+                        Box(
+                            modifier = Modifier.graphicsLayer {
+                                alpha = LiquidPopupProgress.contentAlpha(scale)
+                            },
+                        ) {
+                            content()
+                        }
                     }
                 }
             }
