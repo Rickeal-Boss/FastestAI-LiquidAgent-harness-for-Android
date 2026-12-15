@@ -43,15 +43,9 @@ import com.rickeal.liquidharness.core.chat.waitingSeconds
 import kotlinx.coroutines.delay
 
 /**
- * 对话页。**无状态 + 回调**：状态由 [ChatUiState] 传入，交互走回调 ⇒ Preview 与 UI 测试
- * 都不需要 ViewModel / 网络。骨架 = [GlassScaffold]：顶栏 → 列表 → 输入区。
- *
- * @param onNewConversation 非空才渲染「新对话」入口（null = 宿主不提供，不摆点了没反应的图标）。
- * @param onResolveApproval 授权卡三个键；「本会话」= **这段对话**（跨 run，只有新对话才清空）。
- *   本屏只把点击送出去 —— 裁决语义与回传通道都在内核侧。
- * @param onCompressContext 手动压缩入口；本屏只负责「二次确认」（压缩有不可忽视的前缀代价）。
- * @param onUndoCompress 撤销压缩（清空切点）。null = 只读展示。
- * @param onOpenSandbox 顶栏沙箱出口（W91：主页放文件出口，设置入口只剩空态里的「去设置」）。
+ * 对话页。**无状态 + 回调**（状态由 [ChatUiState] 传入 ⇒ Preview / 测试无需 ViewModel / 网络）。
+ * 骨架 = [GlassScaffold]：顶栏 → 列表 → 输入区；所有入口同纪律：回调 null = 宿主不提供、不渲染。
+ * 授权卡「本会话」= 本段对话（跨 run，新对话才清空）；本屏只送点击，裁决语义在内核侧。
  */
 @Composable
 fun ChatScreen(
@@ -174,15 +168,10 @@ fun ChatScreen(
 /**
  * 消息列表 + 顶栏下缘的渐进式微模糊遮盖（W125 批2 / ⑨⑪；抽成独立 composable 守 G11 单方法 120 行）。
  *
- * 背景源必须是**消息列表自己**的 `LayerBackdrop`：`LocalBackdrop` 只录壁纸（纯色），只模糊壁纸
- * 等于什么都看不见。遮盖带是 Box 里的**叠加兄弟**（`align(TopCenter)`），不改布局；状态栏 inset 已由
- * `ChatTopBar` 吸收 ⇒ 遮盖带起点 = 内容区顶边，它自己不再吃 inset。
- *
- * ## 面积守卫（W125 批2 收口，主理人裁决）
- *
- * 真正的成本是**内容录制层**（视口全尺寸，平板 2560×1600 ≈ 410 万 px² 超 `GlassLayerBudget`），
- * 而 `layerBackdrop` 本身无守卫 ⇒ 「录制层」与「遮盖带」**同门**：`veilOn` 假时两者都不发射。
- * 尺寸未知时 [veilBudgetAllows] 返回 false ⇒ 宁可不画，不在未知尺寸下开层。
+ * 背景源必须是**消息列表自己**的 `LayerBackdrop`（`LocalBackdrop` 只录壁纸纯色）；遮盖带是 Box 里的
+ * **叠加兄弟**（`align(TopCenter)`）不改布局。面积守卫：`layerBackdrop` 无守卫，视口全尺寸（平板
+ * ≈410 万 px²）会超 `GlassLayerBudget` ⇒ 「录制层」与「遮盖带」同门，`veilOn` 假时两者都不发射；
+ * 尺寸未知时 [veilBudgetAllows] 返回 false ⇒ 宁可不画。
  */
 @Composable
 private fun ChatVeiledMessageList(
@@ -225,10 +214,8 @@ private fun ChatVeiledMessageList(
 /**
  * 内容录制层是否仍在玻璃图层预算内（W126 批E 起 internal：判据 [VeilBudgetAllowsTest] 直测）。
  *
- * **镜像自 `core-design-liquid` 的 `GlassLayerBudget`**（4096 / 4_000_000L）—— internal 不可跨模块，
- * 且该模块余量见底故不加 public 访问器 ⇒ 此处镜像。⚠️ 两处数值必须**手工同源**（含本判据共三处）。
- * 与 `allows` 的**唯一刻意偏离**：零/未知尺寸返回 **false** —— 首帧宁可不画雾化带，也不在未知尺寸下
- * 开可能超预算的全视口录制层。超预算同样是降级（不发射），不是崩溃。
+ * 镜像自 `core-design-liquid` 的 `GlassLayerBudget`（4096 / 4_000_000L；internal 不可跨模块且该模块
+ * 余量见底）⇒ 两处数值手工同源。**唯一刻意偏离**：零/未知尺寸返回 **false** —— 首帧宁可不画。
  */
 internal fun veilBudgetAllows(size: IntSize): Boolean {
     if (size.width <= 0 || size.height <= 0) return false
@@ -283,8 +270,7 @@ private fun CompressConfirmDialogHost(
 
 /**
  * 手动压缩的二次确认框。**必须写代价**：最老一段 history 被拿掉 ⇒ 下一次请求前缀从第一个
- * 字节就变 ⇒ 缓存整段重建、账单更贵；且对模型是不可逆的信息损失（撤销能还原历史，但已发生
- * 的那次请求费用不退）。本仓禁止「只说收益不说代价」的界面。
+ * 字节就变 ⇒ 缓存整段重建、账单更贵；对模型不可逆（撤销能还原历史，已发生费用不退）。
  */
 @Composable
 private fun CompressConfirmDialog(
@@ -401,8 +387,8 @@ private fun waitingStatusText(): String {
 private const val WAITING_TICK_MILLIS = 1_000L
 
 /**
- * 输入区上方的「状态 → 用量 → 上下文表 → 输入栏」四段（抽出来只为守 G11 单方法 ≤120 行）。
- * 顺序有语义：状态最上（最需要被看见）、用量次之、上下文表贴着输入栏。
+ * 输入区上方的「状态 → 用量 → 上下文表 → 输入栏」四段（抽出来守 G11）。顺序有语义：
+ * 状态最上（最需要被看见）、用量次之、上下文表贴着输入栏。
  */
 @Composable
 internal fun ChatBottomArea(

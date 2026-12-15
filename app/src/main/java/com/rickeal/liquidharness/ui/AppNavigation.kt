@@ -1,5 +1,7 @@
 package com.rickeal.liquidharness.ui
 
+import android.app.Activity
+import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
@@ -162,6 +164,54 @@ internal fun NavHostController.navigateTop(route: String) {
  * `while (true)`：正确性不该押在 Navigation 内部是否同步移除 backQueue 上。
  */
 internal const val MAX_BACK_STACK_DRAIN = 12
+
+/**
+ * 系统返回键：两段式（先回对话页，再一次退出应用）。
+ *
+ * 修好 `popUpTo` 只解决「栈无限增长」；从「设置 → 端点编辑」返回仍会是逐级 pop
+ * （子页 → 设置 → 对话 → 退出），不是两段式。所以这里再加一层显式策略。
+ *
+ * 兜底收敛用**固定次数上限**而不是 `while (true)`：收敛性不该押在
+ * 「popBackStack 是否同步移除 backQueue」这类 Navigation 内部实现上
+ * （2.8 起走 popWithTransition，条目在过渡中时 pop 会被忽略）。
+ *
+ * W127（B 线）从 `AppScaffold.kt` 外提到本文件：返回策略与路由判定
+ * （[isChatRoute] / [navigateTop] / [MAX_BACK_STACK_DRAIN]）同文件同源，
+ * AppScaffold 只保留委托调用；行为逐字节保留（log tag 随迁为 AppNavigation）。
+ */
+internal fun twoStageBack(navController: NavHostController, activity: Activity?) {
+    val route = navController.currentBackStackEntry?.destination?.route
+    if (route != null && isChatRoute(route) && navController.previousBackStackEntry == null) {
+        // 第二步：已经在对话页，且栈里只剩它 → 退出应用。
+        // 显式判空而不是 `activity?.finish()`：解析不到 Activity 时什么都不做
+        // 会让用户「按返回没反应」且无迹可寻，这条日志就是唯一的线索。
+        if (activity != null) {
+            activity.finish()
+        } else {
+            Log.w(TAG, "back exit failed: LocalActivity is null, cannot call finish()")
+        }
+        return
+    }
+    // 第一步：无论当前在哪个页签、哪个子页，一律先回到对话页。
+    navController.navigateTop(CHAT_ROUTE)
+    // 兜底收敛：navigateTop 依赖 graph.startDestinationId 命中对话页，一旦将来被改坏，
+    // popUpTo 会静默失败、栈继续增长。这里强制 pop 到只剩栈底，让「再按一次就退出」
+    // 不依赖 popUpTo 是否生效。
+    for (i in 0 until MAX_BACK_STACK_DRAIN) {
+        if (navController.previousBackStackEntry == null) break
+        if (!navController.popBackStack()) break
+    }
+    if (navController.previousBackStackEntry != null) {
+        Log.w(
+            TAG,
+            "back-stack drain failed after $MAX_BACK_STACK_DRAIN pops; " +
+                "check that startDestination and the composable route are the same string",
+        )
+    }
+}
+
+/** 本文件诊断日志的 tag（twoStageBack 两处兜底警告）。 */
+private const val TAG = "AppNavigation"
 
 /**
  * 顶层页签切换的 iOS push/pop 视差参数（原样搬自旧仓）。

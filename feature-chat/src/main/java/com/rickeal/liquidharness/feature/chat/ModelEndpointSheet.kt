@@ -40,13 +40,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 模型端点抽屉（W126 批B / ①，两段式）。**一段（端点列表）**：点击 = 切换活跃端点，
- * **走 W7 切换守卫**（[evaluateSwitch] + `container.sessionFootprint`，与设置页同一判定式）：
- * BLOCKED 硬拦上屏原因，其余经 `decideSwitch` 显式二次确认不硬绿；确认框是本组件局部
- * `remember`（不进 ViewModel state，与 `EndpointEditScreen` 同款纪律）。**二段（模型配置）**：
- * 思考强度**只读回显**（`carriesEffort()` false 置灰，编辑留设置页，如实登记为边界）+
- * 上下文档位（G6 禁 feature 互依，presets 本文件内镜像改须同步），点击写
- * `SettingsRepository.maxContextTokens`。
+ * 模型端点抽屉（W126 批B / ①，两段式）。一段（端点列表）：点击 = 切换活跃端点，**走 W7 切换守卫**
+ * （[evaluateSwitch] + `container.sessionFootprint`，与设置页同一判定式）：BLOCKED 硬拦上屏原因，
+ * 其余经 [decideSwitch] 显式二次确认不硬绿（确认框是本组件局部 `remember`）。二段（模型配置）：
+ * 思考强度**只读回显**（`carriesEffort()` false 置灰，编辑留设置页）+ 上下文档位（G6 禁 feature 互依，
+ * presets 本文件内镜像改须同步），点击写 `SettingsRepository.maxContextTokens`。
  *
  * @param onOpenSettings 跳设置页（端点编辑 / 思考档位的完整入口）。
  */
@@ -172,10 +170,7 @@ fun ModelEndpointSheet(
     }
 }
 
-/**
- * 切换端点的二次确认框（W126 批B）：W7 守卫的 CONFIRM 动作落点。独立成函数守 G11
- * （ModelEndpointSheet 主函数曾到 129 行）。
- */
+/** 切换端点的二次确认框（W126 批B）：W7 守卫 CONFIRM 动作落点；独立成函数守 G11。 */
 @Composable
 private fun SwitchConfirmDialog(
     endpoint: RemoteEndpoint,

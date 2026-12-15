@@ -51,6 +51,7 @@ import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.LiquidGlassSurface
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.design.dockLeadingInset
 import com.rickeal.liquidharness.core.design.liquidGlass
 import com.rickeal.liquidharness.core.model.Attachment
 import com.rickeal.liquidharness.core.model.AttachmentKind
@@ -60,6 +61,8 @@ import com.rickeal.liquidharness.core.chat.ChatUiState
  * 底部输入栏：一枚浮玻璃底栏（THICK），内嵌 `ULTRA_THIN` 输入框，两级材质「陷下去」一格。
  * 附件入口（W10/S4）受端点视觉能力闸门；skill 引用下拉（W16/W17）：draft 以 `/` 或 `@`
  * 开头弹出、点外关闭、继续输入重弹（见 [SkillMentionPanel]）。
+ * ④（W127 批2c）：底栏左缘随页签坞联动让位（[dockLeadingInset]，布局阶段现读坞进度 ——
+ * 收起时让出一个按钮宽、展开时归零），无坞时（Rail / 预览）原样全宽。
  *
  * @param canSend 由 [ChatUiState.canSend] 传入——不能只看 `draft.isNotBlank()`：没端点时
  *   按下发送什么都不会发生。
@@ -110,7 +113,7 @@ internal fun ChatInputBar(
                 onRemove = onRemoveAttachment,
             )
         }
-        GlassBottomBar(modifier = Modifier.fillMaxWidth()) {
+        GlassBottomBar(modifier = Modifier.fillMaxWidth().dockLeadingInset()) {
             if (onPickImage != null || onPickText != null || imageInputLocked) {
                 AttachMenu(
                     expanded = attachMenuExpanded,

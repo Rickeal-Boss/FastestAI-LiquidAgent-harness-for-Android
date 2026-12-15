@@ -1,7 +1,6 @@
 package com.rickeal.liquidharness.ui
 
 import android.app.Activity
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
@@ -14,10 +13,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -28,6 +32,10 @@ import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.design.GlassWallpaper
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
+import com.rickeal.liquidharness.core.design.LocalDockLeadingInset
+import com.rickeal.liquidharness.core.design.LiquidTabDockState
+import com.rickeal.liquidharness.core.design.TabDockButtonSize
+import com.rickeal.liquidharness.core.design.rememberLiquidTabDockState
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.LocalOverlayBlurState
@@ -54,8 +62,6 @@ import com.rickeal.liquidharness.core.overlay.rememberLiquidDrawerState
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-
-private const val TAG = "AppScaffold"
 
 // 抽屉宽度（DRAWER_WIDTH）单一定义在 :core-overlay 的 ConversationDrawer.kt ——
 // 抽屉本体与本文件的模糊进度换算共用同一常量（W70 迁出后同源不再靠纪律）。
@@ -90,6 +96,13 @@ internal fun AppScaffold(container: AppContainer) {
     val drawerScope = rememberCoroutineScope()
 
     val glassCfg = LocalGlassConfig.current
+    // ④（W127 批2d）：页签坞三态机 + 目标态。目标态由外壳持有，LaunchedEffect 键控驱动
+    // （三态机并发纪律：一次只有一个 setExpanded 在途）；返回键收坞见末尾 BackHandler。
+    val dockState = rememberLiquidTabDockState()
+    var dockTarget by remember { mutableStateOf(false) }
+    LaunchedEffect(dockTarget) {
+        dockState.setExpanded(dockTarget, glassCfg.reduceMotion)
+    }
     // 覆盖层背景深度模糊：关掉「背景模糊」总闸时整体不挂 —— 它与玻璃背景模糊是
     // 同一类开销（全屏离屏录制 + 高斯模糊）。
     val overlayBlurEnabled = glassCfg.enableBackdropBlur
@@ -149,6 +162,9 @@ internal fun AppScaffold(container: AppContainer) {
                 navBarBackdrop = navBarBackdrop,
                 // 抽屉入口由外壳持有（drawerState/drawerScope 在这里），ShellContent 只转发。
                 onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                dockState = dockState,
+                dockTarget = dockTarget,
+                onDockTargetChange = { dockTarget = it },
                 modifier = Modifier
                     .fillMaxSize()
                     .overlayBackdropBlur(
@@ -167,6 +183,13 @@ internal fun AppScaffold(container: AppContainer) {
         drawerScope = drawerScope,
         onTwoStageBack = { twoStageBack(navController, activity) },
     )
+    // ④：坞在任意非收起态时，返回键先收坞（覆盖层语义）再轮到两段式返回。
+    // 注册在 DrawerBackHandler 之后（LIFO 后注册先派发）；active 是组合期读，但走
+    // derivedStateOf（见 LiquidTabDockState 类 KDoc D1）⇒ 动画窗口内恒为 true、
+    // 仅首末两拍失效，不逐帧重组外壳（与抽屉锚点逐帧失效的情形不同）。
+    BackHandler(enabled = dockState.active) {
+        dockTarget = false
+    }
 }
 
 /**
@@ -187,6 +210,9 @@ private fun ShellContent(
     recordBackdrop: LayerBackdrop?,
     navBarBackdrop: Backdrop,
     onOpenDrawer: () -> Unit,
+    dockState: LiquidTabDockState,
+    dockTarget: Boolean,
+    onDockTargetChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // TopDestination → TabSpec 映射（W70：页签 UI 住 :core-overlay，文案/图标在壳层解析，
@@ -207,8 +233,9 @@ private fun ShellContent(
                 modifier = Modifier.fillMaxHeight(),
             )
         }
-        // 悬浮页签占位：底部 84dp = 条高 64 + 上下内边距 10×2；顶部 72dp = 64 + 4×2。
-        // 两处数值与 [GlassNavBar] 的 verticalPadding **手工同源**，改任一侧必须同步另一侧。
+        // 悬浮页签占位：底部 84dp = 条高 64 + 上下内边距 10×2（Bottom 形态锚定 TabDockHost
+        // 面板的 padding(vertical = 10.dp)，W127 批2d 起不再走 GlassNavBar）；
+        // 顶部 72dp = 64 + 4×2（Top 形态仍锚定 GlassNavBar 的 verticalPadding 4.dp）。
         CompositionLocalProvider(
             LocalBottomBarOverlay provides
                 if (tabPlacement == TabBarPlacement.Bottom) 84.dp else 0.dp,
@@ -216,17 +243,29 @@ private fun ShellContent(
                 if (tabPlacement == TabBarPlacement.Top) 72.dp else 0.dp,
         ) {
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                AppNavHost(
-                    navController = navController,
-                    container = container,
-                    reduceMotion = reduceMotion,
-                    recordBackdrop = recordBackdrop,
-                    // 抽屉入口：顶栏左侧菜单键。手势（边缘滑）也在，但只有手势
-                    // 等于「隐藏功能」—— 旧仓用户是靠那枚键发现抽屉的。
-                    onOpenDrawer = onOpenDrawer,
-                )
+                // ④（W127 批2c）：输入栏左缘让位通道 —— 仅 Bottom 形态提供（竖屏坞在输入栏
+                // 左下）；布局阶段现读坞进度（D1 方案 B：逐帧只失效 measure），收起时让出一个
+                // [TabDockButtonSize]、展开时归零。Rail / Top 形态提供 null（输入栏原样全宽）。
+                val dockLeading: (() -> Float)? = if (tabPlacement == TabBarPlacement.Bottom) {
+                    val collapsedPx = with(LocalDensity.current) { TabDockButtonSize.toPx() }
+                    remember(dockState, collapsedPx) { { collapsedPx * (1f - dockState.progress) } }
+                } else {
+                    null
+                }
+                CompositionLocalProvider(LocalDockLeadingInset provides dockLeading) {
+                    AppNavHost(
+                        navController = navController,
+                        container = container,
+                        reduceMotion = reduceMotion,
+                        recordBackdrop = recordBackdrop,
+                        // 抽屉入口：顶栏左侧菜单键。手势（边缘滑）也在，但只有手势
+                        // 等于「隐藏功能」—— 旧仓用户是靠那枚键发现抽屉的。
+                        onOpenDrawer = onOpenDrawer,
+                    )
+                }
                 // W125 批2（⑨⑪）：页签条**上缘**的渐进雾化带，采样既有 contentBackdrop ⇒ 零新增录制层；非空 ⟺
-                // enableBackdropBlur && 非 Rail。底缘垫 LocalBottomBarOverlay(84dp=条高64+上下10×2) 与 GlassNavBar 几何同源。
+                // enableBackdropBlur && 非 Rail。底缘垫 LocalBottomBarOverlay(84dp=条高64+上下10×2)：
+                // W127 批2d 起 Bottom 形态锚定 TabDockHost 面板几何（面板同高，垫值未动）。
                 // 排除对话页：其滚动内容在输入栏之上、根本不穿条，雾化带只会糊到固定控件（输入栏下半截）。
                 if (recordBackdrop != null && tabPlacement == TabBarPlacement.Bottom && selected != TopDestination.CHAT) {
                     // W126 批D：veil 参数族随玻璃预设档乘算（与 ChatScreen 顶落点同一套因子）。
@@ -240,36 +279,37 @@ private fun ShellContent(
                         modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = LocalBottomBarOverlay.current),
                     )
                 }
-                // 页签条：底部（竖屏）或**顶部**（横屏手机）。同一枚组件、同一形态，
-                // 只有对齐与 inset 方向不同 —— 不做第二套排版。
-                if (tabPlacement != TabBarPlacement.Rail) {
+                // 页签条：底部（竖屏）= ④ 页签坞（单按钮 ↔ blob 面板，W127 批2d）；
+                // 顶部（横屏手机）= 常驻条（④ 收口不覆盖横屏，留真机波裁决）。
+                val onSelectTab: (Int) -> Unit = { index ->
+                    val destination = TopDestination.entries[index]
+                    if (destination != selected) {
+                        navController.navigateTop(destination.route)
+                    }
+                }
+                if (tabPlacement == TabBarPlacement.Bottom) {
+                    TabDockHost(
+                        state = dockState,
+                        tabs = tabs,
+                        selectedIndex = selectedIndex,
+                        onSelect = onSelectTab,
+                        expanded = dockTarget,
+                        onExpandedChange = onDockTargetChange,
+                        panelBackdrop = navBarBackdrop,
+                    )
+                } else if (tabPlacement == TabBarPlacement.Top) {
                     CompositionLocalProvider(LocalBackdrop provides navBarBackdrop) {
                         GlassNavBar(
                             tabs = tabs,
                             selectedIndex = selectedIndex,
-                            onSelect = { index ->
-                                val destination = TopDestination.entries[index]
-                                if (destination != selected) {
-                                    navController.navigateTop(destination.route)
-                                }
-                            },
-                            modifier = when (tabPlacement) {
-                                // 横屏：状态栏仍在屏幕上沿，必须 statusBarsPadding，
-                                // 否则条会被时钟 / 信号图标压住。
-                                TabBarPlacement.Top -> Modifier
-                                    .align(Alignment.TopCenter)
-                                    .fillMaxWidth()
-                                    .statusBarsPadding()
-                                else -> Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
-                                    .navigationBarsPadding()
-                            },
-                            verticalPadding = if (tabPlacement == TabBarPlacement.Top) {
-                                4.dp
-                            } else {
-                                10.dp
-                            },
+                            onSelect = onSelectTab,
+                            // 横屏：状态栏仍在屏幕上沿，必须 statusBarsPadding，
+                            // 否则条会被时钟 / 信号图标压住。
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .statusBarsPadding(),
+                            verticalPadding = 4.dp,
                         )
                     }
                 }
@@ -303,45 +343,4 @@ private fun DrawerBackHandler(
         drawerScope.launch { drawerState.close() }
     }
     BackHandler(enabled = !drawerState.isOpen, onBack = onTwoStageBack)
-}
-
-/**
- * 系统返回键：两段式（先回对话页，再一次退出应用）。
- *
- * 修好 `popUpTo` 只解决「栈无限增长」；从「设置 → 端点编辑」返回仍会是逐级 pop
- * （子页 → 设置 → 对话 → 退出），不是两段式。所以这里再加一层显式策略。
- *
- * 兜底收敛用**固定次数上限**而不是 `while (true)`：收敛性不该押在
- * 「popBackStack 是否同步移除 backQueue」这类 Navigation 内部实现上
- * （2.8 起走 popWithTransition，条目在过渡中时 pop 会被忽略）。
- */
-private fun twoStageBack(navController: NavHostController, activity: Activity?) {
-    val route = navController.currentBackStackEntry?.destination?.route
-    if (route != null && isChatRoute(route) && navController.previousBackStackEntry == null) {
-        // 第二步：已经在对话页，且栈里只剩它 → 退出应用。
-        // 显式判空而不是 `activity?.finish()`：解析不到 Activity 时什么都不做
-        // 会让用户「按返回没反应」且无迹可寻，这条日志就是唯一的线索。
-        if (activity != null) {
-            activity.finish()
-        } else {
-            Log.w(TAG, "back exit failed: LocalActivity is null, cannot call finish()")
-        }
-        return
-    }
-    // 第一步：无论当前在哪个页签、哪个子页，一律先回到对话页。
-    navController.navigateTop(CHAT_ROUTE)
-    // 兜底收敛：navigateTop 依赖 graph.startDestinationId 命中对话页，一旦将来被改坏，
-    // popUpTo 会静默失败、栈继续增长。这里强制 pop 到只剩栈底，让「再按一次就退出」
-    // 不依赖 popUpTo 是否生效。
-    for (i in 0 until MAX_BACK_STACK_DRAIN) {
-        if (navController.previousBackStackEntry == null) break
-        if (!navController.popBackStack()) break
-    }
-    if (navController.previousBackStackEntry != null) {
-        Log.w(
-            TAG,
-            "back-stack drain failed after $MAX_BACK_STACK_DRAIN pops; " +
-                "check that startDestination and the composable route are the same string",
-        )
-    }
 }

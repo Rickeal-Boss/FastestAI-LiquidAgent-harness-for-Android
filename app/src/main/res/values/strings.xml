@@ -7,6 +7,8 @@
     <string name="tab_chat">对话</string>
     <string name="tab_settings">设置</string>
     <string name="nav_rail_brand">Liquid</string>
+    <!-- ④（W127 批2d）：竖屏底部页签坞收起态单按钮的无障碍描述。 -->
+    <string name="tab_dock_switch">切换页签</string>
 
     <!-- 会话抽屉（W71 单源化）：drawer_* 文案唯一定义在 :core-overlay 的
          res/values/strings.xml（W70 组件随迁），app 侧零引用、同名死资源已删。
