@@ -119,7 +119,9 @@ fun GlassTopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 6.dp),
+                    // 占满标题条宽：titleAlignment（SettingsScreen 居中）需要剩余空间
+                    // 才生效——wrap content 的 Column 里对齐参数是空操作。
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
                     horizontalAlignment = titleAlignment,
                 ) {
                     Text(

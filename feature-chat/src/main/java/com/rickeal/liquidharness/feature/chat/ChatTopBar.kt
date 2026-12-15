@@ -195,6 +195,6 @@ private fun OverflowItem(
                 onDismiss()
                 action()
             }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp), // 21sp+2×14dp=49dp ≥48 触摸目标（12dp 时 45dp 不达标）
     )
 }

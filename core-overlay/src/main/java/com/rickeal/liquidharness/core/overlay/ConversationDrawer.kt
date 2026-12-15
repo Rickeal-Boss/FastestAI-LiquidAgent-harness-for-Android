@@ -147,21 +147,7 @@ fun ConversationDrawer(
             DrawerHeader(colors = colors)
         }
         Spacer(Modifier.height(8.dp))
-        GlassButton(
-            text = stringResource(R.string.drawer_new_conversation),
-            onClick = onNewConversation,
-            icon = {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = null,
-                    tint = colors.onGlass,
-                    modifier = Modifier.size(18.dp),
-                )
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-        )
+        DrawerNewConversationButton(onNewConversation = onNewConversation, colors = colors)
         Spacer(Modifier.height(8.dp))
         LiquidGlassSurface(
             modifier = Modifier
@@ -217,6 +203,37 @@ fun ConversationDrawer(
                 }
             }
         }
+    }
+}
+
+/**
+ * 「新建会话」独立胶囊（按钮拆开 v2 用户裁决位置：header 下方，与两段玻璃各留 8dp）。
+ *
+ * 独立成函数的理由：① G11；② GlassButton 内部自读 LocalGlassColors（主窗口深字族），
+ * 按钮移出原整块 provider 后需在深色抽屉面板上单独补白族 —— DrawerHeader 走参数色、
+ * 列表段有自己的 provider，均不受影响。
+ */
+@Composable
+private fun DrawerNewConversationButton(
+    onNewConversation: () -> Unit,
+    colors: com.rickeal.liquidharness.core.design.GlassColorScheme,
+) {
+    CompositionLocalProvider(LocalGlassColors provides colors.asOverlayColors()) {
+        GlassButton(
+            text = stringResource(R.string.drawer_new_conversation),
+            onClick = onNewConversation,
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = null,
+                    tint = colors.onGlass,
+                    modifier = Modifier.size(18.dp),
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        )
     }
 }
 
