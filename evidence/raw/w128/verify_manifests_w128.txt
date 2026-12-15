@@ -1,11 +1,11 @@
-# verify — manifest 全量复算（W128 主批阶段）
+# verify — manifest 全量复算（W128 收尾批阶段）
 wave = w128
-head = eb3dfde9aad4117c32d7943c9b8a7c3c311011c1
-at = 2026-12-15T15:57Z
+head = 7f8c6d284f78936eb26bf562c22da7a7f2cb806a
+at = 2026-12-15T16:09Z
 cmd = python scripts/verify-manifests.py
-note = manifests=70 rows=916 ok=915 bad=0 selfref=1 faults=0 backslash=31 rc=0（W128 MANIFEST 17 rows 入链：9 g 纸 + index + numbers + 6 截图；绿纸 final 由收尾批回填）。
+note = manifests=70 rows=916 ok=915 bad=0 selfref=1 faults=0 backslash=31 rc=0（W128 MANIFEST 17 rows 入链）。
 ---
-verify-manifests: head = eb3dfde9aad4117c32d7943c9b8a7c3c311011c1  ts = 2026-12-15T15:57:26Z
+verify-manifests: head = 7f8c6d284f78936eb26bf562c22da7a7f2cb806a  ts = 2026-12-15T16:09:38Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

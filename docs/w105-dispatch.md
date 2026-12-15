@@ -102,6 +102,8 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `49537037683` | Secret scan | `3b127d19579014a544dfde54be26ea85cab80f1d` | W127 主批 tip（同上） |
 | `49550540352` | Build | `eb3dfde9aad4117c32d7943c9b8a7c3c311011c1` | W127 收尾批 tip（W128 首笔补登；分支① 含 evidence/raw/w127 ⇒ 双行；五 job 全 success；本行 commit 即 W127 最终证据树，由 W128 index `prev_final_evidence_tree` 承接） |
 | `49550540259` | Secret scan | `eb3dfde9aad4117c32d7943c9b8a7c3c311011c1` | W127 收尾批 tip（同上） |
+| `49584287942` | Build | `7f8c6d284f78936eb26bf562c22da7a7f2cb806a` | W128 主批 tip（W128 收尾批同波补登记；分支① 含 evidence/raw/w128 ⇒ 双行；五 job 全 success——Unit tests / Lint baseline / Arch guard / Assemble Debug / Secret scan） |
+| `49584287194` | Secret scan | `7f8c6d284f78936eb26bf562c22da7a7f2cb806a` | W128 主批 tip（同上） |
 | `48262275497` | Build | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行） |
 | `48262275288` | Secret scan | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（同上） |
 | `48331472320` | Build | `8140b578c839f5cd41ad7b59618109f54d6dcc23` | W109 tip（W111 首笔补登记；分支① 含 evidence/raw/w109 ⇒ 双行） |

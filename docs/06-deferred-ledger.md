@@ -2578,4 +2578,4 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **CI push 结构**：主批（代码 + 证据 + 派单/验收/交接/台账/index/numbers + build.yml 常量）→ 收尾批（`code_tree` 回填 + w105 主批双 run 登记 + 终态绿纸 + MANIFEST/spec 资产更新）。三术语：BASE = `eb3dfde`（W127 收尾批 tip）/ 代码树 = 主批 commit / 最终证据树 = 收尾批 commit。承接链：本波 index `prev_final_evidence_tree` = `eb3dfde`。**契约㉒ 首笔补登**：W127 收尾批 `eb3dfde` 双 run（Build `49550540352` success / Secret `49550540259` success，`created` 2026-12-15T13:25:08Z）入 w105 §五。
 > **CI 实况**：主批与收尾批 run 由收尾批同波补登 / 下一波首笔补登（契约㉒）；本段在收尾批追加实况（见下行）。
 
-
+> **CI 实况（W128 主批首推即绿）**：主批 `7f8c6d2`（`49584287942` Build 五 job 全 success / `49584287194` Secret scan success，`created` 2026-12-15T16:04:18Z）；首推即绿（Unit tests 含 verify-manifests / @Test 对账 / number-reconcile / verify_spec_truth 与 Arch guard + Mutation selftest 全过）。收尾批 `code_tree` 回填本行主批 sha 并登记主批双 run；本波收尾批 tip run 由下一波首笔补登记（契约㉒）。

@@ -1,7 +1,7 @@
 # g6 — 守卫自测（arch-guard-selftest.sh，独占跑）
 wave = w128
 head = eb3dfde9aad4117c32d7943c9b8a7c3c311011c1
-commit = pending（主批阶段；收尾批回填主批 40hex）
+commit = 7f8c6d284f78936eb26bf562c22da7a7f2cb806a
 at = 2026-12-15T15:54Z
 cmd = TMPDIR=<workspace>/_scratch bash scripts/arch-guard-selftest.sh（BASE eb3dfde 本地 clone + 工作树内容；48 条 CASES + 4 条循环外独立控制 = 52；独占跑 1577s，期间不改 scripts/**；纸 head == index base）
 note = selftest 52/52 PASS（1577s 独占串行；与 fulltest 绝不并发）。CASES 48 + 控制 4 计数口径冻结；工作树改动未触碰 scripts/**。
