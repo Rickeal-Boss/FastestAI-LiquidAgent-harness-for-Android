@@ -184,8 +184,9 @@ internal fun AppScaffold(container: AppContainer) {
         onTwoStageBack = { twoStageBack(navController, activity) },
     )
     // ④：坞在任意非收起态时，返回键先收坞（覆盖层语义）再轮到两段式返回。
-    // 注册在 DrawerBackHandler 之后（LIFO 后注册先派发）；active 只在开/收两拍翻转，
-    // 动画期间恒定 ⇒ 不会像抽屉锚点那样逐帧失效外壳（见 DrawerBackHandler 注释）。
+    // 注册在 DrawerBackHandler 之后（LIFO 后注册先派发）；active 是组合期读，但走
+    // derivedStateOf（见 LiquidTabDockState 类 KDoc D1）⇒ 动画窗口内恒为 true、
+    // 仅首末两拍失效，不逐帧重组外壳（与抽屉锚点逐帧失效的情形不同）。
     BackHandler(enabled = dockState.active) {
         dockTarget = false
     }
@@ -232,8 +233,9 @@ private fun ShellContent(
                 modifier = Modifier.fillMaxHeight(),
             )
         }
-        // 悬浮页签占位：底部 84dp = 条高 64 + 上下内边距 10×2；顶部 72dp = 64 + 4×2。
-        // 两处数值与 [GlassNavBar] 的 verticalPadding **手工同源**，改任一侧必须同步另一侧。
+        // 悬浮页签占位：底部 84dp = 条高 64 + 上下内边距 10×2（Bottom 形态锚定 TabDockHost
+        // 面板的 padding(vertical = 10.dp)，W127 批2d 起不再走 GlassNavBar）；
+        // 顶部 72dp = 64 + 4×2（Top 形态仍锚定 GlassNavBar 的 verticalPadding 4.dp）。
         CompositionLocalProvider(
             LocalBottomBarOverlay provides
                 if (tabPlacement == TabBarPlacement.Bottom) 84.dp else 0.dp,
@@ -262,7 +264,8 @@ private fun ShellContent(
                     )
                 }
                 // W125 批2（⑨⑪）：页签条**上缘**的渐进雾化带，采样既有 contentBackdrop ⇒ 零新增录制层；非空 ⟺
-                // enableBackdropBlur && 非 Rail。底缘垫 LocalBottomBarOverlay(84dp=条高64+上下10×2) 与 GlassNavBar 几何同源。
+                // enableBackdropBlur && 非 Rail。底缘垫 LocalBottomBarOverlay(84dp=条高64+上下10×2)：
+                // W127 批2d 起 Bottom 形态锚定 TabDockHost 面板几何（面板同高，垫值未动）。
                 // 排除对话页：其滚动内容在输入栏之上、根本不穿条，雾化带只会糊到固定控件（输入栏下半截）。
                 if (recordBackdrop != null && tabPlacement == TabBarPlacement.Bottom && selected != TopDestination.CHAT) {
                     // W126 批D：veil 参数族随玻璃预设档乘算（与 ChatScreen 顶落点同一套因子）。

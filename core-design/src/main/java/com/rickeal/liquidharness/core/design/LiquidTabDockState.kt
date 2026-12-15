@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.core.design
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,9 +69,11 @@ fun dockPhase(expanded: Boolean, progress: Float): TabDockPhase {
  *
  * ## D1（方案 B）
  *
- * 进度由 `Animatable` 承载，**在布局/绘制阶段经 lambda 现读**（见
- * [LocalDockLeadingInset] 的 `layout{}` 与宿主的 `graphicsLayer`），
- * 不进组合期状态 ⇒ 动画逐帧只失效测量/绘制，不重组宿主。
+ * 几何路径在布局/绘制阶段经 lambda 现读进度（[LocalDockLeadingInset] 的 `layout{}`、
+ * 宿主的 `graphicsLayer`）⇒ 动画逐帧只失效测量/绘制。组合期读取面（宿主 `if (state.active)`、
+ * `BackHandler(enabled=...)`）不直接读进度，而走 [phase]/[active] 的 `derivedStateOf`：
+ * 动画窗口内 phase 恒为 Expanding、active 恒为 true ⇒ 每次动画仅首末两拍失效宿主，
+ * 不逐帧重组（与 `LiquidBottomTabs` 的 `highlightIndex` 同一范式）。
  */
 class LiquidTabDockState {
 
@@ -91,11 +94,11 @@ class LiquidTabDockState {
     val axisY: Float get() = scaleAnimY.value
     val axisX: Float get() = scaleAnimX.value
 
-    /** 当前相位（派生，见 [dockPhase]）。 */
-    val phase: TabDockPhase get() = dockPhase(expanded, progress)
+    /** 当前相位（派生，见 [dockPhase]；derivedStateOf ⇒ 动画窗口内恒为 Expanding，宿主仅首末两拍重组）。 */
+    val phase: TabDockPhase by derivedStateOf { dockPhase(expanded, progress) }
 
-    /** 是否占用返回键 / 点外捕获层：任何非完全收起态都算。 */
-    val active: Boolean get() = expanded || progress > 0f
+    /** 是否占用返回键 / 点外捕获层：任何非完全收起态都算（derivedStateOf，不逐帧失效宿主）。 */
+    val active: Boolean by derivedStateOf { expanded || progress > 0f }
 
     /**
      * 切到目标态。`reduceMotion = true` 时两轴 snap 到位（无障碍纪律：
