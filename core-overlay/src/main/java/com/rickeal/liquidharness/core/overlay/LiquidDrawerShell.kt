@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -23,6 +24,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.rickeal.liquidharness.core.design.LocalDrawerRevealProgress
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -197,7 +199,13 @@ fun LiquidDrawerShell(
                 )
             },
     ) {
-        content()
+        // W130 / H 线：把 blurProgress 下发给内容树（顶栏 drawerReveal 消费用）。
+        // 闭包逐帧现读（draw 阶段），settle 反向动画 ⇒ 消隐自动倒放（放开即恢复）。
+        CompositionLocalProvider(
+            LocalDrawerRevealProgress provides remember(state) { { state.blurProgress } },
+        ) {
+            content()
+        }
         // scrim：随进度渐入（旧壳 M3 是恒定 32% —— 渐入是 v3「平滑滑入」的一部分）。
         if (state.blurProgress > 0f) {
             Box(

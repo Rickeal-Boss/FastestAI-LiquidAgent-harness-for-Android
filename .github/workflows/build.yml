@@ -305,7 +305,8 @@ env:
   # W127-129 merge 批终值：1172 + 8(A) + 9(B) + 9(C) + 8(D) = 1206（实跑 @Test 全仓 1206）。
   # W128 修复波：+6 = GlassMaterialPresetTest 4 + LiquidPopupTest 2 ⇒ 1212（实跑 @Test 全仓 1212）。
   # W129 界面回馈波：+4 = DockInsetTest 3（底垫插值/钳制/非负）+ SettingsContractTest 1（去重复窗口分组）⇒ 1216。
-  EXPECTED_TESTS: '1216'
+  # W130 H 线：+5 = DrawerRevealTest 5（错峰边界/错峰序/样式边界/量化缓存零成本/单段退化）⇒ 1221。
+  EXPECTED_TESTS: '1221'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。
