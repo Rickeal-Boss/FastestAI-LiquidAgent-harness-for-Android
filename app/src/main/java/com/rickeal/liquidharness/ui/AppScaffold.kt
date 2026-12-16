@@ -104,6 +104,9 @@ internal fun AppScaffold(container: AppContainer) {
     LaunchedEffect(dockTarget) {
         dockState.setExpanded(dockTarget, glassCfg.reduceMotion)
     }
+    // W130/E：页切换且坞仍收起 ⇒ Bottom 自动 blob 展开（慢速胶囊滑行被看见）。
+    // 点选发生在坞展开态、走「选完即收」契约，不由此路径处理（ⓓ4 选项 c）。
+    DockAutoExpandOnSwitch(selected, tabPlacement, dockTarget) { dockTarget = true }
     // 覆盖层背景深度模糊：关掉「背景模糊」总闸时整体不挂 —— 它与玻璃背景模糊是
     // 同一类开销（全屏离屏录制 + 高斯模糊）。
     val overlayBlurEnabled = glassCfg.enableBackdropBlur
@@ -192,6 +195,44 @@ internal fun AppScaffold(container: AppContainer) {
         dockTarget = false
     }
 }
+
+/**
+ * W130/E：页切换联动坞自动展开。
+ *
+ * 抽成独立 composable 只为守「单方法 ≤120 行」—— [AppScaffold] 已经很挤。效应本身
+ * 无独立状态：selected 由外壳派生，展开只写回 dockTarget（ reduceMotion 由
+ * `setExpanded` 内 snapTo 兜底）。
+ */
+@Composable
+private fun DockAutoExpandOnSwitch(
+    selected: TopDestination,
+    tabPlacement: TabBarPlacement,
+    dockTarget: Boolean,
+    onExpand: () -> Unit,
+) {
+    // 首组合守卫：LaunchedEffect(selected) 首拍 previous == next ⇒ 冷启不展开。
+    val initialSelected = remember { selected }
+    LaunchedEffect(selected) {
+        if (shouldAutoExpand(initialSelected, selected, tabPlacement, dockTarget)) {
+            onExpand()
+        }
+    }
+}
+
+/**
+ * 页切换是否触发坞自动 blob 展开（W130/E，纯函数，JVM 可测）。
+ *
+ * 只有 Bottom 形态、坞仍收起、且页签**真的切换**（首组合 previous == next 不算）
+ * 才展开。点选切页发生在坞展开态（dockTarget=true）走「选完即收」契约、不由此
+ * 路径处理；本判据覆盖的是系统返回 / twoStageBack 等非点选触发的换页
+ * （ⓓ4 选项 c：选完即收不变，坞收起时机不经本线改动）。
+ */
+internal fun shouldAutoExpand(
+    previous: TopDestination,
+    next: TopDestination,
+    placement: TabBarPlacement,
+    dockTarget: Boolean,
+): Boolean = placement == TabBarPlacement.Bottom && !dockTarget && previous != next
 
 /**
  * 外壳正文：竖栏（Rail 形态）+ NavHost + 悬浮页签条。
