@@ -73,7 +73,8 @@ data class GlassColorScheme(
 ) {
     /**
      * 染色玻璃 → (容器色, 内容色)。纯函数，[GlassTintPairTest] 同源钉值。
-     * 容器色喂 `liquidGlass(tint = …)`（固定 0.92 填充），内容色作按钮文字/图标色。
+     * 容器色喂 `liquidGlass(tint = …)`（0.92 上限填充，tint 自带更低 alpha 按自带值），
+     * 内容色作按钮文字/图标色。
      */
     fun tintPair(tint: GlassTint): Pair<Color, Color> = when (tint) {
         GlassTint.Accent -> accentContainer to onAccentContainer

@@ -281,5 +281,16 @@ class GlassTintCallSitesTest {
             source.contains("colors.accent.copy(alpha = 0.20f)"),
             "GlassChip 选中态必须淡染蓝（裁决 4，与分段同色系）",
         )
+        // 运行时配套钉：染色管线必须尊重 tint 自带 alpha（minOf 上限语义）。
+        // 写回固定 0.92 替换（丢 minOf）⇒ 淡染 0.20 被强改实心蓝、onGlass 墨字
+        // 对比度塌陷 —— 本条必红（文本形态抓运行时语义的唯一抓手，深度复查补）。
+        val pipeline = readModuleSource(
+            "core-design",
+            "src/main/java/com/rickeal/liquidharness/core/design/LiquidGlassModifier.kt",
+        )
+        assertTrue(
+            pipeline.contains("minOf(tint.alpha, GLASS_TINT_FILL_ALPHA)"),
+            "染色管线必须 minOf(tint.alpha, GLASS_TINT_FILL_ALPHA) 上限语义（保 GlassChip 淡染 0.20）；写回固定替换必红",
+        )
     }
 }

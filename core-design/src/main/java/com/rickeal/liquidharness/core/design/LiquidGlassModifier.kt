@@ -50,9 +50,11 @@ private const val VibrancySaturation = 1.22f
 private const val NOISE_POINT_COUNT = 150
 
 /**
- * 染色玻璃填充 alpha（W132 用户裁决）：固定值，**跳过**材质 `backgroundAlpha`
+ * 染色玻璃填充 alpha **上限**（W132 用户裁决）：**跳过**材质 `backgroundAlpha`
  * （含预设档 alphaK）—— 染色底不随材质厚薄/三预设档洗成粉彩（行为入判据钉）；
  * 仍乘 `safeIntensity`（全局「玻璃质感强度」滑条对染色件照常生效）。
+ * `tint` 自带更低 alpha 时按自带值（GlassChip 淡染 0.20 走此径，见 drawGlassSurface
+ * 的 `minOf`），不透明容器色（GlassButton tintPair）按本上限填充。
  * 对比度复合判据（`GlassTintPairTest`）引用本常量算复合底色 —— 改值即判红。
  */
 internal const val GLASS_TINT_FILL_ALPHA = 0.92f
@@ -111,7 +113,8 @@ internal const val GLASS_TINT_FILL_ALPHA = 0.92f
  *   默认 false：非覆盖层组件（按钮 / 卡片 / 气泡 / 页签）需要原版高白光边，
  *   那是液态玻璃观感的组成部分，不能被一并压暗 ⇒ 70+ 既有调用点零行为变化。
  * @param tint 染色玻璃底色（W132）。null（默认）= 现役中性玻璃，零回归。
- *   非空时填充换成该色（固定 [GLASS_TINT_FILL_ALPHA]，**跳过**材质 backgroundAlpha
+ *   非空时填充换成该色（alpha 上限 [GLASS_TINT_FILL_ALPHA]，自带更低 alpha
+ *   如 GlassChip 淡染 0.20 按自带值；**跳过**材质 backgroundAlpha
  *   含三预设档 alphaK —— 染色底不随材质厚薄/预设档洗成粉彩），模糊/折射/描边/
  *   高光/噪点全保留（「全量保留 Liquid glass」裁决）：彩色的是玻璃，不是塑料。
  *   调色板走 [GlassColorScheme.tintPair]（容器色按 WCAG 复合对比度反推，
@@ -348,7 +351,12 @@ private fun DrawScope.drawGlassSurface(
         // 洗成粉彩（行为入 GlassTintPairTest 钉）；描边/高光/噪点仍走白族玻璃件，
         // 彩色的是玻璃不是塑料（W126「全量保留 Liquid glass」裁决）。
         drawRoundRect(
-            color = tint.copy(alpha = (GLASS_TINT_FILL_ALPHA * safeIntensity).coerceIn(0f, 1f)),
+            // minOf 上限语义：tint 自带 alpha（GlassChip 淡染 0.20）原样生效，
+            // 不透明容器色（GlassButton tintPair）按 0.92 上限填充。
+            // 写回固定替换（丢 minOf）⇒ 淡染变实心 —— GlassTintCallSitesTest 形态判据必红。
+            color = tint.copy(
+                alpha = (minOf(tint.alpha, GLASS_TINT_FILL_ALPHA) * safeIntensity).coerceIn(0f, 1f),
+            ),
             cornerRadius = corner,
         )
     } else {
