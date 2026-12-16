@@ -154,28 +154,22 @@ internal fun twoStageBack(navController: NavHostController, activity: Activity?)
 private const val TAG = "AppNavigation"
 
 /**
- * 顶层页签切换的 1:1 整页平移参数（W130）：入/退场各整页宽（1.0），slide 400ms FastOutSlowIn。
- *
- * **W130 反转（留证，见 `_w130-page-slide-probe` 探路件 §三·2）**：旧 260ms 视差
- * （入场 32% / 退场 14%）+ 交叉淡入与指示胶囊 TabSwitch（≈120ms）同量级快放完，
- * 「自动切换与翻页一样快」⇒ Liquid 玻璃来不及被看见。既已改平移滑动，胶囊同步改
- * 慢速规格（[com.rickeal.liquidharness.core.design.LiquidMotion.TabGlide] ≈320ms），
- * 两轴同窗慢放；淡入淡出全去 —— 1:1 平移两页始终无缝拼接，交叉淡入只会糊掉接缝。
- * reduceMotion 仍走 tween(0)（tween 可 seek，支持预测性返回；勿换 spring）。
+ * 顶层页签切换的 1:1 整页平移参数（W130）：入/退场各整页宽（1.0）、slide 400ms FastOutSlowIn。
+ * W130 反转留证（探路件 §三·2）：旧 260ms 视差+交叉淡入与胶囊 TabSwitch（≈120ms）同量级快放完
+ * ⇒ Liquid 来不及被看见；现已改平移，胶囊同步慢档 TabGlide（≈320ms）两轴同窗。淡入淡出全去
+ * （1:1 拼接无缝，交叉淡入只会糊接缝）；reduceMotion 仍 tween(0)（可 seek 支持预测性返回，勿换 spring）。
  */
 internal const val PUSH_ENTER_PARALLAX = 1.0f
 internal const val PUSH_EXIT_PARALLAX = 1.0f
 internal const val PUSH_SLIDE_MS = 400
 
 /**
- * 页切换是否触发坞自动 blob 展开（W130/E R3，纯函数，JVM 可测 —— DockAutoExpandTest）。
+ * 页切换是否触发坞自动 blob 展开（W130/E R3，纯函数，判据 = DockAutoExpandTest）。
  *
  * 只有 Bottom 形态、坞仍收起、且页签**真的切换**（首组合 previous == next 不算）
- * 才展开。点选切页发生在坞展开态（dockTarget=true）走「选完即收」契约、不由此
- * 路径处理；本判据覆盖的是系统返回 / twoStageBack 等非点选触发的换页
- * （ⓓ4 选项 c：选完即收不变，坞收起时机不经本线改动）。
- *
- * 与 [twoStageBack] 同源同居：两者都是「非点选换页」的语义（返回键 / 系统手势）。
+ * 才展开；点选切页发生在坞展开态走「选完即收」契约、不由此处理（ⓓ4 选项 c）。
+ * 本判据覆盖系统返回 / twoStageBack 等非点选换页，与 [twoStageBack] 同源（返回键 /
+ * 系统手势语义）。
  */
 internal fun shouldAutoExpand(
     previous: TopDestination,
@@ -185,15 +179,10 @@ internal fun shouldAutoExpand(
 ): Boolean = placement == TabBarPlacement.Bottom && !dockTarget && previous != next
 
 /**
- * W130/E R3：页切换联动坞自动展开（效应壳）。
- *
- * 无独立状态：selected 由外壳派生，展开只写回 dockTarget（reduceMotion 由
- * `setExpanded` 内 snapTo 兜底）。真前值追踪：首拍 previous == next（冷启守卫），
- * 之后每次切换 previous 都是上一次的 selected —— 写回固定初值会在「切回初值页」
- * 时误判 previous == next 而漏触发。
- *
- * 落在本文件（而非 AppScaffold.kt）只为守 app 单文件 350 行门（G10）：AppScaffold
- * 基线已 338/350；纯判据效应与一级导航语义同源，见 [shouldAutoExpand]。
+ * W130/E R3：页切换联动坞自动展开（效应壳；落本文件守 app 单文件 350 门——AppScaffold
+ * 基线 338/350）。无独立状态：selected 由外壳派生，展开只写回 dockTarget（reduceMotion
+ * 由 setExpanded 内 snapTo 兜底）。真前值追踪：首拍 previous == next（冷启守卫），
+ * 之后 previous 恒为上一次 selected —— 写回固定初值会在「切回初值页」漏触发。
  */
 @Composable
 internal fun DockAutoExpandOnSwitch(
