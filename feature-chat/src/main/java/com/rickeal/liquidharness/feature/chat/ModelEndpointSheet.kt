@@ -33,6 +33,7 @@ import com.rickeal.liquidharness.core.data.SettingsRepository
 import com.rickeal.liquidharness.core.data.contextWindowCap
 import com.rickeal.liquidharness.core.design.GlassButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
+import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.LiquidDialog
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 
@@ -166,12 +167,14 @@ private fun EndpointSheetPanel(
             }
             GlassButton(
                 text = stringResource(R.string.endpoint_sheet_settings),
+                tint = GlassTint.Warning,
                 onClick = { dismiss(); onOpenSettings() },
                 material = GlassMaterial.THIN,
                 contentPadding = compact,
             )
             GlassButton(
                 text = stringResource(R.string.endpoint_sheet_done),
+                tint = GlassTint.Accent,
                 onClick = dismiss,
                 contentPadding = compact,
             )
@@ -230,6 +233,7 @@ private fun EndpointConfirmDialog(
             )
             GlassButton(
                 text = stringResource(R.string.endpoint_sheet_confirm_switch),
+                tint = GlassTint.Accent,
                 onClick = { onConfirm(); dismiss() },
             )
         },

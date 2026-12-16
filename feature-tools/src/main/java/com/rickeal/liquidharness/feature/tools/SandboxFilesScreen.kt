@@ -39,6 +39,7 @@ import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassScaffold
 import com.rickeal.liquidharness.core.design.GlassSettingRow
+import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LiquidDialog
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
@@ -131,6 +132,7 @@ fun SandboxFilesScreen(
                 )
                 GlassButton(
                     text = stringResource(R.string.sandbox_action_delete),
+                    tint = GlassTint.Danger,
                     onClick = {
                         pendingDelete = null
                         dismiss()

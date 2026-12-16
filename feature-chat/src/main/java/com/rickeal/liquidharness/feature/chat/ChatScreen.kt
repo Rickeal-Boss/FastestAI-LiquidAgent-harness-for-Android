@@ -29,6 +29,7 @@ import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.design.GlassTextField
 import com.rickeal.liquidharness.core.design.GlassScaffold
+import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.LiquidDialog
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
@@ -291,6 +292,7 @@ private fun CompressConfirmDialog(
             )
             GlassButton(
                 text = stringResource(R.string.chat_compress_confirm),
+                tint = GlassTint.Accent,
                 onClick = {
                     dismiss()
                     onConfirm(focus)
