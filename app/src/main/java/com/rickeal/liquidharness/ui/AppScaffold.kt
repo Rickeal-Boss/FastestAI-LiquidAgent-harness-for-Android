@@ -200,7 +200,7 @@ internal fun AppScaffold(container: AppContainer) {
  * W130/E：页切换联动坞自动展开。
  *
  * 抽成独立 composable 只为守「单方法 ≤120 行」—— [AppScaffold] 已经很挤。效应本身
- * 无独立状态：selected 由外壳派生，展开只写回 dockTarget（ reduceMotion 由
+ * 无独立状态：selected 由外壳派生，展开只写回 dockTarget（reduceMotion 由
  * `setExpanded` 内 snapTo 兜底）。
  */
 @Composable
@@ -210,12 +210,14 @@ private fun DockAutoExpandOnSwitch(
     dockTarget: Boolean,
     onExpand: () -> Unit,
 ) {
-    // 首组合守卫：LaunchedEffect(selected) 首拍 previous == next ⇒ 冷启不展开。
-    val initialSelected = remember { selected }
+    // 真前值追踪：首拍 previous == next（冷启守卫），之后每次切换 previous 都是上一次的
+    // selected —— 写回固定初值会在「切回初值页」时误判 previous == next 而漏触发。
+    var previousSelected by remember { mutableStateOf(selected) }
     LaunchedEffect(selected) {
-        if (shouldAutoExpand(initialSelected, selected, tabPlacement, dockTarget)) {
+        if (shouldAutoExpand(previousSelected, selected, tabPlacement, dockTarget)) {
             onExpand()
         }
+        previousSelected = selected
     }
 }
 
