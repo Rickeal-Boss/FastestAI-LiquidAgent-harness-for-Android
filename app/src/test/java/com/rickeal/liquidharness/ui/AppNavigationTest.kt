@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.ui
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -67,5 +68,68 @@ class AppNavigationTest {
         assertTrue(isChatRoute("chat?conversationId=abc"))
         assertFalse(isChatRoute("settings"))
         assertFalse(isChatRoute("chatty"))
+    }
+
+    // ── W130/E：1:1 整页平移规格（R1）────────────────────────────────────────
+
+    /**
+     * 平移参数族判据（W130 R1）：入/退场必须各整页宽、slide 400ms。
+     *
+     * 变异自证：把 PUSH_ENTER_PARALLAX 改回 0.32f ⇒ 本条红；把 PUSH_SLIDE_MS
+     * 改成 260 ⇒ 本条红。
+     */
+    @Test
+    fun pushTransitionIsFullPageSlide400ms() {
+        assertEquals("入场必须整页宽（1:1 平移，视差 0.32 已废）", 1.0f, PUSH_ENTER_PARALLAX)
+        assertEquals("退场必须整页宽（1:1 平移，视差 0.14 已废）", 1.0f, PUSH_EXIT_PARALLAX)
+        assertEquals("slide 时长 400ms（与 TabGlide ≈320ms 同窗慢放）", 400, PUSH_SLIDE_MS)
+    }
+
+    /**
+     * AppNavHost 四转场的**源码形态**判据（与 GlassSplitStructureTest 同族的结构钉子）：
+     * 只许整页平移，不许交叉淡入。
+     *
+     * 变异自证：给任一转场加回 `+ fadeIn(tween(...))`（或 fadeOut）⇒ 本条红；
+     * 删掉某个 slideInHorizontally/slideOutHorizontally ⇒ 锚点计数 red。
+     * 判别力边界（如实声明）：源码文本抓不到「等价语义改写」（例如用 alpha 动画
+     * 复刻淡入）—— 语义面由真机行使（merge 会话主批）。
+     */
+    @Test
+    fun navHostTransitionsArePureSlideWithoutCrossFade() {
+        val source = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt")
+        assertFalse(
+            "四转场不得出现 fadeIn —— 1:1 平移两页始终无缝拼接，交叉淡入只会糊掉接缝",
+            source.contains("fadeIn("),
+        )
+        assertFalse(
+            "四转场不得出现 fadeOut（同上）",
+            source.contains("fadeOut("),
+        )
+        assertFalse("PUSH_FADE_* 常量已被删，不得再出现在转场文件里", source.contains("PUSH_FADE"))
+        assertEquals(
+            "push/pop 入场各一 slideInHorizontally（删滑入 ⇒ red）",
+            2,
+            source.split("slideInHorizontally(").size - 1,
+        )
+        assertEquals(
+            "push/pop 退场各一 slideOutHorizontally（删滑出 ⇒ red）",
+            2,
+            source.split("slideOutHorizontally(").size - 1,
+        )
+    }
+
+    /**
+     * Gradle 单测工作目录 = 模块目录；IDE 里可能是仓库根 —— 两个候选都试
+     * （同 GlassSplitStructureTest 的防 flaky 约定）。
+     */
+    private fun readAppSource(relative: String): String {
+        val candidates = listOf(File(relative), File("app/$relative"))
+        val source = candidates.firstOrNull { it.isFile }?.readText()
+        assertNotNull(
+            source,
+            "$relative 源码不可达（已试 ${candidates.joinToString { it.path }}）——" +
+                "本钉子必须能读到源码，不得静默跳过",
+        )
+        return source!!
     }
 }
