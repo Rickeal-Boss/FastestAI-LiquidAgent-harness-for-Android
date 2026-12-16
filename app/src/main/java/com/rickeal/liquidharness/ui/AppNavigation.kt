@@ -6,6 +6,11 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -14,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.rickeal.liquidharness.R
+import com.rickeal.liquidharness.core.design.TabBarPlacement
 import com.rickeal.liquidharness.core.design.TabSpec
 import com.rickeal.liquidharness.feature.settings.SettingsRoute
 
@@ -160,3 +166,47 @@ private const val TAG = "AppNavigation"
 internal const val PUSH_ENTER_PARALLAX = 1.0f
 internal const val PUSH_EXIT_PARALLAX = 1.0f
 internal const val PUSH_SLIDE_MS = 400
+
+/**
+ * 页切换是否触发坞自动 blob 展开（W130/E R3，纯函数，JVM 可测 —— DockAutoExpandTest）。
+ *
+ * 只有 Bottom 形态、坞仍收起、且页签**真的切换**（首组合 previous == next 不算）
+ * 才展开。点选切页发生在坞展开态（dockTarget=true）走「选完即收」契约、不由此
+ * 路径处理；本判据覆盖的是系统返回 / twoStageBack 等非点选触发的换页
+ * （ⓓ4 选项 c：选完即收不变，坞收起时机不经本线改动）。
+ *
+ * 与 [twoStageBack] 同源同居：两者都是「非点选换页」的语义（返回键 / 系统手势）。
+ */
+internal fun shouldAutoExpand(
+    previous: TopDestination,
+    next: TopDestination,
+    placement: TabBarPlacement,
+    dockTarget: Boolean,
+): Boolean = placement == TabBarPlacement.Bottom && !dockTarget && previous != next
+
+/**
+ * W130/E R3：页切换联动坞自动展开（效应壳）。
+ *
+ * 无独立状态：selected 由外壳派生，展开只写回 dockTarget（reduceMotion 由
+ * `setExpanded` 内 snapTo 兜底）。真前值追踪：首拍 previous == next（冷启守卫），
+ * 之后每次切换 previous 都是上一次的 selected —— 写回固定初值会在「切回初值页」
+ * 时误判 previous == next 而漏触发。
+ *
+ * 落在本文件（而非 AppScaffold.kt）只为守 app 单文件 350 行门（G10）：AppScaffold
+ * 基线已 338/350；纯判据效应与一级导航语义同源，见 [shouldAutoExpand]。
+ */
+@Composable
+internal fun DockAutoExpandOnSwitch(
+    selected: TopDestination,
+    tabPlacement: TabBarPlacement,
+    dockTarget: Boolean,
+    onExpand: () -> Unit,
+) {
+    var previousSelected by remember { mutableStateOf(selected) }
+    LaunchedEffect(selected) {
+        if (shouldAutoExpand(previousSelected, selected, tabPlacement, dockTarget)) {
+            onExpand()
+        }
+        previousSelected = selected
+    }
+}

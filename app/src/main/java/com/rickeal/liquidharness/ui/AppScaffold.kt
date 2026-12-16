@@ -197,46 +197,6 @@ internal fun AppScaffold(container: AppContainer) {
 }
 
 /**
- * W130/E：页切换联动坞自动展开。
- *
- * 抽成独立 composable 只为守「单方法 ≤120 行」—— [AppScaffold] 已经很挤。效应本身
- * 无独立状态：selected 由外壳派生，展开只写回 dockTarget（reduceMotion 由
- * `setExpanded` 内 snapTo 兜底）。
- */
-@Composable
-private fun DockAutoExpandOnSwitch(
-    selected: TopDestination,
-    tabPlacement: TabBarPlacement,
-    dockTarget: Boolean,
-    onExpand: () -> Unit,
-) {
-    // 真前值追踪：首拍 previous == next（冷启守卫），之后每次切换 previous 都是上一次的
-    // selected —— 写回固定初值会在「切回初值页」时误判 previous == next 而漏触发。
-    var previousSelected by remember { mutableStateOf(selected) }
-    LaunchedEffect(selected) {
-        if (shouldAutoExpand(previousSelected, selected, tabPlacement, dockTarget)) {
-            onExpand()
-        }
-        previousSelected = selected
-    }
-}
-
-/**
- * 页切换是否触发坞自动 blob 展开（W130/E，纯函数，JVM 可测）。
- *
- * 只有 Bottom 形态、坞仍收起、且页签**真的切换**（首组合 previous == next 不算）
- * 才展开。点选切页发生在坞展开态（dockTarget=true）走「选完即收」契约、不由此
- * 路径处理；本判据覆盖的是系统返回 / twoStageBack 等非点选触发的换页
- * （ⓓ4 选项 c：选完即收不变，坞收起时机不经本线改动）。
- */
-internal fun shouldAutoExpand(
-    previous: TopDestination,
-    next: TopDestination,
-    placement: TabBarPlacement,
-    dockTarget: Boolean,
-): Boolean = placement == TabBarPlacement.Bottom && !dockTarget && previous != next
-
-/**
  * 外壳正文：竖栏（Rail 形态）+ NavHost + 悬浮页签条。
  *
  * 拆出来只为守住「单方法 ≤120 行」—— 它没有任何独立状态，参数全部由 [AppScaffold] 传入。
