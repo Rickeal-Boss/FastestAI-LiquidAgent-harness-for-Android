@@ -50,6 +50,14 @@ private const val VibrancySaturation = 1.22f
 private const val NOISE_POINT_COUNT = 150
 
 /**
+ * 染色玻璃填充 alpha（W132 用户裁决）：固定值，**跳过**材质 `backgroundAlpha`
+ * （含预设档 alphaK）—— 染色底不随材质厚薄/三预设档洗成粉彩（行为入判据钉）；
+ * 仍乘 `safeIntensity`（全局「玻璃质感强度」滑条对染色件照常生效）。
+ * 对比度复合判据（`GlassTintPairTest`）引用本常量算复合底色 —— 改值即判红。
+ */
+internal const val GLASS_TINT_FILL_ALPHA = 0.92f
+
+/**
  * **液态玻璃主入口**（新引擎）。
  *
  * 四层绘制顺序（这是"像液态玻璃"的必要条件，缺一层就退回磨砂塑料观感）：
