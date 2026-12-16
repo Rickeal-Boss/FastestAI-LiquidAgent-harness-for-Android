@@ -148,11 +148,15 @@ internal fun twoStageBack(navController: NavHostController, activity: Activity?)
 private const val TAG = "AppNavigation"
 
 /**
- * 顶层页签切换的 iOS push/pop 视差参数：入场 32% / 退场 14%，slide 260ms FastOutSlowIn
- * （大于指示胶囊 TabSwitch ≈120ms）；fade 入 180 / 出 200 内外错开。
+ * 顶层页签切换的 1:1 整页平移参数（W130）：入/退场各整页宽（1.0），slide 400ms FastOutSlowIn。
+ *
+ * **W130 反转（留证，见 `_w130-page-slide-probe` 探路件 §三·2）**：旧 260ms 视差
+ * （入场 32% / 退场 14%）+ 交叉淡入与指示胶囊 TabSwitch（≈120ms）同量级快放完，
+ * 「自动切换与翻页一样快」⇒ Liquid 玻璃来不及被看见。既已改平移滑动，胶囊同步改
+ * 慢速规格（[com.rickeal.liquidharness.core.design.LiquidMotion.TabGlide] ≈320ms），
+ * 两轴同窗慢放；淡入淡出全去 —— 1:1 平移两页始终无缝拼接，交叉淡入只会糊掉接缝。
+ * reduceMotion 仍走 tween(0)（tween 可 seek，支持预测性返回；勿换 spring）。
  */
-internal const val PUSH_ENTER_PARALLAX = 0.32f
-internal const val PUSH_EXIT_PARALLAX = 0.14f
-internal const val PUSH_SLIDE_MS = 260
-internal const val PUSH_FADE_IN_MS = 180
-internal const val PUSH_FADE_OUT_MS = 200
+internal const val PUSH_ENTER_PARALLAX = 1.0f
+internal const val PUSH_EXIT_PARALLAX = 1.0f
+internal const val PUSH_SLIDE_MS = 400
