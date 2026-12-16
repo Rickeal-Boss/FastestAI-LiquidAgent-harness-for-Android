@@ -110,6 +110,12 @@ internal const val GLASS_TINT_FILL_ALPHA = 0.92f
  *   （压制边缘方向性白光）—— 面板边缘与面板同族，不再有"白框"隔开感。
  *   默认 false：非覆盖层组件（按钮 / 卡片 / 气泡 / 页签）需要原版高白光边，
  *   那是液态玻璃观感的组成部分，不能被一并压暗 ⇒ 70+ 既有调用点零行为变化。
+ * @param tint 染色玻璃底色（W132）。null（默认）= 现役中性玻璃，零回归。
+ *   非空时填充换成该色（固定 [GLASS_TINT_FILL_ALPHA]，**跳过**材质 backgroundAlpha
+ *   含三预设档 alphaK —— 染色底不随材质厚薄/预设档洗成粉彩），模糊/折射/描边/
+ *   高光/噪点全保留（「全量保留 Liquid glass」裁决）：彩色的是玻璃，不是塑料。
+ *   调色板走 [GlassColorScheme.tintPair]（容器色按 WCAG 复合对比度反推，
+ *   不复用语义色 —— 语义色直接当染料复合后跌破 4.5:1）。
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -128,6 +134,7 @@ fun Modifier.liquidGlass(
     shapeOverride: Shape? = null,
     layerBlock: (GraphicsLayerScope.() -> Unit)? = null,
     overlayPanel: Boolean = false,
+    tint: Color? = null,
 ): Modifier {
     val tokens = LocalGlassTokens.current
     val colors = LocalGlassColors.current
@@ -209,6 +216,7 @@ fun Modifier.liquidGlass(
                 noisePoints = noisePoints,
                 cornerRadius = cornerRadius,
                 capsule = capsule,
+                tint = tint,
             )
         },
         onDrawFront = {
@@ -330,20 +338,32 @@ private fun DrawScope.drawGlassSurface(
     noisePoints: List<Offset>,
     cornerRadius: Dp,
     capsule: Boolean,
+    tint: Color?,
 ) {
-    // 玻璃底色：上亮下暗的垂直渐变
-    val baseAlpha = (spec.backgroundAlpha * safeIntensity).coerceIn(0f, 1f)
-    val fillBrush = Brush.verticalGradient(
-        colors = listOf(
-            colors.glassTint.copy(alpha = baseAlpha),
-            colors.glassTintElevated.copy(alpha = (baseAlpha * 0.72f).coerceIn(0f, 1f)),
-        ),
-        startY = 0f,
-        endY = size.height,
-    )
     val radiusPx = glassCornerRadiusPx(size, cornerRadius.toPx(), capsule)
     val corner = CornerRadius(radiusPx, radiusPx)
-    drawRoundRect(brush = fillBrush, cornerRadius = corner)
+    if (tint != null) {
+        // W132 染色玻璃：填充 = 容器色（固定 GLASS_TINT_FILL_ALPHA × safeIntensity），
+        // **跳过** backgroundAlpha（含三预设档 alphaK）—— 染色底不随材质厚薄/预设档
+        // 洗成粉彩（行为入 GlassTintPairTest 钉）；描边/高光/噪点仍走白族玻璃件，
+        // 彩色的是玻璃不是塑料（W126「全量保留 Liquid glass」裁决）。
+        drawRoundRect(
+            color = tint.copy(alpha = (GLASS_TINT_FILL_ALPHA * safeIntensity).coerceIn(0f, 1f)),
+            cornerRadius = corner,
+        )
+    } else {
+        // 玻璃底色：上亮下暗的垂直渐变
+        val baseAlpha = (spec.backgroundAlpha * safeIntensity).coerceIn(0f, 1f)
+        val fillBrush = Brush.verticalGradient(
+            colors = listOf(
+                colors.glassTint.copy(alpha = baseAlpha),
+                colors.glassTintElevated.copy(alpha = (baseAlpha * 0.72f).coerceIn(0f, 1f)),
+            ),
+            startY = 0f,
+            endY = size.height,
+        )
+        drawRoundRect(brush = fillBrush, cornerRadius = corner)
+    }
 
     // 噪点微纹理：消除大面积纯色的"塑料感"（坐标为缓存好的归一化值，乘以实际 size）
     if (enableNoise) {
