@@ -1,0 +1,5 @@
+w46-local-secret-gate: head = 087110ea14c656c13bb89895a1376dbaf390ac1b  at = 2026-12-16T14:36:31Z
+w46-local-secret-gate: dirty = yes
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=2211 legacy_exempt=1346 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
