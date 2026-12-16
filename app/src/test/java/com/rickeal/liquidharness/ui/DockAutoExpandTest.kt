@@ -1,0 +1,105 @@
+package com.rickeal.liquidharness.ui
+
+import com.rickeal.liquidharness.core.design.TabBarPlacement
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * 坞自动 blob 展开判据（W130/E R3）—— [shouldAutoExpand] 纯函数矩阵。
+ *
+ * 覆盖语义：只有 **Bottom 形态**、坞仍**收起**、且页签**真的切换**（首组合
+ * previous == next 的冷启不算）才触发展开。本判据处理的是**非点选**换页
+ * （系统返回 / twoStageBack 回主页等）；点选切页发生在坞展开态，走
+ * 「选完即收」契约、不经本路径（ⓓ4 选项 c）。
+ *
+ * 变异自证：
+ * - 去掉 `placement == TabBarPlacement.Bottom` 门 ⇒ `railAndTopNeverAutoExpand` 红；
+ * - 去掉 `!dockTarget` 门 ⇒ `expandedDockDoesNotReTrigger` 红；
+ * - 把 `previous != next` 改成恒真 ⇒ `sameTabNeverExpands`（冷启守卫）红。
+ *
+ * 判别力边界（如实声明）：本件钉的是触发判据矩阵，不证「展开动画真的被看见」——
+ * 后者属真机面（merge 会话主批行使，本波不做真机）。
+ */
+class DockAutoExpandTest {
+
+    @Test
+    fun backNavigationToChatExpandsCollapsedDock() {
+        assertTrue(
+            "Bottom 形态、坞收起、真切换（设置→对话，系统返回路径）⇒ 必须展开",
+            shouldAutoExpand(
+                TopDestination.SETTINGS,
+                TopDestination.CHAT,
+                TabBarPlacement.Bottom,
+                dockTarget = false,
+            ),
+        )
+    }
+
+    @Test
+    fun railAndTopNeverAutoExpand() {
+        val placements = listOf(TabBarPlacement.Rail, TabBarPlacement.Top)
+        for (placement in placements) {
+            assertFalse(
+                "$placement 形态无悬浮坞，不得触发自动展开",
+                shouldAutoExpand(
+                    TopDestination.CHAT,
+                    TopDestination.SETTINGS,
+                    placement,
+                    dockTarget = false,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun sameTabNeverExpands() {
+        // 冷启首组合守卫：previous == next 不得展开。
+        assertFalse(
+            "页签未切换（首组合 previous == next）⇒ 不得展开",
+            shouldAutoExpand(
+                TopDestination.CHAT,
+                TopDestination.CHAT,
+                TabBarPlacement.Bottom,
+                dockTarget = false,
+            ),
+        )
+    }
+
+    @Test
+    fun expandedDockDoesNotReTrigger() {
+        // 「选完即收」契约：点选切页发生时坞仍展开（dockTarget=true），本路径必须让位。
+        assertFalse(
+            "坞已展开（点选切页在途）⇒ 不得重复触发",
+            shouldAutoExpand(
+                TopDestination.CHAT,
+                TopDestination.SETTINGS,
+                TabBarPlacement.Bottom,
+                dockTarget = true,
+            ),
+        )
+    }
+
+    @Test
+    fun everyRealSwitchOnBottomExpands() {
+        // 双向 + 子页返回：只要 Bottom + 收起 + 真切换都必须展开。
+        assertTrue(
+            "对话→设置（正向切换）必须展开",
+            shouldAutoExpand(
+                TopDestination.CHAT,
+                TopDestination.SETTINGS,
+                TabBarPlacement.Bottom,
+                dockTarget = false,
+            ),
+        )
+        assertTrue(
+            "设置→对话（返回切换）必须展开",
+            shouldAutoExpand(
+                TopDestination.SETTINGS,
+                TopDestination.CHAT,
+                TabBarPlacement.Bottom,
+                dockTarget = false,
+            ),
+        )
+    }
+}

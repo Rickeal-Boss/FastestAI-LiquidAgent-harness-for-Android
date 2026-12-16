@@ -215,11 +215,13 @@ internal fun TabSelectionSyncEffects(
         snapshotFlow { currentIndex.intValue }
             .drop(1)
             .collectLatest { index ->
-                // 点击切换（及外部选中态回流）走 TabSwitch 规格 —— 2026-09-24
-                // 真机修正后与上游一致（临界阻尼快弹簧，≈120ms 收敛，无过冲）。
+                // 页切换（及外部选中态回流）走 W130 慢速规格 TabGlide —— 与 1:1 慢平移
+                // 同窗（≈320ms vs 页 400ms），玻璃折射/回显位移全程可见；反转依据与
+                // 病理对策见 LiquidMotion.TabGlide 的 KDoc。拖动松手仍走默认快弹簧
+                // （离散释放，非慢扫语义）；GlassSegmented 不连坐（仍用 TabSwitch）。
                 dampedDragAnimation.animateToValue(
                     index.toFloat(),
-                    LiquidMotion.floatSpring(LiquidMotion.TabSwitch),
+                    LiquidMotion.floatSpring(LiquidMotion.TabGlide),
                 )
             }
     }

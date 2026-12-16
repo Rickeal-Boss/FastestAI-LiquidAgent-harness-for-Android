@@ -307,7 +307,11 @@ env:
   # W129 界面回馈波：+4 = DockInsetTest 3（底垫插值/钳制/非负）+ SettingsContractTest 1（去重复窗口分组）⇒ 1216。
   # W130 H 线：+5 = DrawerRevealTest 5（错峰边界/错峰序/样式边界/量化缓存零成本/单段退化）⇒ 1221。
   # W130-F 坞按钮对齐：+2 = DockInsetTest 1（dockButtonDiameterEqualsInputCapsuleHeight）+ TabDockHostGeometryTest 1（源码形态）⇒ 1223。
-  EXPECTED_TESTS: '1223'
+  # W130 E 线：+11 = AppNavigationTest 2（1:1 整页平移参数族 + AppNavHost 四转场源码形态
+  #   零 fadeIn/fadeOut）+ DockAutoExpandTest 5（shouldAutoExpand 纯函数矩阵：Bottom 展开 /
+  #   Rail/Top 负控 / 冷启同页 / 展开态不重触）+ LiquidMotionTabGlideTest 4（临界阻尼 +
+  #   慢档域 + TabSwitch Wave 6 快档回归守护 + 两规格并存）⇒ 1234。
+  EXPECTED_TESTS: '1234'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。

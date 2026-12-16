@@ -8,8 +8,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,7 +82,8 @@ internal fun AppNavHost(
             .then(
                 if (recordBackdrop != null) Modifier.layerBackdrop(recordBackdrop) else Modifier,
             ),
-        // 页签切换 = iOS push/pop 视差；四个方向都显式给值，不依赖 NavHost 版本默认值。
+        // 页签切换 = 1:1 整页平移（W130：两页同速、无缝贴边，去视差与交叉淡入）；
+        // 四个方向都显式给值，不依赖 NavHost 版本默认值。
         // reduceMotion 时 tween(0) —— 近瞬时切页，保留层级变化、去掉位移。
         enterTransition = { pushEnter(reduceMotion) },
         exitTransition = { pushExit(reduceMotion) },
@@ -191,7 +190,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.pushEnter(
             if (reduceMotion) 0 else PUSH_SLIDE_MS,
             easing = FastOutSlowInEasing,
         ),
-    ) + fadeIn(tween(if (reduceMotion) 0 else PUSH_FADE_IN_MS))
+    )
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.pushExit(
@@ -204,7 +203,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.pushExit(
             if (reduceMotion) 0 else PUSH_SLIDE_MS,
             easing = FastOutSlowInEasing,
         ),
-    ) + fadeOut(tween(if (reduceMotion) 0 else PUSH_FADE_OUT_MS))
+    )
 }
 
 /** pop 方向取反：返回时旧页从右侧让出、新页从左回来。 */
@@ -218,7 +217,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(
             if (reduceMotion) 0 else PUSH_SLIDE_MS,
             easing = FastOutSlowInEasing,
         ),
-    ) + fadeIn(tween(if (reduceMotion) 0 else PUSH_FADE_IN_MS))
+    )
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
@@ -231,7 +230,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
             if (reduceMotion) 0 else PUSH_SLIDE_MS,
             easing = FastOutSlowInEasing,
         ),
-    ) + fadeOut(tween(if (reduceMotion) 0 else PUSH_FADE_OUT_MS))
+    )
 }
 
 /* ------------------------------------------------- W129/D2 目的地（拆自 AppNavHost，守 G11） */

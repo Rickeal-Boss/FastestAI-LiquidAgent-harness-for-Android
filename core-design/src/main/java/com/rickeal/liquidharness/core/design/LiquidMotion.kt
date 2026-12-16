@@ -77,6 +77,30 @@ object LiquidMotion {
         dampingRatio = Spring.DampingRatioNoBouncy,
     )
 
+    /**
+     * 页签("**慢速**换页")的胶囊滑动规格 —— W130 新设，仅 [LiquidTabDragHost] 的
+     * 页切换同步路径（`TabSelectionSyncEffects`）使用，与 [TabSwitch] **并存而非替换**
+     * （[GlassSegmented] 等页内控件保持快档，避免连坐）。
+     *
+     * **2026-12-16 W130 对 Wave 6 决议的反转（留证）**：[TabSwitch] 的临界 1000f
+     * （≈120ms 收敛）是 2026-09-24 真机修正的产物 —— 当时页转场 260ms，「胶囊先于
+     * 内容到位、指示器快于内容层」是对的次序。W130 把 NavHost 页转场放慢到 1:1
+     * 整页平移 400ms（[AppNavigation]），慢胶囊（≈320ms 收敛）与慢页同窗滑行成为
+     * 新的正确次序 —— 移动的玻璃窗采样「壁纸 + accent 回显」，折射/回显位移终于
+     * 有时间被看见。两条 Wave 6 病理的**不复发条件**：
+     *  1. **漂移越界** —— 本规格临界阻尼（再慢也无过冲），且 [LiquidTabLayers] 的
+     *     `renderValue.coerceIn(0, tabsCount-1)` 防御层仍在；
+     *  2. **不跟手** —— 该病理只适用于跟手场景（拖动路径走 [DampedDragAnimation]
+     *     的临界快弹簧、松手默认快档不变）；本路径是离散换页，无跟手语义。
+     * 详见仓外探路件 `_w130-page-slide-probe/W130-平移翻页与慢速Tab玻璃滑动_探路件.md`
+     * §三·2 / §四 R2。改回 TabSwitch 或换欠阻尼 ⇒ 视觉慢扫被过冲毁掉，且断绝
+     * 与慢页的同窗节奏 —— 判据（LiquidMotionTabGlideTest）钉死临界阻尼 + 慢档域。
+     */
+    val TabGlide = LiquidMotionSpec(
+        stiffness = 150f,
+        dampingRatio = Spring.DampingRatioNoBouncy,
+    )
+
     fun floatSpring(spec: LiquidMotionSpec = Default): SpringSpec<Float> = spring(
         dampingRatio = spec.dampingRatio,
         stiffness = spec.stiffness,

@@ -6,6 +6,11 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -14,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.rickeal.liquidharness.R
+import com.rickeal.liquidharness.core.design.TabBarPlacement
 import com.rickeal.liquidharness.core.design.TabSpec
 import com.rickeal.liquidharness.feature.settings.SettingsRoute
 
@@ -148,11 +154,48 @@ internal fun twoStageBack(navController: NavHostController, activity: Activity?)
 private const val TAG = "AppNavigation"
 
 /**
- * 顶层页签切换的 iOS push/pop 视差参数：入场 32% / 退场 14%，slide 260ms FastOutSlowIn
- * （大于指示胶囊 TabSwitch ≈120ms）；fade 入 180 / 出 200 内外错开。
+ * 顶层页签切换的 1:1 整页平移参数（W130）：入/退场各整页宽（1.0）、slide 400ms FastOutSlowIn。
+ * W130 反转留证（探路件 §三·2）：旧 260ms 视差+交叉淡入与胶囊 TabSwitch（≈120ms）同量级快放完
+ * ⇒ Liquid 来不及被看见；现已改平移，胶囊同步慢档 TabGlide（≈320ms）两轴同窗。淡入淡出全去
+ * （1:1 拼接无缝，交叉淡入只会糊接缝）；reduceMotion 仍 tween(0)（可 seek 支持预测性返回，勿换 spring）。
  */
-internal const val PUSH_ENTER_PARALLAX = 0.32f
-internal const val PUSH_EXIT_PARALLAX = 0.14f
-internal const val PUSH_SLIDE_MS = 260
-internal const val PUSH_FADE_IN_MS = 180
-internal const val PUSH_FADE_OUT_MS = 200
+internal const val PUSH_ENTER_PARALLAX = 1.0f
+internal const val PUSH_EXIT_PARALLAX = 1.0f
+internal const val PUSH_SLIDE_MS = 400
+
+/**
+ * 页切换是否触发坞自动 blob 展开（W130/E R3，纯函数，判据 = DockAutoExpandTest）。
+ *
+ * 只有 Bottom 形态、坞仍收起、且页签**真的切换**（首组合 previous == next 不算）
+ * 才展开；点选切页发生在坞展开态走「选完即收」契约、不由此处理（ⓓ4 选项 c）。
+ * 本判据覆盖系统返回 / twoStageBack 等非点选换页，与 [twoStageBack] 同源（返回键 /
+ * 系统手势语义）。
+ */
+internal fun shouldAutoExpand(
+    previous: TopDestination,
+    next: TopDestination,
+    placement: TabBarPlacement,
+    dockTarget: Boolean,
+): Boolean = placement == TabBarPlacement.Bottom && !dockTarget && previous != next
+
+/**
+ * W130/E R3：页切换联动坞自动展开（效应壳；落本文件守 app 单文件 350 门——AppScaffold
+ * 基线 338/350）。无独立状态：selected 由外壳派生，展开只写回 dockTarget（reduceMotion
+ * 由 setExpanded 内 snapTo 兜底）。真前值追踪：首拍 previous == next（冷启守卫），
+ * 之后 previous 恒为上一次 selected —— 写回固定初值会在「切回初值页」漏触发。
+ */
+@Composable
+internal fun DockAutoExpandOnSwitch(
+    selected: TopDestination,
+    tabPlacement: TabBarPlacement,
+    dockTarget: Boolean,
+    onExpand: () -> Unit,
+) {
+    var previousSelected by remember { mutableStateOf(selected) }
+    LaunchedEffect(selected) {
+        if (shouldAutoExpand(previousSelected, selected, tabPlacement, dockTarget)) {
+            onExpand()
+        }
+        previousSelected = selected
+    }
+}
