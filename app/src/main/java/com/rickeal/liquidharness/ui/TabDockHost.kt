@@ -21,6 +21,7 @@ import com.rickeal.liquidharness.core.design.LiquidBottomTabs
 import com.rickeal.liquidharness.core.design.LiquidTabDockState
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.TabDockButtonBottomMargin
+import com.rickeal.liquidharness.core.design.TabDockButtonSize
 import com.rickeal.liquidharness.core.design.TabDockPhase
 import com.rickeal.liquidharness.core.design.TabSpec
 import com.rickeal.liquidharness.core.design.liquid.Backdrop
@@ -76,11 +77,15 @@ internal fun TabDockHost(
         if (state.phase != TabDockPhase.Expanded) {
             val icon = tabs.getOrNull(selectedIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)))
             if (icon != null) {
+                // W131：显式绑定坞按钮直径（收口「常量 vs 组件默认值」双源），与输入胶囊等高；
+                // iconSize 24dp 为用户裁决值；面板页签 22dp 为一致性备选，变形窗口有 2dp 尺度跳变。
                 GlassIconButton(
                     icon = icon.icon,
                     contentDescription = stringResource(R.string.tab_dock_switch),
                     onClick = { onExpandedChange(!expanded) },
                     contentColor = LocalGlassColors.current.onGlassMuted,
+                    size = TabDockButtonSize,
+                    iconSize = 24.dp,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .navigationBarsPadding()

@@ -99,8 +99,14 @@ class LiquidTabDockState {
     suspend fun collapse(reduceMotion: Boolean) = setExpanded(false, reduceMotion)
 }
 
-/** 坞按钮直径 —— 触摸目标 48dp 纪律（GlassIconButton 默认同值）。 */
-val TabDockButtonSize = 48.dp
+/**
+ * 坞按钮直径 —— 与输入胶囊等高 56dp（[GlassTokens.bottomBarHeight]），收起态三线（上沿/中心/底缘）
+ * 全对齐，≥ `minTouchTarget` 48dp 纪律。
+ *
+ * W131：按钮实尺寸由 `TabDockHost` 显式传 `size = TabDockButtonSize` 绑定本常量（app 模块形态判据
+ * 收口双源）——不再吃 `GlassIconButton` 默认值。改本值须同步让位量（AppScaffold 读本常量）。
+ */
+val TabDockButtonSize = 56.dp
 /** 坞按钮距导航栏上沿的底距（W129：TabDockHost 与输入栏贴底对齐共用）。 */
 val TabDockButtonBottomMargin = 10.dp
 
