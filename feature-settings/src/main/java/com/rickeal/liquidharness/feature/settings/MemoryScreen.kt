@@ -36,6 +36,7 @@ import com.rickeal.liquidharness.core.design.GlassCard
 import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassScaffold
+import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LiquidDialog
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
@@ -149,6 +150,7 @@ fun MemoryScreen(
                 )
                 GlassButton(
                     text = stringResource(R.string.settings_action_delete),
+                    tint = GlassTint.Danger,
                     onClick = {
                         pendingDelete = null
                         dismiss()

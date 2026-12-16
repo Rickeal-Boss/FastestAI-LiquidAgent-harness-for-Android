@@ -4,6 +4,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /**
+ * 染色玻璃变体（W132 用户裁决）：给「主操作 / 破坏性操作 / 谨慎放行」一层色彩语义，
+ * 与「材质厚薄表达层级」并轨。中性（取消/次级）**不**进本枚举 —— 保持 THIN 中性玻璃。
+ */
+enum class GlassTint { Accent, Warning, Danger }
+
+/**
  * 玻璃配色。浅色优先，但深色必须同样精致（不是简单反色）。
  */
 @Immutable
@@ -44,12 +50,38 @@ data class GlassColorScheme(
     val success: Color,
     val warning: Color,
     val danger: Color,
+    /**
+     * 染色玻璃容器色三对（W132 用户裁决）：主操作蓝 / 谨慎放行橙 / 破坏性红。
+     *
+     * **不复用 accent/warning/danger 语义色**：染色填充走固定 0.92 alpha
+     * （[com.rickeal.liquidharness.core.design.GLASS_TINT_FILL_ALPHA]）叠壁纸，
+     * 语义色直接当染料复合后会跌破 4.5:1（accent 浅色实测 4.04）——
+     * 容器色按 WCAG 复合对比度反推（`GlassTintPairTest` 钉值 + 阈值双判据）。
+     * 内容色（on*）浅深两套各自核算：橙配深字（裁决 1），蓝红浅色配白字、深色配墨字。
+     */
+    val accentContainer: Color,
+    val onAccentContainer: Color,
+    val warningContainer: Color,
+    val onWarningContainer: Color,
+    val dangerContainer: Color,
+    val onDangerContainer: Color,
     /** 主题底色（2026-09-26 起壁纸为纯色，三段仅保留历史命名；Material background 用 Top） */
     val wallpaperTop: Color,
     val wallpaperMid: Color,
     val wallpaperBottom: Color,
     val isDark: Boolean,
-)
+) {
+    /**
+     * 染色玻璃 → (容器色, 内容色)。纯函数，[GlassTintPairTest] 同源钉值。
+     * 容器色喂 `liquidGlass(tint = …)`（0.92 上限填充，tint 自带更低 alpha 按自带值），
+     * 内容色作按钮文字/图标色。
+     */
+    fun tintPair(tint: GlassTint): Pair<Color, Color> = when (tint) {
+        GlassTint.Accent -> accentContainer to onAccentContainer
+        GlassTint.Warning -> warningContainer to onWarningContainer
+        GlassTint.Danger -> dangerContainer to onDangerContainer
+    }
+}
 
 fun lightGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     glassTint = Color(0xFFFCFCFE),
@@ -78,6 +110,14 @@ fun lightGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     success = Color(0xFF1E9E62),
     warning = Color(0xFFD98314),
     danger = Color(0xFFE0403F),
+    // W132 容器色（浅色）：按 0.92 复合叠 wallpaperMid #F6F1E4 反推，
+    // 白字/深字全档 ≥4.5（GlassTintPairTest 复合判据同源核算）。
+    accentContainer = Color(0xFF2563EB),
+    onAccentContainer = Color(0xFFFFFFFF),
+    warningContainer = Color(0xFFD98314),
+    onWarningContainer = Color(0xFF10121A),
+    dangerContainer = Color(0xFFC23634),
+    onDangerContainer = Color(0xFFFFFFFF),
     // Wave 9「浅色米白」：暖调米白（米黄 → 米白 → 米灰）。2026-09-26 起 GlassWallpaper
     // 改画**纯色**（取 wallpaperMid，用户需求"默认只米白色"，光斑场已去除），
     // 三段值保留：Material background 仍取 wallpaperTop，且留作回退。
@@ -110,6 +150,13 @@ fun darkGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     success = Color(0xFF4FD08A),
     warning = Color(0xFFEBA94A),
     danger = Color(0xFFFF736F),
+    // W132 容器色（深色）：0.92 复合叠 wallpaperMid #1A1430，墨字全档 ≥4.5。
+    accentContainer = Color(0xFF6E9BFF),
+    onAccentContainer = Color(0xFF0B0D12),
+    warningContainer = Color(0xFFEBA94A),
+    onWarningContainer = Color(0xFF0B0D12),
+    dangerContainer = Color(0xFFFF736F),
+    onDangerContainer = Color(0xFF0B0D12),
     wallpaperTop = Color(0xFF0B1020),
     wallpaperMid = Color(0xFF1A1430),
     wallpaperBottom = Color(0xFF071620),

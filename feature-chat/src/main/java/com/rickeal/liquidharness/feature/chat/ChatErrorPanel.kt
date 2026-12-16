@@ -24,6 +24,7 @@ import com.rickeal.liquidharness.core.design.GlassButton
 import com.rickeal.liquidharness.core.design.GlassCard
 import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
+import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.model.TerminationReason
@@ -142,6 +143,7 @@ private fun ApprovalCard(
             ) {
                 GlassButton(
                     text = stringResource(R.string.chat_approval_allow_once),
+                    tint = GlassTint.Warning,
                     onClick = { onDecision(approval.generation, approval.callId, ToolApprovalDecision.AllowOnce) },
                     modifier = Modifier.weight(1f),
                 )
@@ -162,6 +164,7 @@ private fun ApprovalCard(
             // 语义 = ChatViewModel.stop()：句柄先取消 → 内核收到取消 → 迟到裁决不执行。
             GlassButton(
                 text = stringResource(R.string.chat_approval_stop_run),
+                tint = GlassTint.Danger,
                 onClick = onStopRun,
                 modifier = Modifier.fillMaxWidth(),
             )

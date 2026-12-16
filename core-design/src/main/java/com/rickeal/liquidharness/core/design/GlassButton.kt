@@ -51,6 +51,10 @@ import com.rickeal.liquidharness.core.design.liquid.interactive.InteractiveHighl
  *
  * @param cornerRadius 保留参数但**被胶囊覆盖**（Kyant0 的按钮恒为胶囊）。
  *   保留是为了不破坏既有调用点；要圆角矩形请改用 `LiquidGlassSurface`。
+ * @param tint 染色变体（W132）：null（默认）= 现役中性玻璃，零回归；
+ *   Accent=主操作 / Warning=谨慎放行 / Danger=破坏性。容器色走
+ *   [GlassColorScheme.tintPair]（固定 0.92 染色填充，模糊/折射/描边全保留），
+ *   文字/图标/spinner 用配套内容色（复合对比度判据见 GlassTintPairTest）。
  */
 @Composable
 fun GlassButton(
@@ -63,11 +67,15 @@ fun GlassButton(
     loadingText: String? = null,
     icon: (@Composable () -> Unit)? = null,
     material: GlassMaterial = GlassMaterial.REGULAR,
+    tint: GlassTint? = null,
     cornerRadius: Dp = GlassDefaults.RadiusLg,
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
+    // W132：染色解析一次，容器色喂玻璃、内容色喂文字/spinner（null = 中性零回归）。
+    val tintPair = tint?.let(colors::tintPair)
+    val onTint = tintPair?.second
     val animationScope = rememberCoroutineScope()
     // reduceMotion 必须进 remember key：只当参数传进去的话，用户在设置页翻开关时
     // 已有实例不会重建，按压/归位仍旧走弹簧（开关"不生效"）。取值本身是 CompositionLocal
@@ -102,6 +110,7 @@ fun GlassButton(
                 material = material,
                 capsule = true,
                 cornerRadius = cornerRadius,
+                tint = tintPair?.first,
                 // 对齐 Kyant0 LiquidButton：blur(2.dp) + lens(12.dp, 24.dp)。
                 // 模糊必须轻到能看见折射把背景像素"掰弯"，否则就是磨砂。
                 blurRadius = 2.dp,
@@ -136,12 +145,12 @@ fun GlassButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (loading) {
-            LiquidSpinner(color = colors.onGlassMuted)
+            LiquidSpinner(color = onTint ?: colors.onGlassMuted)
             if (loadingText != null) {
                 Text(
                     text = loadingText,
                     style = MaterialTheme.typography.labelLarge,
-                    color = colors.onGlassMuted,
+                    color = onTint ?: colors.onGlassMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -153,7 +162,7 @@ fun GlassButton(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) colors.onGlass else colors.onGlassSubtle,
+                color = if (enabled) (onTint ?: colors.onGlass) else colors.onGlassSubtle,
                 // HIG：按钮标签必须单行。中文没有词边界，容器一窄就整段换行成两行，
                 // 胶囊按钮高度被顶高、两行文字挤在胶囊里 —— 宁可末尾省略号也不要折行。
                 // 已核查全仓 27 个调用点文案最长 13 字，单行不触发省略号。

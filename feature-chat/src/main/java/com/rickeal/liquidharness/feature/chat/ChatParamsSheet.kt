@@ -21,6 +21,7 @@ import com.rickeal.liquidharness.core.design.GlassButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassSegmented
 import com.rickeal.liquidharness.core.design.GlassTextField
+import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.LiquidDialog
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.motion.circularReveal
@@ -84,6 +85,7 @@ internal fun ChatParamsSheet(
             )
             GlassButton(
                 text = stringResource(R.string.chat_params_save),
+                tint = GlassTint.Accent,
                 onClick = { onSaveTemplate(draft); dismiss() },
             )
         },

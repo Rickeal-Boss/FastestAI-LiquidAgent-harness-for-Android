@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.GlassButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
+import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.LiquidGlassSurface
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
@@ -176,6 +177,7 @@ private fun DrawerNewConversationButton(
     CompositionLocalProvider(LocalGlassColors provides colors.asOverlayColors()) {
         GlassButton(
             text = stringResource(R.string.drawer_new_conversation),
+            tint = GlassTint.Accent,
             onClick = onNewConversation,
             icon = {
                 Icon(

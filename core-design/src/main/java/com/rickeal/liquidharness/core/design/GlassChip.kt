@@ -67,6 +67,10 @@ fun GlassChip(
             )
             .liquidGlass(
                 material = if (selected) GlassMaterial.REGULAR else GlassMaterial.ULTRA_THIN,
+                // 裁决 4（W132）：选中淡染蓝 0.20（与 GlassSegmented 选中胶囊同色系——
+                // 回显行本就是 accent 发光文字）。未选中 null = 中性玻璃零回归。
+                // 0.20 经管线 minOf 上限语义原样生效（不被 0.92 替换成实心）。
+                tint = if (selected) colors.accent.copy(alpha = 0.20f) else null,
                 capsule = true,
                 blurRadius = 2.dp,
                 refractionHeight = 12.dp,

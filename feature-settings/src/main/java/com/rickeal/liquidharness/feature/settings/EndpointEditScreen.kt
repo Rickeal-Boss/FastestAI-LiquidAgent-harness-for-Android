@@ -37,6 +37,7 @@ import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassScaffold
 import com.rickeal.liquidharness.core.design.GlassSwitch
 import com.rickeal.liquidharness.core.design.GlassTextField
+import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
@@ -307,6 +308,7 @@ private fun EndpointActions(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassButton(
                 text = stringResource(R.string.settings_action_save),
+                tint = GlassTint.Accent,
                 onClick = onSaveClick,
                 enabled = valid,
             )
@@ -321,6 +323,7 @@ private fun EndpointActions(
         if (canDelete) {
             GlassButton(
                 text = stringResource(R.string.settings_action_delete),
+                tint = GlassTint.Danger,
                 onClick = onDeleteClick,
                 material = GlassMaterial.THIN,
                 modifier = Modifier.fillMaxWidth(),

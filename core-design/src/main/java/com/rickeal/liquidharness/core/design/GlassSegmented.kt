@@ -141,8 +141,6 @@ private fun SegmentedIndicator(
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
     val config = LocalGlassConfig.current
-    // 胶囊底色（仅退化路径用）：THICK 的 backgroundAlpha，"透明度不要太高"。
-    val thick = GlassMaterials.of(GlassMaterial.THICK)
 
     // 全屏壁纸背景源（GlassScaffold 最外层提供）——与 LiquidBottomTabs 同源。
     val wallpaperBackdrop = if (config.enableBackdropBlur) LocalBackdrop.current else EmptyBackdrop
@@ -476,15 +474,12 @@ private fun SegmentedIndicator(
                         },
                         onDrawSurface = {
                             if (config.enableBackdropBlur) {
-                                // 正常路径只压一层薄对比色把胶囊衬出来（Kyant0 原配方），
+                                // 正常路径：选中胶囊淡染蓝（W132 裁决 4）—— 回显行本就是
+                                // accent 发光文字，淡染胶囊与蓝字同色系，比黑白对比层更统一。
                                 // 按下时淡出、换成阴影表达"被按住"。
                                 val progress = dampedDragAnimation.pressProgress
                                 drawRect(
-                                    if (colors.isDark) {
-                                        Color.White.copy(alpha = 0.10f)
-                                    } else {
-                                        Color.Black.copy(alpha = 0.10f)
-                                    },
+                                    colors.accent.copy(alpha = 0.20f),
                                     alpha = 1f - progress,
                                 )
                                 drawRect(
@@ -492,13 +487,13 @@ private fun SegmentedIndicator(
                                         .copy(alpha = 0.03f * progress),
                                 )
                             } else {
-                                // 退化路径：折射没了，"选中"信号改由常驻底色 + accent 描边
+                                // 退化路径：折射没了，"选中"信号改由常驻淡染底 + accent 描边
                                 // 承担（描边即选中，不依赖折射链，也不读 pressProgress ——
-                                // 常驻层不引入逐帧重绘）。
+                                // 常驻层不引入逐帧重绘）。填充与正常路径同为 accent 0.20。
                                 // 描边用 drawRoundRect + Stroke（同 LiquidBottomTabs fd74a1c）：
                                 // 半径 = min(w,h)/2，与 Capsule.createOutline 公式一致，
                                 // 避免 drawOutline 的引用解析问题（CI 实测 Unresolved）。
-                                drawRect(colors.glassTint.copy(alpha = thick.backgroundAlpha * 0.8f))
+                                drawRect(colors.accent.copy(alpha = 0.20f))
                                 val capsuleRadius = minOf(size.width, size.height) / 2f
                                 drawRoundRect(
                                     color = colors.accent.copy(alpha = 0.35f),

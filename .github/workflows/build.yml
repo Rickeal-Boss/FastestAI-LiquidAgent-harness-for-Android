@@ -311,7 +311,10 @@ env:
   #   零 fadeIn/fadeOut）+ DockAutoExpandTest 5（shouldAutoExpand 纯函数矩阵：Bottom 展开 /
   #   Rail/Top 负控 / 冷启同页 / 展开态不重触）+ LiquidMotionTabGlideTest 4（临界阻尼 +
   #   慢档域 + TabSwitch Wave 6 快档回归守护 + 两规格并存）⇒ 1234。
-  EXPECTED_TESTS: '1234'
+  # W130-G 线：+11 = GlassTintPairTest 6（tintPair 双主题映射 2 + 调色板钉值 1 +
+  #   对比度复合 3）+ GlassTintCallSitesTest 5（15 调用点正控 2 + 发送键/取消负控 1 +
+  #   分段两路径淡染 1 + Chip 淡染 1）⇒ 1216 + 11 = 1245。
+  EXPECTED_TESTS: '1245'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。

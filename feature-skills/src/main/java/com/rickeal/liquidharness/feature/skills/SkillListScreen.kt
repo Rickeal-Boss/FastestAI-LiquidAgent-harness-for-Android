@@ -38,6 +38,7 @@ import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassScaffold
 import com.rickeal.liquidharness.core.design.GlassSwitch
 import com.rickeal.liquidharness.core.design.GlassTextField
+import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
@@ -238,6 +239,7 @@ fun SkillCreateDialog(
             )
             GlassButton(
                 text = stringResource(R.string.settings_skills_create_confirm),
+                tint = GlassTint.Accent,
                 onClick = { onConfirm(name.trim(), description.trim(), body) },
                 enabled = !submitting,
             )
