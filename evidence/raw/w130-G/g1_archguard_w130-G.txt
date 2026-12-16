@@ -1,8 +1,9 @@
-# W130-G g1：arch-guard 终态（批G5 tip 087110e，含批G0-G5 全部改动）
+# W130-G g1：arch-guard 终态（tip 37b150f，含批G0-G7 全部改动；批G7 复查修正后复跑）
 # base = 58a87f6（W129 收尾批）｜worktree 跑守卫 head 取 <non-git-tree>（.git 指针文件所致），以本句 base/head 为准｜dirty = no
+# 终态：PASS ok=28 vacuous=1 violation=0 fault=0；全仓 45968/49999（净 +117）；core-design 8930/12600
 ================ arch-guard（29 条） ================
 root = <workspace>（本机路径已由生成器脱敏；相对路径 = 仓库根）
-head = <non-git-tree>  at = 2026-12-16T14:23:04Z
+head = <non-git-tree>  at = 2026-12-16T15:13:18Z
 -------------------------------------------------------------------
 [G1] 网络栈收口        OK  (命中仅在 core-net/ 与注释内)
 [G1b] 传输层不认识供应商 OK
@@ -30,7 +31,7 @@ head = <non-git-tree>  at = 2026-12-16T14:23:04Z
       [G10] core-chat-state  文件数=6   总行=1417   (上限 500/1500)
       [G10] core-chat-history 文件数=3   总行=413    (上限 400/600)
       [G10] core-design-liquid 文件数=36  总行=4343   (上限 600/4400)
-      [G10] core-design      文件数=42  总行=8920   (上限 600/12600)
+      [G10] core-design      文件数=42  总行=8930   (上限 600/12600)
       [G10] core-overlay     文件数=3   总行=717    (上限 400/900)
       [G10] core-chat        文件数=3   总行=549    (上限 500/680)
       [G10] feature-chat     文件数=15  总行=3477   (上限 500/3520)
@@ -38,9 +39,9 @@ head = <non-git-tree>  at = 2026-12-16T14:23:04Z
       [G10] feature-tools    文件数=6   总行=1434   (上限 600/2600)
       [G10] feature-skills   文件数=3   总行=465    (上限 500/600)
       [G10] app              文件数=11  总行=1550   (上限 350/1600)
-      [G10] 全仓合计 45958/49999（各模块行数见上）
+      [G10] 全仓合计 45968/49999（各模块行数见上）
       [G10] 冻结值对账扫描面：scripts/arch-guard.sh + docs/notes/w101-line-budget-ruling.md + docs/01-architecture.md（终态句式仅此三文件；新文档引入终态句式须评审入面，射程外形态不判）
-[G10] 行数闸门           OK  (22 个模块 / 全仓合计 45958/49999（各模块行数见上）)
+[G10] 行数闸门           OK  (22 个模块 / 全仓合计 45968/49999（各模块行数见上）)
 [G11] 方法体积           OK  (已登记例外 5 条，见 EXCEPTIONS 表)
 [G12] AgentRunner 门面     OK  (185 行 ≤ 200)
 [G13] 测试方法形态     OK  (141 个测试文件)
