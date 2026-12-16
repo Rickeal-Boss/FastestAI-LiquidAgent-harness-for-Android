@@ -45,7 +45,6 @@ fun GlassTopBar(
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
-    val material = GlassMaterial.ULTRA_THIN
     val animationScope = rememberCoroutineScope()
     val reduceMotion = LocalGlassConfig.current.reduceMotion
     val interactiveHighlight = remember(animationScope, reduceMotion) {
@@ -55,6 +54,12 @@ fun GlassTopBar(
             reduceMotion = reduceMotion,
         )
     }
+    // W130 / H 线顶栏消隐：抽屉滑出时三段错峰（导航→标题→actions）模糊淡出。
+    // 段数按实际渲染计；无 provider 或进度 0 = 原样零成本（见 DrawerReveal.kt）。
+    val hasNav = navigationIcon != null
+    val hasActions = actions != null
+    val revealCount = (if (hasNav) 1 else 0) + 1 + (if (hasActions) 1 else 0)
+    val titleRevealIndex = if (hasNav) 1 else 0
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -65,8 +70,8 @@ fun GlassTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (navigationIcon != null) {
-                // 独立圆玻璃由内容自带，间隙由 spacedBy 统一。
-                Box { navigationIcon() }
+                // 独立圆玻璃由内容自带，间隙由 spacedBy 统一；消隐错峰第 0 段。
+                Box(modifier = Modifier.drawerReveal(index = 0, count = revealCount)) { navigationIcon() }
             }
             val titleClick = if (onTitleClick == null) Modifier else Modifier.clickable(
                 interactionSource = null, indication = null, onClickLabel = titleClickLabel,
@@ -75,7 +80,7 @@ fun GlassTopBar(
             val titleSurface = if (titleGlass) {
                 // 只挂 gestureModifier；clickable 必须在 gestureModifier 之前（Kyant0 原序）。
                 Modifier.liquidGlass(
-                    material = material,
+                    material = GlassMaterial.ULTRA_THIN,
                     cornerRadius = tokens.radiusFull,
                     refractionHeight = 24.dp,
                     refractionAmount = 24.dp,
@@ -89,36 +94,24 @@ fun GlassTopBar(
             Row(
                 modifier = Modifier
                     .weight(1f)
+                    .drawerReveal(index = titleRevealIndex, count = revealCount)
                     .heightIn(min = tokens.topBarHeight)
                     .then(titleSurface)
                     .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val collapse = collapseProgress
-                val columnModifier = if (collapse == null) {
-                    Modifier.fillMaxWidth().padding(horizontal = 2.dp)
-                } else {
-                    Modifier.padding(horizontal = 2.dp).layout { measurable, constraints ->
-                        val maxW = constraints.maxWidth
-                        val p = collapse().coerceIn(0f, 1f)
-                        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = maxW))
-                        layout(maxW, placeable.height) {
-                            placeable.place(((maxW - placeable.width) * 0.5f * (1f - p)).roundToInt(), 0)
-                        }
-                    }
-                }
                 Column(
-                    modifier = columnModifier,
-                    horizontalAlignment = if (collapse == null) titleAlignment else Alignment.Start,
+                    modifier = Modifier.titleCollapseLayout(collapseProgress),
+                    horizontalAlignment = if (collapseProgress == null) titleAlignment else Alignment.Start,
                 ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onGlass,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = if (collapse == null) titleAlignment.toTextAlign() else TextAlign.Start,
-                )
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onGlass,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = titleAlignOf(collapseProgress, titleAlignment),
+                    )
                     if (!subtitle.isNullOrBlank()) {
                         Text(
                             text = subtitle,
@@ -126,9 +119,9 @@ fun GlassTopBar(
                             color = colors.onGlassSubtle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            textAlign = if (collapse == null) titleAlignment.toTextAlign() else TextAlign.Start,
-                            modifier = if (collapse == null) Modifier else Modifier.graphicsLayer {
-                                alpha = 1f - collapse().coerceIn(0f, 1f)
+                            textAlign = titleAlignOf(collapseProgress, titleAlignment),
+                            modifier = if (collapseProgress == null) Modifier else Modifier.graphicsLayer {
+                                alpha = 1f - collapseProgress().coerceIn(0f, 1f)
                             },
                         )
                     }
@@ -136,6 +129,7 @@ fun GlassTopBar(
             }
             if (actions != null) {
                 Row(
+                    modifier = Modifier.drawerReveal(index = titleRevealIndex + 1, count = revealCount),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     content = actions,
@@ -144,6 +138,27 @@ fun GlassTopBar(
         }
     }
 }
+
+/**
+ * 标题列的折叠布局 modifier（W128 折叠动效；W130 / H 线加消隐挂点时为 G11 达标抽出，
+ * 不压注释）：null = 居中填满；非 null = 0f 居中 → 1f 左对齐（layout 测量阶段
+ * 现读闭包，无重组）。
+ */
+private fun Modifier.titleCollapseLayout(collapse: (() -> Float)?): Modifier {
+    if (collapse == null) return fillMaxWidth().padding(horizontal = 2.dp)
+    return padding(horizontal = 2.dp).layout { measurable, constraints ->
+        val maxW = constraints.maxWidth
+        val p = collapse().coerceIn(0f, 1f)
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = maxW))
+        layout(maxW, placeable.height) {
+            placeable.place(((maxW - placeable.width) * 0.5f * (1f - p)).roundToInt(), 0)
+        }
+    }
+}
+
+/** 标题对齐：无折叠动效时按入参（Start/End/Center），有折叠动效时恒左对齐。 */
+private fun titleAlignOf(collapse: (() -> Float)?, alignment: Alignment.Horizontal): TextAlign =
+    if (collapse == null) alignment.toTextAlign() else TextAlign.Start
 
 /** 横向 Alignment → TextAlign（未识别回退 Start）。 */
 private fun Alignment.Horizontal.toTextAlign(): TextAlign = when (this) {

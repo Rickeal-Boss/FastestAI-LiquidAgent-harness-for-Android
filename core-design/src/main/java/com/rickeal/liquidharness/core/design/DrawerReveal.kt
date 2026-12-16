@@ -1,0 +1,152 @@
+package com.rickeal.liquidharness.core.design
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+
+/**
+ * 抽屉滑出时顶栏「四按钮 + 胶囊」的模糊消隐（W130 / H 线）。
+ *
+ * ## 需求与蓝本
+ *
+ * 滑动进入会话管理页（抽屉）时顶栏播放参考视频的模糊消隐动画：**开始滑动即播，
+ * 放开即恢复**。参考视频逐帧拆解（27 帧）：原位重度高斯模糊（ghost 中心位移
+ * ≈10-15px ≈ 4-6dp 轻微下沉）+ 淡出（亮像素塌缩到 ≈9%，残像 ≈0.1-0.2）+
+ * 左→右错峰（级差 ≈1-2 帧）。
+ *
+ * ## 为什么是「进度驱动」而不是「触发式动画」
+ *
+ * 进度源 [com.rickeal.liquidharness.core.overlay.LiquidDrawerState.blurProgress]
+ * 本就逐帧跟手（NaN 兜 0），松手 settle 220ms 逐帧回落 ⇒ **「放开即恢复」零额外
+ * 代码**（settle 反向动画自动倒放消隐）；☰ 键 open() 走同一曲线（手势/按键两路径
+ * 天然一致）。改触发式动画（Animatable 两段）反而与「跟手」语义脱节（+60~80 行）。
+ *
+ * ## 性能纪律（同 OverlayBackdropBlur / InnerShadowModifier 范式）
+ *
+ * 1. 进度只在 **draw 阶段**读（graphicsLayer block），绝不在组合期读 —— 否则每帧
+ *    重组宿主；本 modifier 与 [Modifier.dockLeadingInset] / GlassTopBar 的
+ *    collapseProgress 同属「闭包现读」一族。
+ * 2. **零进度零成本**：p ≤ 0 时 `renderEffect = null`、alpha/位移归零，只多一个
+ *    空跑的 graphicsLayer block（无 provider 时 modifier 原样返回 this）。
+ * 3. **同一量化半径复用同一个 [BlurEffect] 实例**（RenderEffect 是引用比较，
+ *    每帧新建「数值相同」的实例会触发图层重建）—— 半径按 0.5dp 台阶量化，
+ *    级跳不可辨（与 OverlayBackdropBlur 的 0.25px 台阶同口径）。
+ *
+ * reduceMotion：消隐是**跟手映射**（同抽屉本体拖拽），非自主动画，豁免成立；
+ * 本 modifier 不读 reduceMotion、也不因它短路。
+ *
+ * 真机判据（T1-T6，留 merge 批）与参数族校准起步值见 W129 顶栏消隐探路件。
+ * minSdk 31 ⇒ `RenderEffect` 恒可用（`GlassConfig` / `LiquidGlassCapabilities`
+ * 已载明），本件不加 SDK 门控。
+ */
+
+/** 抽屉滑出进度下发通道（0..1；null = 宿主不提供 ⇒ [drawerReveal] 原样零成本）。 */
+val LocalDrawerRevealProgress = compositionLocalOf<(() -> Float)?> { null }
+
+// ---- 参数族（真机校准起步值；改值须同步 DrawerRevealTest 断言与探路件记录） ----
+/** 完全消隐时的高斯模糊半径（dp）。 */
+const val DRAWER_REVEAL_MAX_BLUR_DP = 9f
+/** 完全消隐时的残像 alpha（≈ 参考视频 f26 的 9% 亮像素残留）。 */
+const val DRAWER_REVEAL_ALPHA_FLOOR = 0.15f
+/** 消隐下沉量（dp；参考视频 ghost 中心向下漂移）。 */
+const val DRAWER_REVEAL_DRIFT_DP = 4f
+/** 段间错峰步进（每段比前一段晚 STAGGER 的进度窗开始消隐）。 */
+const val DRAWER_REVEAL_STAGGER = 0.12f
+/** BlurEffect 半径量化台阶（dp）。 */
+const val DRAWER_REVEAL_BLUR_STEP_DP = 0.5f
+
+/**
+ * 错峰映射纯函数：把整条消隐进度 [reveal] 映射到第 [index] / 共 [count] 段的进度。
+ *
+ * - `count <= 1` 恒等退化（整条统一消隐，无错峰）；
+ * - p=0 全段 0；p=1 全段 1（末段尾窗恰好贴满 1，不会到不了 1）；
+ * - index 越大越滞后（左→右级联）；对 [reveal] 单调。
+ */
+fun revealElementProgress(reveal: Float, index: Int, count: Int): Float {
+    val r = reveal.coerceIn(0f, 1f)
+    if (count <= 1) return r
+    val span = (1f - DRAWER_REVEAL_STAGGER * (count - 1)).coerceAtLeast(DRAWER_REVEAL_STAGGER)
+    return ((r - index * DRAWER_REVEAL_STAGGER) / span).coerceIn(0f, 1f)
+}
+
+/**
+ * 样式映射纯函数：段消隐进度 [progress] →（模糊半径 px / alpha / 下沉 px）。
+ *
+ * p=0 锐利原样 (0, 1, 0)；p=1 全隐（[DRAWER_REVEAL_MAX_BLUR_DP]、
+ * [DRAWER_REVEAL_ALPHA_FLOOR]、[DRAWER_REVEAL_DRIFT_DP]）；各分量对 p 单调，
+ * 线性插值（进度即跟手量，不做缓动—— easing 属抽屉本体 settle 的职责）。
+ */
+fun revealStyleOf(progress: Float, maxBlurPx: Float, driftPx: Float): DrawerRevealStyle {
+    val p = progress.coerceIn(0f, 1f)
+    return DrawerRevealStyle(
+        blurPx = maxBlurPx * p,
+        alpha = 1f - (1f - DRAWER_REVEAL_ALPHA_FLOOR) * p,
+        driftY = driftPx * p,
+    )
+}
+
+/** 消隐样式（blurPx / alpha / driftY），由 [revealStyleOf] 映射、[drawerReveal] 消费。 */
+data class DrawerRevealStyle(val blurPx: Float, val alpha: Float, val driftY: Float)
+
+/**
+ * BlurEffect 实例缓存：同一量化半径复用同一 [RenderEffect]（引用比较，
+ * 每帧新建同值实例会触发图层重建）。半径按 [DRAWER_REVEAL_BLUR_STEP_DP] 台阶量化。
+ */
+class DrawerRevealBlurCache {
+    private var lastRadiusPx: Float = Float.NaN
+    private var cached: RenderEffect? = null
+
+    /** 返回模糊半径 [blurPx] 对应的量化后 effect；返回 null = 不挂 effect（含零/亚台阶半径）。 */
+    fun effect(blurPx: Float, stepPx: Float): RenderEffect? {
+        val stepped = (blurPx / stepPx).roundToInt() * stepPx
+        if (stepped <= 0f) return null
+        if (stepped != lastRadiusPx) {
+            lastRadiusPx = stepped
+            // TileMode.Clamp：图层模糊到边缘时按边缘像素外推，不出「四周一圈半透明」
+            // 脏边（与 liquid/effects/Blur.kt、ProgressiveVeil 同口径）。
+            cached = BlurEffect(null, stepped, stepped, TileMode.Clamp)
+        }
+        return cached
+    }
+}
+
+/**
+ * 把 [LocalDrawerRevealProgress] 施加到本节点（graphicsLayer draw 阶段现读闭包，零重组）。
+ *
+ * - 无 provider（非抽屉宿主）⇒ 原样返回 this；
+ * - 有 provider：读 `provider()` 现算段进度 → alpha / 下沉 / renderEffect；
+ * - p ≤ 0 时三值归零（`renderEffect = null`）。
+ *
+ * @param index 本段在整条中的序号（0 起，用于错峰）
+ * @param count 整条段数（1 = 整条统一消隐）
+ */
+@Composable
+fun Modifier.drawerReveal(index: Int = 0, count: Int = 1): Modifier {
+    val provider = LocalDrawerRevealProgress.current
+    if (provider == null) return this
+    val cache = remember { DrawerRevealBlurCache() }
+    return graphicsLayer {
+        val p = revealElementProgress(provider(), index, count)
+        if (p <= 0f) {
+            alpha = 1f
+            translationY = 0f
+            renderEffect = null
+        } else {
+            val style = revealStyleOf(
+                p,
+                DRAWER_REVEAL_MAX_BLUR_DP.dp.toPx(),
+                DRAWER_REVEAL_DRIFT_DP.dp.toPx(),
+            )
+            alpha = style.alpha
+            translationY = style.driftY
+            renderEffect = cache.effect(style.blurPx, DRAWER_REVEAL_BLUR_STEP_DP.dp.toPx())
+        }
+    }
+}

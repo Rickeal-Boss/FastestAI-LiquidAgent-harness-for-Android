@@ -1,0 +1,109 @@
+package com.rickeal.liquidharness.core.design
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * [DrawerReveal] 纯逻辑判据（W130 / H 线）。
+ *
+ * 钉四件事（探路件 §七·1）：R1 错峰映射边界（p=0 全 0 / p=1 全 1 / index 越大越滞后 /
+ * 单调）、R2 样式映射边界（端点值 + 单调）、R3 零进度零成本语义（量化缓存：零半径
+ * 不挂 effect、同台阶复用实例）、R4 count=1 退化恒等。
+ *
+ * 不冒充的部分（如实）：graphicsLayer draw 阶段行为（逐帧现读闭包、renderEffect
+ * 挂载、嵌套玻璃无伪影）无 JVM 帧时钟不可测，由 merge 批真机判据 T1-T6 负责。
+ */
+class DrawerRevealTest {
+
+    /** R1：错峰映射边界 —— p=0 全段 0；p=1 全段 1（末段尾窗恰好贴满 1）。 */
+    @Test
+    fun revealElementProgressBoundaries() {
+        for (i in 0..2) {
+            assertEquals("p=0 must map every segment to 0 (index=$i)", 0f, revealElementProgress(0f, i, 3), 0f)
+            assertEquals("p=1 must map every segment to 1 (index=$i)", 1f, revealElementProgress(1f, i, 3), 1e-5f)
+        }
+        // 越界（拖拽过冲 / 负抖动）钳制到端点。
+        assertEquals(0f, revealElementProgress(-0.5f, 1, 3), 0f)
+        assertEquals(1f, revealElementProgress(1.5f, 2, 3), 1e-5f)
+    }
+
+    /** R1：index 越大越滞后（中段 0.5 处恰为半程）；对 reveal 单调。 */
+    @Test
+    fun revealElementProgressStaggerOrdering() {
+        val mid = revealElementProgress(0.5f, 1, 3)
+        assertEquals("middle segment sits at half progress when reveal=0.5", 0.5f, mid, 1e-5f)
+        assertTrue("index 0 must lead at reveal=0.5", revealElementProgress(0.5f, 0, 3) > mid)
+        assertTrue("index 2 must lag at reveal=0.5", revealElementProgress(0.5f, 2, 3) < mid)
+        var prev = -1f
+        var r = 0f
+        while (r <= 1f) {
+            val v = revealElementProgress(r, 1, 3)
+            assertTrue("must be monotone in reveal at r=$r", v >= prev)
+            prev = v
+            r += 0.05f
+        }
+    }
+
+    /** R2：样式映射边界 —— p=0 锐利原样、p=1 全隐（参数族上界）；各分量单调。 */
+    @Test
+    fun revealStyleOfEndpointsAndMonotone() {
+        val zero = revealStyleOf(0f, maxBlurPx = 27f, driftPx = 12f)
+        assertEquals(0f, zero.blurPx, 0f)
+        assertEquals(1f, zero.alpha, 0f)
+        assertEquals(0f, zero.driftY, 0f)
+        val full = revealStyleOf(1f, maxBlurPx = 27f, driftPx = 12f)
+        assertEquals(27f, full.blurPx, 0f)
+        assertEquals(DRAWER_REVEAL_ALPHA_FLOOR, full.alpha, 1e-5f)
+        assertEquals(12f, full.driftY, 0f)
+        // 越界钳制到端点。
+        assertEquals(1f, revealStyleOf(-1f, 27f, 12f).alpha, 0f)
+        assertEquals(27f, revealStyleOf(2f, 27f, 12f).blurPx, 0f)
+        // 单调：alpha 递减、模糊半径与下沉递增（跟手映射不做缓动）。
+        var prevAlpha = 2f
+        var prevBlur = -1f
+        var p = 0f
+        while (p <= 1f) {
+            val s = revealStyleOf(p, 27f, 12f)
+            assertTrue("alpha must be monotone decreasing at p=$p", s.alpha <= prevAlpha)
+            assertTrue("blur must be monotone increasing at p=$p", s.blurPx >= prevBlur)
+            prevAlpha = s.alpha
+            prevBlur = s.blurPx
+            p += 0.05f
+        }
+    }
+
+    /** R3：零进度零成本 + 量化缓存语义（同台阶复用实例、亚台阶归零不挂 effect）。 */
+    @Test
+    fun blurCacheZeroCostAndQuantization() {
+        val cache = DrawerRevealBlurCache()
+        // 零 / 负半径不挂 effect（renderEffect = null 的纯函数侧形态）。
+        assertNull("zero radius must not produce an effect", cache.effect(0f, stepPx = 1f))
+        assertNull("negative radius must not produce an effect", cache.effect(-1f, stepPx = 1f))
+        // 同一台阶级半径复用同一 RenderEffect 实例（RenderEffect 引用比较：
+        // 每帧新建同值实例会触发图层重建 —— 见 DrawerReveal KDoc 性能纪律 3）。
+        val a = cache.effect(6.3f, stepPx = 1f)
+        val b = cache.effect(6.4f, stepPx = 1f)
+        assertNotNull(a)
+        assertNotNull(b)
+        assertTrue("same stepped radius must reuse the same instance", a === b)
+        // 不同台阶构建新实例。
+        val c = cache.effect(8.6f, stepPx = 1f)
+        assertTrue("a different stepped radius must build a new instance", c !== a)
+        // 低于一个台阶的半径量化到 0 ⇒ 不挂 effect。
+        assertNull("sub-step radius must quantify to zero (no effect)", cache.effect(0.3f, stepPx = 1f))
+    }
+
+    /** R4：count=1 退化恒等（整条统一消隐、无错峰）；count<=0 同样退化。 */
+    @Test
+    fun singleSegmentIsIdentity() {
+        var r = 0f
+        while (r <= 1f) {
+            assertEquals("count=1 must be identity at r=$r", r.coerceIn(0f, 1f), revealElementProgress(r, 0, 1), 1e-5f)
+            r += 0.1f
+        }
+        assertEquals(0.5f, revealElementProgress(0.5f, 0, 0), 1e-5f)
+    }
+}
