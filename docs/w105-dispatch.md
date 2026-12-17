@@ -108,6 +108,8 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `49586030838` | Secret scan | `b4109556955f8409b536b51e4723f3136da27b32` | W128 收尾批 tip（同上） |
 | `49606308786` | Build | `0b07a27a1f078e35b66314c182c5a3b5b1e1b868` | W129 主批 tip（W129 收尾批同波补登记；分支① 含 evidence/raw/w129 ⇒ 双行；五 job 全 success——Unit tests / Lint baseline / Arch guard / Assemble Debug / Secret scan） |
 | `49606308973` | Secret scan | `0b07a27a1f078e35b66314c182c5a3b5b1e1b868` | W129 主批 tip（同上） |
+| `49607893405` | Build | `58a87f6717baaa44dff12f802aac6ac40318ec5b` | W129 收尾批 tip（W130 首笔补登；分支① 含 evidence/raw/w129 ⇒ 双行；五 job 全 success；本行 commit 即 W129 最终证据树，由 W130 index `prev_final_evidence_tree` 承接） |
+| `49607893680` | Secret scan | `58a87f6717baaa44dff12f802aac6ac40318ec5b` | W129 收尾批 tip（同上） |
 | `48262275497` | Build | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行） |
 | `48262275288` | Secret scan | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（同上） |
 | `48331472320` | Build | `8140b578c839f5cd41ad7b59618109f54d6dcc23` | W109 tip（W111 首笔补登记；分支① 含 evidence/raw/w109 ⇒ 双行） |
@@ -215,3 +217,5 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 【W124 补登 + 实取勘误】W123 终批 **真 tip** `dafdf3d` 双 run `49129371313`（Build，success）/ `49129371266`（Secret scan，success）由 W124 首笔补入本表（公开 API 实取 completed/success/push@`dafdf3dc`，`created` 2026-12-13T15:42:28Z）。【W124 同波补录】W124 主批 `a05e9da` 双 run `49147600515`（Build，failure——六 FAULT 证据纸锚）/ `49147600537`（Secret scan，success），`created` 2026-12-13T18:33:54Z；收尾批 `2cfb9fe` 双 run `49148587129`（Build，五 job 全 success）/ `49148587155`（Secret scan，success），`created` 2026-12-13T18:43:16Z；终批 `2d4cc3d`（纯 docs）仅 Secret 单行 `49148878285`（success），`created` 2026-12-13T18:45:57Z。**勘误（公开 API 实取对本波登记纠错）**：本波交付件曾把主批双 run 误记为 `49148587129`/`49148587155`（实为收尾批 `2cfb9fe` 的 run），本行按 API 实取纠正，红 run 不销不掩。W124 终批 `2d4cc3d` 即 W124 **最终证据树**，由 W125 index `prev_final_evidence_tree` 承接。
 
 【W125 补登】W125 主批 `eed99a5` Build `49279304846`（failure，三 FAULT 证据纸锚）+ 修复批 `8bb47f7` Build `49280417469`（failure）+ 修复批2 `deec4bb` Build `49280964590`（failure，三红链已如实登记 w105 前文口径）；**收尾批 `952014a` 双 run `49281575534`（Build，五 job 全 success）/ `49281575495`（Secret scan，success）**，公开 API 实取 completed/success/push@`952014a9`，`created` 2026-12-14T12:02:11Z。本行 commit 即 W125 **最终证据树**，由 W126 index `prev_final_evidence_tree` 承接。本波（W125）自身 tip run 由 W126 首笔补登记——**本行即该补登**（W126 波内落笔）。
+
+【W130 首笔补登】W129 收尾批 **真 tip** `58a87f6` 双 run `49607893405`（Build，五 job 全 success）/ `49607893680`（Secret scan）由 W130 首笔补入本表（公开 API 实取 completed/success/push@`58a87f67`，`created` 2026-12-15T17:52:49Z）；run 实取记录见 `evidence/raw/w130/index.md` §①。本行 commit 即 W129 **最终证据树**，由 W130 index `prev_final_evidence_tree` 承接。本波（W130）自身 tip run 由下一波首笔按契约㉒ 补登记。

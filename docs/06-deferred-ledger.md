@@ -2591,3 +2591,14 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**45851/46000（余 149）**；`fulltest` **1216/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2197）；APK **72007664** B；Python 单测 **203** 条；功能占比 **72.0%**。
 
 > **CI 实况（W129 主批首推即绿）**：主批 `0b07a27`（`49606308786` Build 五 job 全 success / `49606308973` Secret scan success，`created` 2026-12-15T17:45:13Z）；首推即绿（Unit tests 含 verify-manifests / @Test 对账 / number-reconcile / verify_spec_truth 与 Arch guard + Mutation selftest 全过）。收尾批 `code_tree` 回填本行主批 sha 并登记主批双 run；本波收尾批 tip run 由下一波首笔补登记（契约㉒）。
+
+### W130 段（2026-12-16）— UI 大改波合并（E/F/G/H 四线合并解冲突 + merge 订正 + 真机复验）
+
+> **波次定性**：用户字面「现在启动下一 UI大改波，对刚才的 E F G H 进行全面分析及合并解冲突、跑测试、修失败；老规矩进行本地功能 adb 调试（工作空间里编译工具），UI 可边视觉看边继续改准确；老规矩推仓库及 CI 构建」；老规矩本地编译 + 真机 adb 视觉行使 + 推送 CI。
+> **BASE = `58a87f6`（W129 收尾批 / 最终证据树）**；W129 收尾批双 run（Build `49607893405` / Secret `49607893680`）本波主批首笔补登 w105 §五。
+> **行数**：硬顶 **49999（第四次扩容，用户 2026-12-16 字面）**；本波相对 BASE 新增 +453 / 删除 −79 / 净增 +374，终态 **46225/49999（余 3774）**；app 1600/1600、core-design 9129/12600、core-design-liquid 4343/4400、core-overlay 725/900、feature-chat 3477/3520、feature-settings 3278/3500、core-chat-state 1417/1500。
+> **判据与证据（`evidence/raw/w130/`）**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；**46225/49999（余 3774）**；fulltest **1247/0/0/0**（EXPECTED_TESTS '1247' 同笔；+2）；selftest **52/52 PASS**（独占；BASE 克隆 + 工作树内容）；w55 22 认领持平；w46 三路 0（scanned=2231）；APK **71141056** B（`bbcec6c17ea47f1e9c77a52f0ad1e2a0837ed94b9e7bf27fd55ccb5dd8da108e`，装机逐字节一致）；Python 单测 **203** 条；功能占比 **242/453 = 53.4%** ⚠️；verify manifests=72 rows=952。
+> **merge 订正三处**：pop 双重取反（`AppNavHost` popEnter/popExit 删负号 + 源码形态判据）；点选切页坞误重开（`shouldAutoExpand` 增 `dockActive` 参 + 负控判据）；W114 历史纸 fixture 单行漂移同步（G10 描述 46000→49999，锁件纸不回改）。
+> **真机行使**：7 张裁切脱敏截图：选完即收、返回自动展开、前后态对、抽屉消隐中段/全开、设置页滚动态、24 帧转场联系表（端点副标题/端点管理行马赛克；端点管理页与编辑页未入仓）。
+> **未行使（如实）**：1:1 平移中段帧未捕到（设备端采样率慢于转场时长）；GlassTint 逐色相轮巡未做；对话生成与端点切换刷新链路未重跑；累计 ≥70% 口径 / 隐私历史重写 / 销账三件套 / A–E 核销等待字面。
+> **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**46225/49999（余 3774）**；`fulltest` **1247/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2231）；APK **71141056** B；Python 单测 **203** 条；功能占比 **53.4%**。

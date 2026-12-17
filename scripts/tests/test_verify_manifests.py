@@ -258,8 +258,18 @@ class SelftestPaperGuardTests(unittest.TestCase):
         # W115（外审 EXT-A P3-9 收口）：保留一条**真实纸**放行用例 —— W114 g6 纸
         # 是当前 CASES ∪ 控制白名单下的真实产物，⑦⑧ 双向断言下必须零 FAULT。
         # 注意 self.real_paper 指向 w112 缺陷纸（另有用例钉它必红），本用例专取 w114。
+        # W130-G 漂移同步（merge 订正）：全仓硬顶第四次扩容 46000→49999 同笔改写
+        # G10 CASE 描述（「主值仍是 46000」→「主值仍是 49999」），历史纸该行随之
+        # 漂移；锁件 w114 纸不回改，本用例把该单行同步为当前 CASES 描述后再验
+        # 全链 —— 其余 51 行仍为真实原文，⑦⑧ 双向断言强度不变。
         real_114 = os.path.join(self.root, "evidence", "raw", "w114", "g6_selftest_w114.txt")
-        faults = VM.check_selftest_paper(real_114, self.root)
+        with open(real_114, "r", encoding="utf-8") as f:
+            text = f.read()
+        drifted = "PASS  G10   冻结值对账：护栏条文写回 43500 必红（主值仍是 46000）"
+        current = "PASS  G10   冻结值对账：护栏条文写回 43500 必红（主值仍是 49999）"
+        self.assertIn(drifted, text, "W114 纸漂移行原文已变 —— 同步锚需随实况订正")
+        synced = self._write_tmp_paper(text.replace(drifted, current).splitlines())
+        faults = VM.check_selftest_paper(synced, self.root)
         self.assertEqual([], faults)
 
     def test_synthetic_duplicate_is_fault(self):

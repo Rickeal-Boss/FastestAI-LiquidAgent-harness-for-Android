@@ -120,6 +120,22 @@ class AppNavigationTest {
     }
 
     /**
+     * 返回方向判据（W130 merge 订正）：pop 的 initial/target 已是「被弹出页 → 归来页」，
+     * slideDirection 自身即反向；四处转场一律直接读 slideDirection，禁止再加负号
+     * （双重取反会让返回与推进同向左移，KDoc 写的「旧页右侧让出、新页从左回来」失效）。
+     */
+    @Test
+    fun popTransitionsReuseSlideDirectionWithoutDoubleNegation() {
+        val source = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt")
+        assertFalse("popEnter/popExit 不得再对 slideDirection 取负（双重取反 = 同向）", source.contains("-slideDirection("))
+        assertEquals(
+            "四处转场各读一次 slideDirection（pushEnter/pushExit/popEnter/popExit）",
+            4,
+            source.split("val dir = slideDirection(").size - 1,
+        )
+    }
+
+    /**
      * Gradle 单测工作目录 = 模块目录；IDE 里可能是仓库根 —— 两个候选都试
      * （同 GlassSplitStructureTest 的防 flaky 约定）。
      */

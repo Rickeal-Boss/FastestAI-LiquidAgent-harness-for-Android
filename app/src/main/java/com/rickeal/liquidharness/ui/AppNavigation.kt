@@ -166,34 +166,35 @@ internal const val PUSH_SLIDE_MS = 400
 /**
  * 页切换是否触发坞自动 blob 展开（W130/E R3，纯函数，判据 = DockAutoExpandTest）。
  *
- * 只有 Bottom 形态、坞仍收起、且页签**真的切换**（首组合 previous == next 不算）
- * 才展开；点选切页发生在坞展开态走「选完即收」契约、不由此处理（ⓓ4 选项 c）。
- * 本判据覆盖系统返回 / twoStageBack 等非点选换页，与 [twoStageBack] 同源（返回键 /
- * 系统手势语义）。
+ * Bottom 形态、坞收起且未处于展开/收起动画（`dockActive=false`）、页签真切换才展开
+ * （首组合 previous==next 不算）。点选切页走「选完即收」：onSelect 与 onExpandedChange(false)
+ * 同帧提交，`dockTarget` 已为 false 但 `dockActive` 仍为 true ⇒ 不重触发展开（W130 merge 订正）。
  */
 internal fun shouldAutoExpand(
     previous: TopDestination,
     next: TopDestination,
     placement: TabBarPlacement,
     dockTarget: Boolean,
-): Boolean = placement == TabBarPlacement.Bottom && !dockTarget && previous != next
+    dockActive: Boolean,
+): Boolean = placement == TabBarPlacement.Bottom && !dockTarget && !dockActive && previous != next
 
 /**
- * W130/E R3：页切换联动坞自动展开（效应壳；落本文件守 app 单文件 350 门——AppScaffold
- * 基线 338/350）。无独立状态：selected 由外壳派生，展开只写回 dockTarget（reduceMotion
- * 由 setExpanded 内 snapTo 兜底）。真前值追踪：首拍 previous == next（冷启守卫），
- * 之后 previous 恒为上一次 selected —— 写回固定初值会在「切回初值页」漏触发。
+ * W130/E R3：页切换联动坞自动展开（效应壳；落本文件守 app 单文件 350 门）。
+ * 无独立状态：selected 由外壳派生，展开只写回 dockTarget（reduceMotion 由 setExpanded 内
+ * snapTo 兜底）。真前值追踪：首拍 previous == next（冷启守卫），之后 previous 恒为上一次
+ * selected；`dockActive` 由外壳传 dockState.active，挡点选切页同帧 dockTarget=false 的误重开。
  */
 @Composable
 internal fun DockAutoExpandOnSwitch(
     selected: TopDestination,
     tabPlacement: TabBarPlacement,
     dockTarget: Boolean,
+    dockActive: Boolean,
     onExpand: () -> Unit,
 ) {
     var previousSelected by remember { mutableStateOf(selected) }
     LaunchedEffect(selected) {
-        if (shouldAutoExpand(previousSelected, selected, tabPlacement, dockTarget)) {
+        if (shouldAutoExpand(previousSelected, selected, tabPlacement, dockTarget, dockActive)) {
             onExpand()
         }
         previousSelected = selected

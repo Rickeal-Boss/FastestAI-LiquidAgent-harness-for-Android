@@ -104,8 +104,8 @@ internal fun AppScaffold(container: AppContainer) {
     LaunchedEffect(dockTarget) {
         dockState.setExpanded(dockTarget, glassCfg.reduceMotion)
     }
-    // W130/E：页切换且坞仍收起 ⇒ Bottom 自动 blob 展开；点选发生在坞展开态、走「选完即收」契约（ⓓ4 c）。
-    DockAutoExpandOnSwitch(selected, tabPlacement, dockTarget) { dockTarget = true }
+    // W130/E：页切换且坞仍收起 ⇒ Bottom 自动 blob 展开；dockState.active 挡点选切页同帧误重开（W130 merge 订正）。
+    DockAutoExpandOnSwitch(selected, tabPlacement, dockTarget, dockState.active) { dockTarget = true }
     // 覆盖层背景深度模糊：关掉「背景模糊」总闸时整体不挂 —— 它与玻璃背景模糊是
     // 同一类开销（全屏离屏录制 + 高斯模糊）。
     val overlayBlurEnabled = glassCfg.enableBackdropBlur

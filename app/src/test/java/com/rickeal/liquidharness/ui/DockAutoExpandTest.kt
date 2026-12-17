@@ -32,6 +32,7 @@ class DockAutoExpandTest {
                 TopDestination.CHAT,
                 TabBarPlacement.Bottom,
                 dockTarget = false,
+                dockActive = false,
             ),
         )
     }
@@ -47,6 +48,7 @@ class DockAutoExpandTest {
                     TopDestination.SETTINGS,
                     placement,
                     dockTarget = false,
+                    dockActive = false,
                 ),
             )
         }
@@ -62,6 +64,7 @@ class DockAutoExpandTest {
                 TopDestination.CHAT,
                 TabBarPlacement.Bottom,
                 dockTarget = false,
+                dockActive = false,
             ),
         )
     }
@@ -76,6 +79,23 @@ class DockAutoExpandTest {
                 TopDestination.SETTINGS,
                 TabBarPlacement.Bottom,
                 dockTarget = true,
+                dockActive = false,
+            ),
+        )
+    }
+
+    @Test
+    fun switchingWhileDockActiveNeverAutoExpands() {
+        // W130 merge 订正：点选切页同帧 dockTarget=false、dockState 仍在展开/收起中
+        // （dockActive=true）⇒ 不得重触发展开（否则「选完即收」被自动展开抵消）。
+        assertFalse(
+            "坞仍 active（点选切页同帧）⇒ 不得自动展开",
+            shouldAutoExpand(
+                TopDestination.CHAT,
+                TopDestination.SETTINGS,
+                TabBarPlacement.Bottom,
+                dockTarget = false,
+                dockActive = true,
             ),
         )
     }
@@ -90,6 +110,7 @@ class DockAutoExpandTest {
                 TopDestination.SETTINGS,
                 TabBarPlacement.Bottom,
                 dockTarget = false,
+                dockActive = false,
             ),
         )
         assertTrue(
@@ -99,6 +120,7 @@ class DockAutoExpandTest {
                 TopDestination.CHAT,
                 TabBarPlacement.Bottom,
                 dockTarget = false,
+                dockActive = false,
             ),
         )
     }
