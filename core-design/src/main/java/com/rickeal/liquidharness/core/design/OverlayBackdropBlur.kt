@@ -1,6 +1,8 @@
 package com.rickeal.liquidharness.core.design
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -19,10 +21,13 @@ import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.liquid.internal.recordLayer
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.ceil
@@ -249,7 +254,7 @@ private const val COVER_FROM_MAX = 0.35f
  * 交叉淡入只在 `p ∈ [0, coverFrom]` 内做，之后 `alpha = 1`、不再 `drawContent()`。
  * `coverFrom` 取「模糊半径正好等于缩略图**降采样自身**的软化量」的那个点：
  * 双线性放大 1/scale 倍的分辨率损失 ≈ `0.5/scale` 屏幕 px，取 2 倍作为"已可辨"的界，
- * 于是 `coverFrom = (1/scale) / radiusPx`。默认 19dp @3x、scale 0.237 ⇒ ≈0.074。
+ * 于是 `coverFrom = (1/scale) / radiusPx`。默认 20dp @3x = 60px、scale≈0.237 ⇒ ≈0.070。
  * 物理含义：**交叉淡入的两端（清晰 vs 该半径下的模糊）在视觉上已经等价**，
  * 所以切换点本身不可辨；半径调大时阈值自动变小（大半径下更早覆盖），
  * 半径调小时阈值自动变大（小半径下更晚覆盖），不需要按档位手调。
@@ -273,6 +278,44 @@ internal fun thumbnailCoverAlpha(p: Float, coverFrom: Float): Float {
     return t * t * (3f - 2f * t)
 }
 
+/**
+ * 顶栏条带的前景是否要在缩略图之上重绘（W132 / D 线修复点）。
+ *
+ * 根因：缩略图管线在 `cover == 1`（覆盖阈值之上）跳过 `drawContent()`，改画**激活瞬间
+ * 的静态首帧**。顶栏三段 `drawerReveal` 的 graphicsLayer 虽然每帧现读消隐进度，但
+ * 它们活在被跳过的子树里 —— 于是消隐被冻结在首帧，永远看不见。修复是覆盖分支之后
+ * 把「顶栏条带」那一小条 `drawContent()` 重画一次（[Modifier.overlayBackdropBlur] 内
+ * 的 clipRect 分支），让这条带内的 `drawerReveal` 按当前进度重绘。
+ *
+ * 三个判据各自堵一类回归（纯函数，JVM 可测，见 OverlayBlurMathTest）：
+ *  - [hasDrawerReveal]：宿主未下发抽屉消隐通道（无 provider）⇒ 原序零改动；
+ *  - [reveal]：`LocalDrawerRevealProgress` 闭包值（draw 阶段现读）。**> 0 才重绘** ——
+ *    这是区分「抽屉驱动」与「对话框/面板驱动」的关键：本 modifier 的 progress 取
+ *    `max(drawerBlurProgress, shellBlurProgress)`，抽屉没动而对话框弹出时 reveal==0，
+ *    若仍重绘顶栏就会把**清晰玻璃浮在糊背景上**（与「整背景一起糊」语义冲突的同型回归，
+ *    也是 W89 那 ~17ms/帧 优化要省的那次 drawContent）。真机上抽屉通道恒非 null，
+ *    只有本条件能在对话框场景精确关掉前景分支；
+ *  - [cover]：> 0 才重绘。`cover == 0` 时原路径 `if (cover < 1) drawContent()` 已经画过
+ *    顶栏，再补绘属重复绘制，违背「零进度零成本」纪律。
+ *
+ * 缺陷锚点：`cover == 1` 且 `reveal > 0` 时必须重绘（被冻结的正是这一刻）；任何把条件
+ * 写成 `cover < 1` 的实现都会让修复失效，首条断言必红。判据刻意**不钉具体 coverFrom
+ * 数值**（0.07 / 0.21 的阈值口径有设备争议），只钉「覆盖后仍重绘」的结构性事实。
+ */
+internal fun foregroundRepaintEnabled(
+    hasDrawerReveal: Boolean,
+    reveal: Float,
+    cover: Float,
+): Boolean = hasDrawerReveal && reveal > 0f && cover > 0f
+
+/**
+ * 顶栏重绘条带在 `topBarHeight` 与状态栏之外的纵向余量（dp）。
+ *
+ * 覆盖 `GlassTopBar` 的 `padding(vertical = 6.dp)`（上下各 6dp）与液体玻璃折射/阴影的
+ * 少量外溢。宁可多画几 dp（clipRect 内多画的仍是本节点子树，语义无损、只是条带略宽），
+ * 不可少画（少画会在条带底缘留一条没被消隐的清晰线）。
+ */
+private const val TOP_BAR_BAND_EXTRA_DP = 12f
 
 /**
  * [Modifier.overlayBackdropBlur] 的跨帧状态。draw block 的闭包随重组重建，
@@ -319,6 +362,16 @@ fun Modifier.overlayBackdropBlur(
     // 的 rememberLayerBackdrop 默认参数用法）。
     val thumbLayer = rememberGraphicsLayer()
     val cache = remember { ThumbPipelineCache() }
+    // W132 / D 线：组合期取抽屉消隐 provider 引用（被 remember 在 state 上，非逐帧值 ⇒
+    // 读引用不重组外壳）；真正的进度在 draw 阶段现读。顶栏条带高度同为静态量，组合期
+    // 现算一次，不在 draw 阶段反复求。状态栏高用 WindowInsets 现算，勿硬编码 px。
+    val revealProvider = LocalDrawerRevealProgress.current
+    val hasDrawerReveal = revealProvider != null
+    val density = LocalDensity.current
+    val statusBarPx = WindowInsets.statusBars.getTop(density)
+    val topBarBandPx = statusBarPx + with(density) {
+        (LocalGlassTokens.current.topBarHeight + TOP_BAR_BAND_EXTRA_DP.dp).toPx()
+    }
     return this.drawWithContent {
         val p = progress().coerceIn(0f, 1f)
         if (p <= 0f) {
@@ -389,6 +442,21 @@ fun Modifier.overlayBackdropBlur(
         if (cover > 0f) {
             withTransform({ scale(1f / scale, 1f / scale, Offset.Zero) }) {
                 drawLayer(thumbLayer)
+            }
+        }
+        // ── 顶栏条带前景重绘（W132 / D 线）───────────────────────────────────
+        // 缩略图盖在内容之上后，顶栏三段的 drawerReveal 仍活在被跳过的子树里、被冻结
+        // 在首帧。把顶栏那一条带**在缩略图之上**重画一次，drawerReveal 的 graphicsLayer
+        // 会在这次 drawContent() 里现读消隐进度 ⇒ 消隐重新可见。clipRect 把代价与副作用
+        // 限制在状态栏+顶栏那一条（对话框驱动时 reveal==0 关掉本分支，守 W89 全屏优化）。
+        // reveal 在 draw 阶段现读（progress() 同款纪律，不触发重组）；用它精确区分
+        // 「抽屉驱动」与「对话框/面板驱动」—— 后者不能把清晰顶栏画到糊背景上。
+        // 必须显式 this@drawWithContent.drawContent()：clipRect 的 lambda receiver 是
+        // DrawScope，隐式访问外层 ContentDrawScope 成员会编译失败（同 recordLayer 处口径）。
+        val reveal = revealProvider?.invoke() ?: 0f
+        if (foregroundRepaintEnabled(hasDrawerReveal, reveal, cover)) {
+            clipRect(left = 0f, top = 0f, right = size.width, bottom = topBarBandPx) {
+                this@drawWithContent.drawContent()
             }
         }
     }

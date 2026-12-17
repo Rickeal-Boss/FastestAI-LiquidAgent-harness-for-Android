@@ -323,7 +323,8 @@ env:
   # W132 柔光波（A 线 P0/P1）：+ GlassTintPairTest 2（fillAlpha 钉 0.88 + 旧容器色新规则负控）
   #   + GlassGlowTest 12（双层分档/色相/单调封顶/预算/静态禁用/渐变/空扫）
   #   + GlassLayerBudgetInflateTest 3（inflate 后预算判定回归锚）⇒ 1252 + 17 = 1269。
-  EXPECTED_TESTS: '1269'
+  # W132/D：+1 = OverlayBlurMathTest.cover满格后抽屉前景重绘不得关闭（顶栏消隐根因修复判据）⇒ 1269 + 1 = 1270。
+  EXPECTED_TESTS: '1270'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。
