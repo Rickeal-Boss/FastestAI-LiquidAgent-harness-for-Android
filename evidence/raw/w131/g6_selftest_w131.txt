@@ -6,6 +6,7 @@ at = 2026-12-17T08:22Z
 dirty = yes（工作树 = W131 未提交改动；head = BASE = index base）
 mode = 独占后台（1723s；期间零 gradle 并发、零 scripts 改动）
 cmd = TMPDIR=<workspace>/_scratch bash scripts/arch-guard-selftest.sh（BASE 535e83d 本地 clone + 工作树内容；48 条 CASES + 4 条循环外独立控制 = 52；独占跑 1723s，期间不改 scripts/**；纸 head == index base）
+note = selftest 52/52 PASS（1723s 独占串行；与 fulltest 绝不并发）。CASES 48 + 控制 4 计数口径冻结；工作树改动未触碰 scripts/**。
 ---
 arch-guard-selftest: head = 535e83da53d3235d33a07147f278aae4fa2bc865  at = 2026-12-17T07:45:27Z
 ================ arch-guard-selftest（48 个变异自证 case） ================

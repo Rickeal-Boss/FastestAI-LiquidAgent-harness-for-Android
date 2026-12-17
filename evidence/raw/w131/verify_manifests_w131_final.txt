@@ -1,13 +1,13 @@
-# verify-manifests 终态绿纸（W131 收尾批2 终态，随批）
+# verify-manifests 终态绿纸（W131 收尾批3 终态，随批）
 
 wave = w131
-head = aae6b89945042e4d492ecb97a1629842ac571f10
+head = 6a017f0f734aeb4023bb99c17fe3a3c762189406
 commit = pending（index code_tree=cf11b8a9f…；绿纸不受 paper-binding 约束，随批留痕）
 dirty = yes（工作树取证）
 cmd = python scripts/verify-manifests.py（无 flag，⑫ 在链）
-at = 2026-12-17T09:24Z
+at = 2026-12-17T09:30Z
 ---
-verify-manifests: head = aae6b89945042e4d492ecb97a1629842ac571f10  ts = 2026-12-17T09:24:48Z
+verify-manifests: head = 6a017f0f734aeb4023bb99c17fe3a3c762189406  ts = 2026-12-17T09:30:40Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

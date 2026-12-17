@@ -120,6 +120,8 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `50017411351` | Secret scan | `cf11b8a9f746fac751842ecf45bc071c12753b9b` | W131 订正批2 tip（同上） |
 | `50018993165` | Build | `aae6b89945042e4d492ecb97a1629842ac571f10` | W131 收尾批 tip（W131 收尾批2 同波补登记；分支① 含 evidence/raw/w131 ⇒ 双行；**Build failure** —— 绿纸缺 `at` 行 + g6 纸缺 `commit` 身份行（⑩/⑩″ 在 code_tree 回填后首次全量行使）；红 run 如实登记，两行随收尾批2 按 ⑯-d 身份行白名单补齐） |
 | `50018993233` | Secret scan | `aae6b89945042e4d492ecb97a1629842ac571f10` | W131 收尾批 tip（同上，success） |
+| `50020266337` | Build | `6a017f0f734aeb4023bb99c17fe3a3c762189406` | W131 收尾批2 tip（W131 收尾批3 同波补登记；分支① 含 evidence/raw/w131 ⇒ 双行；**Build failure** —— ⑩ attest 纸锚：g6 纸缺 `selftest <p>/<t> PASS` 摘要行（PAPER_SUMMARY_RE 首次全量行使）；红 run 如实登记，note 行随收尾批3 追加） |
+| `50020266426` | Secret scan | `6a017f0f734aeb4023bb99c17fe3a3c762189406` | W131 收尾批2 tip（同上，success） |
 | `48262275497` | Build | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行） |
 | `48262275288` | Secret scan | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（同上） |
 | `48331472320` | Build | `8140b578c839f5cd41ad7b59618109f54d6dcc23` | W109 tip（W111 首笔补登记；分支① 含 evidence/raw/w109 ⇒ 双行） |
@@ -238,4 +240,6 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 
 【W131 收尾批同波补录】W131 订正批2 `cf11b8a` 双 run `50017411337`（Build，五 job 全 success——Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan）/ `50017411351`（Secret scan）由本波收尾批同波补入本表（公开 API 实取 completed/success/push@`cf11b8a9`，`created` 2026-12-17T09:09:28Z）。本行 commit 即 W131 **唯一 Build 绿提交**（W123 先例口径：代码树锚 = 本波唯一 Build 绿提交），由本波 index `code_tree` 回填。
 
-【W131 收尾批2 同波补录】W131 收尾批 `aae6b89` 双 run `50018993165`（Build，failure——绿纸缺 `at` 行 + g6 纸缺 `commit` 身份行，⑩/⑩″ 在 code_tree 回填后首次全量行使）/ `50018993233`（Secret scan，success），公开 API 实取 created 2026-12-17T09:18:15Z；红 run 不销不掩。两处纸面缺行由收尾批2 按 ⑯-d 身份行白名单补齐（g6 `commit =` 回填 / 绿纸 `at =` `cmd =` 补齐）。本波末批 tip run 由下一波首笔按契约㉒ 补登记。
+【W131 收尾批2 同波补录】W131 收尾批 `aae6b89` 双 run `50018993165`（Build，failure——绿纸缺 `at` 行 + g6 纸缺 `commit` 身份行，⑩/⑩″ 在 code_tree 回填后首次全量行使）/ `50018993233`（Secret scan，success），公开 API 实取 created 2026-12-17T09:18:15Z；红 run 不销不掩。两处纸面缺行由收尾批2 按 ⑯-d 身份行白名单补齐（g6 `commit =` 回填 / 绿纸 `at =` `cmd =` 补齐）。
+
+【W131 收尾批3 同波补录】W131 收尾批2 `6a017f0` 双 run `50020266337`（Build，failure——⑩ attest 纸锚：g6 纸缺 `selftest <p>/<t> PASS` 摘要行）/ `50020266426`（Secret scan，success），公开 API 实取 created 2026-12-17T09:25:23Z；红 run 不销不掩。note 摘要行随收尾批3 追加（同值去重口径，与 numbers.json 源不冲突）。本波末批 tip run 由下一波首笔按契约㉒ 补登记。
