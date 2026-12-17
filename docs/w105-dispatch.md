@@ -112,6 +112,8 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `49607893680` | Secret scan | `58a87f6717baaa44dff12f802aac6ac40318ec5b` | W129 收尾批 tip（同上） |
 | `49973700319` | Build | `0c4793cd6227a1977abeb73b6ae3b68d39433f9f` | W130 主批 tip（W130 收尾批同波补登记；分支① 含 evidence/raw/w130 ⇒ 双行；五 job 全 success——Unit tests / Lint baseline / Arch guard / Assemble Debug / Secret scan，首推即绿） |
 | `49973700347` | Secret scan | `0c4793cd6227a1977abeb73b6ae3b68d39433f9f` | W130 主批 tip（同上） |
+| `49974814058` | Build | `535e83da53d3235d33a07147f278aae4fa2bc865` | W130 收尾批 tip（W131 首笔补登；分支① 含 evidence/raw/w130 ⇒ 双行；五 job 全 success；本行 commit 即 W130 最终证据树，由 W131 index `prev_final_evidence_tree` 承接） |
+| `49974814063` | Secret scan | `535e83da53d3235d33a07147f278aae4fa2bc865` | W130 收尾批 tip（同上） |
 | `48262275497` | Build | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行） |
 | `48262275288` | Secret scan | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（同上） |
 | `48331472320` | Build | `8140b578c839f5cd41ad7b59618109f54d6dcc23` | W109 tip（W111 首笔补登记；分支① 含 evidence/raw/w109 ⇒ 双行） |
@@ -223,3 +225,5 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 【W130 首笔补登】W129 收尾批 **真 tip** `58a87f6` 双 run `49607893405`（Build，五 job 全 success）/ `49607893680`（Secret scan）由 W130 首笔补入本表（公开 API 实取 completed/success/push@`58a87f67`，`created` 2026-12-15T17:52:49Z）；run 实取记录见 `evidence/raw/w130/index.md` §①。本行 commit 即 W129 **最终证据树**，由 W130 index `prev_final_evidence_tree` 承接。本波（W130）自身 tip run 由下一波首笔按契约㉒ 补登记。
 
 【W130 同波补录】W130 主批 `0c4793c` 双 run `49973700319`（Build，五 job 全 success——Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan，首推即绿）/`49973700347`（Secret scan）由本波收尾批同波补入本表（公开 API 实取 completed/success/push@`0c4793cd`，`created` 2026-12-17T04:11:39Z；主批含 evidence/raw/w130 ⇒ Build+Secret 双行）。本波收尾批 tip run 由下一波首笔补登记。
+
+【W131 首笔补登】W130 收尾批 **真 tip** `535e83d` 双 run `49974814058`（Build，五 job 全 success）/ `49974814063`（Secret scan）由 W131 首笔补入本表（公开 API 实取 completed/success/push@`535e83da`，`created` 2026-12-17T04:19:54Z）；run 实取记录见 `evidence/raw/w131/index.md` §①。本行 commit 即 W130 **最终证据树**，由 W131 index `prev_final_evidence_tree` 承接。本波（W131）自身 tip run 由下一波首笔按契约㉒ 补登记。
