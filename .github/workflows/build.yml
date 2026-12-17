@@ -320,7 +320,8 @@ env:
   #   + DrawerRevealTest.revealElementProgressCountNineBoundaryIsHonest（count≥9 边界，P3）
   #   + DockAutoExpandTest 2（backFromSettingsExpandsDockExplicitly + 接线形态钉，P2）
   #   + AppNavigationTest.popOffsetsMirrorPushForSameRoutePair（pop 方向符号行为，P3）⇒ 1247 + 5 = 1252。
-  EXPECTED_TESTS: '1252'
+  # W132/D：+1 = OverlayBlurMathTest.cover满格后抽屉前景重绘不得关闭（顶栏消隐根因修复判据）⇒ 1252 + 1 = 1253。
+  EXPECTED_TESTS: '1253'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。

@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.core.design
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -30,10 +31,12 @@ class OverlayBlurMathTest {
     @Test
     fun `覆盖阈值按 1-s`() {
         // 推导：(1/scale)/radiusPx 夹在 [0.03, 0.35]。
-        // 真机默认档：scale≈0.237（1080px 宽 / 256px 缩略图）、19dp@3x = 57px
-        // ⇒ (1/0.237)/57 ≈ 0.074 —— 即"交叉淡入只占前 7.4% 的进度"。
-        val v = coverThresholdOf(0.237f, 57f)
-        assertEquals(0.074f, v, 0.004f)
+        // 默认档：scale = 256/1080 ≈ 0.237（256px 缩略图 / 1080px 物理宽）、
+        // radius = 20dp × 3 = 60px（GlassConfig.overlayBlurRadius 默认 20f）
+        // ⇒ (1/0.237)/60 ≈ 0.070 —— 即"交叉淡入只占前 ~7% 的进度"。
+        // 旧注释写 19dp/57px/7.4% 是过时值，一并订正。
+        val v = coverThresholdOf(0.237f, 60f)
+        assertEquals(0.070f, v, 0.004f)
     }
 
     @Test
@@ -78,5 +81,20 @@ class OverlayBlurMathTest {
         // coverFrom ≤ 0 属退化输入（半径 0 的档位）：不能除零成 NaN。
         assertEquals(1f, thumbnailCoverAlpha(0.5f, 0f))
         assertEquals(1f, thumbnailCoverAlpha(0.5f, -1f))
+    }
+
+    // ── foregroundRepaintEnabled（W132 / D 线顶栏消隐修复）──────────────────
+
+    @Test
+    fun `cover满格后抽屉前景重绘不得关闭`() {
+        // 根因锚点：cover==1 时真实内容被缩略图跳过、顶栏被冻结在首帧 —— 这正是必须
+        // 重绘的时刻。把实现改成 reveal>0 && cover < 1（缺陷版）⇒ 本断言立刻红。
+        assertTrue(foregroundRepaintEnabled(true, 1f, 1f))
+        // cover=0：原路径 if(cover<1) drawContent() 已经画过顶栏，补绘属重复绘制（零成本纪律）。
+        assertFalse(foregroundRepaintEnabled(true, 1f, 0f))
+        // 无 provider（单测 / preview）：原序零改动。
+        assertFalse(foregroundRepaintEnabled(false, 1f, 1f))
+        // reveal=0：对话框/面板驱动（抽屉没动）—— 不能把清晰顶栏画到糊背景上，守 W89。
+        assertFalse(foregroundRepaintEnabled(true, 0f, 1f))
     }
 }
