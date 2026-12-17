@@ -1,5 +1,9 @@
 package com.rickeal.liquidharness.feature.chat
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.agent.context.SwitchAction
@@ -44,7 +49,8 @@ import kotlinx.coroutines.launch
 
 /**
  * 模型端点抽屉（W126 批B / ①，两段式）：一段端点列表（切换走 W7 守卫：BLOCKED 上屏原因、
- * 其余二次确认）；二段模型配置（思考强度只读 + 上下文档位走同一守卫）。
+ * 其余二次确认）+ 内联可展开的上下文档位行（W134/A′）+ 模型配置入口；二段仅思考强度只读
+ * （档位平铺已下沉到一段内联行）。
  * 写盘后回调 [onEndpointChanged] 通知宿主刷新 ChatViewModel（W128 修复 P1-1）。
  * @param onOpenSettings 跳设置页（端点编辑 / 思考档位的完整入口）。
  */
@@ -182,6 +188,9 @@ private fun EndpointSheetPanel(
     ) {
         Column {
             if (section == SECTION_ENDPOINTS) {
+                // W134/A′：上下文档位行内联展开（收起 = 标题 + 当前值 + 箭头；展开 = 同面板
+                // 撑开档位行 + ✓，下方内容被推下），展开态由本段自管。
+                var capExpanded by remember { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (endpoint in endpoints) {
                         EndpointRow(
@@ -190,13 +199,17 @@ private fun EndpointSheetPanel(
                             onClick = { onPick(endpoint) },
                         )
                     }
+                    CapExpandRow(
+                        cap = cap,
+                        expanded = capExpanded,
+                        onToggle = { capExpanded = !capExpanded },
+                        onPick = onPickCap,
+                    )
                     ConfigEntryRow(onOpen = { onSection(SECTION_CONFIG) })
                 }
             } else {
                 ConfigSection(
                     endpoint = endpoints.firstOrNull { it.id == activeId },
-                    cap = cap,
-                    onPickCap = onPickCap,
                 )
             }
             blockedReason?.let {
@@ -305,12 +318,99 @@ private fun ConfigEntryRow(onOpen: () -> Unit) {
     }
 }
 
-/** 二段：思考强度（只读 / 置灰）+ 上下文档位（可切换，走 W7 守卫后写 DataStore）。 */
+/**
+ * 一段的内联上下文档位行（W134/A′，视频范式）：
+ * 收起 = 标题 + 当前值副标题 + 右箭头；点开 = 同面板向下撑开 6 档位行（✓ 选中、
+ * 下方内容被推下、箭头 −90° 旋转向上），收起反向；选档后不收（✓ 即时移动）。
+ * 选档逻辑原样走 onPickCap（W7 守卫 → 二次确认 → writeCap）。
+ */
+@Composable
+private fun CapExpandRow(
+    cap: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onPick: (Int) -> Unit,
+) {
+    val colors = LocalGlassColors.current
+    val arrow by animateFloatAsState(
+        targetValue = if (expanded) -90f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "capArrow",
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 4.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.endpoint_sheet_cap_title),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onGlass,
+                )
+                Text(
+                    text = capLabel(cap),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onGlassMuted,
+                )
+            }
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = colors.onGlassMuted,
+                modifier = Modifier.graphicsLayer { rotationZ = arrow },
+            )
+        }
+        if (expanded) {
+            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                for (value in CAP_PRESETS) {
+                    val label = capLabel(value)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(value) }
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onGlass,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (value == cap) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = colors.accent,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 二段：思考强度只读（上下文档位平铺已移至一段内联行，W134/A′）。 */
 @Composable
 private fun ConfigSection(
     endpoint: RemoteEndpoint?,
-    cap: Int,
-    onPickCap: (Int) -> Unit,
 ) {
     val colors = LocalGlassColors.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -332,36 +432,6 @@ private fun ConfigSection(
             style = MaterialTheme.typography.bodySmall,
             color = if (supportsThinking) colors.onGlass else colors.onGlassSubtle,
         )
-        Text(
-            text = stringResource(R.string.endpoint_sheet_cap_title),
-            style = MaterialTheme.typography.labelLarge,
-            color = colors.onGlassMuted,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        for (value in CAP_PRESETS) {
-            val label = capLabel(value)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onPickCap(value) }
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onGlass,
-                    modifier = Modifier.weight(1f),
-                )
-                if (value == cap) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = colors.accent,
-                    )
-                }
-            }
-        }
     }
 }
 

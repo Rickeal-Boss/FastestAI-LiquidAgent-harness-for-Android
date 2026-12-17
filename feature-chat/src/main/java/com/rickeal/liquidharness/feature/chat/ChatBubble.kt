@@ -43,13 +43,8 @@ import com.rickeal.liquidharness.core.model.checkJsonFormat
 import com.rickeal.liquidharness.core.chat.ChatBubble
 
 /**
- * 一条气泡。
- *
- * 模型气泡上方先铺它自己产出的工具轨迹（[ChatBubble.traces]），再铺正文 ——
- * 旧仓 `MessageRow` 的同一顺序：先看「它做了什么」，再看「它说了什么」。
- *
- * 用户气泡与模型气泡都走 [GlassBubble]：材质、强调色、附件条、流式光标都由它统一
- * 提供，本文件只负责「哪一种角色该带什么附加物」。
+ * 一条气泡。模型气泡上方先铺它自己产出的工具轨迹（[ChatBubble.traces]），再铺正文
+ * —— 旧仓 `MessageRow` 的同一顺序：先看「它做了什么」，再看「它说了什么」。
  */
 @Composable
 internal fun ChatBubbleRow(
@@ -177,11 +172,9 @@ private fun ModelBubble(
 }
 
 /**
- * 气泡下方的轻量文字操作键（复制类）。
- *
- * 刻意不做玻璃控件：视觉层级明显低于气泡本体 —— 操作是附属能力，不是内容。
- * 触控热区 ≥48dp（本仓最小触控目标纪律）：`heightIn(min = 48.dp)` 挂在可点击的
- * Box 上，**可点击区域就是 48dp 热区**，不是视觉大小。
+ * 气泡下方的轻量文字操作键（复制类）。刻意不做玻璃控件：视觉层级明显低于气泡本体
+ * —— 操作是附属能力，不是内容。触控热区 ≥48dp：`heightIn(min = 48.dp)` 挂在可点击
+ * 的 Box 上，**可点击区域就是 48dp 热区**，不是视觉大小。
  */
 @Composable
 private fun BubbleCopyAction(
@@ -217,12 +210,7 @@ private fun BubbleCopyAction(
     }
 }
 
-/**
- * 复制到剪贴板。
- *
- * 用平台 `ClipboardManager` 而不是 Compose 的 `LocalClipboardManager`：
- * 后者在新版 Compose 里已改挂起式 `LocalClipboard`，直接用平台 API 少一层版本耦合。
- */
+/** 复制到剪贴板。用平台 `ClipboardManager` 而不是 Compose 的 `LocalClipboardManager`：后者在新版 Compose 里已改挂起式 `LocalClipboard`，直接用平台 API 少一层版本耦合。 */
 private fun copyToClipboard(context: Context, text: String) {
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     manager.setPrimaryClip(ClipData.newPlainText("", text))

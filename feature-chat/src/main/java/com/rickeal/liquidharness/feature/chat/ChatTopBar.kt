@@ -33,6 +33,7 @@ import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.design.liquidGlass
+import com.rickeal.liquidharness.core.design.liquidTriggerFx
 import com.rickeal.liquidharness.core.design.popup.LiquidPopup
 
 /**
@@ -143,12 +144,16 @@ private fun ChatOverflowMenu(
             contentDescription = stringResource(R.string.chat_more_actions),
             onClick = { expanded = true },
             contentColor = colors.onGlassMuted,
-            modifier = Modifier.onGloballyPositioned { coords ->
-                val bounds = coords.boundsInWindow()
-                val loc = IntArray(2)
-                view.getLocationOnScreen(loc)
-                anchor = Offset(loc[0] + bounds.right, loc[1] + bounds.bottom)
-            },
+            modifier = Modifier
+                .onGloballyPositioned { coords ->
+                    val bounds = coords.boundsInWindow()
+                    val loc = IntArray(2)
+                    view.getLocationOnScreen(loc)
+                    anchor = Offset(loc[0] + bounds.right, loc[1] + bounds.bottom)
+                }
+                // W134/C1：开合弹窗时触发钮「渐变+位移+放大」反馈；graphicsLayer 不改
+                // 布局边界 ⇒ 上方锚点实测不受形变影响。
+                .liquidTriggerFx(active = expanded),
         )
         LiquidPopup(
             visible = expanded,

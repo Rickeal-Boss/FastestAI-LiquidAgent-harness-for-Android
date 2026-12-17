@@ -214,9 +214,8 @@ private fun ChatVeiledMessageList(
 
 /**
  * 内容录制层是否仍在玻璃图层预算内（W126 批E 起 internal：判据 [VeilBudgetAllowsTest] 直测）。
- *
- * 镜像自 `core-design-liquid` 的 `GlassLayerBudget`（4096 / 4_000_000L；internal 不可跨模块且该模块
- * 余量见底）⇒ 两处数值手工同源。**唯一刻意偏离**：零/未知尺寸返回 **false** —— 首帧宁可不画。
+ * 镜像自 `core-design-liquid` 的 `GlassLayerBudget`（4096 / 4_000_000L；internal 不可跨模块且
+ * 该模块余量见底）⇒ 两处数值手工同源。**唯一刻意偏离**：零/未知尺寸返回 **false**。
  */
 internal fun veilBudgetAllows(size: IntSize): Boolean {
     if (size.width <= 0 || size.height <= 0) return false

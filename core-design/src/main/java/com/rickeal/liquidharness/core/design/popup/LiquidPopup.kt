@@ -103,6 +103,18 @@ object LiquidPopupProgress {
         return IntOffset(x = x.roundToInt(), y = (anchorY + gapPx).roundToInt())
     }
 
+    /** 入场位移量（dp）：面板自触发钮方向「落下」，与 scale 同源弹簧、收回反向（W134/C2）。 */
+    const val ENTRY_DRIFT_DP: Float = 8f
+
+    /**
+     * 入场位移（px）：scale 从 [SCALE_FLOOR] → 1 时 driftPx → 0（与两轴弹簧同源、
+     * 同函数族，供 JVM 判据钉端点/单调）。
+     */
+    fun entryTranslationY(scale: Float, driftPx: Float): Float {
+        val t = ((scale - SCALE_FLOOR) / (1f - SCALE_FLOOR)).coerceIn(0f, 1f)
+        return driftPx * (1f - t)
+    }
+
     /** 内容 alpha：两轴最小 scale 从 [CONTENT_ALPHA_START] 到 1f 的 smoothstep（端点斜率 0）。 */
     fun contentAlpha(scale: Float): Float {
         val t = ((scale - CONTENT_ALPHA_START) / (1f - CONTENT_ALPHA_START)).coerceIn(0f, 1f)
@@ -262,11 +274,11 @@ private fun LiquidPopupContent(
             popupOffset
         }
         val resolvedAlignment = if (placeAtAnchor) Alignment.TopEnd else alignment
-        // 全屏透明层：点面板外 = 收起（占住点击，防止穿透到底下内容）；轻量 scrim 压暗底层。
+        // 全屏透明层：点面板外 = 收起（占住点击，防止穿透到底下内容）。
+        // W134/B1：不再压暗底层 —— scrim 已删（层级感由面板实底 + 自带阴影承担）。
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(colors.glassShadow.copy(alpha = 0.28f))
                 .onGloballyPositioned { coords ->
                     rootSize = coords.size
                     val loc = IntArray(2)
@@ -294,6 +306,10 @@ private fun LiquidPopupContent(
                         transformOrigin = origin
                         scaleX = scaleXAnim.value
                         scaleY = scaleYAnim.value
+                        // W134/C2：入场位移轴（与 scale 同源弹簧）——自触发钮方向落下 8dp → 0。
+                        translationY = LiquidPopupProgress.entryTranslationY(
+                            scale, LiquidPopupProgress.ENTRY_DRIFT_DP.dp.toPx(),
+                        )
                         // 收回「落到按钮块再淡出」：到下限时面板已全透明。
                         alpha = LiquidPopupProgress.panelAlpha(scale)
                     },
