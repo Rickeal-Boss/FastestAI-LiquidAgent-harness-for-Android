@@ -32,14 +32,11 @@ import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.PendingApproval
 
 /**
- * 宿主级状态信息区（自上而下）：工具授权 > 错误 > 终止原因小字。
- *
- * 都是**非模态**卡片：run 不被弹窗打断，但「现在发生了什么 / 需要你做什么」永远可见。
- * 卡片间距走 `tokens.cardGap`（列表节奏），不用 `gapSm` —— 后者在别处大量用于卡内行距。
- *
- * 刻意**没有**重试按钮：旧仓的重试要先把历史剪到最后一条 user 消息再重发
- * （避免历史里留下两条连续 USER 消息），这条历史改写能力本仓 ViewModel 还没有。
- * 留一个点了没反应的键比没有这个键更糟。
+ * 宿主级状态信息区（自上而下）：工具授权 > 错误 > 终止原因小字。都是**非模态**卡片：
+ * run 不被弹窗打断，但「现在发生了什么 / 需要你做什么」永远可见。卡片间距走
+ * `tokens.cardGap`（列表节奏）。刻意**没有**重试按钮：旧仓的重试要先把历史剪到最后一条
+ * user 消息再重发，这条历史改写能力本仓 ViewModel 还没有。留一个点了没反应的键比
+ * 没有这个键更糟。
  */
 @Composable
 internal fun ChatStatusColumn(
@@ -173,11 +170,9 @@ private fun ApprovalCard(
 }
 
 /**
- * 错误卡。
- *
- * 不设 `maxLines`：失败原因可能很长（含原始异常），截断成一行会让用户彻底看不懂。
- * ASCII 错误码（[NO_ENDPOINT] / [MANUAL_COMPRESS_NOOP] / [RUN_SETUP_FAILED]）上屏前换成完整句子
- * （守卫 G16 的同一纪律：Kotlin 里不留中文，文案全在 `strings.xml`）。
+ * 错误卡。不设 `maxLines`：失败原因可能很长（含原始异常），截断成一行会让用户彻底看不懂。
+ * ASCII 错误码（[NO_ENDPOINT] / [MANUAL_COMPRESS_NOOP] / [RUN_SETUP_FAILED]）上屏前换成
+ * 完整句子（守卫 G16 的同一纪律）。
  */
 @Composable
 private fun ErrorCard(message: String, onDismiss: () -> Unit) {
@@ -218,11 +213,9 @@ private fun ErrorCard(message: String, onDismiss: () -> Unit) {
 }
 
 /**
- * 终止原因 → 一行小字（旧仓 Wave 31 流2 的同一口径）。
- *
- * 只对「用户需要知道、且当前有表达力」的三档渲染；`ModelStopped` / `Interrupted`
- * 与 null 返回 null = **不渲染任何东西**（正常结束路径零 UI 变化）。
- * `when` 带 `else`：枚举将来加值时不崩、不渲染。
+ * 终止原因 → 一行小字（旧仓 Wave 31 流2 的同一口径）。只对「用户需要知道、且当前
+ * 有表达力」的三档渲染；`ModelStopped` / `Interrupted` 与 null 返回 null = **不渲染任何
+ * 东西**（正常结束路径零 UI 变化）。`when` 带 `else`：枚举将来加值时不崩、不渲染。
  */
 private fun terminationHintOf(reason: TerminationReason?): Int? = when (reason) {
     TerminationReason.BreakerTripped -> R.string.chat_termination_breaker

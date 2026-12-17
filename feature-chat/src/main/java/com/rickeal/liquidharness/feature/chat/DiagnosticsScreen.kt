@@ -47,11 +47,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 诊断导出页状态。
- *
- * [exported] 是一次性交接：VM 只负责**写固定名产物**（IO），分享动作留在 Composable
- * （需要 Activity Context 才能起 chooser）。消费后由 [DiagnosticsViewModel.consumeExported]
- * 清空，避免重组时重复弹分享面板。
+ * 诊断导出页状态。[exported] 是一次性交接：VM 只负责**写固定名产物**（IO），分享动作
+ * 留在 Composable（需要 Activity Context 才能起 chooser）。消费后由
+ * [DiagnosticsViewModel.consumeExported] 清空，避免重组时重复弹分享面板。
  */
 data class DiagnosticsUiState(
     val loading: Boolean = true,
@@ -60,11 +58,9 @@ data class DiagnosticsUiState(
     val exporting: Boolean = false,
     val exported: File? = null,
     /**
-     * W100：写盘失败的**可观测态**。
-     *
-     * 此前 `DiagnosticsExporter.write()` 返回 null（目录建不出 / 磁盘满 / 权限）时只把
-     * `exporting` 置回 false —— 不弹分享、也没有任何提示，用户点完「导出」像什么都没发生。
-     * 写失败必须上屏（[DiagnosticsViewModel.consumeExportFailed] 消费，Toast 一次性）。
+     * W100：写盘失败的**可观测态**。此前 `DiagnosticsExporter.write()` 返回 null（目录建不出 /
+     * 磁盘满 / 权限）时只把 `exporting` 置回 false —— 不弹分享、也没任何提示，用户点完
+     * 「导出」像什么都没发生。写失败必须上屏（[DiagnosticsViewModel.consumeExportFailed] 消费）。
      */
     val exportFailed: Boolean = false,
 ) {

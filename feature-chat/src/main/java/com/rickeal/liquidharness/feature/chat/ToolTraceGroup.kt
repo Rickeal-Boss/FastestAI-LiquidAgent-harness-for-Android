@@ -32,13 +32,9 @@ import com.rickeal.liquidharness.core.chat.ToolTrace
 import com.rickeal.liquidharness.core.chat.ToolTraceStatus
 
 /**
- * 工具过程折叠组。
- *
- * 分组规则（[toGroups]）：RUNNING 与 FAILED **永不折叠**（当前活动与错误必须醒目独立）；
- * 连续 ≥ [MIN_GROUP_SIZE] 条已完结（OK / SKIPPED）折叠为一组。
- * 组 id = 首成员 trace.id（稳定：后续成员追加不换 id，展开状态不丢）。
- *
- * 纯 UI 层：`toolTraces` 仍是唯一数据源，内核零改动。
+ * 工具过程折叠组。分组规则（[toGroups]）：RUNNING 与 FAILED **永不折叠**（当前活动
+ * 与错误必须醒目独立）；连续 ≥ [MIN_GROUP_SIZE] 条已完结（OK / SKIPPED）折叠为一组。
+ * 组 id = 首成员 trace.id（稳定：后续成员追加不换 id，展开状态不丢）。纯 UI 层。
  */
 @Immutable
 data class ToolTraceGroup(
@@ -60,11 +56,8 @@ internal sealed interface ToolTraceOrGroup {
 }
 
 /**
- * 把流式区轨迹折叠成渲染序列：可折叠组与必须独立展示的轨迹交错排列。
- * 组内顺序保持原序；RUNNING / FAILED 截断分组（它们前后的完结段各自成组）。
- *
- * 纯函数（无 Compose、无资源读取），组标题的本地化在 [ChatTraceGroupCard] 里做 ——
- * 否则这个函数就得是 `@Composable`，单测也就没了。
+ * 把流式区轨迹折叠成渲染序列：组内顺序保持原序；RUNNING / FAILED 截断分组。
+ * 纯函数（无 Compose、无资源读取），组标题的本地化在 [ChatTraceGroupCard] 里做。
  */
 internal fun List<ToolTrace>.toGroups(): List<ToolTraceOrGroup> {
     val out = ArrayList<ToolTraceOrGroup>()
