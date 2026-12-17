@@ -1,6 +1,7 @@
 # g6 — arch-guard-selftest（W131；52 变异自证 case 全绿）
 wave = w131
 head = 535e83da53d3235d33a07147f278aae4fa2bc865
+commit = cf11b8a9f746fac751842ecf45bc071c12753b9b
 at = 2026-12-17T08:22Z
 dirty = yes（工作树 = W131 未提交改动；head = BASE = index base）
 mode = 独占后台（1723s；期间零 gradle 并发、零 scripts 改动）

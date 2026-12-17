@@ -18,8 +18,11 @@ prev_final_evidence_tree = 535e83da53d3235d33a07147f278aae4fa2bc865
   双 run（`50015877559` Build failure——`RUN_ID_RE` 4 字头正则不认 5 字头新代 run id / 
   `50015878131` Secret scan success，`created` 2026-12-17T09:00:51Z）；订正批2 `cf11b8a` 双 run
   （`50017411337` Build 五 job 全 success / `50017411351` Secret scan success，
-  `created` 2026-12-17T09:09:28Z）——**本波唯一 Build 绿提交 = 代码树锚**；红 run 如实登记
-  w105 §五 不销不掩，本波收尾批 tip run 由 W132 首笔按契约㉒ 补登记。
+  `created` 2026-12-17T09:09:28Z）——**本波唯一 Build 绿提交 = 代码树锚**；收尾批 `aae6b89`
+  双 run（`50018993165` Build failure——绿纸缺 `at` 行 + g6 纸缺 `commit` 身份行 /
+  `50018993233` Secret scan success，`created` 2026-12-17T09:18:15Z）；红 run 如实登记
+  w105 §五 不销不掩，纸面缺行由收尾批2 按 ⑯-d 身份行白名单补齐，本波末批 tip run 由
+  W132 首笔按契约㉒ 补登记。
 - **承接链（⑯-c）**：本波 `prev_final_evidence_tree` = BASE = `535e83d`。
 - 三术语：BASE / 代码树（主批 commit，收尾批回填）/ 最终证据树（收尾批 commit，由下一波承接）。
 

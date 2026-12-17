@@ -118,6 +118,8 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `50015878131` | Secret scan | `cf80338af90eed03a47620688c2de3b3084e1ead` | W131 订正批 tip（同上，success） |
 | `50017411337` | Build | `cf11b8a9f746fac751842ecf45bc071c12753b9b` | W131 订正批2 tip（W131 收尾批同波补登记；分支① 含 scripts 代码改动 + evidence/raw/w131 ⇒ 双行；五 job 全 success——Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan；本行 commit 即 W131 唯一 Build 绿提交 = 代码树锚，由本波 index `code_tree` 回填） |
 | `50017411351` | Secret scan | `cf11b8a9f746fac751842ecf45bc071c12753b9b` | W131 订正批2 tip（同上） |
+| `50018993165` | Build | `aae6b89945042e4d492ecb97a1629842ac571f10` | W131 收尾批 tip（W131 收尾批2 同波补登记；分支① 含 evidence/raw/w131 ⇒ 双行；**Build failure** —— 绿纸缺 `at` 行 + g6 纸缺 `commit` 身份行（⑩/⑩″ 在 code_tree 回填后首次全量行使）；红 run 如实登记，两行随收尾批2 按 ⑯-d 身份行白名单补齐） |
+| `50018993233` | Secret scan | `aae6b89945042e4d492ecb97a1629842ac571f10` | W131 收尾批 tip（同上，success） |
 | `48262275497` | Build | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行） |
 | `48262275288` | Secret scan | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（同上） |
 | `48331472320` | Build | `8140b578c839f5cd41ad7b59618109f54d6dcc23` | W109 tip（W111 首笔补登记；分支① 含 evidence/raw/w109 ⇒ 双行） |
@@ -234,4 +236,6 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 
 【W131 同波补录】W131 主批 `bbd37c1` 双 run `50013534016`（Build，failure——五 FAULT 证据纸锚：⑩″ at 时区 ×4 + g6 抬头缺总数声明 + 契约㉒ 承接链未登记）/ `50013534437`（Secret scan，success），公开 API 实取 created 2026-12-17T08:47:02Z；红 run 不销不掩。订正批 `cf80338` 双 run `50015877559`（Build，failure——`RUN_ID_RE` 4 字头正则不认 5 字头新代 run id，`--check-runs` 空输入 rc=2；五 FAULT 本身已全清）/ `50015878131`（Secret scan，success），created 2026-12-17T09:00:51Z。
 
-【W131 收尾批同波补录】W131 订正批2 `cf11b8a` 双 run `50017411337`（Build，五 job 全 success——Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan）/ `50017411351`（Secret scan）由本波收尾批同波补入本表（公开 API 实取 completed/success/push@`cf11b8a9`，`created` 2026-12-17T09:09:28Z）。本行 commit 即 W131 **唯一 Build 绿提交**（W123 先例口径：代码树锚 = 本波唯一 Build 绿提交），由本波 index `code_tree` 回填。本波收尾批 tip run 由下一波首笔按契约㉒ 补登记。
+【W131 收尾批同波补录】W131 订正批2 `cf11b8a` 双 run `50017411337`（Build，五 job 全 success——Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan）/ `50017411351`（Secret scan）由本波收尾批同波补入本表（公开 API 实取 completed/success/push@`cf11b8a9`，`created` 2026-12-17T09:09:28Z）。本行 commit 即 W131 **唯一 Build 绿提交**（W123 先例口径：代码树锚 = 本波唯一 Build 绿提交），由本波 index `code_tree` 回填。
+
+【W131 收尾批2 同波补录】W131 收尾批 `aae6b89` 双 run `50018993165`（Build，failure——绿纸缺 `at` 行 + g6 纸缺 `commit` 身份行，⑩/⑩″ 在 code_tree 回填后首次全量行使）/ `50018993233`（Secret scan，success），公开 API 实取 created 2026-12-17T09:18:15Z；红 run 不销不掩。两处纸面缺行由收尾批2 按 ⑯-d 身份行白名单补齐（g6 `commit =` 回填 / 绿纸 `at =` `cmd =` 补齐）。本波末批 tip run 由下一波首笔按契约㉒ 补登记。
