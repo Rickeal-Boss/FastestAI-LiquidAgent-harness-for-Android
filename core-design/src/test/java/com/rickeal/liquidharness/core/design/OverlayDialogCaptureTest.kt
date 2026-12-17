@@ -24,7 +24,7 @@ import kotlin.test.Test
  * （裸 val 在独立子函数、content 域内无 colors. 引用）、Memory/Mcp/Skill
  * （引用在调用点之前或子函数）。本判据按括号配平定位 content 词法域，
  * 只认域内 `<ident>.onGlass*` 且 ident 解析到域外裸 val——
- * 探路件 §七表格 8 文件逐一验证 0 误伤 / 0 漏报。
+ * 探路件 §七表格 7 文件（9 调用点）逐一验证 0 误伤 / 0 漏报。
  *
  * ## 已登记的遗留违规（不判红）
  *
