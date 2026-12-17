@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -50,14 +51,15 @@ private const val VibrancySaturation = 1.22f
 private const val NOISE_POINT_COUNT = 150
 
 /**
- * 染色玻璃填充 alpha **上限**（W132 用户裁决）：**跳过**材质 `backgroundAlpha`
- * （含预设档 alphaK）—— 染色底不随材质厚薄/三预设档洗成粉彩（行为入判据钉）；
- * 仍乘 `safeIntensity`（全局「玻璃质感强度」滑条对染色件照常生效）。
- * `tint` 自带更低 alpha 时按自带值（GlassChip 淡染 0.20 走此径，见 drawGlassSurface
- * 的 `minOf`），不透明容器色（GlassButton tintPair）按本上限填充。
- * 对比度复合判据（`GlassTintPairTest`）引用本常量算复合底色 —— 改值即判红。
+ * 染色玻璃填充 alpha **上限**（W132 用户裁决 → W135 柔光波 ⑥ 通透感重定）：
+ * **跳过**材质 `backgroundAlpha`（含预设档 alphaK）—— 染色底不随材质厚薄/三预设档
+ * 洗成粉彩（行为入判据钉）；仍乘 `safeIntensity`（全局「玻璃质感强度」滑条对染色件
+ * 照常生效）。`tint` 自带更低 alpha 时按自带值（GlassChip 淡染 0.20 走此径，见
+ * drawGlassSurface 的 `minOf`），不透明容器色（GlassButton tintPair）按本上限填充。
+ * 0.92 → **0.88**（柔光波 ⑥）：染色底改纵向渐变（顶 +8% 白 / 底 −8% 黑，
+ * [tintLighten]/[tintDarken]）后重算六组三端对比度全档 ≥4.61，钉值见 GlassTintPairTest。
  */
-internal const val GLASS_TINT_FILL_ALPHA = 0.92f
+internal const val GLASS_TINT_FILL_ALPHA = 0.88f
 
 /**
  * 染色玻璃**禁用态**填充强度（W131 P2）：GlassButton/GlassIconButton 禁用时
@@ -129,6 +131,9 @@ internal const val GLASS_TINT_DISABLED_INTENSITY = 0.6f
  *   高光/噪点全保留（「全量保留 Liquid glass」裁决）：彩色的是玻璃，不是塑料。
  *   调色板走 [GlassColorScheme.tintPair]（容器色按 WCAG 复合对比度反推，
  *   不复用语义色 —— 语义色直接当染料复合后跌破 4.5:1）。
+ * @param glow 柔光双层影开关（W132 柔光波，默认 **true** = 按钮/胶囊/卡片/气泡/
+ *   抽屉全自动继承双层光）；false = 回落单层 `spec.shadowElevation` 旧影
+ *   （排除项：设置行 / 附件条等，见探路件 §3.2 范围表）。
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -148,6 +153,7 @@ fun Modifier.liquidGlass(
     layerBlock: (GraphicsLayerScope.() -> Unit)? = null,
     overlayPanel: Boolean = false,
     tint: Color? = null,
+    glow: Boolean = true,
 ): Modifier {
     val tokens = LocalGlassTokens.current
     val colors = LocalGlassColors.current
@@ -181,16 +187,18 @@ fun Modifier.liquidGlass(
     // 也是 UI-07 那个性能开关能被用户关掉的前提。
     val effectiveBackdrop = if (enableBackdrop) backdrop else EmptyBackdrop
 
-    // 噪点坐标缓存（外部审查报告1-A9）：旧实现 onDrawSurface 每帧
-    // buildNoisePoints(150) —— 每帧 × 每个玻璃节点新建 Random 并分配 150 个 Offset。
-    // liquidGlass 是 @Composable 工厂，remember 缓存 150 对**归一化**坐标（0..1），
-    // 绘制时再乘以实际 size。
-    // 等价性论证：与旧 buildNoisePoints 用同一个 Random(2026) 种子、按完全相同的
-    // 调用顺序（先 x 后 y 交替 nextFloat）生成 —— 与现状像素级一致。
-    val noisePoints = remember {
-        val random = Random(2026)
-        List(NOISE_POINT_COUNT) { Offset(random.nextFloat(), random.nextFloat()) }
-    }
+    val noisePoints = rememberNoisePoints()
+
+    // 柔光双层影（W132）：组合期值包 State，绘制期 lambda 里读 .value ——
+    // ShadowElement.equals 恒等（Compose 1.10.3 复用不调 update）会让直接捕获的
+    // colors/tint/safeIntensity 冻结，主题/禁用/质感滑条切换不热更；外提 helper 守 G11。
+    val glowShadowState = rememberGlassShadowState(
+        spec = spec,
+        colors = colors,
+        tint = tint,
+        safeIntensity = safeIntensity,
+        glow = glow,
+    )
 
     return this.drawBackdrop(
         backdrop = effectiveBackdrop,
@@ -218,7 +226,7 @@ fun Modifier.liquidGlass(
                 overlayPanel = overlayPanel,
             )
         },
-        shadow = { glassShadow(spec = spec, colors = colors) },
+        shadow = { glowShadowState() },
         innerShadow = { glassInnerShadow(tokens = tokens, colors = colors) },
         onDrawSurface = {
             drawGlassSurface(
@@ -356,16 +364,25 @@ private fun DrawScope.drawGlassSurface(
     val radiusPx = glassCornerRadiusPx(size, cornerRadius.toPx(), capsule)
     val corner = CornerRadius(radiusPx, radiusPx)
     if (tint != null) {
-        // W132 染色玻璃：填充 = 容器色（固定 GLASS_TINT_FILL_ALPHA × safeIntensity），
+        // W132 染色玻璃 → W135 通透渐变（裁决 ⑥）：填充 = 容器色纵向渐变
+        // （顶 +8% 白 / 底 −8% 黑，[tintLighten]/[tintDarken]），
         // **跳过** backgroundAlpha（含三预设档 alphaK）—— 染色底不随材质厚薄/预设档
         // 洗成粉彩（行为入 GlassTintPairTest 钉）；描边/高光/噪点仍走白族玻璃件，
         // 彩色的是玻璃不是塑料（W126「全量保留 Liquid glass」裁决）。
+        val fillAlpha = (minOf(tint.alpha, GLASS_TINT_FILL_ALPHA) * safeIntensity)
+            .coerceIn(0f, 1f)
         drawRoundRect(
             // minOf 上限语义：tint 自带 alpha（GlassChip 淡染 0.20）原样生效，
-            // 不透明容器色（GlassButton tintPair）按 0.92 上限填充。
+            // 不透明容器色（GlassButton tintPair）按 0.88 上限填充。
             // 写回固定替换（丢 minOf）⇒ 淡染变实心 —— GlassTintCallSitesTest 形态判据必红。
-            color = tint.copy(
-                alpha = (minOf(tint.alpha, GLASS_TINT_FILL_ALPHA) * safeIntensity).coerceIn(0f, 1f),
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    tintLighten(tint).copy(alpha = fillAlpha),
+                    tint.copy(alpha = fillAlpha),
+                    tintDarken(tint).copy(alpha = fillAlpha),
+                ),
+                startY = 0f,
+                endY = size.height,
             ),
             cornerRadius = corner,
         )
@@ -483,12 +500,57 @@ private fun BackdropEffectScope.glassEffects(
     }
 }
 
-/** [liquidGlass] 的投影（外提，行数闸门 G11）。 */
-private fun glassShadow(spec: GlassMaterialSpec, colors: GlassColorScheme): Shadow =
-    Shadow(
-        radius = spec.shadowElevation,
-        color = colors.glassShadow
-    )
+/**
+ * 噪点坐标缓存（外部审查报告1-A9）：旧实现 onDrawSurface 每帧
+ * buildNoisePoints(150) —— 每帧 × 每个玻璃节点新建 Random 并分配 150 个 Offset。
+ * liquidGlass 是 @Composable 工厂，remember 缓存 150 对**归一化**坐标（0..1），
+ * 绘制时再乘以实际 size。
+ * 等价性论证：与旧 buildNoisePoints 用同一个 Random(2026) 种子、按完全相同的
+ * 调用顺序（先 x 后 y 交替 nextFloat）生成 —— 与现状像素级一致。
+ * （W132 柔光波从 [liquidGlass] 体外提，守 G11 方法体积。）
+ */
+@Composable
+private fun rememberNoisePoints(): List<Offset> = remember {
+    val random = Random(2026)
+    List(NOISE_POINT_COUNT) { Offset(random.nextFloat(), random.nextFloat()) }
+}
+
+/**
+ * [liquidGlass] 的柔光双层影（外提，行数闸门 G11 + 热更护栏）：
+ * `ShadowElement.equals` 恒等（Compose 1.10.3 NodeChain 复用不调 update）会让
+ * lambda 直接捕获的组合期值冻结 —— 主题切换 / 染色 tint / 禁用 0.6 强度 /
+ * 质感滑条全部不热更。这里用 [rememberUpdatedState] 包一层，绘制期读 `.value`
+ * 拿最新值（同 [glassInnerShadow] 的输入、不同时机的读法）。
+ * `glow == false`（排除项）回落旧单层 `spec.shadowElevation` 影，零回归。
+ */
+@Composable
+private fun rememberGlassShadowState(
+    spec: GlassMaterialSpec,
+    colors: GlassColorScheme,
+    tint: Color?,
+    safeIntensity: Float,
+    glow: Boolean,
+): () -> Shadow {
+    val specState = rememberUpdatedState(spec)
+    val colorsState = rememberUpdatedState(colors)
+    val tintState = rememberUpdatedState(tint)
+    val intensityState = rememberUpdatedState(safeIntensity)
+    return {
+        if (glow) {
+            glassShadow(
+                spec = specState.value,
+                colors = colorsState.value,
+                tint = tintState.value,
+                intensity = intensityState.value,
+            )
+        } else {
+            Shadow(
+                radius = specState.value.shadowElevation,
+                color = colorsState.value.glassShadow,
+            )
+        }
+    }
+}
 
 /** [liquidGlass] 的内阴影（外提，行数闸门 G11）。 */
 private fun glassInnerShadow(tokens: GlassTokens, colors: GlassColorScheme): InnerShadow =

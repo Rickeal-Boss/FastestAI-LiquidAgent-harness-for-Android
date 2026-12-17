@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntSize
 import com.rickeal.liquidharness.core.design.liquid.GlassLayerBudget
 import com.rickeal.liquidharness.core.design.liquid.internal.ShapeProvider
 import com.rickeal.liquidharness.core.design.liquid.internal.blur
+import kotlin.math.abs
 import kotlin.math.ceil
 
 /**
@@ -73,9 +74,20 @@ internal class ShadowNode(
 
     override fun ContentDrawScope.draw() {
         val shadow = shadow() ?: return drawContent()
-        // 超预算节点不建阴影图层：尺寸 = 节点 + radius×4，超长气泡会按全高申请纹理
-        // 并失败（真机整块纯黑，见 GlassLayerBudget）。
-        if (!GlassLayerBudget.allows(size.width, size.height)) return drawContent()
+        val halo = shadow.halo
+        val radius = shadow.radius.toPx()
+        val offsetX = shadow.offset.x.toPx()
+        val offsetY = shadow.offset.y.toPx()
+        // 双层光：扩边按两层最大半径取（halo 更大时 shadowSize 必须罩住 halo 外溢）。
+        val haloR = halo?.radius?.toPx() ?: 0f
+        val maxR = maxOf(radius, haloR)
+        val haloOffX = halo?.offset?.x?.toPx() ?: 0f
+        val haloOffY = halo?.offset?.y?.toPx() ?: 0f
+        val padX = maxR * 4f + abs(offsetX) + abs(haloOffX)
+        val padY = maxR * 4f + abs(offsetY) + abs(haloOffY)
+        // 预算按 **inflate 后**的阴影层尺寸判（W132 修 v1 缺陷：旧实现只判节点尺寸，
+        // 节点本身在预算内但外扩后可超 4096/4M，层分配失败真机整块黑）。
+        if (!GlassLayerBudget.allows(size.width + padX, size.height + padY)) return drawContent()
 
         val shadowLayer = shadowLayer
         if (shadowLayer != null) {
@@ -83,30 +95,38 @@ internal class ShadowNode(
             val density: Density = this
             val layoutDirection = layoutDirection
 
-            val radius = shadow.radius.toPx()
-            val offsetX = shadow.offset.x.toPx()
-            val offsetY = shadow.offset.y.toPx()
             val shadowSize = IntSize(
-                ceil(size.width + radius * 4f + offsetX).toInt(),
-                ceil(size.height + radius * 4f + offsetY).toInt()
+                ceil(size.width + padX).toInt(),
+                ceil(size.height + padY).toInt(),
             )
             val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
-
-            configurePaint(shadow)
 
             shadowLayer.alpha = shadow.alpha
             shadowLayer.blendMode = shadow.blendMode
             shadowLayer.record(shadowSize) {
-                translate(radius * 2f + offsetX, radius * 2f + offsetY) {
-                    val canvas = drawContext.canvas
+                val canvas = drawContext.canvas
+                // pass 1（halo）：大半径低 α 彩晕先画，用自身 offset 下偏置。
+                // α 乘链 = halo.color.alpha（语义色）× halo.alpha（档位强度）——漏乘
+                // 后者会让 halo 以 accent 不透明全强度画出（界面糊成一片色）。
+                if (halo != null) {
+                    paint.color = halo.color.copy(alpha = halo.color.alpha * halo.alpha)
+                    paint.blur(haloR)
+                    translate(maxR * 2f + haloOffX, maxR * 2f + haloOffY) {
+                        canvas.drawOutline(outline, paint)
+                    }
+                }
+                // pass 2（接触影）：小半径贴体暗影；Clear 挖掉节点内部 —— halo 在
+                // 节点内的重叠被一并挖除（玻璃下透双影）。
+                paint.color = shadow.color
+                paint.blur(radius)
+                translate(maxR * 2f + offsetX, maxR * 2f + offsetY) {
                     canvas.drawOutline(outline, paint)
                     canvas.translate(-offsetX, -offsetY)
                     canvas.drawOutline(outline, ShadowMaskPaint)
-                    canvas.translate(offsetX, offsetY)
                 }
             }
 
-            translate(-radius * 2f, -radius * 2f) {
+            translate(-maxR * 2f, -maxR * 2f) {
                 drawLayer(shadowLayer)
             }
         }
@@ -127,11 +147,6 @@ internal class ShadowNode(
             graphicsContext.releaseGraphicsLayer(layer)
             shadowLayer = null
         }
-    }
-
-    private fun DrawScope.configurePaint(shadow: Shadow) {
-        paint.color = shadow.color
-        paint.blur(shadow.radius.toPx())
     }
 }
 

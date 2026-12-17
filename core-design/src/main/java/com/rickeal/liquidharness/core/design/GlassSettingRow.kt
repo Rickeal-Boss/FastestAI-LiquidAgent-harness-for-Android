@@ -87,6 +87,8 @@ fun GlassSettingRow(
             Modifier
         },
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        // W132 柔光波排除项（探路件 §3.2）：设置行是 LazyColumn 高频件，不加双层光。
+        glow = false,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

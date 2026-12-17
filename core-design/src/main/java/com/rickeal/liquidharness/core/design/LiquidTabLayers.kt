@@ -42,7 +42,6 @@ import com.rickeal.liquidharness.core.design.liquid.interactive.DampedDragAnimat
 import com.rickeal.liquidharness.core.design.liquid.interactive.InteractiveHighlight
 import com.rickeal.liquidharness.core.design.liquid.shapes.Capsule
 import com.rickeal.liquidharness.core.design.liquid.shadow.InnerShadow
-import com.rickeal.liquidharness.core.design.liquid.shadow.Shadow
 import kotlinx.coroutines.CoroutineScope
 import kotlin.math.roundToInt
 
@@ -185,6 +184,9 @@ internal fun LiquidTabPanelLayer(
                         scaleX = scale
                         scaleY = scale
                     },
+                    // W132 柔光波：底栏面板补显式双层影（PANEL 档，accent 蓝低 α halo）——
+                    // 此前本层无 shadow 参数，靠默认缺席（无影）。
+                    shadow = { glassPanelShadow(colors, 1f) },
                     onDrawSurface = {
                         if (config.enableBackdropBlur) {
                             // 正常路径：THICK 底色纵向渐变（W125：两端补亮/暗档 ⇒ 栏内有可见梯度）。
@@ -387,8 +389,9 @@ internal fun LiquidTabCapsuleLayer(
                     }
                 },
                 shadow = {
-                    val progress = dampedDragAnimation.pressProgress
-                    Shadow(alpha = progress)
+                    // W132 柔光波：指示胶囊改静态双层（SEGMENT 档），不再按压才出影
+                    //（裁决 ⑧；按压高光/缩放/折射反馈保持原样）。
+                    glassSegmentedShadow(colors, 1f)
                 },
                 innerShadow = {
                     val progress = dampedDragAnimation.pressProgress

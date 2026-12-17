@@ -48,7 +48,6 @@ import com.rickeal.liquidharness.core.design.liquid.LocalBackdrop
 import com.rickeal.liquidharness.core.design.liquid.drawBackdrop
 import com.rickeal.liquidharness.core.design.liquid.highlight.Highlight
 import com.rickeal.liquidharness.core.design.liquid.shadow.InnerShadow
-import com.rickeal.liquidharness.core.design.liquid.shadow.Shadow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -268,7 +267,9 @@ private fun LiquidDialogPanel(
                 // 常驻高光（不随按压 —— 退化路径的承诺之一，与 LiquidBottomTabs 一致）。
                 highlight = { Highlight.Default },
                 // 外阴影让弹窗"浮"在遮罩之上；内阴影给玻璃厚度。
-                shadow = { Shadow.Default },
+                // W132 柔光波：Shadow.Default（黑 0.10，叠 0.9 scrim 上不可见）改
+                // DIALOG 档静态双层 —— contact 冷深 + accent 蓝 halo ≤20dp 封顶。
+                shadow = { glassDialogShadow(colors, 1f) },
                 innerShadow = { InnerShadow.Default },
                 layerBlock = {
                     // 进出场：scale 0.9→1 + alpha 0→1。
