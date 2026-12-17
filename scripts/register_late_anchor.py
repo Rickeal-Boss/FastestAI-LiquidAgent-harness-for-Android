@@ -46,7 +46,9 @@ SENSITIVE_PATH_RE = re.compile(
     r"(?:[A-Za-z]:[\\/]|\\\\[A-Za-z0-9_.-]+|\/c\/Users\/|\/d\/WBfil)"
 )
 PAT_RE = re.compile(r"(?:ghp_|github_pat_)[A-Za-z0-9_]{20,}")
-RUN_ID_RE = re.compile(r"\b(4[0-9]{9,11})\b")
+# W131 实摔：GitHub run id 已越过 50 亿亿（50013534016），4 字头正则解析不到
+# 新代 id ⇒ --check-runs 空输入 rc=2。拓宽为 4/5 字头（10–12 位不变）。
+RUN_ID_RE = re.compile(r"\b([45][0-9]{9,11})\b")
 LATE_LINE_RE = re.compile(
     r"late_anchor:\s*path=(\S+)\s+sha256=([0-9a-f]{64})\s+bytes=(\d+)\s+"
     r"blob=([0-9a-f]{40})\s+head=([0-9a-f]{40})\s+at=(\S+)\s*$",
