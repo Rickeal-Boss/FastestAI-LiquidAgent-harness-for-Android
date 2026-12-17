@@ -68,7 +68,10 @@ internal fun ChatParamsSheet(
     // 面板尺寸要等布局后才知道：原点取「右上角」（顶栏入口的位置）必须用实测宽高，
     // 不能写 Float.MAX_VALUE（maxRadius 会算出 Infinity ⇒ 动画等于没有）。
     var panel by remember { mutableStateOf(IntSize.Zero) }
-    val colors = LocalGlassColors.current
+    // 文字色必须在 content 内就地读 LocalGlassColors（W133 写法一）：外层捕获的 val
+    // 求值于 overlay provider 之外，content lambda 按引用捕获的是浅色主题快照 ——
+    // 深墨字压恒深面板（「标题清、正文糊」的根因）。就地 current 落在
+    // LiquidDialog 的 asOverlayColors provider 内，自动拿到白族 onOverlayMuted。
     // 草稿是本页局部状态：输入过程中不写盘，保存才落盘（与端点编辑同款）。
     // ⚠️ 必须声明在 LiquidDialog **之前**：actions 槽与 content 槽是两个独立 lambda，
     // 声明在 content 里会让保存读到入参旧值（W100 真机实摔：点保存后设置没变）。
@@ -106,14 +109,14 @@ internal fun ChatParamsSheet(
             Text(
                 text = stringResource(R.string.chat_params_mode),
                 style = MaterialTheme.typography.labelLarge,
-                color = colors.onGlassMuted,
+                color = LocalGlassColors.current.onGlassMuted,
             )
             ModeSelector(current = mode, enabled = modeEnabled, onPick = onPickMode)
             if (onSetDefaultMode != null) {
                 Text(
                     text = stringResource(R.string.chat_params_default_mode),
                     style = MaterialTheme.typography.labelLarge,
-                    color = colors.onGlassMuted,
+                    color = LocalGlassColors.current.onGlassMuted,
                 )
                 // W100/Q1-2：`setAgentMode` 此前全仓零调用点 ⇒ 默认模式恒 AGENT。
                 // 这一行是它的唯一写入口（只影响之后的新对话）。
@@ -126,7 +129,7 @@ internal fun ChatParamsSheet(
             Text(
                 text = stringResource(R.string.chat_params_template_label),
                 style = MaterialTheme.typography.labelLarge,
-                color = colors.onGlassMuted,
+                color = LocalGlassColors.current.onGlassMuted,
             )
             GlassTextField(
                 value = draft,
@@ -137,7 +140,7 @@ internal fun ChatParamsSheet(
             Text(
                 text = stringResource(R.string.chat_params_template_hint),
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.onGlassMuted,
+                color = LocalGlassColors.current.onGlassMuted,
             )
         }
     }
