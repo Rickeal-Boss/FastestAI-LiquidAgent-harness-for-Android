@@ -15,9 +15,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 
 /**
  * 3D 透视转场参数族（W129 / D2）：页面绕 X 轴 `rotationX` 起手倾斜 22° → 0（300ms
- * tween，与 slide/fade 同一 playtime 天然同步，支持预测性返回 seek）。
- * 与现役 NavHost slide/fade 正交：删 [TiltedPage] 即回退纯 slide。
- * 背景采样见 `DrawBackdropNode`（旋转前内容 ⇒ 残影；veil frozen 挂接属跨线尾项）。
+ * tween，支持预测性返回 seek）。⚠️ W130/E 起 NavHost 改 1:1 平移 400ms 且 fade 全删，
+ * tilt 300ms 在平移前 3/4 内收敛，「与 slide/fade 同 playtime」自此失准（中间帧自
+ * W127 起未捕到）；与现役平移正交：删 [TiltedPage] 即回退纯 slide。背景采样见
+ * `DrawBackdropNode`（veil frozen 挂接属跨线尾项）。
  */
 internal object TiltSpec {
     const val TILT_MAX_DEG: Float = 22f

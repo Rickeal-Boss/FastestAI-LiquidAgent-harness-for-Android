@@ -37,15 +37,15 @@ class GlassTintPairTest {
         return (lighter + 0.05f) / (darker + 0.05f)
     }
 
-    /** 染色玻璃复合底色：容器色 × 生产填充 alpha 叠壁纸（同源 [GLASS_TINT_FILL_ALPHA]）。 */
-    private fun compositeOver(container: Color, wallpaper: Color): Color {
-        val k = GLASS_TINT_FILL_ALPHA
-        return Color(
-            red = container.red * k + wallpaper.red * (1f - k),
-            green = container.green * k + wallpaper.green * (1f - k),
-            blue = container.blue * k + wallpaper.blue * (1f - k),
-        )
-    }
+    /** 染色玻璃复合底色：容器色 × 指定 alpha 叠壁纸（启用态传 [GLASS_TINT_FILL_ALPHA]，禁用态 0.552）。 */
+    private fun compositeOver(container: Color, wallpaper: Color, alpha: Float): Color = Color(
+        red = container.red * alpha + wallpaper.red * (1f - alpha),
+        green = container.green * alpha + wallpaper.green * (1f - alpha),
+        blue = container.blue * alpha + wallpaper.blue * (1f - alpha),
+    )
+
+    private fun compositeOver(container: Color, wallpaper: Color): Color =
+        compositeOver(container, wallpaper, GLASS_TINT_FILL_ALPHA)
 
     /** 分段淡染（裁决 4）：accent 0.20 叠壁纸。 */
     private fun segmentedComposite(colors: GlassColorScheme): Color {
@@ -173,5 +173,30 @@ class GlassTintPairTest {
             contrast(dark.onGlass, segmentedComposite(dark)) >= 4.5f,
             "深色分段淡染（accent 0.20 叠壁纸）白字须 ≥4.5",
         )
+    }
+
+    // ---- 判据 3（W131 P2）：禁用态复合 —— 0.6 强度填充 + onGlass 内容色 ----
+
+    /**
+     * 染色按钮**禁用态**：填充 = 容器色 × (0.92 × 0.6) 叠壁纸（[GLASS_TINT_DISABLED_INTENSITY]
+     * 表现「褪色」），内容色走 onGlass（浅=墨字 / 深=白字）。旧实现内容色走 onGlassSubtle：
+     * 浅 4.29:1 / 深 2.66:1 双双跌破阈值（深色连 3:1 都不到，且「禁用」读不出来）。
+     * 实算六组：浅 7.45 / 9.91 / 7.04，深 5.62 / 4.70 / 5.69 —— 全档 ≥4.5。
+     * 变异自证：内容色改回 onGlassSubtle 或填充强度改值 ⇒ 本条红。
+     */
+    @Test
+    fun disabledTintedFillCompositeContrastMeetsAa() {
+        val fillAlpha = GLASS_TINT_FILL_ALPHA * GLASS_TINT_DISABLED_INTENSITY
+        for (colors in listOf(lightGlassColorScheme(), darkGlassColorScheme())) {
+            val theme = if (colors.isDark) "深色" else "浅色"
+            for (tint in GlassTint.entries) {
+                val container = colors.tintPair(tint).first
+                val fill = compositeOver(container, colors.wallpaperMid, fillAlpha)
+                assertTrue(
+                    contrast(colors.onGlass, fill) >= 4.5f,
+                    "$theme 禁用染色（$tint，填充 alpha=$fillAlpha）onGlass 内容色须 ≥4.5",
+                )
+            }
+        }
     }
 }

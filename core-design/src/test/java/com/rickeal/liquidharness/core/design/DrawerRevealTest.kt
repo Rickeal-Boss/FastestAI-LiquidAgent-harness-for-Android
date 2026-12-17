@@ -106,4 +106,22 @@ class DrawerRevealTest {
         }
         assertEquals(0.5f, revealElementProgress(0.5f, 0, 0), 1e-5f)
     }
+
+    /**
+     * R1 边界补充（W131 P3）：count ≥ 9 时 span 被 `coerceAtLeast(STAGGER)` 托底，
+     * p=1 **不可能**全段 1（count=9 末段 ≈0.33、count=10 末段 = 0）—— 错峰模型在
+     * 段数过多时数学上到不了满进度。本条把真实边界钉住：现役 revealCount=3 恒在
+     * 安全区（p=1 全段 1），复用到更多段时须先改错峰模型（KDoc 已限定 count ≤ 8）。
+     */
+    @Test
+    fun revealElementProgressCountNineBoundaryIsHonest() {
+        // count=9：span = 1 − 0.12×8 = 0.04 → 托底 0.12；末段 p=1 = 0.04/0.12 ≈ 0.333。
+        assertEquals(0.3333f, revealElementProgress(1f, 8, 9), 1e-3f)
+        // count=10：末段 p=1 = (1 − 1.08)/0.12 < 0 ⇒ 钳到 0（完全消隐不到）。
+        assertEquals(0f, revealElementProgress(1f, 9, 10), 0f)
+        // 现役 count=3 不受影响：p=1 全段 1。
+        for (i in 0..2) {
+            assertEquals(1f, revealElementProgress(1f, i, 3), 1e-5f)
+        }
+    }
 }

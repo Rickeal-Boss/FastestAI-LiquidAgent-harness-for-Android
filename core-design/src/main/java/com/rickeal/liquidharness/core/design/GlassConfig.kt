@@ -42,6 +42,10 @@ data class GlassConfig(
      * 「覆盖层不透明度」驱动。与 [intensity]（玻璃**材质**强度）正交：那条管
      * 模糊 / 折射 / 底色 alpha，这条只管覆盖层**背后那层压暗 scrim** 的浓度。
      * 默认 0.45：现状等效透出约 0.25，0.45 为可读性明显改善又不闷死玻璃的中点。
+     *
+     * ⚠️ 对话框**另有 0.9 保底**（LiquidDialog 面板内 scrim 取
+     * `maxOf(overlayOpacity, 0.9f)`，W128 双 Dialog 透字修复）—— 本参数对
+     * LiquidDialog 不生效（抽屉仍读本值，见 ConversationDrawer）。
      */
     val overlayOpacity: Float = 0.45f,
     /**

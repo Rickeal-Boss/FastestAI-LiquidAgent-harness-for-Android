@@ -280,7 +280,7 @@ private fun Modifier.iconButtonGlass(
         refractionAmount = 24.dp,
         // 小面积高频件：色散 7 次采样不划算，开销留给容器。
         dispersion = false,
-        intensity = if (enabled) 1f else 0.6f,
+        intensity = if (enabled) 1f else GLASS_TINT_DISABLED_INTENSITY,
         pressProgress = { interactiveHighlight.pressProgress },
         layerBlock = null,
     )

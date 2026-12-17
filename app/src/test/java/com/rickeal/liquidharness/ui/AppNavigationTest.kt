@@ -136,6 +136,39 @@ class AppNavigationTest {
     }
 
     /**
+     * pop 方向**行为**判据（W131 P3 升级）：同一对路由（对话 ↔ 设置）上，pop 入场/退场
+     * 偏移必须是 push 的**镜像**（符号相反）。上一条只数源码形态 —— 现场变异把
+     * `* dir` 改成 `* -dir` 仍绿（挡不住符号反转）；本条用 [slideOffsetPx] 纯函数
+     * 直接断言符号，符号反转必红。
+     */
+    @Test
+    fun popOffsetsMirrorPushForSameRoutePair() {
+        val width = 1080
+        val pushDir = slideDirection(CHAT_ROUTE, "settings") // +1（对话 → 设置）
+        val popDir = slideDirection("settings", CHAT_ROUTE) // −1（被弹出页 → 归来页）
+        assertEquals(
+            "push 入场向右（新页从右入）",
+            width,
+            slideOffsetPx(width, PUSH_ENTER_PARALLAX, pushDir),
+        )
+        assertEquals(
+            "push 退场向左（旧页从左出）",
+            -width,
+            slideOffsetPx(width, PUSH_EXIT_PARALLAX, -pushDir),
+        )
+        assertEquals(
+            "pop 入场必须与 push 入场镜像（新页从左回来）",
+            -width,
+            slideOffsetPx(width, PUSH_ENTER_PARALLAX, popDir),
+        )
+        assertEquals(
+            "pop 退场必须与 push 退场镜像（旧页向右让出）",
+            width,
+            slideOffsetPx(width, PUSH_EXIT_PARALLAX, -popDir),
+        )
+    }
+
+    /**
      * Gradle 单测工作目录 = 模块目录；IDE 里可能是仓库根 —— 两个候选都试
      * （同 GlassSplitStructureTest 的防 flaky 约定）。
      */

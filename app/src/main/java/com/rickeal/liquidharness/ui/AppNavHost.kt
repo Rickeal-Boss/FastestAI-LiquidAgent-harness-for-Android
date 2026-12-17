@@ -74,8 +74,7 @@ internal fun AppNavHost(
 
     NavHost(
         navController = navController,
-        // 必须与 composable 注册的 route 同源，否则 navigateTop 的 popUpTo 静默失效
-        // （见 CHAT_ROUTE 的 KDoc）。
+        // 必须与 composable 注册的 route 同源，否则 navigateTop 的 popUpTo 静默失效（见 CHAT_ROUTE KDoc）。
         startDestination = CHAT_ROUTE,
         modifier = modifier
             .fillMaxSize()
@@ -83,8 +82,7 @@ internal fun AppNavHost(
                 if (recordBackdrop != null) Modifier.layerBackdrop(recordBackdrop) else Modifier,
             ),
         // 页签切换 = 1:1 整页平移（W130：两页同速、无缝贴边，去视差与交叉淡入）；
-        // 四个方向都显式给值，不依赖 NavHost 版本默认值。
-        // reduceMotion 时 tween(0) —— 近瞬时切页，保留层级变化、去掉位移。
+        // 四个方向都显式给值；reduceMotion 时 tween(0)（近瞬时切页，保留层级变化）。
         enterTransition = { pushEnter(reduceMotion) },
         exitTransition = { pushExit(reduceMotion) },
         popEnterTransition = { popEnter(reduceMotion) },
@@ -97,15 +95,14 @@ internal fun AppNavHost(
             navController = navController,
             container = container,
             appVersion = appVersion,
-            // 工具页 / 沙箱页在 :feature-tools（W4 因 G10 行数闸门从设置模块拆出）。
+            // 工具页 / 沙箱页在 :feature-tools（W4 因 G10 行数闸门从设置模块拆出）；
             // feature ↛ feature 是 G6 硬边 ⇒ 由外壳把「跳到那一页」作为回调注入设置页。
             onOpenTools = { navController.navigate(ToolsRoute.ROUTE) },
             onOpenSandbox = { navController.navigate(SandboxFilesRoute.ROUTE) },
             // W99 诊断导出：预览页已迁 :feature-chat，设置模块仍只留一行入口 —— 与上面两个入口同一套回调注入。
             onOpenDiagnostics = { navController.navigate(DiagnosticsRoute.ROUTE) },
             onOpenSkills = { navController.navigate(SkillRoute.ROUTE) },
-            // 会话导入（W6）：解析在设置页，落点是对话页的 ChatViewModel ⇒ 外壳转交；
-            // 仅 debuggable 安装包注入（测试通道）。
+            // 会话导入（W6）：解析在设置页，落点是对话页的 ChatViewModel ⇒ 外壳转交；仅 debuggable 注入。
             onImportSession = if (importEnabled) {
                 { messages ->
                     pendingImport.value = messages
@@ -121,11 +118,10 @@ internal fun AppNavHost(
         toolsGraph(
             navController = navController,
             registryProvider = container::toolRegistryWhenReady,
-            // W101/P1-1：按当前会话取沙箱根（provider 在目的地组合期求值）；旧实现传旧全局根。
-            // W118：改经 awaitSettled 门闩（冷启文件页与工具页同型收口，外审 P1）。
+            // W101/P1-1 按当前会话取沙箱根（组合期求值）+ W118 awaitSettled 门闩（外审 P1）。
             sandboxRoot = container::activeSandboxRootWhenReady,
-            // W99：工作区完全读写开关（只免四件工作区工具的审批卡）。
-            // 与 registryProvider 同一纪律：feature-tools 不依赖 core-data，外壳翻译成最小输入。
+            // W99：工作区完全读写开关（只免四件工作区工具的审批卡）；与 registryProvider
+            // 同一纪律：feature-tools 不依赖 core-data，外壳翻译成最小输入。
             workspaceFullAccess = container.settings.workspaceFullAccess,
             onSetWorkspaceFullAccess = { container.settings.setWorkspaceFullAccess(it) },
         )
@@ -180,12 +176,19 @@ private fun rememberAppVersion(context: Context): String =
 
 /* ---------------------------------------------------------------- 转场 */
 
+/**
+ * 转场偏移纯函数（W131 P3）：入/退场横向偏移 = 整页宽 × 视差 × 方向。判据从「数源码
+ * 形态」升级为行为断言 —— push/pop 对同一路由对的偏移必须符号相反（AppNavigationTest）。
+ */
+internal fun slideOffsetPx(fullWidth: Int, parallax: Float, dir: Int): Int =
+    (fullWidth * parallax).toInt() * dir
+
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.pushEnter(
     reduceMotion: Boolean,
 ): EnterTransition {
     val dir = slideDirection(initialState.destination.route, targetState.destination.route)
     return slideInHorizontally(
-        initialOffsetX = { fullWidth -> (fullWidth * PUSH_ENTER_PARALLAX).toInt() * dir },
+        initialOffsetX = { fullWidth -> slideOffsetPx(fullWidth, PUSH_ENTER_PARALLAX, dir) },
         animationSpec = tween(
             if (reduceMotion) 0 else PUSH_SLIDE_MS,
             easing = FastOutSlowInEasing,
@@ -198,7 +201,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.pushExit(
 ): ExitTransition {
     val dir = slideDirection(initialState.destination.route, targetState.destination.route)
     return slideOutHorizontally(
-        targetOffsetX = { fullWidth -> (-fullWidth * PUSH_EXIT_PARALLAX).toInt() * dir },
+        targetOffsetX = { fullWidth -> slideOffsetPx(fullWidth, PUSH_EXIT_PARALLAX, -dir) },
         animationSpec = tween(
             if (reduceMotion) 0 else PUSH_SLIDE_MS,
             easing = FastOutSlowInEasing,
@@ -212,7 +215,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(
 ): EnterTransition {
     val dir = slideDirection(initialState.destination.route, targetState.destination.route)
     return slideInHorizontally(
-        initialOffsetX = { fullWidth -> (fullWidth * PUSH_ENTER_PARALLAX).toInt() * dir },
+        initialOffsetX = { fullWidth -> slideOffsetPx(fullWidth, PUSH_ENTER_PARALLAX, dir) },
         animationSpec = tween(
             if (reduceMotion) 0 else PUSH_SLIDE_MS,
             easing = FastOutSlowInEasing,
@@ -225,7 +228,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
 ): ExitTransition {
     val dir = slideDirection(initialState.destination.route, targetState.destination.route)
     return slideOutHorizontally(
-        targetOffsetX = { fullWidth -> (-fullWidth * PUSH_EXIT_PARALLAX).toInt() * dir },
+        targetOffsetX = { fullWidth -> slideOffsetPx(fullWidth, PUSH_EXIT_PARALLAX, -dir) },
         animationSpec = tween(
             if (reduceMotion) 0 else PUSH_SLIDE_MS,
             easing = FastOutSlowInEasing,

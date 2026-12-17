@@ -1,11 +1,13 @@
 package com.rickeal.liquidharness.feature.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -38,6 +41,7 @@ import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.design.LocalWallpaperImage
 import com.rickeal.liquidharness.core.design.liquid.Backdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.layerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberLayerBackdrop
@@ -102,8 +106,8 @@ fun SettingsScreen(
                 .navigationBarsPadding()
                 .verticalScroll(scrollState)
                 .padding(top = headerHeight + 12.dp, start = 14.dp, end = 14.dp, bottom = 12.dp)
-                // 滚动内容**之内**垫悬浮页签 + 24dp 让收起态悬浮钮（3 键导航下钮顶≈106dp > 84dp）。
-                .padding(bottom = LocalBottomBarOverlay.current + 24.dp),
+                // 滚动内容**之内**垫悬浮页签 + 32dp 让收起态悬浮钮（32dp 使末卡满滚动时越过底部渐隐带）。
+                .padding(bottom = LocalBottomBarOverlay.current + 32.dp),
             verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
         ) {
             GlassCard(contentPadding = PaddingValues(14.dp)) {
@@ -157,6 +161,11 @@ fun SettingsScreen(
             }
         }
             }
+            // W131 P2：底部坞带实底渐隐 —— 滚动正文进坞带前淡出，悬浮钮不再压字。
+            WallpaperFade(
+                VeilEdge.Bottom, LocalBottomBarOverlay.current + 28.dp, 28.dp,
+                Modifier.align(Alignment.BottomCenter),
+            )
             SettingsHeader(
                 collapse = collapse,
                 backdrop = contentBackdrop,
@@ -192,6 +201,14 @@ private fun SettingsHeader(
         enabled = veilOn,
         modifier = modifier.statusBarsPadding(),
     )
+    // W131 P1：标题区实底渐隐 —— 滚动内容在标题下淡出，折叠「设置」不再与残字叠印
+    //（24dp 模糊 + 0.16 白罩只糊不盖，外审像素实测标题正压「MCP 服务器」整行）。
+    WallpaperFade(
+        edge = VeilEdge.Top,
+        height = headerHeight + 12.dp,
+        fadeTail = 12.dp,
+        modifier = modifier.statusBarsPadding(),
+    )
     GlassTopBar(
         title = stringResource(R.string.settings_title),
         subtitle = stringResource(R.string.settings_subtitle),
@@ -199,6 +216,36 @@ private fun SettingsHeader(
         titleAlignment = Alignment.CenterHorizontally,
         titleGlass = false,
         collapseProgress = collapse,
+    )
+}
+
+/**
+ * W131 P1/P2：壁纸同色渐隐层。顶部 = 折叠标题区实底（滚动内容在标题下淡出，不再叠字）；
+ * 底部 = 坞带实底（滚动正文进坞带前淡出，56dp 悬浮钮不再压字）。纯装饰不拦手势
+ * （无 pointerInput，触摸穿透）。照片壁纸时不发射 —— 实底色带会压在照片上，维持
+ * veil-only 现状。颜色取 [com.rickeal.liquidharness.core.design.GlassColorScheme.wallpaperSolid]
+ * 与 GlassWallpaper 单源，渐隐带与壁纸无缝。
+ */
+@Composable
+private fun WallpaperFade(
+    edge: VeilEdge,
+    height: Dp,
+    fadeTail: Dp,
+    modifier: Modifier = Modifier,
+) {
+    if (LocalWallpaperImage.current != null) return
+    val color = LocalGlassColors.current.wallpaperSolid
+    val plateau = if (edge == VeilEdge.Top) height - fadeTail else fadeTail
+    val stops = if (edge == VeilEdge.Top) {
+        arrayOf(0f to color, (plateau / height) to color, 1f to color.copy(alpha = 0f))
+    } else {
+        arrayOf(0f to color.copy(alpha = 0f), (plateau / height) to color, 1f to color)
+    }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(Brush.verticalGradient(*stops)),
     )
 }
 

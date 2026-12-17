@@ -90,7 +90,8 @@ internal fun TabDockHost(
                         .align(Alignment.BottomStart)
                         .navigationBarsPadding()
                         .padding(start = 14.dp, bottom = TabDockButtonBottomMargin)
-                        .graphicsLayer { alpha = (1f - state.progress) },
+                        // 淡出提前到 progress 0.5 前完成（W131 P3）：双气泡残影窗口 ~180ms→~90ms。
+                        .graphicsLayer { alpha = ((1f - state.progress) * 2f).coerceAtMost(1f) },
                 )
             }
         }

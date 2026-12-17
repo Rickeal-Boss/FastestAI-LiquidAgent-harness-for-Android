@@ -70,17 +70,11 @@ import kotlinx.coroutines.launch
 /**
  * 主界面外壳：自适应一级导航 + NavHost + 抽屉 + 覆盖层背景模糊。
  *
- * 自适应策略（W89）：
- *  - [TabBarPlacement.Bottom]（竖屏手机）底部悬浮玻璃条，内容从条底下穿过；
- *  - [TabBarPlacement.Rail]（平板 / 折叠屏展开 / 桌面）左侧常驻竖栏；
- *  - [TabBarPlacement.Top]（横屏手机）**顶部横向条**，正文横向吃满。
- *
- * 三档判定收在纯函数 `WindowSizeClass.tabBarPlacement()` 里（JVM 可测），调用点
- * **不再**用 `useTwoPane` 兜底 —— 那正是横屏手机被当成平板的根因。
- *
- * 旧仓这里是 1342 行的"什么都塞进 MainShell"；本文件只负责布局骨架与返回键策略，
- * 导航注册在 [AppNavHost]、页签形态在 [GlassNavBar] / [GlassNavRail]、
- * 纯判据在 [AppNavigation]。
+ * 自适应策略（W89）：Bottom（竖屏，底部悬浮条，内容从条底下穿过）/ Rail（平板与
+ * 折叠屏展开，左侧竖栏）/ Top（横屏手机，顶部横条）。三档判定收在纯函数
+ * `WindowSizeClass.tabBarPlacement()`（JVM 可测），调用点不再用 `useTwoPane` 兜底
+ * —— 那正是横屏手机被当成平板的根因。本文件只管布局骨架与返回键策略：导航注册在
+ * [AppNavHost]、页签形态在 [GlassNavBar] / [GlassNavRail]、纯判据在 [AppNavigation]。
  */
 @Composable
 internal fun AppScaffold(container: AppContainer) {
@@ -97,14 +91,14 @@ internal fun AppScaffold(container: AppContainer) {
     val drawerScope = rememberCoroutineScope()
 
     val glassCfg = LocalGlassConfig.current
-    // ④（W127 批2d）：页签坞三态机 + 目标态。目标态由外壳持有，LaunchedEffect 键控驱动
-    // （三态机并发纪律：一次只有一个 setExpanded 在途）；返回键收坞见末尾 BackHandler。
+    // ④（W127 批2d）：页签坞三态机 + 目标态（一次只有一个 setExpanded 在途）；返回键收坞见末尾 BackHandler。
     val dockState = rememberLiquidTabDockState()
     var dockTarget by remember { mutableStateOf(false) }
     LaunchedEffect(dockTarget) {
         dockState.setExpanded(dockTarget, glassCfg.reduceMotion)
     }
-    // W130/E：页切换且坞仍收起 ⇒ Bottom 自动 blob 展开；dockState.active 挡点选切页同帧误重开（W130 merge 订正）。
+    // W130/E：页切换且坞仍收起 ⇒ Bottom 自动 blob 展开；坞内点选收起不重开（W131 来源判别，
+    // 见 DockAutoExpandOnSwitch KDoc），dockState.active 挡动画窗内的非点选切换。
     DockAutoExpandOnSwitch(selected, tabPlacement, dockTarget, dockState.active) { dockTarget = true }
     // 覆盖层背景深度模糊：关掉「背景模糊」总闸时整体不挂 —— 它与玻璃背景模糊是
     // 同一类开销（全屏离屏录制 + 高斯模糊）。
@@ -184,7 +178,12 @@ internal fun AppScaffold(container: AppContainer) {
     DrawerBackHandler(
         drawerState = drawerState,
         drawerScope = drawerScope,
-        onTwoStageBack = { twoStageBack(navController, activity) },
+        onTwoStageBack = {
+            // W131 P2：返回键回对话页显式补展开（「设置页系统返回 ⇒ 对话页 + 坞自动展开」）——
+            // 动画窗内返回被 dockActive 门压掉后不再有 selected 变化，必须在此补触发。
+            if (shouldExpandDockOnBack(selected)) dockTarget = true
+            twoStageBack(navController, activity)
+        },
     )
     // ④：坞在任意非收起态时，返回键先收坞（覆盖层语义）再轮到两段式返回。
     // 注册在 DrawerBackHandler 之后（LIFO 后注册先派发）；active 是组合期读，但走
@@ -313,19 +312,12 @@ private fun ShellContent(
 }
 
 /**
- * 抽屉的返回键（原样搬自旧仓 C-3）。
- *
- * ⚠️ **刻意单独抽成一个小 composable**：`drawerState.isOpen` 派生自锚点偏移状态，
- * 拖拽 / 开合动画期间**每帧都会变**。直接在 [AppScaffold] 里读它，失效范围就是整个
- * 外壳 —— 连带 NavHost 与整屏每帧重组。抽出来之后每帧失效的只有本函数，
- * 而它不产出任何布局节点（只注册两个回调）。
- *
- * 两个 `BackHandler` 的 `enabled` 条件相反，任一时刻只有一个生效，因此与注册顺序无关。
- * 之所以要自己接「关抽屉」，是因为 Material3 的 `ModalNavigationDrawer` **不会**处理
- * 返回键 —— 只把两段式那个改成 `enabled = !isOpen` 会让抽屉打开时的返回键落空。
- *
- * 注册位置必须在 `NavHost` **之后**（LIFO，后注册先派发）—— 所以本函数在
- * `ModalNavigationDrawer` 之后调用。
+ * 抽屉的返回键（原样搬自旧仓 C-3）。刻意单独抽成小 composable：`drawerState.isOpen`
+ * 派生自锚点偏移，拖拽 / 开合动画期间每帧都变 —— 直接在 [AppScaffold] 里读会让失效
+ * 范围扩大到整个外壳（NavHost + 整屏每帧重组）；抽出来后每帧失效的只有本函数，而它
+ * 不产出布局节点。两个 `BackHandler` 的 enabled 条件相反，注册顺序无关；自己接「关
+ * 抽屉」是因为 M3 ModalNavigationDrawer 不处理返回键。注册位置必须在 NavHost 之后
+ * （LIFO 后注册先派发）。
  */
 @Composable
 private fun DrawerBackHandler(

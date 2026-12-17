@@ -66,7 +66,11 @@ const val DRAWER_REVEAL_BLUR_STEP_DP = 0.5f
  * 错峰映射纯函数：把整条消隐进度 [reveal] 映射到第 [index] / 共 [count] 段的进度。
  *
  * - `count <= 1` 恒等退化（整条统一消隐，无错峰）；
- * - p=0 全段 0；p=1 全段 1（末段尾窗恰好贴满 1，不会到不了 1）；
+ * - p=0 全段 0；**count ≤ 8 时** p=1 全段 1（末段尾窗恰好贴满 1）；
+ * - ⚠️ count ≥ 9 时 span 被 `coerceAtLeast(STAGGER)` 托底，末段在 p=1 只能到
+ *   `(1 − (count−1)·STAGGER)/span`（count=9 ≈ 0.33、count=10 = 0）—— 错峰模型
+ *   在段数过多时数学上不可能全段贴满 1。现役 revealCount=3（导航/标题/actions）
+ *   恒在安全区；复用到更多段时须先改错峰模型（DrawerRevealTest 钉了 count=9/10 边界）。
  * - index 越大越滞后（左→右级联）；对 [reveal] 单调。
  */
 fun revealElementProgress(reveal: Float, index: Int, count: Int): Float {

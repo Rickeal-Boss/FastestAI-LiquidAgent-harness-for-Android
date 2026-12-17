@@ -1,7 +1,9 @@
 package com.rickeal.liquidharness.ui
 
 import com.rickeal.liquidharness.core.design.TabBarPlacement
+import java.io.File
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -123,5 +125,59 @@ class DockAutoExpandTest {
                 dockActive = false,
             ),
         )
+    }
+
+    // ── W131 P2：返回补展开 + 来源判别 ──────────────────────────────────────
+
+    @Test
+    fun backFromSettingsExpandsDockExplicitly() {
+        assertTrue(
+            "设置页（含子页）系统返回对话页 ⇒ 必须补展开（验收链显式实现）",
+            shouldExpandDockOnBack(TopDestination.SETTINGS),
+        )
+        assertFalse(
+            "对话页按返回 = 退出应用 ⇒ 不得展开",
+            shouldExpandDockOnBack(TopDestination.CHAT),
+        )
+    }
+
+    /**
+     * 接线**源码形态**钉（W131 P2）：DockAutoExpandOnSwitch 必须带 previousDockTarget
+     * 来源判别 —— 没有它，reduceMotion（snapTo 无动画窗、dockActive 恒 false）下
+     * 「选完即收」会被自动展开抵消。变异自证：删 `previousDockTarget` 声明、
+     * `selectionCollapse` 判定或改 LaunchedEffect key ⇒ 本条红。判别力边界（如实）：
+     * 形态钉抓不到等价改写，语义面由真机（选完即收 / 返回自动展开）兜底。
+     */
+    @Test
+    fun autoExpandEffectUsesSelectionCollapseSourceGate() {
+        val source = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppNavigation.kt")
+        assertTrue(
+            "效应壳必须追踪 previousDockTarget（坞内点选收起的来源判别）",
+            source.contains("var previousDockTarget by remember"),
+        )
+        assertTrue(
+            "必须算出 selectionCollapse（true→false = 选完即收）",
+            source.contains("val selectionCollapse = previousDockTarget && !dockTarget"),
+        )
+        assertTrue(
+            "点选收起必须压制自动展开（!selectionCollapse 门）",
+            source.contains("!selectionCollapse"),
+        )
+        assertTrue(
+            "效应壳必须同时响应 selected 与 dockTarget（key 缺 dockTarget 会漏刷新）",
+            source.contains("LaunchedEffect(selected, dockTarget)"),
+        )
+    }
+
+    /** 同 AppNavigationTest 的防 flaky 约定：Gradle 工作目录 = 模块目录，IDE 可能是仓库根。 */
+    private fun readAppSource(relative: String): String {
+        val candidates = listOf(File(relative), File("app/$relative"))
+        val source = candidates.firstOrNull { it.isFile }?.readText()
+        assertNotNull(
+            source,
+            "$relative 源码不可达（已试 ${candidates.joinToString { it.path }}）——" +
+                "本钉子必须能读到源码，不得静默跳过",
+        )
+        return source!!
     }
 }

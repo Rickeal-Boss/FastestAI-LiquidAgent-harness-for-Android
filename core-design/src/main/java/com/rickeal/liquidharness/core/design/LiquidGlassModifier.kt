@@ -60,6 +60,16 @@ private const val NOISE_POINT_COUNT = 150
 internal const val GLASS_TINT_FILL_ALPHA = 0.92f
 
 /**
+ * 染色玻璃**禁用态**填充强度（W131 P2）：GlassButton/GlassIconButton 禁用时
+ * `intensity` 降到本值 ⇒ 填充 alpha = 0.92 × 0.6 = 0.552，视觉上「褪色」表意。
+ * 内容色**不能**跟着降 alpha（旧走 onGlassSubtle：浅 4.29:1 / 深 2.66:1 双双跌破
+ * 阈值，深色连 3:1 都不到）—— 禁用染色按钮的内容色改走 onGlass（浅=墨字 / 深=白字，
+ * 双主题 × 三角色复合全档 ≥4.5，GlassTintPairTest 禁用态判据钉值）。
+ * 判据引用本常量算复合底色 —— 改值即判红。
+ */
+internal const val GLASS_TINT_DISABLED_INTENSITY = 0.6f
+
+/**
  * **液态玻璃主入口**（新引擎）。
  *
  * 四层绘制顺序（这是"像液态玻璃"的必要条件，缺一层就退回磨砂塑料观感）：

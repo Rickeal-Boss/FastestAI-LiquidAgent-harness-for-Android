@@ -101,7 +101,7 @@ fun GlassTopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.titleCollapseLayout(collapseProgress),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
                     horizontalAlignment = if (collapseProgress == null) titleAlignment else Alignment.Start,
                 ) {
                     Text(
@@ -111,6 +111,7 @@ fun GlassTopBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = titleAlignOf(collapseProgress, titleAlignment),
+                        modifier = Modifier.collapseLineShift(collapseProgress),
                     )
                     if (!subtitle.isNullOrBlank()) {
                         Text(
@@ -120,9 +121,13 @@ fun GlassTopBar(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = titleAlignOf(collapseProgress, titleAlignment),
-                            modifier = if (collapseProgress == null) Modifier else Modifier.graphicsLayer {
-                                alpha = 1f - collapseProgress().coerceIn(0f, 1f)
-                            },
+                            modifier = Modifier
+                                .collapseLineShift(collapseProgress)
+                                .then(
+                                    if (collapseProgress == null) Modifier else Modifier.graphicsLayer {
+                                        alpha = 1f - collapseProgress().coerceIn(0f, 1f)
+                                    },
+                                ),
                         )
                     }
                 }
@@ -140,13 +145,15 @@ fun GlassTopBar(
 }
 
 /**
- * 标题列的折叠布局 modifier（W128 折叠动效；W130 / H 线加消隐挂点时为 G11 达标抽出，
- * 不压注释）：null = 居中填满；非 null = 0f 居中 → 1f 左对齐（layout 测量阶段
- * 现读闭包，无重组）。
+ * 折叠标题的**逐行**偏移（W131 P2 修复）：旧实现把整列当一块居中，列宽由最宽行
+ * （副标题）决定，短行（标题）被列内 `Alignment.Start` 钉在列左缘 ⇒ 0f 时标题中心
+ * 361 ≠ 副标题中心 540（外审像素实测）。现在每行自己撑满可用宽、按**自身宽度**算
+ * 偏移 `(maxW − w) × 0.5 × (1 − p)`：0f 行内居中 → 1f 左对齐，与 KDoc 口径一致。
+ * layout 测量阶段现读闭包，无重组；null（无折叠动效）原样返回。
  */
-private fun Modifier.titleCollapseLayout(collapse: (() -> Float)?): Modifier {
-    if (collapse == null) return fillMaxWidth().padding(horizontal = 2.dp)
-    return padding(horizontal = 2.dp).layout { measurable, constraints ->
+private fun Modifier.collapseLineShift(collapse: (() -> Float)?): Modifier {
+    if (collapse == null) return this
+    return layout { measurable, constraints ->
         val maxW = constraints.maxWidth
         val p = collapse().coerceIn(0f, 1f)
         val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = maxW))

@@ -209,12 +209,9 @@ fun GlassScaffold(
 fun GlassWallpaper(
     modifier: Modifier = Modifier,
     backgroundImage: ImageBitmap? = null,
-    solidColor: Color = if (LocalGlassColors.current.isDark) {
-        Color(0xFF0B1020)
-    } else {
-        // Wave 9「浅色米白」的中段色：暖调米白，玻璃的蓝 accent 在暖底上更出挑。
-        Color(0xFFF6F1E4)
-    },
+    // W131：默认色收敛到 GlassColorScheme.wallpaperSolid 单源（浅 #F6F1E4 / 深 #0B1020，
+    // 与旧 if/else 逐字节同值）—— 设置页渐隐层取同一字段，渐隐带与壁纸无缝。
+    solidColor: Color = LocalGlassColors.current.wallpaperSolid,
 ) {
     Box(
         modifier = modifier

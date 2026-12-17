@@ -2604,3 +2604,14 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**46225/49999（余 3774）**；`fulltest` **1247/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2231）；APK **71141056** B；Python 单测 **203** 条；功能占比 **53.4%**。
 
 > **CI 实况（W130 主批首推即绿）**：主批 `0c4793c`（`49973700319` Build 五 job 全 success——Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan / `49973700347` Secret scan success，`created` 2026-12-17T04:11:39Z）；首推即绿（Unit tests 含 verify-manifests / @Test 对账 / number-reconcile / verify_spec_truth 与 Arch guard + Mutation selftest 全过）。收尾批 `code_tree` 回填本行主批 sha 并登记主批双 run；本波收尾批 tip run 由下一波首笔补登记（契约㉒）。
+
+### W131 段（2026-12-17）— 外审修复波（六份外审逐条核实 + P1/P2 修复 + 判据 + 真机复验）
+
+> **波次定性**：用户字面「现在深度分析外审报告 @（六份）并核实是否需要修复；老规矩进行本地功能 adb 调试（工作空间里编译工具），推仓库及 CI 构建。老方法 adb 用工作空间绝对路径；按往常回灌脱敏截图与 deviceLogTail，不回灌整段 logcat，不回灌凭据/未打码账号字段。收尾契约验收物按照新方式」；老规矩本地编译 + 真机 adb 视觉行使 + 推送 CI。
+> **BASE = `535e83d`（W130 收尾批 / 最终证据树）**；W130 收尾批双 run（Build `49974814058` / Secret `49974814063`）本波主批首笔补登 w105 §五。
+> **行数**：硬顶 **49999（第四次扩容延续）**；本波相对 BASE 新增 +206 / 删除 −100 / 净增 +106，终态 **46331/49999（余 3668）**；app 1599/1600（触顶按 W130/E 先例 KDoc 压缩腾行，未调上限）、core-design 9169/12600、core-design-liquid 4343/4400、core-overlay 745/900、feature-chat 3477/3520、feature-settings 3325/3500、core-chat-state 1417/1500。
+> **判据与证据（`evidence/raw/w131/`）**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；**46331/49999（余 3668）**；fulltest **1252/0/0/0**（EXPECTED_TESTS '1252' 同笔；+5）；selftest **52/52 PASS**（独占；head=BASE 工作树直跑）；w55 22 认领持平；w46 三路 0（scanned=2264）；APK **71160304** B（`25e1ecb752a3cd6d7e90ed34f15ccba6ef3177e5df6d0d94eaf489a619019b81`，装机逐字节一致）；Python 单测 **203** 条；功能占比 **76/206 = 36.9%** ⚠️；verify manifests=73 rows=972。
+> **修复面**：P1×2（设置页折叠标题叠影 → WallpaperFade 顶部实底渐隐；底部坞带压字 → WallpaperFade 底部渐隐 + 底垫 32dp）+ P2×7（0f 逐行居中 collapseLineShift；副标题删「上下文」；禁用态内容色 onGlass + 复合判据六组 ≥4.5；坞自动展开来源判别 + 返回补展开；抽屉状态栏浅色图标；H 线中段消隐帧补证；E 线 1:1 平移中段帧补证）+ P3 快赢八处。
+> **真机行使**：9 张裁切脱敏截图：设置页三态、抽屉全开状态栏、返回自动展开、禁用态按钮区（像素实测填充 #82A3E7 / 墨字 #10121A）、均衡档、H 线中段、E 线平移中段（端点行/顶栏端点副标题马赛克；端点管理列表页与编辑页表单字段未入仓）。
+> **未行使（如实）**：坞展开中段矩形硬边亮区未复现（保留 ⚠️）；胶囊截断/预设差异弱/指示胶囊未染色/发送键对比度列 ⓓ 待字面；G 线逐色相轮巡、调用点语义表升级、冷启恢复一次自动展开、SpringSize 挂接、skill 面板点外收起正控维持 ⚠️；W125 身份挂起窗口维持挂账（销账权用户）；累计 ≥70% 口径 / 隐私历史重写 / 销账三件套 / A–E 核销等待字面。
+> **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**46331/49999（余 3668）**；`fulltest` **1252/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2264）；APK **71160304** B；Python 单测 **203** 条；功能占比 **36.9%**。

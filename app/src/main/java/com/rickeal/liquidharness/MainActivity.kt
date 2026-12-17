@@ -54,10 +54,10 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * 浅色主题下把状态栏 / 导航栏图标切成深色。
- *
- * 项目走了 edge-to-edge（`setDecorFitsSystemWindows(false)`），系统不会再自动反色，
- * 只能自己在 [darkTheme] 变化时同步一次 —— 否则浅色壁纸上的白色图标几乎看不见。
+ * 浅色主题下把状态栏 / 导航栏图标切成深色。项目走了 edge-to-edge（
+ * `setDecorFitsSystemWindows(false)`），系统不会再自动反色，只能自己在 [darkTheme]
+ * 变化时同步一次，否则浅色壁纸上的白图标几乎看不见。抽屉开合的覆盖见
+ * LiquidDrawerShell（W131：开抽屉切浅色图标）。
  */
 @Composable
 private fun SyncSystemBarIcons(darkTheme: Boolean) {

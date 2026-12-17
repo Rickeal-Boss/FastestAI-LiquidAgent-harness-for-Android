@@ -40,7 +40,9 @@ class TabDockHostGeometryTest {
         assertTrue(call >= 0, "锚点自检：必须找到 GlassIconButton 调用区")
 
         // 调用区窗口 = 从调用点到 modifier 链收尾；size 实参必须落在此窗口内。
-        val regionEnd = source.indexOf("graphicsLayer { alpha = (1f - state.progress) }", call)
+        // （W131 P3：尾部锚随淡出提前一起更新 —— alpha 表达式由 (1f-progress) 改为
+        //   ((1f-progress)*2f).coerceAtMost(1f)，本锚顺带钉住该 P3 修复形态。）
+        val regionEnd = source.indexOf("graphicsLayer { alpha = ((1f - state.progress) * 2f).coerceAtMost(1f) }", call)
         assertTrue(regionEnd > call, "锚点自检：调用区尾部锚点必须存在且在调用点之后")
         val callRegion = source.substring(call, regionEnd)
 

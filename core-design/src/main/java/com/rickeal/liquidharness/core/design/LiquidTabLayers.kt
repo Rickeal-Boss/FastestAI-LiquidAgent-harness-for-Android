@@ -189,6 +189,10 @@ internal fun LiquidTabPanelLayer(
                         if (config.enableBackdropBlur) {
                             // 正常路径：THICK 底色纵向渐变（W125：两端补亮/暗档 ⇒ 栏内有可见梯度）。
                             // W128：再叠一次 alphaK ⇒ 通透 0.23 / 均衡 0.36 / 浓郁 0.56，三档通透率可辨。
+                            // ⚠️ 二次乘算为**有意**（W128 派单卡明写「底色 alpha ×alphaK²」）：
+                            // thick = GlassMaterials.of(THICK) 出口已乘过一次 alphaK，此处再乘是
+                            // 页签层专属的通透率放大；改 GlassMaterials.of() 或预设 alphaK 会双倍
+                            // 变化 —— GlassMaterialPresetTest 只测 of() 出口，本层无独立 JVM 判据。
                             val baseAlpha = thick.backgroundAlpha * preset.alphaK
                             drawRect(
                                 Brush.verticalGradient(
@@ -290,6 +294,7 @@ internal fun LiquidTabEchoLayer(
                     },
                     onDrawSurface = {
                         if (config.enableBackdropBlur) {
+                            // 同上：alphaK² 二次乘算为有意（见本文件上方正常路径注释）。
                             val baseAlpha = thick.backgroundAlpha * preset.alphaK
                             drawRect(
                                 Brush.verticalGradient(

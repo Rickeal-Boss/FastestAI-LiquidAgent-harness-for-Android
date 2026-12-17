@@ -119,7 +119,7 @@ fun GlassButton(
                 // Kyant0 的 Button 没开色散：色散 7 次采样，按钮是小面积高频件，
                 // 省下来的开销留给真正的大面积容器。
                 dispersion = false,
-                intensity = if (enabled) 1f else 0.6f,
+                intensity = if (enabled) 1f else GLASS_TINT_DISABLED_INTENSITY,
                 // 按下时玻璃"变实"（模糊减弱 / 折射增强 / 高光变亮）。
                 pressProgress = { interactiveHighlight.pressProgress },
                 layerBlock = if (interactive) {
@@ -162,7 +162,11 @@ fun GlassButton(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) (onTint ?: colors.onGlass) else colors.onGlassSubtle,
+                // W131 P2：禁用态内容色 —— 中性按钮维持 onGlassSubtle（零回归）；染色按钮改走
+                // onGlass（浅=墨字/深=白字，0.552 填充上双主题三角色复合 ≥4.5；旧 onGlassSubtle 浅 4.29/深 2.66）。
+                color = if (enabled) onTint ?: colors.onGlass
+                else if (tintPair != null) colors.onGlass
+                else colors.onGlassSubtle,
                 // HIG：按钮标签必须单行。中文没有词边界，容器一窄就整段换行成两行，
                 // 胶囊按钮高度被顶高、两行文字挤在胶囊里 —— 宁可末尾省略号也不要折行。
                 // 已核查全仓 27 个调用点文案最长 13 字，单行不触发省略号。

@@ -69,6 +69,13 @@ data class GlassColorScheme(
     val wallpaperTop: Color,
     val wallpaperMid: Color,
     val wallpaperBottom: Color,
+    /**
+     * 壁纸**实际绘制的纯色**（GlassWallpaper 默认 solidColor 单一真值源）。
+     * 浅色 = wallpaperMid 同值米白；深色 = #0B1020（与对比度复合用的 wallpaperMid
+     * #1A1430 是两回事 —— 那个是 WCAG 复合底色，这个是上屏色）。W131 设置页
+     * 顶部/底部渐隐层取本字段，保证渐隐带与壁纸无缝。
+     */
+    val wallpaperSolid: Color,
     val isDark: Boolean,
 ) {
     /**
@@ -125,6 +132,7 @@ fun lightGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     wallpaperTop = Color(0xFFFAF6ED),
     wallpaperMid = Color(0xFFF6F1E4),
     wallpaperBottom = Color(0xFFF1EFE4),
+    wallpaperSolid = Color(0xFFF6F1E4),
     isDark = false,
 )
 
@@ -160,6 +168,7 @@ fun darkGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     wallpaperTop = Color(0xFF0B1020),
     wallpaperMid = Color(0xFF1A1430),
     wallpaperBottom = Color(0xFF071620),
+    wallpaperSolid = Color(0xFF0B1020),
     isDark = true,
 )
 

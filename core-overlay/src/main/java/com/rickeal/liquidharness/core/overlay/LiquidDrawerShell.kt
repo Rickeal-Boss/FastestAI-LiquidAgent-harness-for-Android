@@ -1,15 +1,19 @@
 package com.rickeal.liquidharness.core.overlay
 
+import android.app.Activity
+import android.view.WindowInsetsController
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -22,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.LocalDrawerRevealProgress
@@ -171,6 +176,21 @@ fun LiquidDrawerShell(
     // W128 P2-2：宽度 = 抽屉宽（DRAWER_WIDTH），不是壳层全屏根宽（曾把屏宽接成抽屉宽）。
     val drawerWidthPx = with(density) { DRAWER_WIDTH.toPx() }
     val scope = rememberCoroutineScope()
+
+    // W131 P2：抽屉面板恒深色，浅色主题下状态栏黑图标压深底对比仅 ≈3.33:1（外审像素实测）
+    // ⇒ 过半开切浅色图标、关闭恢复随主题。与 MainActivity.SyncSystemBarIcons 同一语义
+    // （APPEARANCE_LIGHT_STATUS_BARS）；minSdk 31 直接用框架 API，不引 androidx.core。
+    // darkTheme 进 key：深色主题下开合都保持浅色图标不抖动。
+    val darkTheme = isSystemInDarkTheme()
+    val view = LocalView.current
+    LaunchedEffect(state.isOpen, darkTheme) {
+        val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
+        val controller = window.insetsController ?: return@LaunchedEffect
+        controller.setSystemBarsAppearance(
+            if (!darkTheme && !state.isOpen) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0,
+            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+        )
+    }
 
     Box(
         modifier = modifier
