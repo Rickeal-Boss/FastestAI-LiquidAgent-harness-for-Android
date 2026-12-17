@@ -3,7 +3,7 @@
 > 唯一外审入口。五段形态（① 基线 ② 增量 ③ 已裁决常量与判据谱系 ④ 证据与制品 ⑤ 外审/用户意见回执）。
 
 base = 58a87f6717baaa44dff12f802aac6ac40318ec5b
-code_tree = pending
+code_tree = 0c4793cd6227a1977abeb73b6ae3b68d39433f9f
 final_evidence_tree = pending
 prev_final_evidence_tree = 58a87f6717baaa44dff12f802aac6ac40318ec5b
 
