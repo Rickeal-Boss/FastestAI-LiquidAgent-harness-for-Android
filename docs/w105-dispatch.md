@@ -122,6 +122,8 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `50018993233` | Secret scan | `aae6b89945042e4d492ecb97a1629842ac571f10` | W131 收尾批 tip（同上，success） |
 | `50020266337` | Build | `6a017f0f734aeb4023bb99c17fe3a3c762189406` | W131 收尾批2 tip（W131 收尾批3 同波补登记；分支① 含 evidence/raw/w131 ⇒ 双行；**Build failure** —— ⑩ attest 纸锚：g6 纸缺 `selftest <p>/<t> PASS` 摘要行（PAPER_SUMMARY_RE 首次全量行使）；红 run 如实登记，note 行随收尾批3 追加） |
 | `50020266426` | Secret scan | `6a017f0f734aeb4023bb99c17fe3a3c762189406` | W131 收尾批2 tip（同上，success） |
+| `50021536818` | Build | `3b5270ae5d4ac011592b8937e9a166a387ad364b` | W131 收尾批3 tip（W131 收尾批4 同波补登记；分支① 含 evidence/raw/w131 ⇒ 双行；五 job 全 success——Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan；⑩ attest 与 spec-truth 在 CI 全量路径行使通过——Unit tests job 日志实取 `attest-selftest: OK run=50017411337 head=cf11b8a9f746` + `spec-truth: OK wave=w131`；本行 commit 即 W131 证据面终态） |
+| `50021536839` | Secret scan | `3b5270ae5d4ac011592b8937e9a166a387ad364b` | W131 收尾批3 tip（同上） |
 | `48262275497` | Build | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行） |
 | `48262275288` | Secret scan | `3532d06de0d9650da279071395a98602fb489491` | W108 tip（同上） |
 | `48331472320` | Build | `8140b578c839f5cd41ad7b59618109f54d6dcc23` | W109 tip（W111 首笔补登记；分支① 含 evidence/raw/w109 ⇒ 双行） |
@@ -242,4 +244,6 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 
 【W131 收尾批2 同波补录】W131 收尾批 `aae6b89` 双 run `50018993165`（Build，failure——绿纸缺 `at` 行 + g6 纸缺 `commit` 身份行，⑩/⑩″ 在 code_tree 回填后首次全量行使）/ `50018993233`（Secret scan，success），公开 API 实取 created 2026-12-17T09:18:15Z；红 run 不销不掩。两处纸面缺行由收尾批2 按 ⑯-d 身份行白名单补齐（g6 `commit =` 回填 / 绿纸 `at =` `cmd =` 补齐）。
 
-【W131 收尾批3 同波补录】W131 收尾批2 `6a017f0` 双 run `50020266337`（Build，failure——⑩ attest 纸锚：g6 纸缺 `selftest <p>/<t> PASS` 摘要行）/ `50020266426`（Secret scan，success），公开 API 实取 created 2026-12-17T09:25:23Z；红 run 不销不掩。note 摘要行随收尾批3 追加（同值去重口径，与 numbers.json 源不冲突）。本波末批 tip run 由下一波首笔按契约㉒ 补登记。
+【W131 收尾批3 同波补录】W131 收尾批2 `6a017f0` 双 run `50020266337`（Build，failure——⑩ attest 纸锚：g6 纸缺 `selftest <p>/<t> PASS` 摘要行）/ `50020266426`（Secret scan，success），公开 API 实取 created 2026-12-17T09:25:23Z；红 run 不销不掩。note 摘要行随收尾批3 追加（同值去重口径，与 numbers.json 源不冲突）。
+
+【W131 收尾批4 同波补录】W131 收尾批3 `3b5270a` 双 run `50021536818`（Build，五 job 全 success——Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan）/ `50021536839`（Secret scan）由本波收尾批4 同波补入本表（公开 API 实取 completed/success/push@`3b5270ae`，`created` 2026-12-17T09:32:32Z）。本行 commit 即 W131 **证据面终态**（⑩ attest + spec-truth CI 全量路径首次整波行使通过）；本波实际末批 = 收尾批4（纯文档收口），由 W132 index `prev_final_evidence_tree` 承接。W131 交付判据 = 订正批2 `cf11b8a` 双 run（唯一代码提交锚，已登记）+ 收尾批3 `3b5270a` 双 run（证据面终态锚，本行）。

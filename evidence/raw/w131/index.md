@@ -22,9 +22,13 @@ prev_final_evidence_tree = 535e83da53d3235d33a07147f278aae4fa2bc865
   双 run（`50018993165` Build failure——绿纸缺 `at` 行 + g6 纸缺 `commit` 身份行 /
   `50018993233` Secret scan success，`created` 2026-12-17T09:18:15Z）；收尾批2 `6a017f0`
   双 run（`50020266337` Build failure——⑩ attest 纸锚 g6 缺 `selftest <p>/<t> PASS` 摘要行 /
-  `50020266426` Secret scan success，`created` 2026-12-17T09:25:23Z）；红 run 如实登记
-  w105 §五 不销不掩，纸面缺行按 ⑯-d 身份行白名单 / 追加通道随收尾批3 补齐，本波末批
-  tip run 由 W132 首笔按契约㉒ 补登记。
+  `50020266426` Secret scan success，`created` 2026-12-17T09:25:23Z）；**收尾批3 = 证据面终态
+  `3b5270a` 双 run 全绿**（`50021536818` Build 五 job 全 success / `50021536839` Secret scan
+  success，`created` 2026-12-17T09:32:32Z）；红 run 如实登记 w105 §五 不销不掩，纸面缺行按
+  ⑯-d 身份行白名单 / 追加通道补齐。CI 日志实取 `attest-selftest: OK run=50017411337
+  head=cf11b8a9f746`（⑩ 轻量形态 CI 全量路径行使通过）+ `spec-truth: OK wave=w131`
+  （仓外真值源对账通过）——收尾契约全链闭合 ✅；本波实际末批 = 收尾批4（纯文档收口），
+  其 tip run 由 W132 首笔按契约㉒ 补登记。
 - **承接链（⑯-c）**：本波 `prev_final_evidence_tree` = BASE = `535e83d`。
 - 三术语：BASE / 代码树（主批 commit，收尾批回填）/ 最终证据树（收尾批 commit，由下一波承接）。
 
