@@ -68,10 +68,7 @@ internal fun ChatParamsSheet(
     // 面板尺寸要等布局后才知道：原点取「右上角」（顶栏入口的位置）必须用实测宽高，
     // 不能写 Float.MAX_VALUE（maxRadius 会算出 Infinity ⇒ 动画等于没有）。
     var panel by remember { mutableStateOf(IntSize.Zero) }
-    // 文字色必须在 content 内就地读 LocalGlassColors（W133 写法一）：外层捕获的 val
-    // 求值于 overlay provider 之外，content lambda 按引用捕获的是浅色主题快照 ——
-    // 深墨字压恒深面板（「标题清、正文糊」的根因）。就地 current 落在
-    // LiquidDialog 的 asOverlayColors provider 内，自动拿到白族 onOverlayMuted。
+    // W133 写法一：文字色就地读 LocalGlassColors.current（外层 val 求值于 overlay provider 外 ⇒ 浅色快照深墨字压深面板）；就地 current 落 provider 内拿白族 onOverlayMuted。
     // 草稿是本页局部状态：输入过程中不写盘，保存才落盘（与端点编辑同款）。
     // ⚠️ 必须声明在 LiquidDialog **之前**：actions 槽与 content 槽是两个独立 lambda，
     // 声明在 content 里会让保存读到入参旧值（W100 真机实摔：点保存后设置没变）。
