@@ -1,7 +1,8 @@
 # g6 — arch-guard-selftest（W132；52 变异自证 case 全绿）
 wave = w132
 head = afe656d557dadbba83c9121217568ec76941d989
-at = 2026-12-17T15:12Z
+commit = d6e048990d8318546015fb21a8081857bc49c89c
+at = 2026-12-17T15:19Z
 dirty = yes（工作树 = W132 终态未提交改动；head = BASE = index base）
 mode = 独占后台（1782s；期间零 gradle 并发、零 scripts 改动）
 cmd = TMPDIR=<workspace>/_scratch bash scripts/arch-guard-selftest.sh（BASE afe656d 本地 clone + 工作树内容；48 条 CASES + 4 条循环外独立控制 = 52；独占跑 1782s，期间不改 scripts/**；纸 head == index base）

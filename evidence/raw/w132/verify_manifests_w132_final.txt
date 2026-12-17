@@ -1,9 +1,9 @@
 # verify — 证据清单复算（W132 终态绿纸）
 wave = w132
-head = 329cc40f4d0ec4ff40b5bedb69f6cdd4d1b6a861
-at = 2026-12-17T15:15Z
+head = d6e048990d8318546015fb21a8081857bc49c89c
+at = 2026-12-17T15:19Z
 ---
-verify-manifests: head = 329cc40f4d0ec4ff40b5bedb69f6cdd4d1b6a861  ts = 2026-12-17T15:14:58Z
+verify-manifests: head = d6e048990d8318546015fb21a8081857bc49c89c  ts = 2026-12-17T15:19:18Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK
