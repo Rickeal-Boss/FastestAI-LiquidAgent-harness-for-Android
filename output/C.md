@@ -76,7 +76,7 @@ W134 三需求全部按探路件推荐方案落地：A′ 档位可展开行放�
 
 ## 七、交付锚
 
-- 分支：`w132-C`（worktree `D:/WBfil/2026-09-18-18-27-37/wt-w132-C`）
+- 分支：`w132-C`（worktree `<workspace>/wt-w132-C`）
 - 代码：见 §二 file:line
 - 证据：`evidence/raw/w132c/`（index + g1/g2/g3/g4/g7/verify + MANIFEST 7 行）
 - 本文件：`output/C.md`
