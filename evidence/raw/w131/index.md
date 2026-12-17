@@ -3,7 +3,7 @@
 > 唯一外审入口。五段形态（① 基线 ② 增量 ③ 已裁决常量与判据谱系 ④ 证据与制品 ⑤ 外审/用户意见回执）。
 
 base = 535e83da53d3235d33a07147f278aae4fa2bc865
-code_tree = pending
+code_tree = cf11b8a9f746fac751842ecf45bc071c12753b9b
 final_evidence_tree = pending
 prev_final_evidence_tree = 535e83da53d3235d33a07147f278aae4fa2bc865
 
@@ -13,6 +13,13 @@ prev_final_evidence_tree = 535e83da53d3235d33a07147f278aae4fa2bc865
 - 契约㉒ 首笔补登（公开 API 实取 completed/success/push）：W130 收尾批 `535e83d` 双 run
   `49974814058`（Build，五 job 全 success）/ `49974814063`（Secret scan，success），
   `created` 2026-12-17T04:19:54Z，入 w105 §五。
+- **CI 实况（三批连环 红红绿）**：主批 `bbd37c1` 双 run（`50013534016` Build failure——五 FAULT
+  证据纸锚 / `50013534437` Secret scan success，`created` 2026-12-17T08:47:02Z）；订正批 `cf80338`
+  双 run（`50015877559` Build failure——`RUN_ID_RE` 4 字头正则不认 5 字头新代 run id / 
+  `50015878131` Secret scan success，`created` 2026-12-17T09:00:51Z）；订正批2 `cf11b8a` 双 run
+  （`50017411337` Build 五 job 全 success / `50017411351` Secret scan success，
+  `created` 2026-12-17T09:09:28Z）——**本波唯一 Build 绿提交 = 代码树锚**；红 run 如实登记
+  w105 §五 不销不掩，本波收尾批 tip run 由 W132 首笔按契约㉒ 补登记。
 - **承接链（⑯-c）**：本波 `prev_final_evidence_tree` = BASE = `535e83d`。
 - 三术语：BASE / 代码树（主批 commit，收尾批回填）/ 最终证据树（收尾批 commit，由下一波承接）。
 
@@ -73,6 +80,8 @@ prev_final_evidence_tree = 535e83da53d3235d33a07147f278aae4fa2bc865
 
 - 用户字面「深度分析外审报告并核实是否需要修复」：六份报告逐条核实 ✅（P1×2/P2×7 全修或补证；设计取舍四件列 ⓓ；欠账维持 ⚠️；处置表见派单卡 §一）。
 - 用户字面「老规矩进行本地功能 adb 调试（工作空间里编译工具）」：真机 9 项行使全过（含 H 线中段帧与 E 线中段帧两张外审指认的缺证补齐）✅。
-- 用户字面「老规矩推仓库及 CI 构建」：主批 + 收尾批 + `spec-w131` 资产（主批前上传）⏳。
+- 用户字面「老规矩推仓库及 CI 构建」：主批 + 订正批 ×2 + 收尾批 + `spec-w131` 资产（主批前上传、
+  收尾批前替换 code_tree 回填版）；终态交付判据 = `cf11b8a` 双 run 全绿（Build `50017411337`
+  五 job 全 success / Secret `50017411351` success）✅。
 - 用户字面「收尾契约验收物按照新方式」：index 五段 + 三术语 + numbers.json 8×40 + spec 仓外真值源 ✅。
 - 如实未行使：坞展开中段矩形硬边未复现（保留 ⚠️）；端点管理列表页/编辑页表单字段未入仓；弹簧归位逐帧曲线、≥6dp 像素梯度测量未做；screenrecord 本机不可用（中段帧以拖拽/转场中途 screencap 替代）；累计 ≥70% 口径 / 隐私历史重写 / 销账三件套 / A–E 核销待字面。

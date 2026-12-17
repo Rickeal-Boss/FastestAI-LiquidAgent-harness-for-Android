@@ -18,12 +18,12 @@
 
 | # | 事项 | 终态 |
 |---|---|---|
-| 1 | 行数硬顶 | **46331/49999（余 3668）**；app 1599/1600、core-design 9169/12600、core-design-liquid 4343/4400、core-overlay 745/900、feature-chat 3477/3520、feature-settings 3325/3500、core-chat-state 1417/1500；相对 BASE 净增 +112（+206 / −94）；app 触顶按 W130/E 先例 KDoc 压缩腾行（未调上限） |
-| 2 | tip run 递归死结 | W130 收尾批 `535e83d` 双 run（Build `49974814058` / Secret `49974814063`，均 success）本波主批补登；本波收尾批含 evidence ⇒ 主批 tip 双 run 收尾批同波登记；本波收尾批 tip run 由 W132 首笔补登 |
+| 1 | 行数硬顶 | **46331/49999（余 3668）**；app 1599/1600、core-design 9169/12600、core-design-liquid 4343/4400、core-overlay 745/900、feature-chat 3477/3520、feature-settings 3325/3500、core-chat-state 1417/1500；相对 BASE 净增 +106（+206 / −100）；app 触顶按 W130/E 先例 KDoc 压缩腾行（未调上限） |
+| 2 | tip run 递归死结 | W130 收尾批 `535e83d` 双 run（Build `49974814058` / Secret `49974814063`，均 success）本波主批补登；本波三批连环 红红绿（主批 `bbd37c1` 五 FAULT 红因 / 订正批 `cf80338` RUN_ID_RE 红因，均如实登记 w105 §五），订正批2 `cf11b8a` 双 run 由收尾批同波登记（**唯一 Build 绿提交 = 代码树锚**）；本波收尾批 tip run 由 W132 首笔补登 |
 | 3 | 销账三件套 | 维持挂账、零销账 |
 | 4 | 隐私历史重写 | 不动、不 force-push；截图 9 张裁切脱敏入仓 |
 | 5 | 分支隔离新语义（A5） | 未动 |
-| 6 | g6 纸 head↔树绑定 | 主批 head=BASE `535e83d` / commit=pending；收尾批回填主批 sha + 终态绿纸；CI 全量对账 |
+| 6 | g6 纸 head↔树绑定 | 主批 head=BASE `535e83d` / commit=pending；收尾批回填唯一 Build 绿提交 `cf11b8a` + 终态绿纸；CI 全量对账 |
 | 7 | 方向 2 剩余口径 | 功能占比 **76/206 = 36.9%** ⚠️（<70%：修复波 KDoc 密集件拉高分母，逐波如实登记）；累计 ⚠️ 待字面 |
 | 8 | UI 大改放行门禁 | 用户字面显式（暂时）越过（2026-12-16 ⓐ 形态登记，非清账）；A–E 核销状态不变 |
 
