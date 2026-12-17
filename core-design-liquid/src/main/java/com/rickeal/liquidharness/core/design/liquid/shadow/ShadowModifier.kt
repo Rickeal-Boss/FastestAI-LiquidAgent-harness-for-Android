@@ -106,8 +106,10 @@ internal class ShadowNode(
             shadowLayer.record(shadowSize) {
                 val canvas = drawContext.canvas
                 // pass 1（halo）：大半径低 α 彩晕先画，用自身 offset 下偏置。
+                // α 乘链 = halo.color.alpha（语义色）× halo.alpha（档位强度）——漏乘
+                // 后者会让 halo 以 accent 不透明全强度画出（界面糊成一片色）。
                 if (halo != null) {
-                    paint.color = halo.color
+                    paint.color = halo.color.copy(alpha = halo.color.alpha * halo.alpha)
                     paint.blur(haloR)
                     translate(maxR * 2f + haloOffX, maxR * 2f + haloOffY) {
                         canvas.drawOutline(outline, paint)

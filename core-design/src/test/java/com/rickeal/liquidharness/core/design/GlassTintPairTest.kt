@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 import kotlin.test.Test
 
 /**
- * W132 按钮与胶囊多色配色的**两组核心判据**（探路件 §八·1/②，v2 裁决版）：
+ * W132 按钮与胶囊多色配色的**两组核心判据**（探路件 §八·1/②；W135 柔光波 ⑥ 通透感重定版）：
  *
  *  1. `tintPair` 三角色 × 双主题映射精确断言（含调色板钉值）——
  *     变异 = Accent↔Warning 互换 ⇒ 本类 RED；
@@ -16,9 +16,12 @@ import kotlin.test.Test
  *     [GLASS_TINT_FILL_ALPHA]（不抄 hex，防双源）——
  *     将来任何人改容器色值 / 填充 alpha，这里直接红。
  *
- * 复合口径与探路件 §五一致：填充 = 容器色 × 0.92 叠壁纸
- * （浅 `wallpaperMid` #F6F1E4 / 深 #1A1430，**以代码字段为准**——探路件深色
- * 复合假设值与代码实值有偏差，本判据落地时按实值重算，结论不变：全档 ≥4.5）。
+ * 复合口径（W135 重定）：填充 = 容器色 × **0.88** 叠壁纸（浅 `wallpaperMid` #F6F1E4 /
+ * 深 #1A1430，以代码字段为准），且染色底为**纵向渐变**——顶 = 容器色 +8% 白、
+ * 中 = 容器色、底 = 容器色 −8% 黑（[tintLighten]/[tintDarken] 生产同源），故每主题
+ * 每角色断言**三端**全 ≥4.5（顶端最紧：浅 accent 4.61 / 浅 danger 4.63）。
+ * **旧值负控**：旧 accent #2563EB / 旧 danger #C23634 在新规则下顶端仅 3.78 / 4.04
+ * ⇒ 必红 —— 证明 W135 换容器色是必要的政策变更，不是「改测试迁就实现」。
  * 分段淡染（裁决 4）= accent 0.20 叠壁纸，同一复合公式核算双主题。
  */
 class GlassTintPairTest {
@@ -37,7 +40,7 @@ class GlassTintPairTest {
         return (lighter + 0.05f) / (darker + 0.05f)
     }
 
-    /** 染色玻璃复合底色：容器色 × 指定 alpha 叠壁纸（启用态传 [GLASS_TINT_FILL_ALPHA]，禁用态 0.552）。 */
+    /** 染色玻璃复合底色：容器色 × 指定 alpha 叠壁纸（启用态传 [GLASS_TINT_FILL_ALPHA]，禁用态 0.528）。 */
     private fun compositeOver(container: Color, wallpaper: Color, alpha: Float): Color = Color(
         red = container.red * alpha + wallpaper.red * (1f - alpha),
         green = container.green * alpha + wallpaper.green * (1f - alpha),
@@ -103,14 +106,14 @@ class GlassTintPairTest {
 
     @Test
     fun containerPaletteIsPinnedToAdjudicatedValues() {
-        // v2 裁决版调色板（探路件 §5.1 表）：改任何一色 = 显式政策变更，
-        // 须同笔重算对比度并更新本钉值 —— 防静默漂移。
+        // W135 通透重定版调色板（探路件 §6.4）：浅 accent/danger 加深守三端 ≥4.5；
+        // warning 与三深色不变。改任何一色 = 显式政策变更，须同笔重算对比度并更新本钉值。
         val light = lightGlassColorScheme()
-        assertEquals(Color(0xFF2563EB), light.accentContainer, "浅 accentContainer")
+        assertEquals(Color(0xFF1D4ED8), light.accentContainer, "浅 accentContainer（W135 重定）")
         assertEquals(Color(0xFFFFFFFF), light.onAccentContainer, "浅 onAccentContainer（白字）")
         assertEquals(Color(0xFFD98314), light.warningContainer, "浅 warningContainer")
         assertEquals(Color(0xFF10121A), light.onWarningContainer, "浅 onWarningContainer（裁决 1 深字）")
-        assertEquals(Color(0xFFC23634), light.dangerContainer, "浅 dangerContainer")
+        assertEquals(Color(0xFFB42A2A), light.dangerContainer, "浅 dangerContainer（W135 重定）")
         assertEquals(Color(0xFFFFFFFF), light.onDangerContainer, "浅 onDangerContainer（白字）")
         val dark = darkGlassColorScheme()
         assertEquals(Color(0xFF6E9BFF), dark.accentContainer, "深 accentContainer")
@@ -121,41 +124,67 @@ class GlassTintPairTest {
         assertEquals(Color(0xFF0B0D12), dark.onDangerContainer, "深 onDangerContainer（墨字）")
     }
 
+    @Test
+    fun fillAlphaIsTheAdjudicatedTransparencyValue() {
+        // W135 裁决 ⑥：0.92 → 0.88（染色底改纵向渐变后重算的全档达标上限）。
+        // 变异 = 写回 0.92 ⇒ 本条红（旧色顶提亮下会跌破，见旧值负控）。
+        assertEquals(0.88f, GLASS_TINT_FILL_ALPHA, "染色填充上限 0.88（W135 裁决 ⑥）")
+    }
+
     // ---- 判据 2：对比度复合（WCAG，复合底色引用 wallpaperMid 字段 + 生产填充 alpha）----
+    // W135：染色底是纵向渐变（顶 +8% 白 / 中 / 底 −8% 黑），三端全钉。
+
+    private fun assertThreeEndpointsMeetAa(
+        container: Color,
+        on: Color,
+        wallpaper: Color,
+        label: String,
+    ) {
+        val top = compositeOver(tintLighten(container), wallpaper)
+        val mid = compositeOver(container, wallpaper)
+        val bottom = compositeOver(tintDarken(container), wallpaper)
+        assertTrue(contrast(on, top) >= 4.5f, "$label 顶端（+8% 白）须 ≥4.5（最紧端）")
+        assertTrue(contrast(on, mid) >= 4.5f, "$label 中段须 ≥4.5")
+        assertTrue(contrast(on, bottom) >= 4.5f, "$label 底端（−8% 黑）须 ≥4.5")
+    }
 
     @Test
     fun lightTintedFillCompositeContrastMeetsAa() {
         val light = lightGlassColorScheme()
         val wallpaper = light.wallpaperMid
-        assertTrue(
-            contrast(light.onAccentContainer, compositeOver(light.accentContainer, wallpaper)) >= 4.5f,
-            "浅色染色玻璃（accentContainer × ${GLASS_TINT_FILL_ALPHA} 叠壁纸）白字须 ≥4.5",
-        )
-        assertTrue(
-            contrast(light.onWarningContainer, compositeOver(light.warningContainer, wallpaper)) >= 4.5f,
-            "浅色染色玻璃（warningContainer）深字（裁决 1）须 ≥4.5",
-        )
-        assertTrue(
-            contrast(light.onDangerContainer, compositeOver(light.dangerContainer, wallpaper)) >= 4.5f,
-            "浅色染色玻璃（dangerContainer）白字须 ≥4.5",
-        )
+        assertThreeEndpointsMeetAa(light.accentContainer, light.onAccentContainer, wallpaper, "浅 accent")
+        assertThreeEndpointsMeetAa(light.warningContainer, light.onWarningContainer, wallpaper, "浅 warning（裁决 1 深字）")
+        assertThreeEndpointsMeetAa(light.dangerContainer, light.onDangerContainer, wallpaper, "浅 danger")
     }
 
     @Test
     fun darkTintedFillCompositeContrastMeetsAa() {
         val dark = darkGlassColorScheme()
         val wallpaper = dark.wallpaperMid
+        assertThreeEndpointsMeetAa(dark.accentContainer, dark.onAccentContainer, wallpaper, "深 accent")
+        assertThreeEndpointsMeetAa(dark.warningContainer, dark.onWarningContainer, wallpaper, "深 warning")
+        assertThreeEndpointsMeetAa(dark.dangerContainer, dark.onDangerContainer, wallpaper, "深 danger")
+    }
+
+    /**
+     * W135 旧值负控：旧浅 accent #2563EB / 旧浅 danger #C23634 在**新规则**
+     * （0.88 + 顶 +8% 白）下顶端对比度仅 3.78 / 4.04 ⇒ <4.5 必红。
+     * 证明换容器色是必要政策变更，防「改测试迁就实现」——若有人把容器色改回旧值，
+     * 本条直接红（三端断言也会红，双保险）。
+     */
+    @Test
+    fun oldLightContainerColorsFailUnderNewGradientRules() {
+        val light = lightGlassColorScheme()
+        val wallpaper = light.wallpaperMid
+        val oldAccent = Color(0xFF2563EB)
+        val oldDanger = Color(0xFFC23634)
         assertTrue(
-            contrast(dark.onAccentContainer, compositeOver(dark.accentContainer, wallpaper)) >= 4.5f,
-            "深色染色玻璃（accentContainer）墨字须 ≥4.5",
+            contrast(light.onAccentContainer, compositeOver(tintLighten(oldAccent), wallpaper)) < 4.5f,
+            "旧 accent #2563EB 新规则顶端须 <4.5（证明重定必要）",
         )
         assertTrue(
-            contrast(dark.onWarningContainer, compositeOver(dark.warningContainer, wallpaper)) >= 4.5f,
-            "深色染色玻璃（warningContainer）墨字须 ≥4.5",
-        )
-        assertTrue(
-            contrast(dark.onDangerContainer, compositeOver(dark.dangerContainer, wallpaper)) >= 4.5f,
-            "深色染色玻璃（dangerContainer）墨字须 ≥4.5",
+            contrast(light.onDangerContainer, compositeOver(tintLighten(oldDanger), wallpaper)) < 4.5f,
+            "旧 danger #C23634 新规则顶端须 <4.5（证明重定必要）",
         )
     }
 
@@ -163,6 +192,7 @@ class GlassTintPairTest {
     fun segmentedSelectedTintCompositeContrastMeetsAa() {
         // 裁决 4：分段选中胶囊淡染蓝 0.20 —— 双主题复合对比度全钉
         //（回显行本就是 accent 发光文字，淡染胶囊与蓝字同色系）。
+        // W135 重核算：浅 12.84 / 深 12.70（accent 容器色未变，数值随重算微调）。
         val light = lightGlassColorScheme()
         assertTrue(
             contrast(light.onGlass, segmentedComposite(light)) >= 4.5f,
@@ -178,10 +208,11 @@ class GlassTintPairTest {
     // ---- 判据 3（W131 P2）：禁用态复合 —— 0.6 强度填充 + onGlass 内容色 ----
 
     /**
-     * 染色按钮**禁用态**：填充 = 容器色 × (0.92 × 0.6) 叠壁纸（[GLASS_TINT_DISABLED_INTENSITY]
-     * 表现「褪色」），内容色走 onGlass（浅=墨字 / 深=白字）。旧实现内容色走 onGlassSubtle：
-     * 浅 4.29:1 / 深 2.66:1 双双跌破阈值（深色连 3:1 都不到，且「禁用」读不出来）。
-     * 实算六组：浅 7.45 / 9.91 / 7.04，深 5.62 / 4.70 / 5.69 —— 全档 ≥4.5。
+     * 染色按钮**禁用态**：填充 = 容器色 × (0.88 × 0.6 = 0.528) 叠壁纸
+     * （[GLASS_TINT_DISABLED_INTENSITY] 表现「褪色」），内容色走 onGlass
+     * （浅=墨字 / 深=白字）。旧实现内容色走 onGlassSubtle：浅 4.29:1 / 深 2.66:1
+     * 双双跌破阈值（深色连 3:1 都不到，且「禁用」读不出来）。
+     * W135 重核算（0.88 基）：浅 6.86 / 10.16 / 6.78，深 5.92 / 4.95 / 5.96 —— 全档 ≥4.5。
      * 变异自证：内容色改回 onGlassSubtle 或填充强度改值 ⇒ 本条红。
      */
     @Test

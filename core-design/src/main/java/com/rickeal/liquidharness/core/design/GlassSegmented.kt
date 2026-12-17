@@ -46,7 +46,6 @@ import com.rickeal.liquidharness.core.design.liquid.effects.lens
 import com.rickeal.liquidharness.core.design.liquid.highlight.Highlight
 import com.rickeal.liquidharness.core.design.liquid.interactive.DampedDragAnimation
 import com.rickeal.liquidharness.core.design.liquid.shadow.InnerShadow
-import com.rickeal.liquidharness.core.design.liquid.shadow.Shadow
 import com.rickeal.liquidharness.core.design.liquid.shapes.Capsule
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -457,7 +456,9 @@ private fun SegmentedIndicator(
                             }
                         },
                         shadow = {
-                            Shadow(alpha = dampedDragAnimation.pressProgress)
+                            // W132 柔光波：选中胶囊改**静态**双层（SEGMENT 档），不再
+                            // 依赖按压才出影（裁决 ⑧；按压高光/缩放/折射反馈保持原样）。
+                            glassSegmentedShadow(colors, 1f)
                         },
                         innerShadow = {
                             val progress = dampedDragAnimation.pressProgress

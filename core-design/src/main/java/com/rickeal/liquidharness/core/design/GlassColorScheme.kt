@@ -51,9 +51,10 @@ data class GlassColorScheme(
     val warning: Color,
     val danger: Color,
     /**
-     * 染色玻璃容器色三对（W132 用户裁决）：主操作蓝 / 谨慎放行橙 / 破坏性红。
+     * 染色玻璃容器色三对（W132 用户裁决 → W135 柔光波 ⑥ 通透感重定）：
+     * 主操作蓝 / 谨慎放行橙 / 破坏性红。
      *
-     * **不复用 accent/warning/danger 语义色**：染色填充走固定 0.92 alpha
+     * **不复用 accent/warning/danger 语义色**：染色填充走固定 0.88 alpha
      * （[com.rickeal.liquidharness.core.design.GLASS_TINT_FILL_ALPHA]）叠壁纸，
      * 语义色直接当染料复合后会跌破 4.5:1（accent 浅色实测 4.04）——
      * 容器色按 WCAG 复合对比度反推（`GlassTintPairTest` 钉值 + 阈值双判据）。
@@ -80,8 +81,8 @@ data class GlassColorScheme(
 ) {
     /**
      * 染色玻璃 → (容器色, 内容色)。纯函数，[GlassTintPairTest] 同源钉值。
-     * 容器色喂 `liquidGlass(tint = …)`（0.92 上限填充，tint 自带更低 alpha 按自带值），
-     * 内容色作按钮文字/图标色。
+     * 容器色喂 `liquidGlass(tint = …)`（0.88 上限填充 + 顶提亮/底压暗渐变，
+     * tint 自带更低 alpha 按自带值），内容色作按钮文字/图标色。
      */
     fun tintPair(tint: GlassTint): Pair<Color, Color> = when (tint) {
         GlassTint.Accent -> accentContainer to onAccentContainer
@@ -117,13 +118,15 @@ fun lightGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     success = Color(0xFF1E9E62),
     warning = Color(0xFFD98314),
     danger = Color(0xFFE0403F),
-    // W132 容器色（浅色）：按 0.92 复合叠 wallpaperMid #F6F1E4 反推，
-    // 白字/深字全档 ≥4.5（GlassTintPairTest 复合判据同源核算）。
-    accentContainer = Color(0xFF2563EB),
+    // W132 容器色（浅色）→ W135 通透重定（裁决 ⑥）：0.92 平涂改 0.88 渐变
+    // （顶 +8% 白 / 底 −8% 黑）后，旧 accent #2563EB 顶端仅 3.78、旧 danger
+    // #C23634 顶端仅 4.04 —— 按 WCAG 反推加深为 #1D4ED8 / #B42A2A
+    // （GlassTintPairTest 复合判据同源核算，六组三端全档 ≥4.61）。
+    accentContainer = Color(0xFF1D4ED8),
     onAccentContainer = Color(0xFFFFFFFF),
     warningContainer = Color(0xFFD98314),
     onWarningContainer = Color(0xFF10121A),
-    dangerContainer = Color(0xFFC23634),
+    dangerContainer = Color(0xFFB42A2A),
     onDangerContainer = Color(0xFFFFFFFF),
     // Wave 9「浅色米白」：暖调米白（米黄 → 米白 → 米灰）。2026-09-26 起 GlassWallpaper
     // 改画**纯色**（取 wallpaperMid，用户需求"默认只米白色"，光斑场已去除），
@@ -158,7 +161,7 @@ fun darkGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     success = Color(0xFF4FD08A),
     warning = Color(0xFFEBA94A),
     danger = Color(0xFFFF736F),
-    // W132 容器色（深色）：0.92 复合叠 wallpaperMid #1A1430，墨字全档 ≥4.5。
+    // W132 容器色（深色）：0.88 复合叠 wallpaperMid #1A1430，墨字全档 ≥5.08（W135 重核算）。
     accentContainer = Color(0xFF6E9BFF),
     onAccentContainer = Color(0xFF0B0D12),
     warningContainer = Color(0xFFEBA94A),

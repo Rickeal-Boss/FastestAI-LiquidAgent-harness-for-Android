@@ -2,7 +2,6 @@ package com.rickeal.liquidharness.core.design
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -60,12 +59,28 @@ internal val GLOW_CONTACT_DARK = Color(0xFF000000)
 internal const val GLOW_TINT_SHADE_FRACTION = 0.08f
 
 /** 染色玻璃填充顶色：容器色向白拉 8%（α 由调用方按 [GLASS_TINT_FILL_ALPHA] 填）。 */
-internal fun tintLighten(tint: Color): Color =
-    lerp(tint.copy(alpha = 1f), Color.White, GLOW_TINT_SHADE_FRACTION)
+internal fun tintLighten(tint: Color): Color = tintShade(tint, Color.White)
 
 /** 染色玻璃填充底色：容器色向黑压 8%。 */
-internal fun tintDarken(tint: Color): Color =
-    lerp(tint.copy(alpha = 1f), Color.Black, GLOW_TINT_SHADE_FRACTION)
+internal fun tintDarken(tint: Color): Color = tintShade(tint, Color.Black)
+
+/**
+ * sRGB **逐分量**插值（顶 +8% 白 / 底 −8% 黑）。
+ *
+ * ⚠️ 禁用 [androidx.compose.ui.graphics.lerp]：Compose 1.10.3 的 `Color lerp`
+ * 是 **Oklab 感知空间插值**（`ColorSpaces.Oklab` convert 后插值，见 ui-graphics
+ * ColorKt.lerp 反编译），同一 8% 在 Oklab 里的 sRGB 顶端对比度只有 4.49 < 4.5——
+ * 探路件 §6.4 的容器色 #1D4ED8/#B42A2A 与六组三端对比度全部按 **sRGB 逐通道**
+ * 线性反推，生产渐变必须与判据同源（否则 GlassTintPairTest 顶端必红）。
+ */
+private fun tintShade(tint: Color, toward: Color): Color {
+    val base = tint.copy(alpha = 1f)
+    return Color(
+        red = base.red + (toward.red - base.red) * GLOW_TINT_SHADE_FRACTION,
+        green = base.green + (toward.green - base.green) * GLOW_TINT_SHADE_FRACTION,
+        blue = base.blue + (toward.blue - base.blue) * GLOW_TINT_SHADE_FRACTION,
+    )
+}
 
 /**
  * halo 色（裁决 ⑦）：tint 非空 → 色相归一（`tint.copy(alpha = 1f)`，GlassChip 淡染 0.20
