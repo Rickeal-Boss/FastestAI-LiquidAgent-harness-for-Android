@@ -75,6 +75,7 @@ import java.util.Locale
  *   详见 `liquidGlass` 的同名参数 KDoc。
  * @param glow 柔光双层影（W132 柔光波，默认 true 自动继承）；排除项（附件条等）
  *   显式传 false。
+ * @param glowTier 显式柔光档位（null = 按材质映射）；卡片 CARD / 气泡 BUBBLE 由 GlassCard/GlassBubble 声明。
  */
 @Composable
 fun LiquidGlassSurface(
@@ -95,6 +96,7 @@ fun LiquidGlassSurface(
     gestureModifier: Modifier = Modifier,
     overlayPanel: Boolean = false,
     glow: Boolean = true,
+    glowTier: GlassGlowTier? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     // 按压进度 → 传给玻璃，让它在按下时"变实"（模糊减弱 + 折射增强 + 高光变亮）。
@@ -150,6 +152,7 @@ fun LiquidGlassSurface(
             layerBlock = layerBlock,
             overlayPanel = overlayPanel,
             glow = glow,
+            glowTier = glowTier,
         )
         // 手势挂在整个链的**最后**（与 GlassButton / Chip / Fab / Segmented 一致）：
         // 它在内侧，真拖动时 consume 掉事件会让外层 clickable 取消按压；
@@ -193,6 +196,7 @@ fun GlassCard(
         onClick = onClick,
         dispersion = dispersion,
         contentPadding = contentPadding,
+        glowTier = GlassGlowTier.CARD,
         content = content,
     )
 }
@@ -287,6 +291,7 @@ fun GlassBubble(
                     // 全 App 最长的 LazyColumn：一屏十几条 × 7 次采样必掉帧。
                     // 想开回来必须先拿真机 30+ 条气泡的滚动帧率数据。
                     dispersion = false,
+                    glowTier = GlassGlowTier.BUBBLE,
                 ),
         ) {
             if (isUser) {

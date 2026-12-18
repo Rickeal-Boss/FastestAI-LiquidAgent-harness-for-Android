@@ -97,4 +97,14 @@ class OverlayBlurMathTest {
         // reveal=0：对话框/面板驱动（抽屉没动）—— 不能把清晰顶栏画到糊背景上，守 W89。
         assertFalse(foregroundRepaintEnabled(true, 0f, 1f))
     }
+
+    @Test
+    fun `cover未满格不得补绘`() {
+        // W133 P2-1：cover∈(0,1) 时原路径 if(cover<1f) 已画过内容 ⇒ 补绘 = 双重叠画。
+        assertFalse(foregroundRepaintEnabled(true, 1f, 0.5f))
+        assertFalse(foregroundRepaintEnabled(true, 1f, 0.999f))
+        assertFalse(foregroundRepaintEnabled(true, 0.5f, 0.3f))
+        // 满格 + 极小 reveal 仍必须重绘（顶栏被冻结的首帧时刻）。
+        assertTrue(foregroundRepaintEnabled(true, 0.01f, 1f))
+    }
 }

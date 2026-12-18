@@ -165,27 +165,6 @@ class SettingsContractTest {
     }
 
     /**
-     * 四档窗口（32K / 128K / 512K / 1M）都必须落在仓储的钳制区间内。
-     *
-     * 值直接抄自 `SettingsScreen.ContextWindowRows` 的 `presets`（那是 Composable 内的
-     * 私有局部量，本模块的测试源集够不到）。这里钉的是**上下界**：
-     * `MAX_MAX_CONTEXT_TOKENS` 若被降到 512K，用户选 1M 会被静默钳成 512K ——
-     * 而 UI 上仍然显示「1M 已选中」。
-     */
-    @Test
-    fun allFourWindowTiersFitTheRepositoryClamp() {
-        val tiers = listOf(32_000, 128_000, 512_000, 1_000_000)
-        val min = SettingsRepository.MIN_MAX_CONTEXT_TOKENS
-        val max = SettingsRepository.MAX_MAX_CONTEXT_TOKENS
-
-        assertEquals(4, tiers.size)
-        for (tier in tiers) {
-            assertTrue(tier in min..max, "档位 $tier 落在 $min..$max 之外")
-            assertEquals(tier, tier.coerceIn(min, max), "档位 $tier 会被仓储钳制，UI 显示与生效值不一致")
-        }
-    }
-
-    /**
      * W129：上下文窗口分组已整体从设置页移除（与端点抽屉二段档位重复且 6 行玻璃成本高）。
      * 变异：把 ContextCard / onSetContextWindow / settings_section_context 恢复回设置页 ⇒ 本条红。
      */

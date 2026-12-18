@@ -63,7 +63,7 @@ internal const val GLASS_TINT_FILL_ALPHA = 0.88f
 
 /**
  * 染色玻璃**禁用态**填充强度（W131 P2）：GlassButton/GlassIconButton 禁用时
- * `intensity` 降到本值 ⇒ 填充 alpha = 0.92 × 0.6 = 0.552，视觉上「褪色」表意。
+ * `intensity` 降到本值 ⇒ 填充 alpha = 0.88 × 0.6 = 0.528，视觉上「褪色」表意。
  * 内容色**不能**跟着降 alpha（旧走 onGlassSubtle：浅 4.29:1 / 深 2.66:1 双双跌破
  * 阈值，深色连 3:1 都不到）—— 禁用染色按钮的内容色改走 onGlass（浅=墨字 / 深=白字，
  * 双主题 × 三角色复合全档 ≥4.5，GlassTintPairTest 禁用态判据钉值）。
@@ -134,6 +134,7 @@ internal const val GLASS_TINT_DISABLED_INTENSITY = 0.6f
  * @param glow 柔光双层影开关（W132 柔光波，默认 **true** = 按钮/胶囊/卡片/气泡/
  *   抽屉全自动继承双层光）；false = 回落单层 `spec.shadowElevation` 旧影
  *   （排除项：设置行 / 附件条等，见探路件 §3.2 范围表）。
+ * @param glowTier 显式柔光档位覆盖（CARD/BUBBLE）；null = 按材质 shadowElevation 映射。
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -154,6 +155,7 @@ fun Modifier.liquidGlass(
     overlayPanel: Boolean = false,
     tint: Color? = null,
     glow: Boolean = true,
+    glowTier: GlassGlowTier? = null,
 ): Modifier {
     val tokens = LocalGlassTokens.current
     val colors = LocalGlassColors.current
@@ -193,11 +195,7 @@ fun Modifier.liquidGlass(
     // ShadowElement.equals 恒等（Compose 1.10.3 复用不调 update）会让直接捕获的
     // colors/tint/safeIntensity 冻结，主题/禁用/质感滑条切换不热更；外提 helper 守 G11。
     val glowShadowState = rememberGlassShadowState(
-        spec = spec,
-        colors = colors,
-        tint = tint,
-        safeIntensity = safeIntensity,
-        glow = glow,
+        spec, colors, tint, safeIntensity, glow, glowTier,
     )
 
     return this.drawBackdrop(
@@ -530,18 +528,22 @@ private fun rememberGlassShadowState(
     tint: Color?,
     safeIntensity: Float,
     glow: Boolean,
+    glowTier: GlassGlowTier?,
 ): () -> Shadow {
     val specState = rememberUpdatedState(spec)
     val colorsState = rememberUpdatedState(colors)
     val tintState = rememberUpdatedState(tint)
     val intensityState = rememberUpdatedState(safeIntensity)
+    val glowState = rememberUpdatedState(glow)
+    val tierState = rememberUpdatedState(glowTier)
     return {
-        if (glow) {
+        if (glowState.value) {
             glassShadow(
                 spec = specState.value,
                 colors = colorsState.value,
                 tint = tintState.value,
                 intensity = intensityState.value,
+                tier = tierState.value,
             )
         } else {
             Shadow(

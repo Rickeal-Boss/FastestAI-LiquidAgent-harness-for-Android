@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.liquid.shadow.Shadow
 import com.rickeal.liquidharness.core.design.liquid.shadow.ShadowHalo
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -176,5 +177,50 @@ class GlassGlowTest {
     @Test
     fun glassTintHasExactlyThreeRoles() {
         assertEquals(3, GlassTint.entries.size, "GlassTint 恰 3 角色（蓝/橙/红，无绿色——裁决 ⑤）")
+    }
+
+    // ---- 材质 → 档位映射 + CARD/BUBBLE 接线（W133 P2）----
+
+    @Test
+    fun glassShadowMapsAllFiveMaterialsToTheirTier() {
+        val colors = lightGlassColorScheme()
+        val expected = mapOf(
+            GlassMaterial.ULTRA_THIN to GlassGlowTier.COMPACT,
+            GlassMaterial.THIN to GlassGlowTier.REGULAR,
+            GlassMaterial.REGULAR to GlassGlowTier.REGULAR,
+            GlassMaterial.THICK to GlassGlowTier.RAISED,
+            GlassMaterial.OPAQUE to GlassGlowTier.RAISED,
+        )
+        for ((material, tier) in expected) {
+            val spec = GlassMaterials.of(material)
+            assertEquals(tier, glowTierFor(spec, null), "$material → $tier")
+            val viaSpec = glassShadow(spec, colors, tint = null, intensity = 1f)
+            val viaTier = glowShadow(tier, colors, tint = null, intensity = 1f)
+            assertEquals(viaTier.radius, viaSpec.radius, "$material contact radius")
+            assertEquals(viaTier.halo!!.radius, viaSpec.halo!!.radius, "$material halo radius")
+            assertEquals(viaTier.halo!!.alpha, viaSpec.halo!!.alpha, 0.0001f, "$material halo alpha")
+        }
+        // 显式档位覆盖（CARD/BUBBLE）优先于材质映射。
+        val regular = GlassMaterials.of(GlassMaterial.REGULAR)
+        assertEquals(GlassGlowTier.CARD, glowTierFor(regular, GlassGlowTier.CARD))
+        assertEquals(GlassGlowTier.BUBBLE, glowTierFor(regular, GlassGlowTier.BUBBLE))
+        assertEquals(
+            glowShadow(GlassGlowTier.CARD, colors, null, 1f).halo!!.radius,
+            glassShadow(regular, colors, null, 1f, tier = GlassGlowTier.CARD).halo!!.radius,
+            "显式 CARD 覆盖生效",
+        )
+    }
+
+    @Test
+    fun cardAndBubbleTiersAreConsumed() {
+        val source = listOf(
+            File("src/main/java/com/rickeal/liquidharness/core/design/GlassSurface.kt"),
+            File("core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSurface.kt"),
+        ).firstOrNull { it.isFile }?.readText()
+        val text = assertNotNull(source, "GlassSurface.kt 源码不可达——本钉子不得静默跳过")
+        assertEquals(1, text.split("glowTier = GlassGlowTier.CARD").size - 1, "GlassCard 必须消费 CARD 档")
+        assertEquals(1, text.split("glowTier = GlassGlowTier.BUBBLE").size - 1, "GlassBubble 必须消费 BUBBLE 档")
+        assertTrue(text.contains("glowTier: GlassGlowTier? = null"), "LiquidGlassSurface 须暴露 glowTier 形参")
+        assertTrue(text.contains("glowTier = glowTier"), "LiquidGlassSurface 须把 glowTier 透传给 liquidGlass")
     }
 }

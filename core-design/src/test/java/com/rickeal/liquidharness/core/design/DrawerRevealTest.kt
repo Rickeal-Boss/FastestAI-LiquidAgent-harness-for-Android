@@ -124,4 +124,46 @@ class DrawerRevealTest {
             assertEquals(1f, revealElementProgress(1f, i, 3), 1e-5f)
         }
     }
+
+    /** W133：汇聚横移端点 + 越界钳制 + 单调（段左缘从 from 线性移到中心对齐位 target）。 */
+    @Test
+    fun revealConvergeXEndpointsMonotoneAndClamped() {
+        val from = 100f
+        val target = 480f
+        assertEquals("p=0 must stay at from", from, revealConvergeX(from, target, 0f), 0f)
+        assertEquals("p=1 must reach target", target, revealConvergeX(from, target, 1f), 1e-4f)
+        assertEquals("p<0 must clamp to from", from, revealConvergeX(from, target, -0.5f), 0f)
+        assertEquals("p>1 must clamp to target", target, revealConvergeX(from, target, 1.5f), 1e-4f)
+        assertEquals("p=0.5 must be the linear midpoint", 290f, revealConvergeX(from, target, 0.5f), 1e-3f)
+        var prev = Float.NEGATIVE_INFINITY
+        var p = 0f
+        while (p <= 1f) {
+            val v = revealConvergeX(from, target, p)
+            assertTrue("must be monotone increasing in p at p=$p", v >= prev)
+            prev = v
+            p += 0.05f
+        }
+    }
+
+    /** W133：标题胶囊收窄到融合宽（p=0 原宽、p=1 56dp、单调不增；倒挂输入不得反向放大）。 */
+    @Test
+    fun revealConvergeWidthShrinksToMergedCapsule() {
+        assertEquals("W133 融合终点宽 = 56dp", 56f, DRAWER_REVEAL_MERGE_WIDTH_DP, 0f)
+        assertEquals("p=0 must keep the natural width", 800f, revealConvergeWidth(800f, 56f, 0f), 0f)
+        assertEquals("p=1 must shrink to the merged capsule", 56f, revealConvergeWidth(800f, 56f, 1f), 1e-4f)
+        assertEquals("p=0.5 must be the linear midpoint", 428f, revealConvergeWidth(800f, 56f, 0.5f), 1e-3f)
+        // mergedWidth > fromWidth（布局异常）时目标按 ≤ 原宽收紧：不得反向放大。
+        assertEquals("merged > from must not inflate the capsule", 800f, revealConvergeWidth(800f, 900f, 1f), 0f)
+        // 越界进度钳到端点。
+        assertEquals(800f, revealConvergeWidth(800f, 56f, -1f), 0f)
+        assertEquals(56f, revealConvergeWidth(800f, 56f, 2f), 1e-4f)
+        var prev = Float.MAX_VALUE
+        var p = 0f
+        while (p <= 1f) {
+            val v = revealConvergeWidth(800f, 56f, p)
+            assertTrue("must be monotone non-increasing at p=$p", v <= prev)
+            prev = v
+            p += 0.05f
+        }
+    }
 }

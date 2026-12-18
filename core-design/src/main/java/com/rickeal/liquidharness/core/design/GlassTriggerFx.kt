@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
  * ## 落点与形态
  *
  * - 开弹窗瞬间：spring 放大至 `1 + [TriggerFxSpec.SCALE_DELTA]`、向弹窗方向轻位移
- *   [TriggerFxSpec.DRIFT_DP]，白色高光随进度自上而下**扫过**（峰在中段，见
+ *   [TriggerFxSpec.DRIFT_DP]，白色高光全高渐变随进度淡入淡出（峰在中段，见
  *   [triggerHaloAlpha]）；收回反向。
  * - **graphicsLayer 形变不改布局边界** ⇒ 触发钮的 `onGloballyPositioned` 实测锚点
  *   不受影响（LiquidPopup 的 anchor 语义稳定）。
@@ -42,7 +42,7 @@ object TriggerFxSpec {
     /** 向弹窗方向的位移（正值 = 向下；弹窗在触发钮下方）。 */
     val DRIFT_DP: Dp = 2.5.dp
 
-    /** 高光扫过的峰值 alpha（中段；两端为 0）。 */
+    /** 高光淡入淡出的峰值 alpha（中段；两端为 0）。 */
     const val HALO_PEAK: Float = 0.25f
 
     /** 弹簧规格：临界阻尼（无过冲）+ 中低刚度（柔而不弹，感知 ≈200ms）。 */
@@ -54,7 +54,7 @@ object TriggerFxSpec {
 
 /**
  * 高光 alpha 曲线：progress ∈ [0,1] 上 0 → [TriggerFxSpec.HALO_PEAK] → 0，
- * 峰在 0.5（4·p·(1−p)·PEAK，端点斜率非零但两次过零，视觉上是「扫一次」）。
+ * 峰在 0.5（4·p·(1−p)·PEAK，端点斜率非零但两次过零，视觉上是「一次淡入淡出」）。
  */
 fun triggerHaloAlpha(progress: Float): Float {
     val p = progress.coerceIn(0f, 1f)
@@ -62,7 +62,7 @@ fun triggerHaloAlpha(progress: Float): Float {
 }
 
 /**
- * 给触发钮施加开合反馈：`active = true` = 弹窗已开（放大 + 位移 + 高光扫过），
+ * 给触发钮施加开合反馈：`active = true` = 弹窗已开（放大 + 位移 + 高光淡入淡出），
  * `false` = 收回反向。已含 reduceMotion 分支；无弹窗宿主时可传常量 false（零视觉）。
  */
 @Composable

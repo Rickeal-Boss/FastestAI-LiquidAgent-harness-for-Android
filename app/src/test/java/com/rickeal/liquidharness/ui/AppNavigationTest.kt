@@ -120,18 +120,24 @@ class AppNavigationTest {
     }
 
     /**
-     * 返回方向判据（W130 merge 订正）：pop 的 initial/target 已是「被弹出页 → 归来页」，
-     * slideDirection 自身即反向；四处转场一律直接读 slideDirection，禁止再加负号
-     * （双重取反会让返回与推进同向左移，KDoc 写的「旧页右侧让出、新页从左回来」失效）。
+     * 返回方向判据（W130 merge 订正 / W133 P1-1 改）：pop 的 initial/target 已是「被弹出页 →
+     * 归来页」，push 两转场直接读 slideDirection，pop 两转场读 popSlideDirection（同组固定 −1、
+     * 跨组沿用 slideDirection）；四处一律不得再加负号（双重取反会让返回与推进同向左移）。
      */
     @Test
     fun popTransitionsReuseSlideDirectionWithoutDoubleNegation() {
         val source = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt")
-        assertFalse("popEnter/popExit 不得再对 slideDirection 取负（双重取反 = 同向）", source.contains("-slideDirection("))
+        assertFalse("popEnter/popExit 不得对方向函数取负（双重取反 = 同向）", source.contains("-slideDirection("))
+        assertFalse("popEnter/popExit 不得对 popSlideDirection 取负（双重取反 = 同向）", source.contains("-popSlideDirection("))
         assertEquals(
-            "四处转场各读一次 slideDirection（pushEnter/pushExit/popEnter/popExit）",
-            4,
+            "pushEnter/pushExit 各读一次 slideDirection（删一处 ⇒ red）",
+            2,
             source.split("val dir = slideDirection(").size - 1,
+        )
+        assertEquals(
+            "popEnter/popExit 各读一次 popSlideDirection（退回 slideDirection ⇒ red）",
+            2,
+            source.split("val dir = popSlideDirection(").size - 1,
         )
     }
 
@@ -145,7 +151,7 @@ class AppNavigationTest {
     fun popOffsetsMirrorPushForSameRoutePair() {
         val width = 1080
         val pushDir = slideDirection(CHAT_ROUTE, "settings") // +1（对话 → 设置）
-        val popDir = slideDirection("settings", CHAT_ROUTE) // −1（被弹出页 → 归来页）
+        val popDir = popSlideDirection("settings", CHAT_ROUTE) // −1（被弹出页 → 归来页）
         assertEquals(
             "push 入场向右（新页从右入）",
             width,
@@ -165,6 +171,39 @@ class AppNavigationTest {
             "pop 退场必须与 push 退场镜像（旧页向右让出）",
             width,
             slideOffsetPx(width, PUSH_EXIT_PARALLAX, -popDir),
+        )
+    }
+
+    /**
+     * 同组 pop 方向判据（W133 P1-1）：`topIndex` 相等时 `slideDirection` 返回 +1，
+     * popEnter/popExit 直接用它 ⇒ 设置族子页返回像前进。`popSlideDirection` 同组固定 −1、
+     * 跨组沿用 `slideDirection`；push 方向不变。
+     * 变异自证：改回 `slideDirection` ⇒ 同组断言 + 镜像断言红；`slideDirection` 被改成返回 −1 ⇒
+     * 最后一条 push 断言红。
+     */
+    @Test
+    fun popSlideDirectionSameGroupIsAlwaysMinusOne() {
+        assertEquals(-1, popSlideDirection("settings/endpoints", "settings"))
+        assertEquals(-1, popSlideDirection("settings", "settings/endpoints"))
+        assertEquals(-1, popSlideDirection("settings/endpoints/edit", "settings/endpoints"))
+        assertEquals(-1, popSlideDirection("settings/tools", "settings"))
+        assertEquals(-1, popSlideDirection("settings", CHAT_ROUTE))
+        val width = 1080
+        val dir = popSlideDirection("settings/endpoints", "settings")
+        assertEquals(
+            "同组 pop 入场必须从左侧回来",
+            -width,
+            slideOffsetPx(width, PUSH_ENTER_PARALLAX, dir),
+        )
+        assertEquals(
+            "同组 pop 退场必须向右让出",
+            width,
+            slideOffsetPx(width, PUSH_EXIT_PARALLAX, -dir),
+        )
+        assertEquals(
+            "push 进入子页方向不得被改动",
+            1,
+            slideDirection("settings", "settings/endpoints"),
         )
     }
 

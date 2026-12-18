@@ -192,12 +192,8 @@ private fun EndpointSheetPanel(
                 // 撑开档位行 + ✓，下方内容被推下），展开态由本段自管。
                 var capExpanded by remember { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (endpoint in endpoints) {
-                        EndpointRow(
-                            endpoint = endpoint,
-                            active = endpoint.id == activeId,
-                            onClick = { onPick(endpoint) },
-                        )
+                    for (endpoint in endpoints) if (!capExpanded) {
+                        EndpointRow(endpoint, endpoint.id == activeId) { onPick(endpoint) }
                     }
                     CapExpandRow(
                         cap = cap,
@@ -446,4 +442,4 @@ private const val SECTION_ENDPOINTS = 0
 private const val SECTION_CONFIG = 1
 
 /** 上下文档位 presets：模型端点抽屉二段唯一入口（W129 设置页重复分组已移除）。 */
-private val CAP_PRESETS = listOf(32_000, 128_000, 192_000, 256_000, 512_000, 1_000_000)
+internal val CAP_PRESETS = listOf(32_000, 128_000, 192_000, 256_000, 512_000, 1_000_000)

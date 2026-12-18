@@ -2629,3 +2629,16 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **未行使（如实）**：C1 触发钮 / C2 入场位移动画中段帧未捕到（瞬态 ~200ms，单帧 screencap 采样率不足，由 JVM 判据承担）；A 线逐档 halo 真机调参未做；深浅主题仅参数弹窗双主题对照；journal 本波无新 run（mtime 未推进）；胶囊截断 / 预设差异弱 / 指示胶囊未染色 / 发送键对比度 / C 级语义色 / SandboxFilesScreen 同型违规维持 ⓓ/ⓒ；累计 ≥70% 口径 / 隐私历史重写 / 销账三件套 / A–E 核销等待字面。
 > **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**46823/49999（余 3176）**；`fulltest` **1287/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2308）；APK **72063428** B；Python 单测 **203** 条；功能占比 **45.4%**。
 > **CI 实况**：主批 `d6e0489` 双 run（Build `50086010433` 五 job 全 success / Secret `50086010390` success，`created` 2026-12-17T15:15:58Z）首推即绿；收尾批回填 index `code_tree` + g6 纸 `commit` 行 + 替换 spec-w132 资产（code_tree 回填版），并同波登记主批双 run；收尾批 tip run 由下一波首笔补登（契约㉒）。证据面终态见收尾批绿纸。
+
+
+### W133 段（2026-12-18）— 外审三报告核实修复波（A/B/D/E/F/G + 抽屉左缘手势热修 + W129 顶栏汇聚 + 真机复验 + 推送 CI）
+
+> **波次定性**：用户字面「深度分析外审报告 并核实是否需要修复；老规矩进行本地功能 adb 调试（工作空间里编译工具），推仓库及 CI 构建」；追加：真机报告「左滑拖动抽屉进入失效问题，只有返回时才能够拖动」（确认「触发段太过靠近系统手势了所以导致打架」）+ W129 订正「其实是需要将顶栏横向的往中间靠拢至完全融合为一个居中小胶囊」。
+> **BASE = `99d3035`（W132 收尾批 / 最终证据树）**；W132 收尾批双 run（Build `50086928315` / Secret `50086928139`，success，`created` 2026-12-17T15:20:13Z）本波主批首笔补登 w105 §五。
+> **行数**：硬顶 **49999（第四次扩容延续）**；本波相对 BASE 新增 +267 / 删除 −125 / 净增 +142，终态 **46965/49999（余 3034）**；app 1598/1600、feature-chat 3516/3520、core-design 9692/12600、core-design-liquid 4377/4400、feature-settings 3325/3500、core-overlay 784/900。
+> **判据与证据（`evidence/raw/w133/`）**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；**46965/49999（余 3034）**；fulltest **1296/0/0/0**（EXPECTED_TESTS '1296' 同笔；+9）；selftest **52/52 PASS**（独占；HEAD=BASE 仓根直跑）；w55 22 认领持平；w46 三路 0（scanned=2325）；APK **72072568** B（`aa4463e1…ac7e29`，装机逐字节一致）；Python 单测 **203** 条；功能占比 **129/267 = 48.3%** ⚠️；verify manifests=76 rows=1017。
+> **修复面**：A 同组 pop 方向（`popSlideDirection` + AppNavHost）；B 闸门 `cover >= 1f`（+中段断言）；D `CARD/BUBBLE` 死档接线（`GlassGlowTier` public + `glowTierFor` + `liquidGlass(glowTier=)` + `GlassCard`/`GlassBubble`）；E `CAP_PRESETS` internal + `CapPresetsClampTest`（删 settings 旧四档测）；F 展开态收起端点行（`if (!capExpanded)`）；G 注释数字/措辞/glowState；C 只真机取证不改代码（带底缘亮度差 0.47）；追加：手势热修（按下点判据 + `systemGestureExclusion` + `EDGE_SWIPE_WIDTH` 64dp）+ W129 顶栏汇聚（`revealConvergeX`/`revealConvergeWidth`/56dp，`RevealTopBarRow` Layout）。
+> **真机行使**：7 张裁切/马赛克脱敏截图：端点弹窗收起/展开（F 修复：模型配置整行可见）、对话气泡（BUBBLE 观感）、抽屉汇聚中段 ×2、抽屉全开、有内容对话+抽屉中段（C 条带取证）；手势：修复前 90/100/110 无效+≤70 被系统截走，修复后 80/100/150 开抽屉+30 仍归系统。
+> **未行使（如实）**：A 同组 pop 转场中段帧未捕到；收敛 p→1 中心小胶囊帧被抽屉覆盖；B/E 为 JVM 判据；对话框遮罩/深色主题未复测；A 线逐档 halo 调参未做；`SandboxFilesScreen` 同型违规按用户裁决「后面再修」；ⓓ/ⓒ 维持；零销账、零新增挂账号。
+> **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**46965/49999（余 3034）**；`fulltest` **1296/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2325）；APK **72072568** B；Python 单测 **203** 条；功能占比 **48.3%**。
+> **CI 实况**：主批 / 收尾批双 run 逐批登记 w105 §五；证据面终态见收尾批绿纸，主批 tip run 由收尾批同波登记、收尾批 tip run 由下一波首笔补登（契约㉒）。

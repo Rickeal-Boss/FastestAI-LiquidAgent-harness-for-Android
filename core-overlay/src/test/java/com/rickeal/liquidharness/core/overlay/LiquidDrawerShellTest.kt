@@ -1,8 +1,10 @@
 package com.rickeal.liquidharness.core.overlay
 
+import java.io.File
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -91,5 +93,29 @@ class LiquidDrawerShellTest {
     fun animDurationMatchesReferenceMeasurement() {
         // v3 蓝本 0.2-0.24s：220ms 落在区间内。
         assertTrue(LIQUID_DRAWER_ANIM_MS in 200..240)
+    }
+
+    @Test
+    fun drawerDragStartsAtUsesDownPositionNotPostSlopPosition() {
+        assertTrue(drawerDragStartsAt(0f, 120f, isOpen = false))
+        assertTrue(drawerDragStartsAt(119f, 120f, isOpen = false))
+        assertFalse(drawerDragStartsAt(120f, 120f, isOpen = false))
+        assertFalse(drawerDragStartsAt(900f, 120f, isOpen = false))
+        // 打开态：全屏任意起点可拖回。
+        assertTrue(drawerDragStartsAt(900f, 120f, isOpen = true))
+    }
+
+    @Test
+    fun drawerEdgeGestureUsesDownPositionAndExcludesSystemBackZone() {
+        val source = listOf(
+            File("src/main/java/com/rickeal/liquidharness/core/overlay/LiquidDrawerShell.kt"),
+            File("core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/LiquidDrawerShell.kt"),
+        ).firstOrNull { it.isFile }?.readText()
+        assertNotNull("LiquidDrawerShell.kt 源码不可达——本钉子不得静默跳过", source)
+        val text = source!!
+        assertTrue("起拖判据必须读按下点", text.contains("drawerDragStartsAt(down.position.x, edgeSwipePx, state.isOpen)"))
+        assertFalse("旧后-slop start.x 判据不得复活", text.contains("start.x < edgeSwipePx"))
+        assertTrue("左缘带必须向系统申报手势排除（否则与返回手势打架）", text.contains("systemGestureExclusion()"))
+        assertTrue("手势主体须 awaitFirstDown 拿按下点", text.contains("awaitFirstDown(requireUnconsumed = false)"))
     }
 }

@@ -329,7 +329,17 @@ env:
   #   asOverlayColors 幂等）⇒ 1270 + 6 = 1276。
   # W132-C：+11 = GlassTriggerFxTest 6（动效规格/高光/位移轴/调用点）+ CapExpandRowStructureTest 3
   #   （端点档位内联展开 + 二段负控）+ PopupDimmingRemovedTest 2（去压暗形态）⇒ 1276 + 11 = 1287。
-  EXPECTED_TESTS: '1287'
+  # W133（外审三报告核实修复波 + 手势热修 + W129 顶栏汇聚）：新增 10 − 删 1 = +9 ⇒ 1287 + 9 = 1296 =
+  #   AppNavigationTest.popSlideDirectionSameGroupIsAlwaysMinusOne（同组 pop 方向，P1-1）
+  #   + OverlayBlurMathTest.cover未满格不得补绘（D 线闸门 cover>=1，P2-1）
+  #   + GlassGlowTest 2（glassShadow 五材质→档位映射 + CARD/BUBBLE 消费，P2-1）
+  #   + CapExpandRowStructureTest.expandedCapCollapsesEndpointRowsToKeepConfigEntryReachable（P2-3）
+  #   + CapPresetsClampTest 1（CAP_PRESETS 六档钳制一致性，P2-2）
+  #   + LiquidDrawerShellTest 2（抽屉左缘起拖判据读按下点 + systemGestureExclusion，用户报告热修）
+  #   + DrawerRevealTest 2（revealConvergeX / revealConvergeWidth 汇聚纯函数，W129 用户订正）
+  #   − SettingsContractTest.allFourWindowTiersFitTheRepositoryClamp（钉旧四档，判据迁移）。
+  #   （GlassSplitStructureTest 单用例形态同步，±0 @Test）
+  EXPECTED_TESTS: '1296'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。
@@ -337,7 +347,7 @@ env:
   #  verify-manifests 用 --expect-wave 断言发现纸的波号（W118 起 check_index_anchors /
   #  ⑭ 占位符扫描 / ⑩″ 证据纸时间线 / ⑮ 措辞锚同样按此波号取目录）。每波随
   #  EXPECTED_TESTS 一起维护；忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
-  CURRENT_WAVE: '132'
+  CURRENT_WAVE: '133'
   # 【数字对账覆盖锚】W117（外审 E-117-04，M12 堵口）：spec 被静默删 check /
   #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w120 numbers.json 维护
   #  （8 check × 5 target = 40；W119 新增 apk_bytes / py_unittests 两键——W118 权威面
@@ -350,7 +360,7 @@ env:
   #  （每条 check 的源 pattern + 每个 target 的 file / pattern / expect_hits，
   #  去空白规范化后排序拼接取 sha256，算法见 number-reconcile.py _spec_fingerprint
   #  docstring）。换靶 / 增删 target / 收窄 pattern / 改命中数声明 ⇒ 指纹变 ⇒ rc=2。
-  RECONCILE_SPEC_SHA: '086e47606a944817dc56d5a99a8228b95c5d78b4bf3cd8fa01b0d1bdfbb51c0a'
+  RECONCILE_SPEC_SHA: '6b2b900d82145b225c0c88924f26f72a9ebcfb552f022138c17a50945a9b3801'
 jobs:
   # ===========================================================================
   # Job 1：出 debug 包

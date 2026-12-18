@@ -14,7 +14,7 @@ import com.rickeal.liquidharness.core.design.liquid.shadow.ShadowHalo
  * 静态（裁决 ⑧）：无按压/呼吸参数；α 乘 safeIntensity（禁用 0.6 自动生效）。
  */
 @Immutable
-internal enum class GlassGlowTier(
+enum class GlassGlowTier(
     val contactRadius: Dp,
     val contactOffsetY: Dp,
     val contactAlphaLight: Float,
@@ -122,23 +122,26 @@ internal fun glowShadow(
 }
 
 /**
- * `liquidGlass` 门面的双层光入口：按材质映射档位（ULTRA_THIN→COMPACT、THIN→REGULAR、
- * REGULAR→REGULAR、THICK→RAISED、OPAQUE→RAISED），中性/染色自动分色。
+ * `liquidGlass` 门面的双层光入口：`tier` 非空时覆盖材质映射（CARD/BUBBLE 专用），
+ * 否则按材质映射档位（ULTRA_THIN→COMPACT、THIN→REGULAR、REGULAR→REGULAR、THICK→RAISED、
+ * OPAQUE→RAISED），中性/染色自动分色。
  */
 internal fun glassShadow(
     spec: GlassMaterialSpec,
     colors: GlassColorScheme,
     tint: Color?,
     intensity: Float,
-): Shadow {
-    val tier = when (spec.shadowElevation) {
+    tier: GlassGlowTier? = null,
+): Shadow = glowShadow(glowTierFor(spec, tier), colors, tint, intensity)
+
+/** 显式档位（CARD/BUBBLE 由调用点声明）优先；否则按材质 shadowElevation 映射。 */
+internal fun glowTierFor(spec: GlassMaterialSpec, tier: GlassGlowTier?): GlassGlowTier =
+    tier ?: when (spec.shadowElevation) {
         GlassMaterials.UltraThin.shadowElevation -> GlassGlowTier.COMPACT
         GlassMaterials.Thin.shadowElevation -> GlassGlowTier.REGULAR
         GlassMaterials.Regular.shadowElevation -> GlassGlowTier.REGULAR
         else -> GlassGlowTier.RAISED
     }
-    return glowShadow(tier, colors, tint, intensity)
-}
 
 /** 弹窗面板（[LiquidDialog]）：contact 冷深 + halo accent 蓝，radius ≤20dp 封顶在档位表。 */
 internal fun glassDialogShadow(colors: GlassColorScheme, intensity: Float): Shadow =

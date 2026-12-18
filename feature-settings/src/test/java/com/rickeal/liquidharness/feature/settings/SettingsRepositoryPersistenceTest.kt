@@ -85,15 +85,15 @@ class SettingsRepositoryPersistenceTest {
     }
 
     /**
-     * 四档各自「选中 → 重读 → 仍为选中」。
+     * 六档各自「选中 → 重读 → 仍为选中」。
      *
-     * 四档一次性跑完，是因为它们的失败模式相同但**边界不同**：1M 恰好等于
+     * 六档一次性跑完，是因为它们的失败模式相同但**边界不同**：1M 恰好等于
      * `MAX_MAX_CONTEXT_TOKENS`，一旦上限被改成 512K，只有最后一档会红。
      */
     @Test
     fun everyWindowTierSurvivesRoundTrip() {
         val repository = repo()
-        val tiers = listOf(32_000, 128_000, 512_000, 1_000_000)
+        val tiers = listOf(32_000, 128_000, 192_000, 256_000, 512_000, 1_000_000)
 
         for (tier in tiers) {
             runBlocking { repository.setMaxContextTokens(tier) }

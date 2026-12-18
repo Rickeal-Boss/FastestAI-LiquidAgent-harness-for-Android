@@ -35,28 +35,29 @@ class GlassSplitStructureTest {
 
     @Test
     fun topBarButtonsAreNotUnderTheTitleBarGlass() {
+        // W133 汇聚改 Layout（三段行 = RevealTopBarRow，标题段不再在 RowScope 里 ⇒ 无 weight(1f)；
+        // 段间 8dp 由 measure 的 gap 承担）。判据同步到新形态：容器无玻璃、标题段独立挂玻璃。
         val source = readSource("src/main/java/com/rickeal/liquidharness/core/design/GlassTopBar.kt")
-        val outerRowStart = source.indexOf("Column(modifier = modifier.fillMaxWidth()) {")
+        val rowStart = source.indexOf("private fun RevealTopBarRow(")
         val navIcon = source.indexOf("if (navigationIcon != null)")
         val actions = source.indexOf("if (actions != null)")
-        assertTrue(outerRowStart in 0 until navIcon, "锚点自检：外层 Row 区域必须存在")
-        assertTrue(navIcon < actions, "锚点自检：标题段必须在外层 Row 与 actions 之间")
-        // 三段容器（外层 Row）不得自带玻璃：玻璃只属于标题段；段间 8dp。
-        val outerRegion = source.substring(outerRowStart, navIcon)
+        val gap = source.indexOf("val gap = 8.dp.roundToPx()")
+        assertTrue(rowStart in 0 until navIcon, "锚点自检：三段行（RevealTopBarRow）必须存在")
+        assertTrue(navIcon < actions, "锚点自检：导航段必须排在 actions 之前")
+        // 三段行容器不得自带玻璃：玻璃只属于标题段（titleSurface 里的 liquidGlass）。
+        val rowRegion = source.substring(rowStart, navIcon)
         assertTrue(
-            outerRegion.contains("spacedBy(8.dp)"),
-            "三段之间必须留 8dp 空隙（按钮拆开 v2 用户裁决值）",
+            !rowRegion.contains("liquidGlass"),
+            "外层行不得再挂整条 liquidGlass（按钮各自独立玻璃）；塞回玻璃条 ⇒ 本条必红",
         )
+        // 段间 8dp 空隙（W133 起由 measure 的 gap 承担：titleFrom = navW + gap）。
+        assertTrue(gap > rowStart, "段间 8dp 空隙必须在三段行 measure 内（W133：旧 spacedBy 随 Row 移除）")
+        // 标题段仍是独立玻璃条，且宽度由汇聚纯函数收窄（W133：不再 weight(1f)）。
         assertTrue(
-            !outerRegion.contains("liquidGlass"),
-            "外层 Row 不得再挂整条 liquidGlass（按钮各自独立玻璃）；塞回玻璃条 ⇒ 本条必红",
+            source.contains("val titleSurface = if (titleGlass)") && source.contains("Modifier.liquidGlass("),
+            "标题段必须是独立玻璃条",
         )
-        // 标题段必须是 weight(1f) 的独立玻璃条。
-        val titleRegion = source.substring(navIcon, actions)
-        assertTrue(
-            titleRegion.contains("weight(1f)") && titleRegion.contains("liquidGlass"),
-            "标题段必须是 weight(1f) 的独立玻璃条",
-        )
+        assertTrue(source.contains("revealConvergeWidth("), "标题段宽度必须由汇聚纯函数收窄（W133 横向汇聚）")
     }
 
     @Test

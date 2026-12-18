@@ -176,10 +176,7 @@ private fun rememberAppVersion(context: Context): String =
 
 /* ---------------------------------------------------------------- 转场 */
 
-/**
- * 转场偏移纯函数（W131 P3）：入/退场横向偏移 = 整页宽 × 视差 × 方向。判据从「数源码
- * 形态」升级为行为断言 —— push/pop 对同一路由对的偏移必须符号相反（AppNavigationTest）。
- */
+/** 转场偏移纯函数（W131 P3）：整页宽 × 视差 × 方向（行为判据见 AppNavigationTest）。 */
 internal fun slideOffsetPx(fullWidth: Int, parallax: Float, dir: Int): Int =
     (fullWidth * parallax).toInt() * dir
 
@@ -209,11 +206,11 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.pushExit(
     )
 }
 
-/** pop 返回方向：pop 时 slideDirection(被弹出页, 归来页) 已反向（设置→对话 = −1）⇒ 旧页右侧让出、新页从左回来；勿再取负（W130 订正双重取反）。 */
+/** pop 返回方向：同组固定 −1、跨组沿用 slideDirection（W133 用 popSlideDirection）；勿再取负（W130 订正双重取反）。 */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(
     reduceMotion: Boolean,
 ): EnterTransition {
-    val dir = slideDirection(initialState.destination.route, targetState.destination.route)
+    val dir = popSlideDirection(initialState.destination.route, targetState.destination.route)
     return slideInHorizontally(
         initialOffsetX = { fullWidth -> slideOffsetPx(fullWidth, PUSH_ENTER_PARALLAX, dir) },
         animationSpec = tween(
@@ -226,7 +223,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
     reduceMotion: Boolean,
 ): ExitTransition {
-    val dir = slideDirection(initialState.destination.route, targetState.destination.route)
+    val dir = popSlideDirection(initialState.destination.route, targetState.destination.route)
     return slideOutHorizontally(
         targetOffsetX = { fullWidth -> slideOffsetPx(fullWidth, PUSH_EXIT_PARALLAX, -dir) },
         animationSpec = tween(

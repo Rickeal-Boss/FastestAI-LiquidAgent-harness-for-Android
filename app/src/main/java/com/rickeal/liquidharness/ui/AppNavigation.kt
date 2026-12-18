@@ -90,6 +90,9 @@ internal fun topIndex(route: String?): Int =
 /** 页签切换的滑动方向：+1 = 新页从右入（序号增大），-1 = 从左入；子路由按所属一级目的地计。 */
 internal fun slideDirection(initialRoute: String?, targetRoute: String?): Int =
     if (topIndex(targetRoute) >= topIndex(initialRoute)) 1 else -1
+/** pop 方向（W133 P1-1）：同 topIndex 固定 −1（退回上一层）；跨组沿用 [slideDirection]。 */
+internal fun popSlideDirection(initialRoute: String?, targetRoute: String?): Int =
+    if (topIndex(initialRoute) == topIndex(targetRoute)) -1 else slideDirection(initialRoute, targetRoute)
 
 /** 当前 route 是否指向对话页（保留 `?` 前缀判据）。 */
 internal fun isChatRoute(route: String): Boolean =
@@ -200,5 +203,4 @@ internal fun DockAutoExpandOnSwitch(
 }
 
 /** 返回键回对话页是否补展开坞（W131 P2）：仅当不在对话页（在对话页 = 退出应用）。 */
-internal fun shouldExpandDockOnBack(current: TopDestination): Boolean =
-    current != TopDestination.CHAT
+internal fun shouldExpandDockOnBack(current: TopDestination): Boolean = current != TopDestination.CHAT

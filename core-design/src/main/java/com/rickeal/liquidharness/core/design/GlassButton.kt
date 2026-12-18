@@ -53,7 +53,7 @@ import com.rickeal.liquidharness.core.design.liquid.interactive.InteractiveHighl
  *   保留是为了不破坏既有调用点；要圆角矩形请改用 `LiquidGlassSurface`。
  * @param tint 染色变体（W132）：null（默认）= 现役中性玻璃，零回归；
  *   Accent=主操作 / Warning=谨慎放行 / Danger=破坏性。容器色走
- *   [GlassColorScheme.tintPair]（固定 0.92 染色填充，模糊/折射/描边全保留），
+ *   [GlassColorScheme.tintPair]（固定 0.88 染色填充，模糊/折射/描边全保留），
  *   文字/图标/spinner 用配套内容色（复合对比度判据见 GlassTintPairTest）。
  */
 @Composable
@@ -163,7 +163,7 @@ fun GlassButton(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
                 // W131 P2：禁用态内容色 —— 中性按钮维持 onGlassSubtle（零回归）；染色按钮改走
-                // onGlass（浅=墨字/深=白字，0.552 填充上双主题三角色复合 ≥4.5；旧 onGlassSubtle 浅 4.29/深 2.66）。
+                // onGlass（浅=墨字/深=白字，0.528 填充上双主题三角色复合 ≥4.5；旧 onGlassSubtle 浅 4.29/深 2.66）。
                 color = if (enabled) onTint ?: colors.onGlass
                 else if (tintPair != null) colors.onGlass
                 else colors.onGlassSubtle,

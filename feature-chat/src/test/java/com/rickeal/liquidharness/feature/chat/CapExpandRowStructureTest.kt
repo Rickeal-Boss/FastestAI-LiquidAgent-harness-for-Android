@@ -92,12 +92,35 @@ class CapExpandRowStructureTest {
     }
 
     @Test
+    fun expandedCapCollapsesEndpointRowsToKeepConfigEntryReachable() {
+        // W133 P2：展开态 6 档把「模型配置 >」推出视口（小屏）；展开时收起端点行，
+        // 收起态端点行照常全在。「模型配置」常显、不被门吞。
+        val source = readSource("src/main/java/com/rickeal/liquidharness/feature/chat/ModelEndpointSheet.kt")
+        val sectionIdx = source.indexOf("if (section == SECTION_ENDPOINTS) {")
+        val capRowIdx = source.indexOf("CapExpandRow(", sectionIdx)
+        assertTrue(sectionIdx > 0, "锚点自检：一段分支必须存在")
+        assertTrue(capRowIdx > sectionIdx, "锚点自检：一段内必须调用 CapExpandRow")
+        val region = source.substring(sectionIdx, capRowIdx)
+        val gateIdx = region.indexOf("if (!capExpanded)")
+        assertTrue(gateIdx >= 0, "展开态必须用 if (!capExpanded) 收起端点行")
+        assertTrue(
+            region.indexOf("EndpointRow(") > gateIdx,
+            "EndpointRow( 必须在 !capExpanded 门之内（删门 ⇒ 本条红）",
+        )
+        val configIdx = source.indexOf("ConfigEntryRow(", capRowIdx)
+        assertTrue(
+            configIdx > capRowIdx,
+            "ConfigEntryRow( 仍在 CapExpandRow 之后常显（把门套到它上面 ⇒ 本条红）",
+        )
+    }
+
+    @Test
     fun capLabelMappingStaysInFeatureModuleMirrorContract() {
         // G6 镜像契约不变：capLabel 仍在本文件、CAP_PRESETS 仍唯一定义于此。
         val source = readSource("src/main/java/com/rickeal/liquidharness/feature/chat/ModelEndpointSheet.kt")
         assertEquals(
             1,
-            source.split("private val CAP_PRESETS").size - 1,
+            source.split("val CAP_PRESETS").size - 1,
             "CAP_PRESETS 唯一定义点（G6 镜像契约）",
         )
         // settings 模块不再有平铺入口（W129 已移除；本波不再回写）。

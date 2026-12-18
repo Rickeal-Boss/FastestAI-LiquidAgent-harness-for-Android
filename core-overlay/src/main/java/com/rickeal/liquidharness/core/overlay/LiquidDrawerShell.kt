@@ -4,13 +4,16 @@ import android.app.Activity
 import android.view.WindowInsetsController
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +27,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -32,13 +36,24 @@ import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.LocalDrawerRevealProgress
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** 抽屉开合动画时长。v3 蓝本（相册左抽屉）：0.2-0.24s 平滑 ease、无弹性过冲、背后内容静止。 */
 const val LIQUID_DRAWER_ANIM_MS = 220
 
-/** 边缘起拖的判定宽度（dp）：关闭状态下只有从屏幕左缘这么窄的带内起拖才开抽屉。 */
-private val EDGE_SWIPE_WIDTH = 40.dp
+/**
+ * 边缘起拖的判定宽度（dp）：关闭状态下只有从屏幕左缘这么宽的带内起拖才开抽屉。
+ *
+ * W133 真机：系统返回手势区吃掉 0~约 24dp（本机 1080px 屏实测 down.x ≤ 60px 被系统截走），
+ * 原 40dp 带只剩 ~15dp 可用 ⇒ 用户报「左滑拖动抽屉失效 / 触发段太靠近系统手势打架」。
+ * 加宽到 64dp：扣除系统手势区后内侧仍有 ~40dp 起拖带。
+ */
+private val EDGE_SWIPE_WIDTH = 64.dp
+
+/** 抽屉起拖判据（W133）：关闭态只认**按下点**在左缘带内；打开态全屏可拖回。 */
+internal fun drawerDragStartsAt(downX: Float, edgePx: Float, isOpen: Boolean): Boolean =
+    isOpen || downX < edgePx
 
 /** 速度投掷系数：settle 目标 = 当前偏移 + velocity × 该系数（M3 同量级的手感）。 */
 private const val VELOCITY_PROJECTION = 0.15f
@@ -153,8 +168,10 @@ fun rememberLiquidDrawerState(): LiquidDrawerState = remember { LiquidDrawerStat
  *
  * 根 Box 三层：内容（`content` 槽，**静止** —— v3 蓝本里抽屉背后内容无视差不缩放）、
  * scrim（点击 = 关闭）、抽屉面板（`drawerContent` 槽，`offset` 跟手/动画）。
- * 手势挂根 Box：`detectHorizontalDragGestures` 只在横向 slop 后激活，不与内容纵向
- * 滚动冲突；关闭态只认左缘 [EDGE_SWIPE_WIDTH] 内起拖，打开态全屏可拖回。
+ * 手势挂根 Box：`awaitFirstDown` 读**按下点**判左缘（[drawerDragStartsAt]），横向越过
+ * touchSlop 才消费，不与内容纵向滚动冲突；关闭态只认左缘 [EDGE_SWIPE_WIDTH] 内起拖，
+ * 打开态全屏可拖回。左缘带向系统申报手势排除（`systemGestureExclusion`），免得与系统
+ * 返回手势打架（W133 真机：down.x≤70px 被系统截走）。
  *
  * ## 与调用方的契约
  *
@@ -198,27 +215,49 @@ fun LiquidDrawerShell(
             .onSizeChanged { state.onWidthChanged(drawerWidthPx) }
             .pointerInput(gesturesEnabled, state.widthPx) {
                 if (!gesturesEnabled || state.widthPx <= 0f) return@pointerInput
-                var dragActive = false
-                detectHorizontalDragGestures(
-                    onDragStart = { start ->
-                        dragActive = state.isOpen || start.x < edgeSwipePx
-                    },
-                    onHorizontalDrag = { change, dragAmount ->
-                        if (dragActive) {
+                val touchSlop = viewConfiguration.touchSlop
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // W133 真机修复：边缘判据必须读**按下点** —— detectHorizontalDragGestures 的
+                    // onDragStart.start 已越过 touchSlop（≈+32px），40dp 起拖带被吃掉一小半；
+                    // 再叠加系统返回手势区（真机 down.x≤70px 被系统截走）⇒ 左缘拖拽几乎不可用。
+                    if (!drawerDragStartsAt(down.position.x, edgeSwipePx, state.isOpen)) {
+                        return@awaitEachGesture
+                    }
+                    var slopAccum = 0f
+                    var dragging = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        val dx = change.positionChange().x
+                        if (!dragging) {
+                            slopAccum += dx
+                            if (abs(slopAccum) >= touchSlop) {
+                                if (change.isConsumed) break
+                                dragging = true
+                                change.consume()
+                                state.dragBy(slopAccum)
+                            }
+                        } else {
                             change.consume()
-                            state.dragBy(dragAmount)
+                            state.dragBy(dx)
                         }
-                    },
-                    // 本版 API 的 onDragEnd 不带速度 ⇒ 纯位置 settle（过半即开）。
-                    onDragEnd = {
-                        if (dragActive) scope.launch { state.settle(0f) }
-                    },
-                    onDragCancel = {
-                        if (dragActive) scope.launch { state.settle(0f) }
-                    },
-                )
+                    }
+                    if (dragging) scope.launch { state.settle(0f) }
+                }
             },
     ) {
+        // W133：左缘带让给抽屉手势 —— 系统返回手势区与 40dp 起拖带重叠会「打架」（真机
+        // down.x≤70px 被系统截走）。透明节点只申报手势排除，不消费触摸、不参与绘制。
+        if (gesturesEnabled) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(EDGE_SWIPE_WIDTH)
+                    .systemGestureExclusion(),
+            )
+        }
         // W130 / H 线：把 blurProgress 下发给内容树（顶栏 drawerReveal 消费用）。
         // 闭包逐帧现读（draw 阶段），settle 反向动画 ⇒ 消隐自动倒放（放开即恢复）。
         CompositionLocalProvider(

@@ -295,8 +295,8 @@ internal fun thumbnailCoverAlpha(p: Float, coverFrom: Float): Float {
  *    若仍重绘顶栏就会把**清晰玻璃浮在糊背景上**（与「整背景一起糊」语义冲突的同型回归，
  *    也是 W89 那 ~17ms/帧 优化要省的那次 drawContent）。真机上抽屉通道恒非 null，
  *    只有本条件能在对话框场景精确关掉前景分支；
- *  - [cover]：> 0 才重绘。`cover == 0` 时原路径 `if (cover < 1) drawContent()` 已经画过
- *    顶栏，再补绘属重复绘制，违背「零进度零成本」纪律。
+ *  - [cover]：**>= 1f 才重绘**。`cover == 1` 恰是原路径 `if (cover < 1f) drawContent()`
+ *    被跳过的时刻（缩略图已满格）；`cover ∈ (0,1)` 时原路径已画过顶栏，再补绘 = 双重叠画。
  *
  * 缺陷锚点：`cover == 1` 且 `reveal > 0` 时必须重绘（被冻结的正是这一刻）；任何把条件
  * 写成 `cover < 1` 的实现都会让修复失效，首条断言必红。判据刻意**不钉具体 coverFrom
@@ -306,7 +306,7 @@ internal fun foregroundRepaintEnabled(
     hasDrawerReveal: Boolean,
     reveal: Float,
     cover: Float,
-): Boolean = hasDrawerReveal && reveal > 0f && cover > 0f
+): Boolean = hasDrawerReveal && reveal > 0f && cover >= 1f
 
 /**
  * 顶栏重绘条带在 `topBarHeight` 与状态栏之外的纵向余量（dp）。

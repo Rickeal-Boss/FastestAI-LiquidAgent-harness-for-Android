@@ -61,6 +61,8 @@ const val DRAWER_REVEAL_DRIFT_DP = 4f
 const val DRAWER_REVEAL_STAGGER = 0.12f
 /** BlurEffect 半径量化台阶（dp）。 */
 const val DRAWER_REVEAL_BLUR_STEP_DP = 0.5f
+/** 汇聚终点：完整融合后的居中小胶囊宽度（dp，W133 用户订正 W129 语义）。 */
+const val DRAWER_REVEAL_MERGE_WIDTH_DP = 56f
 
 /**
  * 错峰映射纯函数：把整条消隐进度 [reveal] 映射到第 [index] / 共 [count] 段的进度。
@@ -78,6 +80,24 @@ fun revealElementProgress(reveal: Float, index: Int, count: Int): Float {
     if (count <= 1) return r
     val span = (1f - DRAWER_REVEAL_STAGGER * (count - 1)).coerceAtLeast(DRAWER_REVEAL_STAGGER)
     return ((r - index * DRAWER_REVEAL_STAGGER) / span).coerceIn(0f, 1f)
+}
+
+/**
+ * 汇聚横移纯函数（W133 用户订正 W129）：段左缘从 [fromX] 线性移到中心对齐位
+ * [targetX]；p=0 原位、p=1 中心（越界钳到端点）。几何量直接取**全局 reveal p**
+ * （可见窗只到 p≈0.55 就被抽屉盖住中心，错峰会拖慢汇聚）；错峰只留给 alpha/blur。
+ */
+fun revealConvergeX(fromX: Float, targetX: Float, progress: Float): Float =
+    fromX + (targetX - fromX) * progress.coerceIn(0f, 1f)
+
+/**
+ * 汇聚宽度纯函数（W133）：标题胶囊从 [fromWidth] 收窄到 [mergedWidth]（目标不超过原宽，
+ * 防倒挂放大）；p=0 原宽、p=1 小胶囊，对 p 单调不增。
+ */
+fun revealConvergeWidth(fromWidth: Float, mergedWidth: Float, progress: Float): Float {
+    val p = progress.coerceIn(0f, 1f)
+    val target = mergedWidth.coerceAtMost(fromWidth)
+    return fromWidth + (target - fromWidth) * p
 }
 
 /**
