@@ -21,6 +21,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -46,6 +47,14 @@ import kotlin.math.roundToInt
  */
 val LocalWallpaperImage: ProvidableCompositionLocal<ImageBitmap?> =
     staticCompositionLocalOf { null }
+
+/**
+ * W136（P2-2 壁纸状态机）：自定义壁纸**解码进行中**标记。app 根组合在
+ * `LaunchedEffect` 解码窗口内置 true —— 没有它，「uri 已写盘但位图未就绪」的窗口期
+ * 会被消费方（设置页壁纸行）误读成「解码失败」。
+ */
+val LocalWallpaperDecoding: ProvidableCompositionLocal<Boolean> =
+    staticCompositionLocalOf { false }
 
 /**
  * 底部悬浮页签的**占位高度**（2026-09-26「Tab 悬浮叠层」需求）。
@@ -190,21 +199,29 @@ fun GlassScaffold(
 /**
  * 程序化壁纸：**纯色底**（2026-09-26 用户需求：默认只米白色）。必须铺满 Scaffold 底层。
  *
- * [backgroundImage] 非空时**完全替换**背景（同日需求：照片不再与任何叠加层混合）：
- * 只画照片本身，不再叠光斑层与 scrim 色温层。渲染侧无特殊处理 —— 照片层
- * 依旧在 `layerBackdrop` 录制范围内，玻璃节点的模糊/折射照常取到它
- *（替换的是"画什么"，不是"录不录"）。
+ * [backgroundImage] 非空时**完全替换**背景（同日需求：照片不再与光斑层混合）：
+ * 画照片本身 + 一层主题感知的**护读 scrim**（W136 P2-1，五份外审共识：照片壁纸可由
+ * 用户任选后，「文字可读性交给照片本身」不再成立 —— 极端测试图上空态文字 1.72:1、
+ * 卡片文字 3.07~4.11:1）。scrim 取 [wallpaperSolid] 同源色，顶/底重、中间轻：
+ * 数值见 [wallpaperScrimAlphas]（WCAG 模型判据见 WallpaperScrimContrastTest）。
+ * 照片层依旧在 `layerBackdrop` 录制范围内，玻璃节点的模糊/折射照常取到它。
  *
  * drawImage 是 [androidx.compose.ui.graphics.drawscope.DrawScope] 的**成员函数**，
  * 在 DrawWithContent 的接收者作用域内直接可用，无需 import。
  *
  * ⚠️ 历史申报：旧实现 = 三色渐变 + 7 色光斑场（供折射"内容"）+ 照片模式的
- * scrim 罩层。用户裁定光斑彩色背景整体去除、默认只米白、照片直接替换 ——
- * 折射在纯色底上不再有可见内容（玻璃只剩磨砂与边缘形变），照片模式下不再有
- * 色温调和（文字可读性交给照片本身），均为本需求的直接后果。
+ * scrim 罩层。用户裁定光斑彩色背景整体去除、默认只米白 —— 光斑层不再恢复；
+ * W136 的 scrim 是**护读下限**（可读性），不是装饰层，与旧色温层动机不同。
  *
  * [solidColor] 独立成参数（默认按深浅色取米白 / 深底），预览或特殊容器可覆盖。
  */
+
+/** 照片态护读 scrim：顶/底峰值 alpha（深浅色分档，WCAG 模型判据钉值）。 */
+internal fun wallpaperScrimEdgeAlpha(isDark: Boolean): Float = if (isDark) 0.62f else 0.50f
+
+/** 照片态护读 scrim：中间谷值 alpha（保证主文本 ≥4.5:1 的最低档）。 */
+internal fun wallpaperScrimCenterAlpha(isDark: Boolean): Float = if (isDark) 0.55f else 0.36f
+
 @Composable
 fun GlassWallpaper(
     modifier: Modifier = Modifier,
@@ -213,19 +230,28 @@ fun GlassWallpaper(
     // 与旧 if/else 逐字节同值）—— 设置页渐隐层取同一字段，渐隐带与壁纸无缝。
     solidColor: Color = LocalGlassColors.current.wallpaperSolid,
 ) {
+    val isDark = LocalGlassColors.current.isDark
     Box(
         modifier = modifier
             .drawWithCache {
                 onDrawBehind {
                     if (backgroundImage != null) {
                         // 照片层直接铺满画布（dstSize 显式拉伸 —— 不裁剪，与旧行为
-                        // 一致；导入时降采样已按屏幕最长边归一）。**只画照片**：
-                        // 不叠光斑、不叠 scrim，"替换背景"而非"叠加在背景上"。
+                        // 一致；导入时降采样已按屏幕最长边归一）。
                         drawImage(
                             image = backgroundImage,
                             dstOffset = IntOffset.Zero,
                             dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
                             filterQuality = FilterQuality.Medium,
+                        )
+                        // W136 P2-1 护读 scrim：与照片无关的中性渐变（顶/底重、中间轻），
+                        // 单源取 wallpaperSolid —— 深色主题压暗、浅色主题提亮。
+                        drawRect(
+                            Brush.verticalGradient(
+                                0f to solidColor.copy(alpha = wallpaperScrimEdgeAlpha(isDark)),
+                                0.5f to solidColor.copy(alpha = wallpaperScrimCenterAlpha(isDark)),
+                                1f to solidColor.copy(alpha = wallpaperScrimEdgeAlpha(isDark)),
+                            ),
                         )
                     } else {
                         drawRect(solidColor)

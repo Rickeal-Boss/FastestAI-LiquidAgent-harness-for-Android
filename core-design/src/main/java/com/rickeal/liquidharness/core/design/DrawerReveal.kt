@@ -117,7 +117,7 @@ const val DRAWER_REVEAL_CONVERGE_FADE_START = 0.6f
 fun revealConvergeProgress(
     reveal: Float,
     windowP: Float = DRAWER_REVEAL_CONVERGE_WINDOW_P,
-): Float = (reveal.coerceIn(0f, 1f) / windowP.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
+): Float = (reveal.coerceIn(0f, 1f) / windowP.coerceAtLeast(0.05f)).coerceIn(0f, 1f)
 
 /** 标题文字可见度（W135）：q=0 全显、可见窗终点全隐（1 − 汇聚淡出）。 */
 fun drawerRevealContentAlpha(

@@ -11,16 +11,30 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.GlassSettingRow
+import com.rickeal.liquidharness.core.design.LocalWallpaperDecoding
 import com.rickeal.liquidharness.core.design.LocalWallpaperImage
 
 /**
  * W135（探路件需求①）：外观组「自定义壁纸」两行 —— 选图（SAF OpenDocument 选 image 类
  * MIME + takePersistableUriPermission）+ 恢复默认（仅已设置时显示）。
  *
- * 单一真值源 = DataStore（[wallpaperUri] 由 SettingsRoute collect 注入）；应用态由
- * [LocalWallpaperImage] 派生：非空 uri 且已解码 = 已应用，非空 uri 但当前为 null =
- * 解码失败 / 读取中（行内副标题如实提示，不静默）。
+ * 单一真值源 = DataStore（[wallpaperUri] 由 SettingsRoute collect 注入）；副标题四态由
+ * [wallpaperSubtitleRes] 派生。W136 P2-2（外审共识）：旧三态把「uri 已写盘但位图未就绪」
+ * 的解码窗口误报成「无法读取所选图片，已回落默认壁纸」—— 读取中是独立状态，不是失败。
  */
+
+/** 壁纸行副标题四态（纯函数供 JVM 判据）：默认 / 读取中 / 已应用 / 失败。 */
+internal fun wallpaperSubtitleRes(
+    hasWallpaper: Boolean,
+    decoding: Boolean,
+    applied: Boolean,
+): Int = when {
+    !hasWallpaper -> R.string.settings_wallpaper_default
+    decoding -> R.string.settings_wallpaper_reading
+    applied -> R.string.settings_wallpaper_applied
+    else -> R.string.settings_wallpaper_failed
+}
+
 @Composable
 internal fun WallpaperRows(
     wallpaperUri: String,
@@ -31,19 +45,22 @@ internal fun WallpaperRows(
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        // 持久读权限（重启后仍可读）；个别 provider 不支持持久授权时降级为当次可读。
+        // 持久读权限（重启后仍可读）。ⓒ 如实：个别 provider 不支持持久授权时 runCatching
+        // 降级为当次可读 —— 重启后解码会失败（副标题如实显示失败态，可「恢复默认」退出），
+        // 不静默伪装成功。
         runCatching {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         onPickWallpaper(uri.toString())
     }
     val hasWallpaper = wallpaperUri.isNotBlank()
-    val applied = LocalWallpaperImage.current != null
-    val subtitle = when {
-        !hasWallpaper -> stringResource(R.string.settings_wallpaper_default)
-        applied -> stringResource(R.string.settings_wallpaper_applied)
-        else -> stringResource(R.string.settings_wallpaper_failed)
-    }
+    val subtitle = stringResource(
+        wallpaperSubtitleRes(
+            hasWallpaper = hasWallpaper,
+            decoding = LocalWallpaperDecoding.current,
+            applied = LocalWallpaperImage.current != null,
+        ),
+    )
     Column(modifier = modifier) {
         GlassSettingRow(
             title = stringResource(R.string.settings_wallpaper_title),

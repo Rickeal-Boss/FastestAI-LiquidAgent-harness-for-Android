@@ -167,8 +167,10 @@ fun SettingsScreen(
                 veilOn = veilOn,
                 headerHeight = headerHeight,
                 preset = GlassPresetOverride.preset,
-                // W135（探路件需求② O1）：非滚动期冻住面纱模糊帧，滚动中照常逐帧录制。
-                frozen = !scrollState.isScrollInProgress,
+                // W136 P2-3：O1（frozen = !isScrollInProgress）回退 —— 真机实测静止期
+                // 本就 0 帧（收益≈0），且静止期内容变更（换壁纸/预设/开关）会重放旧帧
+                //（ProgressiveVeil 的 recorded 只在尺寸变化时失效）。frozen 参数保留，
+                // 待「内容代际失效」方案再接。
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
@@ -207,7 +209,6 @@ private fun SettingsHeader(
     veilOn: Boolean,
     headerHeight: Dp,
     preset: GlassMaterialPreset,
-    frozen: Boolean,
     modifier: Modifier = Modifier,
 ) {
     ProgressiveVeil(
@@ -218,7 +219,6 @@ private fun SettingsHeader(
         tintAlpha = ProgressiveVeilDefaults.TintAlpha * preset.alphaK,
         veilHeight = headerHeight,
         enabled = veilOn,
-        frozen = frozen,
         modifier = modifier.statusBarsPadding(),
     )
     // W131 P1：标题区实底渐隐 —— 滚动内容在标题下淡出，折叠「设置」不再与残字叠印
@@ -242,10 +242,18 @@ private fun SettingsHeader(
 /**
  * W131 P1/P2：壁纸同色渐隐层。顶部 = 折叠标题区实底（滚动内容在标题下淡出，不再叠字）；
  * 底部 = 坞带实底（滚动正文进坞带前淡出，56dp 悬浮钮不再压字）。纯装饰不拦手势
- * （无 pointerInput，触摸穿透）。照片壁纸时不发射 —— 实底色带会压在照片上，维持
- * veil-only 现状。颜色取 [com.rickeal.liquidharness.core.design.GlassColorScheme.wallpaperSolid]
+ * （无 pointerInput，触摸穿透）。颜色取 [com.rickeal.liquidharness.core.design.GlassColorScheme.wallpaperSolid]
  * 与 GlassWallpaper 单源，渐隐带与壁纸无缝。
+ *
+ * W136 P2-1（五份外审共识 P2）：照片壁纸不再整体跳过 —— 跳过使 W131 P1/P2 的
+ * 防叠印 / 防压字在新场景回归（真机帧实证：标题区残字、齿轮压「自动压缩上下文」）。
+ * 照片态改用半透明 plateau（[WALLPAPER_FADE_PHOTO_ALPHA]）发射同一渐隐：
+ * 实底带压照片的观感代价由透明度换掉，护读能力保留（标题联合对比 ≥13:1）。
  */
+
+/** 照片态渐隐 plateau alpha（默认壁纸态恒 1.0 实底无缝；判据钉值见 WallpaperWiringTest）。 */
+internal const val WALLPAPER_FADE_PHOTO_ALPHA = 0.72f
+
 @Composable
 private fun WallpaperFade(
     edge: VeilEdge,
@@ -253,8 +261,9 @@ private fun WallpaperFade(
     fadeTail: Dp,
     modifier: Modifier = Modifier,
 ) {
-    if (LocalWallpaperImage.current != null) return
-    val color = LocalGlassColors.current.wallpaperSolid
+    val photo = LocalWallpaperImage.current != null
+    val base = LocalGlassColors.current.wallpaperSolid
+    val color = if (photo) base.copy(alpha = WALLPAPER_FADE_PHOTO_ALPHA) else base
     val plateau = if (edge == VeilEdge.Top) height - fadeTail else fadeTail
     val stops = if (edge == VeilEdge.Top) {
         arrayOf(0f to color, (plateau / height) to color, 1f to color.copy(alpha = 0f))

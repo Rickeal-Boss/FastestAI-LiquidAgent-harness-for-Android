@@ -21,9 +21,6 @@ object WallpaperDecoder {
     /** 源图读取上限：与附件导入同一 32MB 封顶（正常照片 2–4MB，远低于上限）。 */
     const val MAX_SOURCE_BYTES = 32 * 1024 * 1024
 
-    /** 屏幕最长边不可用时的回退归一边（px）。 */
-    const val FALLBACK_MAX_EDGE_PX = 2560
-
     /**
      * 2 的幂降采样：直到最长边 ≤ [maxEdgePx]。纯函数供 JVM 单测（WallpaperDecoderTest）。
      */

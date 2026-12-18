@@ -2,7 +2,9 @@ package com.rickeal.liquidharness.feature.settings
 
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -11,7 +13,10 @@ import kotlin.test.assertTrue
  * 两条都是「代码写对了但没接上」会静默失效的形状：
  *  - 壁纸：根组合 provide 了 LocalWallpaperImage，但外壳兜底 GlassWallpaper 不透传 ⇒
  *    转场帧露默认壁纸；设置页不挂 WallpaperRows ⇒ 无入口；
- *  - 负载 O1：ProgressiveVeil 的 frozen 参数存在但宿主不传 ⇒ 静止帧仍逐帧重录。
+ *  - W136 P2-2：解码窗口期不置 LocalWallpaperDecoding ⇒ 「读取中」被误报成失败；
+ *  - W136 P2-1：WallpaperFade 照片态整体跳过 ⇒ W131 P1/P2 防叠印/防压字回归；
+ *  - W136 P2-3：O1（frozen = !isScrollInProgress）已回退（零收益 + 静止期冻旧帧），
+ *    负控钉防无代际方案时悄悄接回。
  */
 class WallpaperWiringTest {
 
@@ -33,6 +38,16 @@ class WallpaperWiringTest {
         assertTrue(source.contains("LocalWallpaperImage provides wallpaper"), "根组合必须 provide LocalWallpaperImage")
         assertTrue(source.contains("WallpaperDecoder.decode("), "壁纸必须经 WallpaperDecoder 降采样解码")
         assertTrue(source.contains("container.settings.wallpaperUri"), "壁纸 uri 单一真值源 = DataStore")
+        // W136 P2-2：解码窗口期必须置位（读取中 / 失败分流的依据）。
+        assertTrue(
+            source.contains("LocalWallpaperDecoding provides wallpaperDecoding"),
+            "根组合必须 provide LocalWallpaperDecoding（否则读取中误报失败）",
+        )
+        assertTrue(
+            source.contains("wallpaperDecoding = wallpaperUri.isNotBlank()") &&
+                source.contains("wallpaperDecoding = false"),
+            "解码窗口前后必须各置一次 decoding 标记",
+        )
     }
 
     @Test
@@ -45,14 +60,18 @@ class WallpaperWiringTest {
     }
 
     @Test
-    fun settingsScreenWiresWallpaperRowsAndFrozenVeil() {
+    fun settingsScreenWiresWallpaperRowsAndPhotoFade() {
         val screen = settingsSource("src/main/java/com/rickeal/liquidharness/feature/settings/SettingsScreen.kt")
         assertTrue(screen.contains("WallpaperRows("), "外观组必须挂 WallpaperRows 入口")
-        assertTrue(
-            screen.contains("frozen = !scrollState.isScrollInProgress"),
-            "O1：非滚动期必须传 frozen=true（静止帧缓存模糊，滚动中照常录制）",
+        // W136 P2-1：照片态不再整体跳过（跳过 = W131 P1/P2 回归）⇒ 钉 plateau 常量 + 无早退。
+        assertFalse(
+            screen.contains("if (LocalWallpaperImage.current != null) return"),
+            "WallpaperFade 不得恢复照片态整体跳过（防叠印/防压字回归）",
         )
-        assertTrue(screen.contains("frozen = frozen"), "SettingsHeader 必须把 frozen 透传给 ProgressiveVeil")
+        assertTrue(
+            screen.contains("WALLPAPER_FADE_PHOTO_ALPHA"),
+            "照片态渐隐必须走半透明 plateau（实底带压照片的代价由透明度换掉）",
+        )
         val route = settingsSource("src/main/java/com/rickeal/liquidharness/feature/settings/SettingsRoute.kt")
         assertTrue(
             route.contains("container.settings.wallpaperUri.collectAsStateWithLifecycle("),
@@ -62,5 +81,58 @@ class WallpaperWiringTest {
         val rows = settingsSource("src/main/java/com/rickeal/liquidharness/feature/settings/WallpaperRows.kt")
         assertTrue(rows.contains("takePersistableUriPermission("), "SAF 选图必须申请持久读权限")
         assertTrue(rows.contains("ActivityResultContracts.OpenDocument()"), "必须走 SAF OpenDocument（零权限弹窗）")
+        assertTrue(
+            rows.contains("wallpaperSubtitleRes("),
+            "副标题必须走四态纯函数（W136 P2-2：读取中 ≠ 失败）",
+        )
+    }
+
+    /** W136 P2-3 负控：O1 已回退 —— 无内容代际方案不得悄悄接回 frozen（静止期冻旧帧）。 */
+    @Test
+    fun settingsScreenDoesNotReintroduceFrozenWithoutGenerationKey() {
+        val screen = settingsSource("src/main/java/com/rickeal/liquidharness/feature/settings/SettingsScreen.kt")
+        assertFalse(
+            screen.contains("frozen = !scrollState.isScrollInProgress"),
+            "O1 已回退：frozen 接线不得在无内容代际失效方案时回归（W135 P2-A 静止期冻旧帧）",
+        )
+        val veil = readSource(
+            "../core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/effects/ProgressiveVeil.kt",
+            "core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/effects/ProgressiveVeil.kt",
+        )
+        assertTrue(
+            veil.contains("重放帧的失效条件只有尺寸变化"),
+            "ProgressiveVeil KDoc 必须如实记载 frozen 的旧帧风险（W136 订正）",
+        )
+    }
+
+    /** W136 P2-2：副标题四态状态机（默认 / 读取中 / 已应用 / 失败），行为级纯函数判据。 */
+    @Test
+    fun wallpaperSubtitleStateMachineCoversAllFourStates() {
+        assertEquals(
+            R.string.settings_wallpaper_default,
+            wallpaperSubtitleRes(hasWallpaper = false, decoding = false, applied = false),
+            "无壁纸 ⇒ 默认文案",
+        )
+        assertEquals(
+            R.string.settings_wallpaper_reading,
+            wallpaperSubtitleRes(hasWallpaper = true, decoding = true, applied = false),
+            "uri 已写盘、解码进行中 ⇒ 读取中（不得误报失败）",
+        )
+        assertEquals(
+            R.string.settings_wallpaper_applied,
+            wallpaperSubtitleRes(hasWallpaper = true, decoding = false, applied = true),
+            "解码完成 ⇒ 已应用",
+        )
+        assertEquals(
+            R.string.settings_wallpaper_failed,
+            wallpaperSubtitleRes(hasWallpaper = true, decoding = false, applied = false),
+            "解码结束仍无位图 ⇒ 失败",
+        )
+        // 读取中优先于 applied（解码新图期间不闪「已应用」）。
+        assertEquals(
+            R.string.settings_wallpaper_reading,
+            wallpaperSubtitleRes(hasWallpaper = true, decoding = true, applied = true),
+            "decoding 优先级高于 applied",
+        )
     }
 }

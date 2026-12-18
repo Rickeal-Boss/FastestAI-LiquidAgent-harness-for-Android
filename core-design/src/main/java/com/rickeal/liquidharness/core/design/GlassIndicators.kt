@@ -105,9 +105,21 @@ fun GlassEmptyState(
     verticalPadding: Dp = 40.dp,
 ) {
     val colors = LocalGlassColors.current
+    // W136 P2-1：照片壁纸下空态文字直接压图（极端测试图 1.72~2.81:1）⇒ 加一条与照片
+    // 无关的实底护读带（wallpaperSolid 单源，深浅色分档：浅 0.78 / 深 0.88 —— 深Theme
+    // 白字在亮色照片区需要更厚的底，WCAG 模型见 WallpaperScrimContrastTest）。
+    val photoWallpaper = LocalWallpaperImage.current != null
+    val plateAlpha = if (colors.isDark) 0.88f else 0.78f
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (photoWallpaper) {
+                    Modifier.background(colors.wallpaperSolid.copy(alpha = plateAlpha))
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 32.dp, vertical = verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),

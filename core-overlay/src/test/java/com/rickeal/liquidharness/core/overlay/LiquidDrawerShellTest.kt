@@ -236,8 +236,11 @@ class LiquidDrawerShellTest {
     /**
      * W135 P2-1（外审三报告共识）：图标在 isOpen（blurProgress 越过 0.5）即切浅色，
      * 而旧曲线 0.5×p 此刻只到 0.25 ⇒ p=0.63 实测 2.86:1。修复 = scrim 曲线与切换点
-     * 对齐：p∈[0,0.5] 四次方爬到满值、之后保持。判据覆盖中途进度（0.5/0.63/0.7/0.85）
-     * ＋切浅色前的暗图标期；负控 = 旧曲线在 p=0.63 仅 ≈2.86 < 3（证明修复必要）。
+     * 对齐：p∈[0,0.5] 四次方爬到满值、之后保持。
+     * W136 P2-4（外审复算订正）：isOpen 在 p **>** 0.5 才切浅色 ⇒ 白图标断言点集从
+     * 0.51 起（旧点集在 p=0.5 用白图标验，该帧实际深图标 3.94:1）；深图标断言止于
+     * 0.48。p∈(0.49,0.5) 为帧级过渡带（深图标 3.94~4.47，<4.5、>3:1 非文本阈，
+     * 连续曲线无法同时满足深/浅双 4.5）—— 显式断言登记，不掩盖。
      */
     @Test
     fun statusBarScrimMidProgressKeepsWhiteIconContrastAfterIconSwitch() {
@@ -248,8 +251,8 @@ class LiquidDrawerShellTest {
         assertEquals(DRAWER_STATUS_BAR_SCRIM_ALPHA, drawerStatusBarScrimAlpha(0.5f), 1e-5f)
         assertEquals(DRAWER_STATUS_BAR_SCRIM_ALPHA, drawerStatusBarScrimAlpha(1f), 1e-5f)
         assertEquals("scrim 爬满点必须与图标切换点对齐", 0.5f, DRAWER_STATUS_BAR_SCRIM_RAMP_END_P, 0f)
-        // 切浅色后（p ≥ 0.5）中途各点白图标对比 ≥4.5:1（旧曲线在 0.63 只有 2.86:1）。
-        for (p in listOf(0.5f, 0.63f, 0.7f, 0.85f, 1f)) {
+        // 切浅色后（p > 0.5）中途各点白图标对比 ≥4.5:1（旧曲线在 0.63 只有 2.86:1）。
+        for (p in listOf(0.51f, 0.63f, 0.7f, 0.85f, 1f)) {
             val base = overBlack(overBlack(wallpaper, 0.24f * p), drawerStatusBarScrimAlpha(p))
             val ratio = contrast(icon, base)
             assertTrue("p=$p 白图标对比须 ≥4.5:1（实际 $ratio）", ratio >= 4.5f)
@@ -259,6 +262,11 @@ class LiquidDrawerShellTest {
             val base = overBlack(overBlack(wallpaper, 0.24f * p), drawerStatusBarScrimAlpha(p))
             assertTrue("p=$p 深色图标对比须 ≥4.5:1（实际 ${contrast(Color.Black, base)}）", contrast(Color.Black, base) >= 4.5f)
         }
+        // W136 P2-4 边界帧：p=0.5 该帧 isOpen 仍未成立（>0.5 才切）⇒ 实际深图标
+        // 3.94:1（<4.5、>3:1 非文本阈）。帧级过渡带如实登记，不以白图标断言掩盖。
+        val p05 = overBlack(overBlack(wallpaper, 0.24f * 0.5f), drawerStatusBarScrimAlpha(0.5f))
+        assertEquals("p=0.5 深图标过渡带下界（W136 复算）", 3.94f, contrast(Color.Black, p05), 0.04f)
+        assertTrue("过渡带须高于非文本 3:1", contrast(Color.Black, p05) >= 3f)
         // 负控：旧曲线 0.5×p 在 p=0.63 的判据模型复算 ≈3.01:1（真机 converge_mid2 像素实测
         // 2.86:1，底色取样微差），仍低于 4.5 阈值 —— 证明修复必要、判据有判别力。
         val oldBase = overBlack(overBlack(wallpaper, 0.24f * 0.63f), 0.5f * 0.63f)

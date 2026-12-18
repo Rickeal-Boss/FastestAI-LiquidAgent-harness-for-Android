@@ -13,9 +13,10 @@
     <string name="settings_glass_preset_translucent">通透</string>
     <string name="settings_glass_preset_balanced">均衡</string>
     <string name="settings_glass_preset_rich">浓郁</string>
-    <!-- W135：外观组自定义壁纸两行（探路件需求①）。 -->
+    <!-- W135：外观组自定义壁纸两行（探路件需求①）；W136 P2-2 增「读取中」态。 -->
     <string name="settings_wallpaper_title">自定义壁纸</string>
     <string name="settings_wallpaper_default">当前使用默认壁纸，点按选择图片</string>
+    <string name="settings_wallpaper_reading">正在读取所选图片…</string>
     <string name="settings_wallpaper_applied">已应用自定义壁纸</string>
     <string name="settings_wallpaper_failed">无法读取所选图片，已回落默认壁纸</string>
     <string name="settings_wallpaper_reset">恢复默认壁纸</string>

@@ -78,7 +78,8 @@ internal const val DRAWER_STATUS_BAR_SCRIM_RAMP_END_P = 0.5f
  * 旧曲线 0.5×p 在切浅色图标（p>0.5）时只到 0.25 ⇒ p=0.63 白图标压半暗壁纸仅 2.86:1；
  * 对齐后 p=0.5 即满值（≥4.5:1），p=0.5..1 白图标全程达标；四次方让 p<0.5（深色图标
  * 期）背景保持足够亮（p≤0.48 暗图标仍 ≥4.5:1；仅 p∈(0.49,0.5) 切换前一帧级过渡带
- * 4.2~4.47，仍高于非文本 3:1）。判据见 LiquidDrawerShellTest。
+ * 3.94~4.47 —— W136 复算订正旧值 4.2~4.47，<4.5、仍高于非文本 3:1；isOpen 在
+ * p>0.5 才切浅色，p=0.5 该帧仍是深图标）。判据见 LiquidDrawerShellTest。
  */
 internal fun drawerStatusBarScrimAlpha(progress: Float): Float {
     val ramp = (progress.coerceIn(0f, 1f) / DRAWER_STATUS_BAR_SCRIM_RAMP_END_P).coerceIn(0f, 1f)

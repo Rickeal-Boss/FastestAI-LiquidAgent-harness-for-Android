@@ -213,6 +213,24 @@ class DrawerRevealTest {
     }
 
     /**
+     * W136 P3（外审两报告同指）：极窄屏 / 超宽胶囊下可见窗被钳到下限 0.05 ——
+     * 「整枚可见」保证在钳制区失效，属显式登记的边界；同时钉 progress 的除法守卫
+     * 与窗口下限**同源**（W136 把 0.01 统一到 0.05，消灭两处兜底口径差）。
+     */
+    @Test
+    fun convergeWindowClampFloorMatchesProgressGuard() {
+        // capsuleLeft 为负（融合宽 > 屏宽）⇒ 钳到下限 0.05，不为负。
+        assertEquals(0.05f, revealConvergeWindowP(100f, 900f, 168f), 1e-6f)
+        assertEquals(0.05f, revealConvergeWindowP(0f, 900f, 168f), 1e-6f)
+        // 守卫同源：windowP 恰为下限 0.05 时，reveal=0.05 即融合完成；半窗 = 半程。
+        assertEquals(1f, revealConvergeProgress(0.05f, 0.05f), 1e-6f)
+        assertEquals(0.6f, revealConvergeProgress(0.03f, 0.05f), 1e-6f)
+        // 低于下限的 windowP（宿主绕过钳制直传）也按 0.05 兜底，不会除出 >1 的 q。
+        assertEquals(1f, revealConvergeProgress(0.05f, 0.001f), 1e-6f)
+        assertEquals(0.5f, revealConvergeProgress(0.025f, 0.001f), 1e-6f)
+    }
+
+    /**
      * 可见窗映射：p=0 → q=0；p 到达可见窗（按胶囊左缘推导，≈0.507）即 q=1（融合完成）；
      * 之后保持 1。显式传 window 参（不复用被测常量作 oracle）。
      */

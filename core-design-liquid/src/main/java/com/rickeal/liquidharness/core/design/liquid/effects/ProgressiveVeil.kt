@@ -58,7 +58,7 @@ object ProgressiveVeilDefaults {
  *
  * **面积 / 帧率**：遮盖带自身 = 屏宽 × 32dp，1080px@d3 ⇒ 1080×96 ≈ 10.4 万 px²、平板 2560px@d2 ⇒ 2560×64 ≈ 16.4 万 px² —— 恒低于 `GlassLayerBudget` 400 万上限两个数量级，故本组件不设预算守卫；真正的预算风险在宿主侧的内容录制层（视口全尺寸：1080×1800 ≈ 194 万 px²，平板 2560×1600 ≈ 410 万 px² **会超上限，而 `layerBackdrop` 没有守卫**）。每帧 = 内容重绘进录制层 + 一次 separable blur + mask 合成 + tint 渐变。
  *
- * **降级开关**：[enabled]=false 整个组件不发射（宿主传现役 `GlassConfig.enableBackdropBlur`，沿用既有 IME / 低端机路径，不新造）；[frozen]=true 静止帧缓存模糊（不再逐帧重录、只重放上一帧，滚动中会冻在旧画面上）。自动掉帧检测**未实现**，当前只能由宿主显式传 true。
+ * **降级开关**：[enabled]=false 整个组件不发射（宿主传现役 `GlassConfig.enableBackdropBlur`，沿用既有 IME / 低端机路径，不新造）；[frozen]=true 静止帧缓存模糊（不再逐帧重录、只重放上一帧）。⚠️ **重放帧的失效条件只有尺寸变化**（W136 P2-3 订正：旧 KDoc「滚动中会冻在旧画面上」与真实语义相反）—— 静止期**内容**变更（换壁纸 / 预设 / 开关 / 主题 / 解码完成）会继续重放旧帧，宿主须在内容可变的场景避免传 true（设置页 O1 因此于 W136 回退）；自动掉帧检测**未实现**，当前只能由宿主显式传 true。
  */
 @Composable
 fun ProgressiveVeil(
