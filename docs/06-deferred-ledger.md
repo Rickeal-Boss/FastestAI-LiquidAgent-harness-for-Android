@@ -2641,4 +2641,4 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使**：7 张裁切/马赛克脱敏截图：端点弹窗收起/展开（F 修复：模型配置整行可见）、对话气泡（BUBBLE 观感）、抽屉汇聚中段 ×2、抽屉全开、有内容对话+抽屉中段（C 条带取证）；手势：修复前 90/100/110 无效+≤70 被系统截走，修复后 80/100/150 开抽屉+30 仍归系统。
 > **未行使（如实）**：A 同组 pop 转场中段帧未捕到；收敛 p→1 中心小胶囊帧被抽屉覆盖；B/E 为 JVM 判据；对话框遮罩/深色主题未复测；A 线逐档 halo 调参未做；`SandboxFilesScreen` 同型违规按用户裁决「后面再修」；ⓓ/ⓒ 维持；零销账、零新增挂账号。
 > **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**46965/49999（余 3034）**；`fulltest` **1296/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2325）；APK **72072568** B；Python 单测 **203** 条；功能占比 **48.3%**。
-> **CI 实况**：主批 / 收尾批双 run 逐批登记 w105 §五；证据面终态见收尾批绿纸，主批 tip run 由收尾批同波登记、收尾批 tip run 由下一波首笔补登（契约㉒）。
+> **CI 实况**：主批 `8328abb` 双 run（Build `50251913342` 五 job 全 success / Secret `50251913281` success，`created` 2026-12-18T07:53:46Z）首推即绿；收尾批回填 index `code_tree` + g6 纸 `commit` 行 + 替换 spec-w133 资产（code_tree 回填版），并同波登记主批双 run；收尾批 tip run 由下一波首笔补登（契约㉒）。证据面终态见收尾批绿纸。
