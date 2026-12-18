@@ -6,7 +6,9 @@
 
 - **wave**：w137（三席自主审查修复波，2026-12-19）
 - **base** = `f4fc54d98b7bddd239dc7cd487d8e3d0a5c14734`（W136 文档收尾批）
-- **code_tree** = pending（主批提交后回填）
+
+code_tree = pending
+
 - **prev_final_evidence_tree** = `5c3c857`（W136 修复批3，五 job 全 success —— W136 最终证据树）
 - **CI 实况**：主批 `code_tree` 双 run 见 w105 §五（首笔补登 W136 修复批3 双 run：Build `50387470784` / Secret `50387470797`，五 job 全 success）；spec-w137 资产主批前上传。
 - **承接链**：本波 `prev_final_evidence_tree` = `5c3c857`（登记于 w105 §五 修复批3 行，40hex 命中）。
