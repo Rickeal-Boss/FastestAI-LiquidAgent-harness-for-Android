@@ -3,7 +3,7 @@
 > 唯一外审入口。五段形态（① 基线 ② 增量 ③ 已裁决常量与判据谱系 ④ 证据与制品 ⑤ 外审/用户意见回执）。
 
 base = 2e13e24518a66bc8e54b0b77d40a13a0fcfcab23
-code_tree = pending
+code_tree = 6b7352e9ada48fbf922fb90a765420206937a8da
 final_evidence_tree = pending
 prev_final_evidence_tree = 2e13e24518a66bc8e54b0b77d40a13a0fcfcab23
 
@@ -13,8 +13,9 @@ prev_final_evidence_tree = 2e13e24518a66bc8e54b0b77d40a13a0fcfcab23
 - 契约㉒ 首笔补登（公开 API 实取 completed/success/push）：W133 收尾批 `2e13e24` 双 run
   `50252744403`（Build，五 job 全 success）/ `50252744462`（Secret scan，success），
   `created` 2026-12-18T07:59:51Z，入 w105 §五。
-- **CI 实况**：主批/收尾批逐批登记 w105 §五（本 index 随批更新）；收尾批 `code_tree` 回填主批
-  Build 绿提交并替换 spec-w134 资产（code_tree 回填版）。
+- **CI 实况**：主批 `95465de` Build 红（index-anchors 承接链未登记，红 run 已登记 w105 §五）；修复批
+  `6b7352e` Build 绿（run `50282706358`，五 job 全 success）＝**唯一绿 Build 代码提交**；收尾批回填
+  `code_tree = 6b7352e` 并替换 spec-w134 资产（code_tree 回填版）。逐批登记见 w105 §五。
 - **承接链（⑯-c）**：本波 `prev_final_evidence_tree` = BASE = `2e13e24`。
 - 三术语：BASE / 代码树（主批 commit，收尾批回填）/ 最终证据树（收尾批 commit，由下一波承接）。
 

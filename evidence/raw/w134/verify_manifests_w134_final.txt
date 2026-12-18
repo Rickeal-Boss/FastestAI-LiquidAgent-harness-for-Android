@@ -1,10 +1,10 @@
-# verify — verify-manifests（W134 终态；第四轮清单后全量复算）
+# verify — verify-manifests（W134 终态；收尾批 code_tree 回填后全量复算）
 wave = w134
-head = 2e13e24518a66bc8e54b0b77d40a13a0fcfcab23
-at = 2026-12-18T10:58Z
-dirty = yes
+head = 6b7352e9ada48fbf922fb90a765420206937a8da
+at = 2026-12-18T11:14Z
+dirty = yes（工作树 = W134 收尾批未提交改动）
 ---
-verify-manifests: head = 2e13e24518a66bc8e54b0b77d40a13a0fcfcab23  ts = 2026-12-18T10:45:39Z
+verify-manifests: head = 6b7352e9ada48fbf922fb90a765420206937a8da  ts = 2026-12-18T11:11:57Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK
