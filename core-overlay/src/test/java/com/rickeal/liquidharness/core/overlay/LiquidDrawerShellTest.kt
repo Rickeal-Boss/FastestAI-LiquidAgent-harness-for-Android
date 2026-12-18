@@ -1,7 +1,9 @@
 package com.rickeal.liquidharness.core.overlay
 
 import java.io.File
+import androidx.compose.ui.graphics.Color
 import kotlin.math.abs
+import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -115,7 +117,102 @@ class LiquidDrawerShellTest {
         val text = source!!
         assertTrue("起拖判据必须读按下点", text.contains("drawerDragStartsAt(down.position.x, edgeSwipePx, state.isOpen)"))
         assertFalse("旧后-slop start.x 判据不得复活", text.contains("start.x < edgeSwipePx"))
-        assertTrue("左缘带必须向系统申报手势排除（否则与返回手势打架）", text.contains("systemGestureExclusion()"))
+        assertTrue(
+            "左缘必须向系统申报手势排除（顶部 200dp 矩形；平台每边上限，全高申报会被静默钳掉）",
+            text.contains("systemGestureExclusion()") && text.contains("GESTURE_EXCLUSION_HEIGHT"),
+        )
         assertTrue("手势主体须 awaitFirstDown 拿按下点", text.contains("awaitFirstDown(requireUnconsumed = false)"))
+        assertTrue(
+            "起拖必须过方向锁（W134 P2-2：斜向滚动让给内容）",
+            text.contains("drawerDragDirectionLocked(slopAccum, slopAccumY, touchSlop)"),
+        )
+    }
+
+    // ── W134：方向锁 / 可用带 / 状态栏对比度 ─────────────────────────────────
+
+    /**
+     * 方向锁（W134 P2-2）：横向累计越过 touchSlop 且 |dx| 严格大于 |dy| 才起拖。
+     * 斜向缓慢滚动（dx 持续小正值、累计过 slop）在旧实现（W133）会误触开抽屉并打断
+     * 内容滚动 —— 本判据把「横向主导」钉成行为；变异删 `abs(dxAccum) > abs(dyAccum)` ⇒ 红。
+     */
+    @Test
+    fun drawerDragDirectionLockRequiresHorizontalDominance() {
+        val slop = 42f
+        // 横向主导：起拖。
+        assertTrue(drawerDragDirectionLocked(50f, 10f, slop))
+        assertTrue(drawerDragDirectionLocked(-50f, -10f, slop))
+        // 纵向主导 / 等量 / 横向未越 slop：不起拖（让给内容滚动）。
+        assertFalse("纵向主导不得起拖", drawerDragDirectionLocked(50f, 60f, slop))
+        assertFalse("等量位移不得起拖（严格大于）", drawerDragDirectionLocked(50f, 50f, slop))
+        assertFalse("横向未越 slop 不得起拖", drawerDragDirectionLocked(40f, 0f, slop))
+        // 负向（左拖）同样适用。
+        assertTrue(drawerDragDirectionLocked(-60f, 5f, slop))
+        assertFalse(drawerDragDirectionLocked(-30f, -80f, slop))
+    }
+
+    /**
+     * 起拖带可用宽度（W134 P3-2）：64dp 带扣除系统手势区 24dp 后仍 ≥ 40dp。
+     * W133 的修复正题是「带要够宽」，此前无任何判据 —— 变异 EDGE_SWIPE_WIDTH 40dp
+     * （可用 16dp）⇒ 本条红，用户报告的「左滑拖动抽屉失效」复发会被 CI 拦住。
+     */
+    @Test
+    fun edgeSwipeBandKeepsFortyDpUsableAfterSystemGestureZone() {
+        val systemGestureDp = 24f
+        assertEquals(
+            "判据函数本身 = 边缘带 − 系统手势区",
+            EDGE_SWIPE_WIDTH.value - systemGestureDp,
+            edgeSwipeUsablePx(EDGE_SWIPE_WIDTH.value, systemGestureDp),
+            1e-4f,
+        )
+        assertTrue(
+            "64dp 带扣除系统手势区后须 ≥40dp 可用（实际 ${edgeSwipeUsablePx(EDGE_SWIPE_WIDTH.value, systemGestureDp)}dp）",
+            edgeSwipeUsablePx(EDGE_SWIPE_WIDTH.value, systemGestureDp) >= 40f,
+        )
+        // 负控：W133 之前的 40dp 带只剩 16dp —— 低于阈值（证明阈值有判别力）。
+        assertTrue(edgeSwipeUsablePx(40f, systemGestureDp) < 40f)
+    }
+
+    // ---- WCAG 2.x（测试侧纯函数，同 GlassTintPairTest 口径）----
+
+    private fun channel(v: Float): Float =
+        if (v <= 0.03928f) v / 12.92f else ((v + 0.055f) / 1.055f).pow(2.4f)
+
+    private fun luminance(c: Color): Float =
+        0.2126f * channel(c.red) + 0.7152f * channel(c.green) + 0.0722f * channel(c.blue)
+
+    private fun contrast(a: Color, b: Color): Float {
+        val lighter = maxOf(luminance(a), luminance(b))
+        val darker = minOf(luminance(a), luminance(b))
+        return (lighter + 0.05f) / (darker + 0.05f)
+    }
+
+    /** 黑色 overlay 叠底：结果 = 底色 × (1 − alpha)。 */
+    private fun overBlack(base: Color, alpha: Float): Color = Color(
+        red = base.red * (1f - alpha),
+        green = base.green * (1f - alpha),
+        blue = base.blue * (1f - alpha),
+    )
+
+    /**
+     * 状态栏对比度（W132 P2-3 遗留 / W134 修复）：抽屉全开时右侧露带 = 浅壁纸
+     * (247,243,232) × shell scrim 0.24 ≈ (188,185,176)，白状态栏图标 (244,244,243)
+     * 对比 1.82:1（W133 图片复核实测）。状态栏 scrim [DRAWER_STATUS_BAR_SCRIM_ALPHA]
+     * 后 ≈(94,93,88) ⇒ ≥4.5:1；负控 = 无状态栏 scrim 的旧态 1.82 < 4.5（证明修复必要）。
+     * 变异 alpha 0.5 → 0.2 ⇒ 本条红。
+     */
+    @Test
+    fun statusBarScrimRestoresWhiteIconContrastOnLightWallpaper() {
+        val wallpaper = Color(247f / 255f, 243f / 255f, 232f / 255f)
+        val icon = Color(244f / 255f, 244f / 255f, 243f / 255f)
+        val withShellScrim = overBlack(wallpaper, 0.24f)
+        val withStatusBarScrim = overBlack(withShellScrim, DRAWER_STATUS_BAR_SCRIM_ALPHA)
+        assertEquals(
+            "旧态（无状态栏 scrim）对比度须 ≈1.82（W133 图片复核实测值）",
+            1.82f, contrast(icon, withShellScrim), 0.06f,
+        )
+        assertTrue(
+            "状态栏 scrim 后白图标须 ≥4.5:1（实际 ${contrast(icon, withStatusBarScrim)}）",
+            contrast(icon, withStatusBarScrim) >= 4.5f,
+        )
     }
 }

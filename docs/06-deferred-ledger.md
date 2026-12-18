@@ -2642,3 +2642,16 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **未行使（如实）**：A 同组 pop 转场中段帧未捕到；收敛 p→1 中心小胶囊帧被抽屉覆盖；B/E 为 JVM 判据；对话框遮罩/深色主题未复测；A 线逐档 halo 调参未做；`SandboxFilesScreen` 同型违规按用户裁决「后面再修」；ⓓ/ⓒ 维持；零销账、零新增挂账号。
 > **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**46965/49999（余 3034）**；`fulltest` **1296/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2325）；APK **72072568** B；Python 单测 **203** 条；功能占比 **48.3%**。
 > **CI 实况**：主批 `8328abb` 双 run（Build `50251913342` 五 job 全 success / Secret `50251913281` success，`created` 2026-12-18T07:53:46Z）首推即绿；收尾批回填 index `code_tree` + g6 纸 `commit` 行 + 替换 spec-w133 资产（code_tree 回填版），并同波登记主批双 run；收尾批 tip run 由下一波首笔补登（契约㉒）。证据面终态见收尾批绿纸。
+
+
+### W134 段（2026-12-18）— 五份外审核实修复波（条带底缘渐隐 / 汇聚可见窗+胶囊融合 / 手势方向锁+排除区拆分+状态栏 scrim / 遗留判据 + 真机复验 + 推送 CI）
+
+> **波次定性**：用户字面「读取记忆及上波 handoff 交接文档……现在深度分析外审报告（五份）并核实是否需要修复；老规矩进行本地功能 adb 调试（工作空间里编译工具），推仓库及 CI 构建」。
+> **BASE = `2e13e24`（W133 收尾批 / 最终证据树）**；W133 收尾批双 run（Build `50252744403` / Secret `50252744462`，success，`created` 2026-12-18T07:59:51Z）本波主批首笔补登 w105 §五。
+> **行数**：硬顶 **49999（第四次扩容延续）**；本波相对 BASE 新增 +348 / 删除 −66，终态 **47247/49999（余 2752）**；app 1598/1600、feature-chat 3516/3520、core-design 9878/12600、core-design-liquid 4377/4400、feature-settings 3325/3500、core-overlay 880/900。
+> **判据与证据（`evidence/raw/w134/`）**：arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；**47247/49999（余 2752）**；fulltest **1306/0/0/0**（EXPECTED_TESTS '1306' 同笔；+10）；selftest **52/52 PASS**（1608s 独占；HEAD=BASE 仓根直跑）；w55 22 认领持平；w46 三路 0（scanned=2342）；APK **72079748** B（`1613cfb9…b67a`，装机逐字节一致）；Python 单测 **203** 条；功能占比 **173/348 = 49.7%** ⚠️；verify manifests=77 rows=1036。
+> **修复面**：条带底缘渐隐（saveLayer + 梯度 DST_IN，`bandFadeAlpha`）；汇聚可见窗映射 + 胶囊融合（`revealConvergeProgress`/`revealConvergeFadeOut`/`revealTopBarGeometry`，标题段终态化）；手势方向锁（`drawerDragDirectionLocked`）；排除区收窄 200dp + `edgeSwipeUsablePx` 判据；状态栏 scrim（`DRAWER_STATUS_BAR_SCRIM_ALPHA`）；inflate 源码钉 + 禁用态三端；W133 两图补脱敏（MANIFEST_w133 重算复验）。
+> **真机行使**：8 张裁切/马赛克脱敏截图；量化：条带底缘旧帧 +8.7 硬跳 → 新帧 ≤1.0；状态栏 5.37:1；方向锁斜向不开/横向开；有效带 72..192px；排除区三探测点被系统层截走（⛔ 本机不可正控，如实）；档位守卫链 192K 全链；gfxinfo 50th 18ms / Janky 0.76%。
+> **未行使（如实）**：斜向滚动时列表滚动本身未验证（内容不足一屏，断言=抽屉未开）；汇聚 p→1 终态帧被抽屉覆盖；对话框遮罩/深色主题未复测；A 线逐档 halo 调参未做；V6 染色滑条域三选一 ⓓ 不代裁（第三波催办）；N3 抽屉色温（第五波）/ N5 末卡渐隐带 / V4 胶囊截断 / V7 开关玻璃底 / 发送键对比度 ⓓ/ⓒ 维持；`output/C.md`、`D.md` 移出 + `w132c` 并入 = 证据治理专项 ⓒ；OverlayDialogCaptureTest 扫描器 ⓒ；`SandboxFilesScreen` 同型违规按用户裁决「后面再修」；零销账、零新增挂账号。
+> **机器对账锚句（number-reconcile target 用）**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0。**47247/49999（余 2752）**；`fulltest` **1306/0/0/0**；selftest **52/52 PASS**（独占）；w46 三路 0（scanned=2342）；APK **72079748** B；Python 单测 **203** 条；功能占比 **49.7%**。
+> **CI 实况**：主批双 run（Build 见收尾批回填登记 / Secret scan）——本段 CI 实况由收尾批补全（主批 tip 双 run 同波登记；收尾批 tip run 由下一波首笔补登，契约㉒）。

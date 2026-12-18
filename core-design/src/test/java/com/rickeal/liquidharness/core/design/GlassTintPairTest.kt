@@ -213,7 +213,8 @@ class GlassTintPairTest {
      * （浅=墨字 / 深=白字）。旧实现内容色走 onGlassSubtle：浅 4.29:1 / 深 2.66:1
      * 双双跌破阈值（深色连 3:1 都不到，且「禁用」读不出来）。
      * W135 重核算（0.88 基）：浅 6.86 / 10.16 / 6.78，深 5.92 / 4.95 / 5.96 —— 全档 ≥4.5。
-     * 变异自证：内容色改回 onGlassSubtle 或填充强度改值 ⇒ 本条红。
+     * W134 P3-6（W132 遗留）：启用态钉三端（渐变顶/中/底），禁用态此前只算中端 ——
+     * 渐变同形，三端一并钉住（变异：禁用填充强度改值 / 内容色改回 onGlassSubtle ⇒ 红）。
      */
     @Test
     fun disabledTintedFillCompositeContrastMeetsAa() {
@@ -222,10 +223,20 @@ class GlassTintPairTest {
             val theme = if (colors.isDark) "深色" else "浅色"
             for (tint in GlassTint.entries) {
                 val container = colors.tintPair(tint).first
-                val fill = compositeOver(container, colors.wallpaperMid, fillAlpha)
+                val top = compositeOver(tintLighten(container), colors.wallpaperMid, fillAlpha)
+                val mid = compositeOver(container, colors.wallpaperMid, fillAlpha)
+                val bottom = compositeOver(tintDarken(container), colors.wallpaperMid, fillAlpha)
                 assertTrue(
-                    contrast(colors.onGlass, fill) >= 4.5f,
-                    "$theme 禁用染色（$tint，填充 alpha=$fillAlpha）onGlass 内容色须 ≥4.5",
+                    contrast(colors.onGlass, top) >= 4.5f,
+                    "$theme 禁用染色（$tint，填充 alpha=$fillAlpha）顶端（+8% 白）onGlass 内容色须 ≥4.5",
+                )
+                assertTrue(
+                    contrast(colors.onGlass, mid) >= 4.5f,
+                    "$theme 禁用染色（$tint，填充 alpha=$fillAlpha）中段 onGlass 内容色须 ≥4.5",
+                )
+                assertTrue(
+                    contrast(colors.onGlass, bottom) >= 4.5f,
+                    "$theme 禁用染色（$tint，填充 alpha=$fillAlpha）底端（−8% 黑）onGlass 内容色须 ≥4.5",
                 )
             }
         }

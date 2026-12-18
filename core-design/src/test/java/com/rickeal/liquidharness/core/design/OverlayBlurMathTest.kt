@@ -107,4 +107,38 @@ class OverlayBlurMathTest {
         // 满格 + 极小 reveal 仍必须重绘（顶栏被冻结的首帧时刻）。
         assertTrue(foregroundRepaintEnabled(true, 0.01f, 1f))
     }
+
+    // ── bandFadeAlpha（W134 P2-1 条带底缘渐隐）────────────────────────────────
+
+    @Test
+    fun `条带底缘渐隐两端精确且单调衰减`() {
+        // W133 真机实测：clipRect 硬切在条带底缘（y≈306..310）留 5px 亮带（Δ≈6.8~20）。
+        // 修复 = 条带最下方 12dp 渐隐区：清晰内容线性让位给缩略图，底缘无硬切。
+        val fadeTop = 268f
+        val bandBottom = 304f
+        // 端点：渐隐区顶全清晰、底缘全让位。
+        assertEquals(1f, bandFadeAlpha(fadeTop, fadeTop, bandBottom), 1e-6f)
+        assertEquals(0f, bandFadeAlpha(bandBottom, fadeTop, bandBottom), 1e-6f)
+        // 区间内单调不减（y 越大 alpha 越小）+ 中点线性半程。
+        assertEquals(0.5f, bandFadeAlpha((fadeTop + bandBottom) / 2f, fadeTop, bandBottom), 1e-5f)
+        var prev = 1.1f
+        var y = fadeTop
+        while (y <= bandBottom) {
+            val a = bandFadeAlpha(y, fadeTop, bandBottom)
+            assertTrue(a <= prev, "y=$y 处 alpha 必须单调衰减（$prev → $a）")
+            assertTrue(a in 0f..1f, "y=$y 处 alpha 越界：$a")
+            prev = a
+            y += 1f
+        }
+        // 渐隐区外的越界输入钳到端点（条带上部 / 底缘以下）。
+        assertEquals(1f, bandFadeAlpha(0f, fadeTop, bandBottom), 1e-6f)
+        assertEquals(0f, bandFadeAlpha(bandBottom + 40f, fadeTop, bandBottom), 1e-6f)
+    }
+
+    @Test
+    fun `渐隐区退化时归零不除零`() {
+        // fadeTop ≥ bandBottom（条带比渐隐区还矮的极端配置）：不能除零成 NaN。
+        assertEquals(0f, bandFadeAlpha(100f, 304f, 304f), 0f)
+        assertEquals(0f, bandFadeAlpha(100f, 320f, 304f), 0f)
+    }
 }

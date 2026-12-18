@@ -1,6 +1,9 @@
 package com.rickeal.liquidharness.core.design.liquid
 
+import java.io.File
 import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.Test
 
 /**
@@ -10,9 +13,10 @@ import kotlin.test.Test
  * 外扩（`maxR×4 + offset`，halo 半径更大后外扩随之放大）后可能超 4096 / 4M——层分配
  * 失败真机整块黑。W132 起预算判 `size + pad`（inflate 后）。
  *
- * 本件钉 [GlassLayerBudget] 的纯函数边界（inflate 判定在 ShadowNode 侧，由
- * GlassGlowCallSitesTest 的源码形态判据钉「预算调用含 pad」——跨模块 internal 不可见，
- * 源码形态判据补位，见 core-design test）。
+ * 本件钉 [GlassLayerBudget] 的纯函数边界 + **调用点源码形态**（W134 P3-5 补：
+ * 纯函数侧测不出「调用点判的是节点尺寸还是 inflate 后尺寸」—— W132 的现场变异
+ * （改回节点尺寸）全模块绿即此空转；源码形态钉补位，变异改回
+ * `allows(size.width, size.height)` ⇒ 本件红）。
  */
 class GlassLayerBudgetInflateTest {
 
@@ -44,5 +48,25 @@ class GlassLayerBudgetInflateTest {
         val pad = 10f * 3f * 4f
         assertTrue(GlassLayerBudget.allows(4000f, 100f), "节点单边 <4096 在预算内")
         assertTrue(!GlassLayerBudget.allows(4000f + pad, 100f + pad), "inflate 后单边越界须拒绝")
+    }
+
+    @Test
+    fun shadowModifierBudgetJudgesInflatedSize() {
+        // W134 P3-5（W132 遗留）：预算调用点必须判 **inflate 后**尺寸。
+        // 旧 KDoc 声称由「GlassGlowCallSitesTest 源码形态判据」补位，但该件从未存在
+        // （全仓仅此注释命中）⇒ 判据空转。本条补上真实钉子。
+        val source = listOf(
+            File("src/main/java/com/rickeal/liquidharness/core/design/liquid/shadow/ShadowModifier.kt"),
+            File("core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/shadow/ShadowModifier.kt"),
+        ).firstOrNull { it.isFile }?.readText()
+        assertNotNull(source, "ShadowModifier.kt 源码不可达——本钉子不得静默跳过")
+        assertTrue(
+            source!!.contains("GlassLayerBudget.allows(size.width + padX, size.height + padY)"),
+            "预算必须按 inflate 后尺寸判（allows(size.width + padX, size.height + padY)）",
+        )
+        assertFalse(
+            source.contains("allows(size.width, size.height)"),
+            "v1 缺陷形态（只判节点尺寸）不得复活",
+        )
     }
 }

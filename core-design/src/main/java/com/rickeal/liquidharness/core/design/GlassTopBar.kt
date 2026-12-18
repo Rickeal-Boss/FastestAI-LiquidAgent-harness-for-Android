@@ -31,9 +31,11 @@ import com.rickeal.liquidharness.core.design.liquid.interactive.InteractiveHighl
 /**
  * 悬浮玻璃顶栏：导航 / 标题 / actions 三段独立（段间 8dp），标题段可关玻璃并做折叠动效。
  *
- * W133 用户订正 W129：reveal 进度 p 0→1 时三段横向向屏幕水平中心汇聚（☰ 向右、actions
- * 向左、标题胶囊收窄至 [DRAWER_REVEAL_MERGE_WIDTH_DP]）并融合成一个居中小胶囊
- * （几何量在 [RevealTopBarRow] 的 layout 阶段现读 provider，零重组）。
+ * W134 用户订正（W129 语义的最终形态，两份外审 P1-1 修复）：reveal 进度 p 0→1 时
+ * 三段横向向屏幕水平中心汇聚并**在可见窗内**（[DRAWER_REVEAL_CONVERGE_WINDOW_P] 前，
+ * 抽屉盖住中心之前）完全融合为一枚居中小胶囊 —— ☰/actions 边汇聚边淡出、标题文字
+ * 渐隐，终态只剩 56dp 小胶囊（几何量在 [RevealTopBarRow] 的 layout 阶段现读 provider，
+ * 零重组；p=0 与旧 Row 逐项等价）。
  */
 @Composable
 fun GlassTopBar(
@@ -87,7 +89,7 @@ fun GlassTopBar(
         titleClick
     }
     Column(modifier = modifier.fillMaxWidth()) {
-        // W133 用户订正 W129：三段向屏幕水平中心汇聚并融合为居中小胶囊（见 RevealTopBarRow）。
+        // W134：三段在可见窗内汇聚并融合为居中小胶囊（见 RevealTopBarRow）。
         RevealTopBarRow(
             revealCount = revealCount,
             titleRevealIndex = titleRevealIndex,
@@ -99,7 +101,10 @@ fun GlassTopBar(
                 .padding(horizontal = 6.dp),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                modifier = Modifier
+                    // W134：标题文字随胶囊收窄渐隐，终态只剩干净的小胶囊玻璃。
+                    .drawerRevealContentFade()
+                    .fillMaxWidth().padding(horizontal = 2.dp),
                 horizontalAlignment = if (collapseProgress == null) titleAlignment else Alignment.Start,
             ) {
                 Text(
@@ -134,11 +139,14 @@ fun GlassTopBar(
 }
 
 /**
- * 顶栏三段行（W133 用户订正 W129）：`p` 0→1 时 ☰ 向右、actions 向左滑向屏幕水平中心，
- * 标题胶囊同时收窄到 [DRAWER_REVEAL_MERGE_WIDTH_DP]，三段融合成一个居中的小胶囊。
+ * 顶栏三段行（W134 定形）：`p` 0→1 时 ☰ 向右、actions 向左滑向屏幕水平中心，标题胶囊
+ * 同时收窄到 [DRAWER_REVEAL_MERGE_WIDTH_DP]，三段**在可见窗内**（抽屉盖住中心前）融合
+ * 为一个居中的小胶囊 —— nav/actions 边汇聚边淡出（[revealConvergeFadeOut]）、标题文字
+ * 渐隐，终态只剩小胶囊。
  *
  * `p` 在 **layout 阶段**现读 provider（alpha/blur 另走 [drawerReveal] 的 draw 阶段）⇒
- * 零重组；无 provider ⇒ p=0，place 结果与原 Row（spacedBy 8dp + weight(1f)）逐像素等价。
+ * 零重组；无 provider ⇒ p=0，place 结果与原 Row（spacedBy 8dp + weight(1f)）逐像素
+ * 等价（等价性由 [revealTopBarGeometry] 的 JVM 判据钉住，DrawerRevealTest）。
  */
 @Composable
 private fun RevealTopBarRow(
@@ -158,18 +166,25 @@ private fun RevealTopBarRow(
         content = {
             if (navigationIcon != null) {
                 // 独立圆玻璃由内容自带，间隙由 measure 的 gap 统一；消隐错峰第 0 段。
-                Box(modifier = Modifier.drawerReveal(index = 0, count = revealCount)) { navigationIcon() }
+                // W134：convergeFade —— 几何汇聚段在收束点前淡出，终态只剩标题胶囊。
+                Box(
+                    modifier = Modifier.drawerReveal(
+                        index = 0, count = revealCount, convergeFade = true,
+                    ),
+                ) { navigationIcon() }
             }
             Box(
-                modifier = Modifier
-                    .drawerReveal(index = titleRevealIndex, count = revealCount)
-                    .then(titleModifier),
+                // W134：标题段不再消隐 —— 胶囊是「融合」的终态可见物；文字淡出由
+                // titleContent 里的 drawerRevealContentFade 承担。
+                modifier = titleModifier,
                 // 旧 Row 的 verticalAlignment = CenterVertically 等价：标题列在段高内垂直居中。
                 contentAlignment = Alignment.CenterStart,
             ) { titleContent() }
             if (actions != null) {
                 Row(
-                    modifier = Modifier.drawerReveal(index = titleRevealIndex + 1, count = revealCount),
+                    modifier = Modifier.drawerReveal(
+                        index = titleRevealIndex + 1, count = revealCount, convergeFade = true,
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     content = actions,
@@ -177,8 +192,9 @@ private fun RevealTopBarRow(
             }
         },
     ) { measurables, constraints ->
-        // 几何量直接取全局 reveal p（可见窗 p≲0.55；错峰格局只留给 alpha/blur）。
-        val p = reveal?.invoke()?.coerceIn(0f, 1f) ?: 0f
+        // 几何量取全局 reveal p，经可见窗映射（revealTopBarGeometry 内部）——
+        // 融合在抽屉盖住中心前完成（W134 P1-1）。
+        val p = reveal?.invoke() ?: 0f
         val hasNav = navigationIcon != null
         val hasActions = actions != null
         val w = constraints.maxWidth
@@ -190,34 +206,27 @@ private fun RevealTopBarRow(
         val actP = if (hasActions) measurables[next].measure(loose) else null
         val navW = navP?.width ?: 0
         val actW = actP?.width ?: 0
-        // 标题自然宽 = 总宽 − 两侧 − gap×边数（= 旧 Row 里 weight(1f) 分到的那份宽）。
-        val gaps = gap * ((if (hasNav) 1 else 0) + (if (hasActions) 1 else 0))
-        val naturalTitleW = (w - navW - actW - gaps).coerceAtLeast(0)
-        val mergeW = DRAWER_REVEAL_MERGE_WIDTH_DP.dp.roundToPx().coerceAtMost(naturalTitleW)
-        val titleW = revealConvergeWidth(naturalTitleW.toFloat(), mergeW.toFloat(), p).roundToInt()
+        // 布局算式抽成纯函数（W134 P3-3）：p=0 等价旧 Row、可见窗终点三段中心重合、
+        // 单调 —— 全部由 DrawerRevealTest 钉住，本 Layout 只做「量 + 调它 + place」。
+        val geo = revealTopBarGeometry(
+            w = w,
+            navW = navW,
+            actW = actW,
+            gap = gap,
+            hasNav = hasNav,
+            hasActions = hasActions,
+            mergeW = DRAWER_REVEAL_MERGE_WIDTH_DP.dp.roundToPx(),
+            progress = p,
+        )
         val titleP = titleMeasurable.measure(
-            Constraints(minWidth = titleW, maxWidth = titleW, maxHeight = constraints.maxHeight),
+            Constraints(minWidth = geo.titleW, maxWidth = geo.titleW, maxHeight = constraints.maxHeight),
         )
         val height = maxOf(navP?.height ?: 0, titleP.height, actP?.height ?: 0, constraints.minHeight)
             .coerceAtMost(constraints.maxHeight)
         layout(w, height) {
-            val cx = w / 2f
-            navP?.placeRelative(
-                x = revealConvergeX(0f, cx - navP.width / 2f, p).roundToInt(),
-                y = (height - navP.height) / 2,
-            )
-            titleP.placeRelative(
-                x = revealConvergeX(
-                    (navW + (if (hasNav) gap else 0)).toFloat(),
-                    cx - titleP.width / 2f,
-                    p,
-                ).roundToInt(),
-                y = (height - titleP.height) / 2,
-            )
-            actP?.placeRelative(
-                x = revealConvergeX((w - actW).toFloat(), cx - actP.width / 2f, p).roundToInt(),
-                y = (height - actP.height) / 2,
-            )
+            navP?.placeRelative(geo.navX.roundToInt(), (height - navP.height) / 2)
+            titleP.placeRelative(geo.titleX.roundToInt(), (height - titleP.height) / 2)
+            actP?.placeRelative(geo.actionsX.roundToInt(), (height - actP.height) / 2)
         }
     }
 }

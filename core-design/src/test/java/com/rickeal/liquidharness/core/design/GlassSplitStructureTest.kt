@@ -52,12 +52,31 @@ class GlassSplitStructureTest {
         )
         // 段间 8dp 空隙（W133 起由 measure 的 gap 承担：titleFrom = navW + gap）。
         assertTrue(gap > rowStart, "段间 8dp 空隙必须在三段行 measure 内（W133：旧 spacedBy 随 Row 移除）")
-        // 标题段仍是独立玻璃条，且宽度由汇聚纯函数收窄（W133：不再 weight(1f)）。
+        // 标题段仍是独立玻璃条，且宽度由汇聚几何解收窄（W134：算式抽入 revealTopBarRow 区间）。
         assertTrue(
             source.contains("val titleSurface = if (titleGlass)") && source.contains("Modifier.liquidGlass("),
             "标题段必须是独立玻璃条",
         )
-        assertTrue(source.contains("revealConvergeWidth("), "标题段宽度必须由汇聚纯函数收窄（W133 横向汇聚）")
+        // W134 P3-3：形态钉从「全文件 contains」收回到 RevealTopBarRow 函数区间内 ——
+        // 布局必须经几何解纯函数（p=0 等价旧 Row / 可见窗终点融合由 DrawerRevealTest 钉）。
+        val rowEnd = source.indexOf("private fun Modifier.collapseLineShift")
+        assertTrue(rowEnd > rowStart, "锚点自检：RevealTopBarRow 之后应紧邻 collapseLineShift")
+        val rowFnRegion = source.substring(rowStart, rowEnd)
+        assertTrue(
+            rowFnRegion.contains("revealTopBarGeometry("),
+            "三段布局必须经 revealTopBarGeometry 纯函数（W134 汇聚几何解）",
+        )
+        assertTrue(
+            rowFnRegion.contains("convergeFade = true"),
+            "nav/actions 必须带汇聚淡出（W134：终态只剩标题小胶囊）",
+        )
+        // 标题文字渐隐钉在 GlassTopBar 组合区（RevealTopBarRow 调用点 → 函数定义之间）。
+        val callSite = source.indexOf("RevealTopBarRow(")
+        val titleRegion = source.substring(callSite, rowStart)
+        assertTrue(
+            titleRegion.contains("drawerRevealContentFade()"),
+            "标题文字必须随胶囊收窄渐隐（W134：终态是干净的小胶囊）",
+        )
     }
 
     @Test

@@ -166,4 +166,113 @@ class DrawerRevealTest {
             p += 0.05f
         }
     }
+
+    // ── W134：可见窗映射 + 几何解 + 收束淡出（两份外审 P1-1 / P3-3 的判据面）────
+
+    /**
+     * 可见窗映射：p=0 → q=0；p 到达可见窗（0.55）即 q=1（融合完成）；之后保持 1。
+     * 变异 = 把 DRAWER_REVEAL_CONVERGE_WINDOW_P 改回 1f（退回 W133 全局线性）⇒
+     * 「可见窗终点已融合」类断言必红。
+     */
+    @Test
+    fun convergeProgressCompressesIntoVisibleWindow() {
+        assertEquals("p=0 must map to q=0", 0f, revealConvergeProgress(0f), 0f)
+        assertEquals(
+            "p at the visible window must be fully converged",
+            1f, revealConvergeProgress(DRAWER_REVEAL_CONVERGE_WINDOW_P), 1e-5f,
+        )
+        assertEquals("beyond the window stays converged", 1f, revealConvergeProgress(1f), 1e-5f)
+        assertEquals("negative clamps to 0", 0f, revealConvergeProgress(-0.2f), 0f)
+        // 半窗 = 半程（线性压缩）。
+        assertEquals(0.5f, revealConvergeProgress(DRAWER_REVEAL_CONVERGE_WINDOW_P / 2f), 1e-5f)
+        var prev = -1f
+        var p = 0f
+        while (p <= 1f) {
+            val q = revealConvergeProgress(p)
+            assertTrue("must be monotone at p=$p", q >= prev)
+            prev = q
+            p += 0.02f
+        }
+    }
+
+    /**
+     * 几何解 p=0 与旧 Row（spacedBy 8dp + weight(1f)）**逐项等价**（W134 P2-2：
+     * 「p=0 等价旧 Row」从 KDoc 声称升级为行为判据）。几何取外审复算同款：
+     * w=1032、nav 144、actions 480、gap 24 ⇒ naturalTitleW = 360。
+     */
+    @Test
+    fun geometryAtZeroEqualsLegacyRow() {
+        val g = revealTopBarGeometry(
+            w = 1032, navW = 144, actW = 480, gap = 24,
+            hasNav = true, hasActions = true, mergeW = 168, progress = 0f,
+        )
+        assertEquals("nav 段原位 x=0", 0f, g.navX, 0f)
+        assertEquals("标题段原位 x=navW+gap", 168f, g.titleX, 0f)
+        assertEquals("actions 段原位 x=w-actW", 552f, g.actionsX, 0f)
+        assertEquals("标题自然宽 = weight(1f) 分到的 360", 360, g.titleW)
+        // 只有一侧段时同样等价（无 nav：标题 x=0；无 actions：标题吃满余宽）。
+        val noNav = revealTopBarGeometry(
+            w = 1032, navW = 0, actW = 480, gap = 24,
+            hasNav = false, hasActions = true, mergeW = 168, progress = 0f,
+        )
+        assertEquals(0f, noNav.titleX, 0f)
+        assertEquals(1032 - 480 - 24, noNav.titleW)
+    }
+
+    /**
+     * 几何解在**可见窗终点**完成融合：三段中心全部重合到 w/2、标题宽 = 融合宽。
+     * 这是用户字面「完全融合为一个居中小胶囊」的判据面 —— W133 的实现（全局线性）
+     * 在 p=0.55 处三段中心分散 ≈288px，本断言必红。
+     */
+    @Test
+    fun geometryMergesAtVisibleWindowEnd() {
+        val w = 1032
+        val g = revealTopBarGeometry(
+            w = w, navW = 144, actW = 480, gap = 24,
+            hasNav = true, hasActions = true, mergeW = 168,
+            progress = DRAWER_REVEAL_CONVERGE_WINDOW_P,
+        )
+        assertEquals("可见窗终点标题宽 = 融合宽", 168, g.titleW)
+        val cx = w / 2f
+        assertEquals("nav 中心重合", cx, g.navX + 144f / 2f, 1e-3f)
+        assertEquals("标题中心重合", cx, g.titleX + g.titleW / 2f, 1e-3f)
+        assertEquals("actions 中心重合", cx, g.actionsX + 480f / 2f, 1e-3f)
+        // 中段进度单调推进（不回退、不跳变）。
+        var prevNav = Float.NEGATIVE_INFINITY
+        var prevTitleW = Int.MAX_VALUE
+        var p = 0f
+        while (p <= DRAWER_REVEAL_CONVERGE_WINDOW_P + 1e-4f) {
+            val cur = revealTopBarGeometry(
+                w = w, navW = 144, actW = 480, gap = 24,
+                hasNav = true, hasActions = true, mergeW = 168, progress = p,
+            )
+            assertTrue("navX must be monotone at p=$p", cur.navX >= prevNav)
+            assertTrue("titleW must be monotone non-increasing at p=$p", cur.titleW <= prevTitleW)
+            prevNav = cur.navX
+            prevTitleW = cur.titleW
+            p += 0.02f
+        }
+    }
+
+    /** 收束淡出：起点前恒 0、q=1 恒 1、中间线性单调（nav/actions 融合进胶囊的判据面）。 */
+    @Test
+    fun convergeFadeOutStartsLateAndCompletesAtOne() {
+        assertEquals("q=0 不淡出", 0f, revealConvergeFadeOut(0f), 0f)
+        assertEquals(
+            "淡出起点前恒 0", 0f, revealConvergeFadeOut(DRAWER_REVEAL_CONVERGE_FADE_START), 0f,
+        )
+        assertEquals("q=1 全隐", 1f, revealConvergeFadeOut(1f), 1e-5f)
+        assertEquals("越界钳到全隐", 1f, revealConvergeFadeOut(1.5f), 1e-5f)
+        // 中点 = 线性半程。
+        val mid = (DRAWER_REVEAL_CONVERGE_FADE_START + 1f) / 2f
+        assertEquals(0.5f, revealConvergeFadeOut(mid), 1e-4f)
+        var prev = -1f
+        var q = 0f
+        while (q <= 1f) {
+            val v = revealConvergeFadeOut(q)
+            assertTrue("must be monotone at q=$q", v >= prev)
+            prev = v
+            q += 0.02f
+        }
+    }
 }

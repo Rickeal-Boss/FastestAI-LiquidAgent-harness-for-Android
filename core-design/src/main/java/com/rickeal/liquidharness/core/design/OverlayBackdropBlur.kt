@@ -16,9 +16,16 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -318,6 +325,26 @@ internal fun foregroundRepaintEnabled(
 private const val TOP_BAR_BAND_EXTRA_DP = 12f
 
 /**
+ * 条带底缘**渐隐区**高度（dp，W134 P2-1）。
+ *
+ * W133 真机像素实测：`clipRect` 硬切在条带底缘留一条 5px 清晰亮带（条带内清晰页面底色
+ * ≈(213,209,198)，条带外糊化缩略图 ≈202，台阶 Δ≈6.8~20）—— 条带重绘的是整个子树
+ * （含列表背景），底缘从「清晰」硬切到「缩略图」必出亮线。修复：条带最下方这段高度
+ * 内让清晰内容**线性让位**给缩略图（[bandFadeAlpha]），底缘无硬切。
+ */
+private const val TOP_BAR_BAND_FADE_DP = 12f
+
+/**
+ * 条带底缘渐隐 alpha（W134 P2-1）：y 从渐隐区顶（=1，全清晰）到底（=0，完全让位给
+ * 缩略图）线性衰减。抽成纯函数供 JVM 钉端点/单调/退化（[OverlayBlurMathTest]）——
+ * 「条带底缘不得硬切」这条 W133 外审 P2 的判据面。
+ */
+internal fun bandFadeAlpha(y: Float, fadeTopPx: Float, bandBottomPx: Float): Float {
+    if (bandBottomPx <= fadeTopPx) return 0f
+    return ((bandBottomPx - y) / (bandBottomPx - fadeTopPx)).coerceIn(0f, 1f)
+}
+
+/**
  * [Modifier.overlayBackdropBlur] 的跨帧状态。draw block 的闭包随重组重建，
  * 「已捕获尺寸」与 BlurEffect 实例缓存必须住在 remember 的对象里才跨得住帧。
  */
@@ -444,20 +471,52 @@ fun Modifier.overlayBackdropBlur(
                 drawLayer(thumbLayer)
             }
         }
-        // ── 顶栏条带前景重绘（W132 / D 线）───────────────────────────────────
+        // ── 顶栏条带前景重绘（W132 / D 线；W134 P2-1 底缘渐隐）────────────────
         // 缩略图盖在内容之上后，顶栏三段的 drawerReveal 仍活在被跳过的子树里、被冻结
         // 在首帧。把顶栏那一条带**在缩略图之上**重画一次，drawerReveal 的 graphicsLayer
         // 会在这次 drawContent() 里现读消隐进度 ⇒ 消隐重新可见。clipRect 把代价与副作用
         // 限制在状态栏+顶栏那一条（对话框驱动时 reveal==0 关掉本分支，守 W89 全屏优化）。
         // reveal 在 draw 阶段现读（progress() 同款纪律，不触发重组）；用它精确区分
         // 「抽屉驱动」与「对话框/面板驱动」—— 后者不能把清晰顶栏画到糊背景上。
-        // 必须显式 this@drawWithContent.drawContent()：clipRect 的 lambda receiver 是
-        // DrawScope，隐式访问外层 ContentDrawScope 成员会编译失败（同 recordLayer 处口径）。
+        // W134 P2-1：条带内是清晰子树、条带外是糊化缩略图，底缘硬切出 5px 亮带（真机
+        // 实测 Δ≈6.8~20）⇒ 底部 12dp 渐隐让位（repaintTopBarBand）。整条带仍是
+        // 一次 drawContent() 重放（次数与旧实现持平），只多一层条带大小的离屏合成。
         val reveal = revealProvider?.invoke() ?: 0f
         if (foregroundRepaintEnabled(hasDrawerReveal, reveal, cover)) {
-            clipRect(left = 0f, top = 0f, right = size.width, bottom = topBarBandPx) {
-                this@drawWithContent.drawContent()
-            }
+            val fadePx = with(density) { TOP_BAR_BAND_FADE_DP.dp.toPx() }
+            repaintTopBarBand(topBarBandPx, fadePx)
         }
+    }
+}
+
+/**
+ * 顶栏条带前景重绘（W132 / D 线；W134 P2-1 底缘渐隐版）。
+ *
+ * 条带内容画进一层离屏层后叠纵向梯度 DST_IN 掩码：渐隐区上方全清晰、最下方
+ * [TOP_BAR_BAND_FADE_DP] 线性让位给已铺好的缩略图 —— 底缘无硬切亮线。必须显式
+ * `this@repaintTopBarBand.drawContent()`：clipRect 的 lambda receiver 是 DrawScope
+ * （带 @DrawScopeMarker），隐式访问外层 ContentDrawScope 成员会编译失败（同
+ * recordLayer 处口径）。
+ */
+private fun ContentDrawScope.repaintTopBarBand(topBarBandPx: Float, fadePx: Float) {
+    val fadeTop = (topBarBandPx - fadePx).coerceAtLeast(0f)
+    drawIntoCanvas { canvas ->
+        val bounds = Rect(0f, 0f, size.width, topBarBandPx)
+        canvas.saveLayer(bounds, Paint())
+        clipRect(left = 0f, top = 0f, right = size.width, bottom = topBarBandPx) {
+            this@repaintTopBarBand.drawContent()
+        }
+        val mask = Paint().apply {
+            shader = LinearGradientShader(
+                from = Offset(0f, 0f),
+                to = Offset(0f, topBarBandPx),
+                colors = listOf(Color.Black, Color.Black, Color.Transparent),
+                colorStops = listOf(0f, fadeTop / topBarBandPx, 1f),
+                tileMode = TileMode.Clamp,
+            )
+            blendMode = BlendMode.DstIn
+        }
+        canvas.drawRect(bounds, mask)
+        canvas.restore()
     }
 }
