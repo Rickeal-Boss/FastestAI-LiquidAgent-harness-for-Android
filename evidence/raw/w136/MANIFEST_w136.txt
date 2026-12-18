@@ -8,7 +8,7 @@
 e79f4f4861edb91920c8d1de2f6efa3b30f843258706fa4ac9d024bc526bdd46  33407  evidence/raw/w136/g3_fulltest_w136.txt
 f5155fbab47a5e8370829502192fc3ddaf247a22c7336cde906986bae621f39c  30352  evidence/raw/w136/g4_build_w136.txt
 65f18a4ef022fccd128a1be044fbefefc8d0631ff656fee9f07bc6d775642727  10077  evidence/raw/w136/g5_device_w136.txt
-47e1dc952a6adf9676d45fd20b53c3fc47630e002df563b9b03ed5d4e39fcc27  6251  evidence/raw/w136/g6_selftest_w136.txt
+47716d642220d90787ae2301ba7aba96bbf997532fad712bbc0b18b6101bc3f9  6301  evidence/raw/w136/g6_selftest_w136.txt
 670e72d68e28440a1da084ed52b756819eccac474c6cf1bb0692ee0405a5b3f6  496  evidence/raw/w136/g7_secretgate_w136.txt
 feadaa9eaf1dd45c8bbe1f71f2da2b901199e3b8550b9551c9fbdc63daf90cc5  1141  evidence/raw/w136/g9_funcshare_w136.txt
 f1c7f5403a3c0a498a25170bc3f27309a436177a83156162e80884b53bfe5bb4  7314  evidence/raw/w136/index.md
