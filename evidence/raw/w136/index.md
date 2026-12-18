@@ -13,6 +13,7 @@ prev_final_evidence_tree = d22828f9cc31d0b4693e3c89def81dfef23046be
 - 契约㉒ 首笔补登（公开 API 实取 completed/success/push）：W135 收尾批 `d22828f` 双 run
   `50322363697`（Build，五 job 全 success）/ `50322364095`（Secret scan，success），
   `created` 2026-12-18T15:05:07Z / 15:05:06Z，入 w105 §五。
+- **CI 实况**：主批 `dc64246` Build 红（Verify evidence manifests —— paper-timeline FAULT：g7 纸头 at 早于纸内 ts，修复批订正重跑；Secret scan `50375707904` success）；逐批登记见 w105 §五。
 - **承接链**：本波 `prev_final_evidence_tree` = BASE = `d22828f`。
 - 三术语：BASE / 代码树（主批 commit，收尾批回填）/ 最终证据树（收尾批 commit，由下一波承接）。
 
