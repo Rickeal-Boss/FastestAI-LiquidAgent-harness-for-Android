@@ -29,7 +29,7 @@ object WallpaperDecoder {
      */
     internal fun sampleSize(width: Int, height: Int, maxEdgePx: Int): Int {
         if (maxEdgePx <= 0) return 1
-        val edge = maxEdgePx
+        val edge = maxEdgePx.coerceAtLeast(1)
         var sample = 1
         val longest = maxOf(width, height)
         while (longest / sample > edge) sample *= 2
