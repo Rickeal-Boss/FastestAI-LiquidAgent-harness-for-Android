@@ -192,7 +192,7 @@ private fun EndpointSheetPanel(
                 // 撑开档位行 + ✓，下方内容被推下），展开态由本段自管。
                 var capExpanded by remember { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (endpoint in endpoints) if (!capExpanded) {
+                    if (!capExpanded) for (endpoint in endpoints) {
                         EndpointRow(endpoint, endpoint.id == activeId) { onPick(endpoint) }
                     }
                     CapExpandRow(
