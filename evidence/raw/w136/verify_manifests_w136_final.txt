@@ -1,7 +1,7 @@
 # verify — verify-manifests（W136 终态；收尾批 code_tree 回填后全量复算）
 wave = w136
 head = d22828f9cc31d0b4693e3c89def81dfef23046be
-at = 2026-12-18T20:12Z
+at = 2026-12-18T20:20Z
 dirty = yes（工作树 = W136 修复批未提交改动）
 ---
 verify-manifests: head = dc64246cd730f46797ddfc9deed6527ba2cbb8b1  ts = 2026-12-18T20:14:22Z
