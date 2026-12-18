@@ -1,10 +1,10 @@
 # verify — verify-manifests（W136 终态；收尾批 code_tree 回填后全量复算）
 wave = w136
-head = d22828f9cc31d0b4693e3c89def81dfef23046be
-at = 2026-12-18T20:20Z
-dirty = yes（工作树 = W136 修复批未提交改动）
+head = 9eb5ce342b752fe7062ff6a2f0072a6f63f5fa0d
+at = 2026-12-18T20:55Z
+dirty = yes（工作树 = W136 收尾批未提交改动）
 ---
-verify-manifests: head = dc64246cd730f46797ddfc9deed6527ba2cbb8b1  ts = 2026-12-18T20:14:22Z
+verify-manifests: head = 9eb5ce342b752fe7062ff6a2f0072a6f63f5fa0d  ts = 2026-12-18T20:44:51Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK
