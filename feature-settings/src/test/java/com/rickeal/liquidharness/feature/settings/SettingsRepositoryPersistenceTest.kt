@@ -194,6 +194,35 @@ class SettingsRepositoryPersistenceTest {
     }
 
     /**
+     * W135（探路件需求①）：自定义壁纸 uri 写 → 重读；空串 / 空白 = 恢复默认（**删键**，
+     * 不是存空串 —— 与 setPromptTemplate 同口径，DataStore 少一个键就少一处口径分叉）。
+     */
+    @Test
+    fun wallpaperUriRoundTripsAndBlankRemovesKey() {
+        val store = FakeDataStore()
+        val repository = SettingsRepository(store)
+        assertEquals("", runBlocking { repository.wallpaperUri.first() })
+
+        val uri = "content://media/external/images/media/42"
+        runBlocking { repository.setWallpaperUri(uri) }
+        assertEquals(uri, runBlocking { repository.wallpaperUri.first() })
+
+        // 空白串 = 恢复默认：必须删键（Preferences 回到空 map，不是留下空串值）。
+        runBlocking { repository.setWallpaperUri("   ") }
+        assertEquals("", runBlocking { repository.wallpaperUri.first() })
+        assertTrue(
+            runBlocking { store.data.first().asMap().isEmpty() },
+            "空串必须是删键（DataStore 不应留 wallpaper_uri 键）",
+        )
+        runBlocking { repository.setWallpaperUri(uri) }
+        runBlocking { repository.setWallpaperUri("") }
+        assertTrue(
+            runBlocking { store.data.first().asMap().isEmpty() },
+            "空串必须是删键（DataStore 不应留 wallpaper_uri 键）",
+        )
+    }
+
+    /**
      * 读盘失败（文件损坏 / 磁盘 IO 错）必须**降级成默认值**而不是把异常抛给 UI。
      *
      * 理由：设置页在 `init` 里就读它，一次 IO 抖动不该让整个设置页打不开。

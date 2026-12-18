@@ -332,16 +332,26 @@ private const val TOP_BAR_BAND_EXTRA_DP = 12f
  * （含列表背景），底缘从「清晰」硬切到「缩略图」必出亮线。修复：条带最下方这段高度
  * 内让清晰内容**线性让位**给缩略图（[bandFadeAlpha]），底缘无硬切。
  */
-private const val TOP_BAR_BAND_FADE_DP = 12f
+internal const val TOP_BAR_BAND_FADE_DP = 12f
 
 /**
  * 条带底缘渐隐 alpha（W134 P2-1）：y 从渐隐区顶（=1，全清晰）到底（=0，完全让位给
- * 缩略图）线性衰减。抽成纯函数供 JVM 钉端点/单调/退化（[OverlayBlurMathTest]）——
- * 「条带底缘不得硬切」这条 W133 外审 P2 的判据面。
+ * 缩略图）线性衰减。抽成纯函数供 JVM 钉端点/单调/退化（[OverlayBlurMathTest]）。
+ * W135：生产实现 [repaintTopBarBand] 直接消费本函数算渐隐色阶（不再另写一份）。
  */
 internal fun bandFadeAlpha(y: Float, fadeTopPx: Float, bandBottomPx: Float): Float {
     if (bandBottomPx <= fadeTopPx) return 0f
     return ((bandBottomPx - y) / (bandBottomPx - fadeTopPx)).coerceIn(0f, 1f)
+}
+
+/**
+ * 渐隐梯度的三段色标（W135 P2-1 生产接线）：[0, fadeTop/bandBottom, 1]；退化
+ * （渐隐区覆盖整条带）时返回中性三段，alpha 由 [bandFadeAlpha] 全判 0。
+ */
+internal fun bandFadeStops(fadeTopPx: Float, bandBottomPx: Float): List<Float> {
+    if (bandBottomPx <= 0f || fadeTopPx >= bandBottomPx) return listOf(0f, 0.5f, 1f)
+    if (fadeTopPx <= 0f) return listOf(0f, 0.001f, 1f)
+    return listOf(0f, (fadeTopPx / bandBottomPx).coerceIn(0f, 1f), 1f)
 }
 
 /**
@@ -500,6 +510,14 @@ fun Modifier.overlayBackdropBlur(
  */
 private fun ContentDrawScope.repaintTopBarBand(topBarBandPx: Float, fadePx: Float) {
     val fadeTop = (topBarBandPx - fadePx).coerceAtLeast(0f)
+    // W135 P2-2：色标/色阶全由同源纯函数生成 —— 改渐隐实现（色序 / DstIn / 色标）
+    // 必先改 bandFadeAlpha·bandFadeStops（OverlayBlurMathTest 钉住本区间形态）。
+    val stops = bandFadeStops(fadeTop, topBarBandPx)
+    val colors = listOf(
+        Color.Black.copy(alpha = bandFadeAlpha(0f, fadeTop, topBarBandPx)),
+        Color.Black.copy(alpha = bandFadeAlpha(fadeTop, fadeTop, topBarBandPx)),
+        Color.Black.copy(alpha = bandFadeAlpha(topBarBandPx, fadeTop, topBarBandPx)),
+    )
     drawIntoCanvas { canvas ->
         val bounds = Rect(0f, 0f, size.width, topBarBandPx)
         canvas.saveLayer(bounds, Paint())
@@ -510,8 +528,8 @@ private fun ContentDrawScope.repaintTopBarBand(topBarBandPx: Float, fadePx: Floa
             shader = LinearGradientShader(
                 from = Offset(0f, 0f),
                 to = Offset(0f, topBarBandPx),
-                colors = listOf(Color.Black, Color.Black, Color.Transparent),
-                colorStops = listOf(0f, fadeTop / topBarBandPx, 1f),
+                colors = colors,
+                colorStops = stops,
                 tileMode = TileMode.Clamp,
             )
             blendMode = BlendMode.DstIn

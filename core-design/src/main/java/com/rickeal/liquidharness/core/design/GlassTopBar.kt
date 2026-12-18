@@ -159,6 +159,7 @@ private fun RevealTopBarRow(
 ) {
     val tokens = LocalGlassTokens.current
     val reveal = LocalDrawerRevealProgress.current
+    val windowP = LocalDrawerRevealConvergeWindow.current
     Layout(
         modifier = Modifier
             .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -217,6 +218,7 @@ private fun RevealTopBarRow(
             hasActions = hasActions,
             mergeW = DRAWER_REVEAL_MERGE_WIDTH_DP.dp.roundToPx(),
             progress = p,
+            windowP = windowP,
         )
         val titleP = titleMeasurable.measure(
             Constraints(minWidth = geo.titleW, maxWidth = geo.titleW, maxHeight = constraints.maxHeight),

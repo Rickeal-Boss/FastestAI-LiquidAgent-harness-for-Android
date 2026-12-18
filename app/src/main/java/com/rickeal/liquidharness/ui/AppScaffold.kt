@@ -41,6 +41,7 @@ import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.LocalOverlayBlurState
 import com.rickeal.liquidharness.core.design.LocalTopBarOverlay
+import com.rickeal.liquidharness.core.design.LocalWallpaperImage
 import com.rickeal.liquidharness.core.design.TabBarPlacement
 import com.rickeal.liquidharness.core.design.WindowSizeClass
 import com.rickeal.liquidharness.core.design.overlayBackdropBlur
@@ -64,17 +65,10 @@ import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-// 抽屉宽度（DRAWER_WIDTH）单一定义在 :core-overlay 的 ConversationDrawer.kt ——
-// 抽屉本体与本文件的模糊进度换算共用同一常量（W70 迁出后同源不再靠纪律）。
-
+// 抽屉宽度（DRAWER_WIDTH）单一定义在 :core-overlay 的 ConversationDrawer.kt（同源共用）。
 /**
- * 主界面外壳：自适应一级导航 + NavHost + 抽屉 + 覆盖层背景模糊。
- *
- * 自适应策略（W89）：Bottom（竖屏，底部悬浮条，内容从条底下穿过）/ Rail（平板与
- * 折叠屏展开，左侧竖栏）/ Top（横屏手机，顶部横条）。三档判定收在纯函数
- * `WindowSizeClass.tabBarPlacement()`（JVM 可测），调用点不再用 `useTwoPane` 兜底
- * —— 那正是横屏手机被当成平板的根因。本文件只管布局骨架与返回键策略：导航注册在
- * [AppNavHost]、页签形态在 [GlassNavBar] / [GlassNavRail]、纯判据在 [AppNavigation]。
+ * 主界面外壳：自适应一级导航（Bottom/Rail/Top，纯函数 tabBarPlacement）+ NavHost + 抽屉 +
+ * 覆盖层背景模糊；导航注册在 [AppNavHost]、页签形态在 [GlassNavBar] / [GlassNavRail]。
  */
 @Composable
 internal fun AppScaffold(container: AppContainer) {
@@ -83,8 +77,7 @@ internal fun AppScaffold(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val selected = routeTop(backStackEntry?.destination?.route) ?: TopDestination.CHAT
-    // 用 LocalActivity 而不是 `LocalContext.current as? Activity`：后者一旦解析失败，
-    // `finish()` 就变成静默什么都不做 —— 用户按返回没反应，且没有任何报错。
+    // LocalActivity（非 `as? Activity`）：解析失败会静默什么都不做。
     val activity: Activity? = LocalActivity.current
 
     val drawerState = rememberLiquidDrawerState()
@@ -97,42 +90,28 @@ internal fun AppScaffold(container: AppContainer) {
     LaunchedEffect(dockTarget) {
         dockState.setExpanded(dockTarget, glassCfg.reduceMotion)
     }
-    // W130/E：页切换且坞仍收起 ⇒ Bottom 自动 blob 展开；坞内点选收起不重开（W131 来源判别，
-    // 见 DockAutoExpandOnSwitch KDoc），dockState.active 挡动画窗内的非点选切换。
+    // W130/E：页切换且坞仍收起 ⇒ Bottom 自动展开；坞内点选收起不重开（W131 来源判别）。
     DockAutoExpandOnSwitch(selected, tabPlacement, dockTarget, dockState.active) { dockTarget = true }
-    // 覆盖层背景深度模糊：关掉「背景模糊」总闸时整体不挂 —— 它与玻璃背景模糊是
-    // 同一类开销（全屏离屏录制 + 高斯模糊）。
+    // 覆盖层背景深度模糊总闸（关掉 = 全屏录制 + 高斯一起停）。
     val overlayBlurEnabled = glassCfg.enableBackdropBlur
     val overlayBlurState = LocalOverlayBlurState.current
-    // 抽屉的模糊强度**直接由它的锚点位移换算**（W126 批C 起由 LiquidDrawerState 内置：
-    // Closed 锚 = −抽屉宽度、Open 锚 = 0 ⇒ progress = 1 + offset/width，NaN 兜 0），
-    // 因此拖拽中 / 开合动画中逐帧同步、完全跟手。旧壳 M3 的换算已随自绘壳内聚。
+    // 抽屉模糊强度直接由锚点位移换算（LiquidDrawerState 内置，逐帧跟手）。
     val drawerBlurProgress: () -> Float = { drawerState.blurProgress }
     val shellBlurProgress = rememberOverlayBlurProgress(
         active = { overlayBlurState.shellActive },
         enabled = overlayBlurEnabled,
     )
 
-    // 页签玻璃的**动态背景源**（旧仓 2026-09-26 根因修复，原样搬入）：
-    // 壁纸由各 feature 屏自己的 GlassScaffold 绘制并各发一份 LocalBackdrop，而页签条是
-    // NavHost 的**兄弟悬浮层** —— 它子树里的 LocalBackdrop 一直是默认 EmptyBackdrop，
-    // 页签玻璃采样"空"就什么都看不出来。把 NavHost 整体录进一张 LayerBackdrop
-    // （各屏壁纸 + 页面内容都在其中），页签玻璃的背景源换成它，滚动内容从页签底下
-    // 穿过时磨砂与折射实时跟随。
-    // 录制挂在 enableBackdropBlur（性能总闸）与「有悬浮页签条」两个条件下 ——
-    // 关掉背景模糊时连录制一起停；竖栏形态没有悬浮条，录了也没人消费。
+    // 页签玻璃的动态背景源：NavHost 整体录进 LayerBackdrop，页签玻璃采样它（滚动内容
+    // 从玻璃底下穿过时磨砂/折射实时跟随）；总闸关或竖栏形态不录。
     val recordContent = glassCfg.enableBackdropBlur && tabPlacement != TabBarPlacement.Rail
     val contentBackdrop = rememberLayerBackdrop()
     val navBarBackdrop = if (recordContent) contentBackdrop else LocalBackdrop.current
 
-    // W126 批C：M3 ModalNavigationDrawer → 自绘 LiquidDrawerShell —— 0.2-0.24s 平滑 ease
-    // （v3 蓝本：背后内容静止、无弹性过冲）+ 跟手拖拽 + scrim 随进度渐入。开合状态由
-    // LiquidDrawerState 持有，返回键 / 模糊进度的语义与旧壳逐字节同源。
+    // W126 批C：M3 ModalNavigationDrawer → 自绘 LiquidDrawerShell（0.2-0.24s 平滑 ease + 跟手拖拽）。
     LiquidDrawerShell(
         state = drawerState,
-        // 抽屉边缘手势只在「对话」页、且非 Rail 形态时触发：宽屏本来就没有抽屉入口
-        // （竖栏就是入口），若仍允许边缘手势会在竖栏旁"擦"出一块抽屉，属无谓回归。
-        // 横屏手机（Top 形态）必须保留抽屉 —— 它与平板同宽但不是平板。
+        // 边缘手势只在对话页且非 Rail 形态触发（宽屏没有抽屉入口）。
         gesturesEnabled = tabPlacement != TabBarPlacement.Rail &&
             selected == TopDestination.CHAT,
         drawerContent = {
@@ -145,9 +124,11 @@ internal fun AppScaffold(container: AppContainer) {
         },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // 兜底壁纸：feature 屏自己的 GlassScaffold 会再铺一层（同色，覆盖即可）。
-            // 外壳层必须先有底，否则 NavHost 转场的那一帧会透出纯黑。
-            GlassWallpaper(modifier = Modifier.fillMaxSize())
+            // 兜底壁纸（W135：同步透传自定义照片，否则转场帧露纯色 / 默认壁纸）。
+            GlassWallpaper(
+                modifier = Modifier.fillMaxSize(),
+                backgroundImage = LocalWallpaperImage.current,
+            )
             ShellContent(
                 navController = navController,
                 container = container,
@@ -312,12 +293,7 @@ private fun ShellContent(
 }
 
 /**
- * 抽屉的返回键（原样搬自旧仓 C-3）。刻意单独抽成小 composable：`drawerState.isOpen`
- * 派生自锚点偏移，拖拽 / 开合动画期间每帧都变 —— 直接在 [AppScaffold] 里读会让失效
- * 范围扩大到整个外壳（NavHost + 整屏每帧重组）；抽出来后每帧失效的只有本函数，而它
- * 不产出布局节点。两个 `BackHandler` 的 enabled 条件相反，注册顺序无关；自己接「关
- * 抽屉」是因为 M3 ModalNavigationDrawer 不处理返回键。注册位置必须在 NavHost 之后
- * （LIFO 后注册先派发）。
+ * 抽屉返回键（单独抽小 composable：isOpen 逐帧失效不波及整个外壳）；须注册在 NavHost 之后。
  */
 @Composable
 private fun DrawerBackHandler(

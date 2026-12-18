@@ -34,11 +34,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.rickeal.liquidharness.core.design.DRAWER_REVEAL_MERGE_WIDTH_DP
+import com.rickeal.liquidharness.core.design.LocalDrawerRevealConvergeWindow
 import com.rickeal.liquidharness.core.design.LocalDrawerRevealProgress
+import com.rickeal.liquidharness.core.design.revealConvergeWindowP
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -48,30 +53,40 @@ import kotlin.math.roundToInt
 const val LIQUID_DRAWER_ANIM_MS = 220
 
 /**
- * 边缘起拖的判定宽度（dp）：关闭状态下只有从屏幕左缘这么宽的带内起拖才开抽屉。
- *
- * W133 真机：系统返回手势区吃掉 0~约 24dp（本机 1080px 屏实测 down.x ≤ 60px 被系统截走），
- * 原 40dp 带只剩 ~15dp 可用 ⇒ 用户报「左滑拖动抽屉失效 / 触发段太靠近系统手势打架」。
- * 加宽到 64dp：扣除系统手势区后内侧仍有 ~40dp 起拖带（[edgeSwipeUsablePx] 判据钉住，
- * 变异 40dp ⇒ 可用 16dp 必红）。W134 起 internal 供同模块测试直读。
+ * 边缘起拖带宽度（dp）：W133 加宽到 64dp（扣系统手势区 ~24dp 后仍 ~40dp 可用，
+ * [edgeSwipeUsablePx] 判据钉住）。W134 起 internal 供测试直读。
  */
 internal val EDGE_SWIPE_WIDTH = 64.dp
 
 /**
- * 系统手势排除区高度（dp，W134 P3-1）：平台对每边手势排除有 ~200dp **高度**上限，
- * 全高申报会被系统静默钳掉（W133 真机中段 down.x=30 仍被截走 ⇒ 全高排除未生效）。
- * 改为显式申报顶部 200dp 矩形（诚实形态）；效果随系统而异，起拖可用性的主修复仍是
- * 按下点判据 + 64dp 带，排除区只是顶部.additional 手感优化。
+ * 系统手势排除区高度（dp，W134 P3-1）：显式申报顶部 200dp 矩形（平台每边上限；
+ * 全高申报会被静默钳掉）。效果随系统而异，主修复 = 按下点判据 + 64dp 带。
  */
-private val GESTURE_EXCLUSION_HEIGHT = 200.dp
+internal val GESTURE_EXCLUSION_HEIGHT = 200.dp
 
 /**
- * 状态栏加深 scrim 峰值 alpha（W132 P2-3 遗留 / W134 修复）：抽屉全开时右侧露带是
- * 浅色壁纸（scrim 0.24 后 ≈(188,185,176)），白图标对比仅 1.82:1；状态栏区加这层
- * 深色渐变后 ≈(94,93,88)，白图标 ≥4.5:1（WCAG 判据见 LiquidDrawerShellTest，
- * 含旧值 1.82 负控）。面板画在本层之后 ⇒ 左半被深色面板盖住，只有右侧露带被加深。
+ * 状态栏加深 scrim 峰值 alpha（W132 P2-3 / W134）：全开时右侧露带白图标 1.82:1 →
+ * ≥4.5:1；面板画在本层之后 ⇒ 只加深右侧露带。
  */
 internal const val DRAWER_STATUS_BAR_SCRIM_ALPHA = 0.5f
+
+/** 状态栏 scrim 爬满进度（W135 P2-1）：与 isOpen 切浅色图标的阈值（blurProgress 0.5）对齐。 */
+internal const val DRAWER_STATUS_BAR_SCRIM_RAMP_END_P = 0.5f
+
+/**
+ * 状态栏加深 scrim 的进度曲线（W135 P2-1）：p ∈ [0, 0.5] 按四次方爬到满值、之后保持。
+ * 旧曲线 0.5×p 在切浅色图标（p>0.5）时只到 0.25 ⇒ p=0.63 白图标压半暗壁纸仅 2.86:1；
+ * 对齐后 p=0.5 即满值（≥4.5:1），p=0.5..1 白图标全程达标；四次方让 p<0.5（深色图标
+ * 期）背景保持足够亮（p≤0.48 暗图标仍 ≥4.5:1；仅 p∈(0.49,0.5) 切换前一帧级过渡带
+ * 4.2~4.47，仍高于非文本 3:1）。判据见 LiquidDrawerShellTest。
+ */
+internal fun drawerStatusBarScrimAlpha(progress: Float): Float {
+    val ramp = (progress.coerceIn(0f, 1f) / DRAWER_STATUS_BAR_SCRIM_RAMP_END_P).coerceIn(0f, 1f)
+    return DRAWER_STATUS_BAR_SCRIM_ALPHA * ramp * ramp * ramp * ramp
+}
+
+private fun convergeWindowFor(density: Density, screenWidthPx: Float, drawerWidthPx: Float): Float =
+    revealConvergeWindowP(screenWidthPx, drawerWidthPx, with(density) { DRAWER_REVEAL_MERGE_WIDTH_DP.dp.toPx() })
 
 /** 状态栏 scrim 底缘渐隐高度（dp）：状态栏实色、其下 12dp 线性让位。 */
 private val STATUS_BAR_SCRIM_FADE_DP = 12.dp
@@ -203,28 +218,12 @@ class LiquidDrawerState {
 fun rememberLiquidDrawerState(): LiquidDrawerState = remember { LiquidDrawerState() }
 
 /**
- * ③ 自绘抽屉壳：左缘抽屉 + 跟手拖拽 + 220ms 平滑 ease + scrim 随进度渐入。
- *
- * ## 结构
- *
- * 根 Box 三层：内容（`content` 槽，**静止** —— v3 蓝本里抽屉背后内容无视差不缩放）、
- * scrim（点击 = 关闭）、抽屉面板（`drawerContent` 槽，`offset` 跟手/动画）。
- * 手势挂根 Box：`awaitFirstDown` 读**按下点**判左缘（[drawerDragStartsAt]），横向**主导**
- * 越过 touchSlop 才消费（方向锁 [drawerDragDirectionLocked]：|dx| > |dy|，纵向主导的斜向滚动
- * 让给内容，不消费任何事件）；关闭态只认左缘 [EDGE_SWIPE_WIDTH] 内起拖，打开态全屏可拖回。
- * 左缘**顶部 200dp** 向系统申报手势排除（[GESTURE_EXCLUSION_HEIGHT]；平台每边排除上限
- * ~200dp，全高申报会被静默钳掉）—— 效果随系统而异（W133 真机中段 down.x=30 仍被截走），
- * 起拖可用性的主修复是按下点判据 + 64dp 带（扣除系统区后 ~40dp 可用，[edgeSwipeUsablePx]）。
- * scrim 之上另有一层**状态栏加深**渐变（[DRAWER_STATUS_BAR_SCRIM_ALPHA]，W132 P2-3 /
- * W134）：抽屉全开时右侧露带的浅壁纸上白图标原本仅 1.82:1，加深后 ≥4.5:1；面板画在
- * 本层之后 ⇒ 左半被深色面板盖住，只有右侧露带被加深。
- *
- * ## 与调用方的契约
- *
- *  - 开合统一走 [LiquidDrawerState.open]/[close]（返回键 / 菜单键由调用方持有 state 驱动）；
- *  - 模糊进度读 [LiquidDrawerState.blurProgress]（与旧壳 NaN 兜 0 同语义）；
- *  - `gesturesEnabled = false`（Rail 形态 / 非对话页）时完全不挂手势，抽屉仍可由
- *    调用方 open（保持「宽屏也照常 compose」的旧契约）。
+ * ③ 自绘抽屉壳：左缘抽屉 + 跟手拖拽 + 220ms ease + scrim 渐入。根 Box 三层：内容（静止）、
+ * scrim（点击关闭）、抽屉面板（offset 跟手/动画）。手势：按下点判左缘（[drawerDragStartsAt]）+
+ * 方向锁（[drawerDragDirectionLocked]，纵向主导让给内容）+ 顶部 200dp 排除区（[GESTURE_EXCLUSION_HEIGHT]）。
+ * scrim 之上另有状态栏加深层（[DRAWER_STATUS_BAR_SCRIM_ALPHA]*[drawerStatusBarScrimAlpha]）。
+ * 契约：开合走 [LiquidDrawerState.open]/[close]；模糊进度读 [LiquidDrawerState.blurProgress]；
+ * `gesturesEnabled=false` 不挂手势（仍可 open）；可见窗经 [LocalDrawerRevealConvergeWindow] 下发。
  */
 @Composable
 fun LiquidDrawerShell(
@@ -238,12 +237,14 @@ fun LiquidDrawerShell(
     val edgeSwipePx = with(density) { EDGE_SWIPE_WIDTH.toPx() }
     // W128 P2-2：宽度 = 抽屉宽（DRAWER_WIDTH），不是壳层全屏根宽（曾把屏宽接成抽屉宽）。
     val drawerWidthPx = with(density) { DRAWER_WIDTH.toPx() }
+    val convergeWindowP = convergeWindowFor(
+        density, with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }, drawerWidthPx,
+    )
     // W132 P2-3 / W134：状态栏区加深 scrim 的几何基准（状态栏实色 + 12dp 渐隐让位）。
     val statusBarPx = WindowInsets.statusBars.getTop(density)
     val scope = rememberCoroutineScope()
 
-    // W131 P2：抽屉面板恒深色，浅色主题下状态栏黑图标压深底对比仅 ≈3.33:1（外审像素实测）
-    // ⇒ 过半开切浅色图标、关闭恢复随主题（语义见 syncDrawerStatusBarIcons）。
+    // W131 P2：面板恒深色 ⇒ 过半开切浅色图标、关闭恢复随主题（syncDrawerStatusBarIcons）。
     val darkTheme = isSystemInDarkTheme()
     val view = LocalView.current
     LaunchedEffect(state.isOpen, darkTheme) {
@@ -314,6 +315,7 @@ fun LiquidDrawerShell(
         // 闭包逐帧现读（draw 阶段），settle 反向动画 ⇒ 消隐自动倒放（放开即恢复）。
         CompositionLocalProvider(
             LocalDrawerRevealProgress provides remember(state) { { state.blurProgress } },
+            LocalDrawerRevealConvergeWindow provides convergeWindowP,
         ) {
             content()
         }
@@ -329,7 +331,7 @@ fun LiquidDrawerShell(
             )
             // W132 P2-3 / W134：状态栏区加深（白图标压浅壁纸 1.82:1 → ≥4.5:1）。
             StatusBarScrimOverlay(
-                alpha = DRAWER_STATUS_BAR_SCRIM_ALPHA * state.blurProgress,
+                alpha = drawerStatusBarScrimAlpha(state.blurProgress),
                 statusBarPx = statusBarPx,
                 fadePx = with(density) { STATUS_BAR_SCRIM_FADE_DP.toPx() },
             )

@@ -163,6 +163,21 @@ class SettingsRepository(
     }
 
     /**
+     * W135（探路件需求①）：自定义壁纸的 SAF uri（持久权限的 `content://` 字符串）。
+     * 空串 = 恢复默认（删键，语义同 [setPromptTemplate]）。**不入日志、不上报**。
+     */
+    val wallpaperUri: Flow<String> = safeData().map { prefs ->
+        prefs[KEY_WALLPAPER_URI] ?: ""
+    }
+
+    /** 空串 = 恢复默认（删键，不是存空串）。 */
+    suspend fun setWallpaperUri(uri: String) {
+        dataStore.edit { prefs ->
+            if (uri.isBlank()) prefs.remove(KEY_WALLPAPER_URI) else prefs[KEY_WALLPAPER_URI] = uri
+        }
+    }
+
+    /**
      * W100/批D：**提示词模板**（用户自定义系统指令）。默认 [DEFAULT_PROMPT_TEMPLATE]（空串）。
      *
      * ## 语义是「快照」，不是「实时生效」
@@ -242,6 +257,7 @@ class SettingsRepository(
         private val KEY_PROMPT_TEMPLATE = stringPreferencesKey("prompt_template")
         private val KEY_WORKSPACE_FULL = booleanPreferencesKey("workspace_full_access")
         private val KEY_GLASS_PRESET = stringPreferencesKey("glass_preset")
+        private val KEY_WALLPAPER_URI = stringPreferencesKey("wallpaper_uri")
 
         /** 与 `AgentPolicy.compressContext` 的默认值同源（true），改一处必须改两处并加断言。 */
         const val DEFAULT_COMPRESS_CONTEXT: Boolean = true

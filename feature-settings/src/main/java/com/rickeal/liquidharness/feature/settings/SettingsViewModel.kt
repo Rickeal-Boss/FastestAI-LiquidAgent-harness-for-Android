@@ -304,6 +304,11 @@ class SettingsViewModel(
         }
     }
 
+    /** W135：自定义壁纸 uri（空串 = 删键恢复默认）；单一真值源 = DataStore（不回写 state）。 */
+    fun setWallpaperUri(uri: String) {
+        viewModelScope.launch { container.settings.setWallpaperUri(uri) }
+    }
+
     /**
      * W99：诊断采集开关（落盘）。**不回写 state** —— 单一真值源是 DataStore，
      * 设置页从 `container.settings.diagnosticsCapture` collect 回显（与 markdownRender 同款）。

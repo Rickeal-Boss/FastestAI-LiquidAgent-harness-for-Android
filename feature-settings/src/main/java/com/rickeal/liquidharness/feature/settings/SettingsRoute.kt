@@ -132,6 +132,10 @@ fun NavGraphBuilder.settingsGraph(
             // W126 批D：玻璃质感三预设档（单一真值源 = DataStore，与 markdownRender 同款直采）。
             glassPreset = container.settings.glassPreset.collectAsStateWithLifecycle("").value,
             onSetGlassPreset = viewModel::setGlassPreset,
+            // W135：自定义壁纸（单一真值源 = DataStore；空串 = 默认壁纸）。
+            wallpaperUri = container.settings.wallpaperUri.collectAsStateWithLifecycle("").value,
+            onPickWallpaper = viewModel::setWallpaperUri,
+            onClearWallpaper = { viewModel.setWallpaperUri("") },
         )
         // W7 切换守卫：设为当前端点的 BLOCKED 原因卡与放行确认（W129 窗口档位入口已移出设置页）。
         SwitchDialogs(state = state, viewModel = viewModel)

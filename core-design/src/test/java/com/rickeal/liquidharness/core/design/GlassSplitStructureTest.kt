@@ -66,9 +66,20 @@ class GlassSplitStructureTest {
             rowFnRegion.contains("revealTopBarGeometry("),
             "三段布局必须经 revealTopBarGeometry 纯函数（W134 汇聚几何解）",
         )
+        // W135（外审 R1 P2-2）：几何参数必须来自己测量进度 p 与宿主可见窗 —— 改 progress=0f 必红。
         assertTrue(
-            rowFnRegion.contains("convergeFade = true"),
-            "nav/actions 必须带汇聚淡出（W134：终态只剩标题小胶囊）",
+            rowFnRegion.contains("progress = p,"),
+            "几何 progress 必须由 provider 现读 p 传入（改成 0f 即融合永不发生）",
+        )
+        assertTrue(
+            rowFnRegion.contains("windowP = windowP,") &&
+                rowFnRegion.contains("val windowP = LocalDrawerRevealConvergeWindow.current"),
+            "几何须接宿主可见窗（W135：按胶囊左缘/屏宽自适应推导）",
+        )
+        assertEquals(
+            2,
+            Regex("convergeFade = true").findAll(rowFnRegion).count(),
+            "nav 与 actions 两段都必须带 convergeFade = true（W135：单点改 false 必红）",
         )
         // 标题文字渐隐钉在 GlassTopBar 组合区（RevealTopBarRow 调用点 → 函数定义之间）。
         val callSite = source.indexOf("RevealTopBarRow(")

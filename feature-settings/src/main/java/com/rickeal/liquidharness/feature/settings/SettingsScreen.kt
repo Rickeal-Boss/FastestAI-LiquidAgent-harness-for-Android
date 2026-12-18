@@ -80,6 +80,10 @@ fun SettingsScreen(
     /** W126 批D：玻璃质感三预设档（通透/均衡/浓郁）。null = 宿主不提供，不渲染外观组。 */
     glassPreset: String = "",
     onSetGlassPreset: ((String) -> Unit)? = null,
+    /** W135：自定义壁纸（单一真值源 = DataStore；空串 = 默认壁纸）。 */
+    wallpaperUri: String = "",
+    onPickWallpaper: ((String) -> Unit)? = null,
+    onClearWallpaper: (() -> Unit)? = null,
 ) {
     val tokens = LocalGlassTokens.current
     val activeName = state.endpoints.firstOrNull { it.id == state.activeId }?.name
@@ -110,20 +114,7 @@ fun SettingsScreen(
                 .padding(bottom = LocalBottomBarOverlay.current + 32.dp),
             verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
         ) {
-            GlassCard(contentPadding = PaddingValues(14.dp)) {
-                Column {
-                    GroupTitle(stringResource(R.string.settings_section_endpoints))
-                    GlassSettingRow(
-                        title = stringResource(R.string.settings_manage_endpoints),
-                        subtitle = if (activeName != null) {
-                            stringResource(R.string.settings_active_endpoint, activeName)
-                        } else {
-                            stringResource(R.string.settings_active_endpoint_none)
-                        },
-                        onClick = onManageEndpoints,
-                    )
-                }
-            }
+            EndpointsCard(activeName, onManageEndpoints)
             GlassCard(contentPadding = PaddingValues(14.dp)) {
                 Column {
                     GroupTitle(stringResource(R.string.settings_section_capabilities))
@@ -138,10 +129,14 @@ fun SettingsScreen(
                 }
             }
             // W126 批D：玻璃质感三预设档（互斥单值；写 DataStore + 进程 override 双写）。
-            if (onSetGlassPreset != null) {
+            // W135：外观组同载自定义壁纸行（选图 / 恢复默认）。
+            if (onSetGlassPreset != null || onPickWallpaper != null) {
                 AppearanceCard(
                     presetIndex = glassPresetIndex,
-                    onPick = { index -> onSetGlassPreset(GlassMaterialPreset.entries[index].name) },
+                    onPick = { index -> onSetGlassPreset?.invoke(GlassMaterialPreset.entries[index].name) },
+                    wallpaperUri = wallpaperUri,
+                    onPickWallpaper = onPickWallpaper,
+                    onClearWallpaper = onClearWallpaper,
                 )
             }
             GlassCard(contentPadding = PaddingValues(14.dp)) {
@@ -172,7 +167,30 @@ fun SettingsScreen(
                 veilOn = veilOn,
                 headerHeight = headerHeight,
                 preset = GlassPresetOverride.preset,
+                // W135（探路件需求② O1）：非滚动期冻住面纱模糊帧，滚动中照常逐帧录制。
+                frozen = !scrollState.isScrollInProgress,
                 modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
+    }
+}
+
+/**
+ * 端点分组（W135 外提守 G11：SettingsScreen 主函数 ≤120 行）。
+ */
+@Composable
+private fun EndpointsCard(activeName: String?, onManageEndpoints: () -> Unit) {
+    GlassCard(contentPadding = PaddingValues(14.dp)) {
+        Column {
+            GroupTitle(stringResource(R.string.settings_section_endpoints))
+            GlassSettingRow(
+                title = stringResource(R.string.settings_manage_endpoints),
+                subtitle = if (activeName != null) {
+                    stringResource(R.string.settings_active_endpoint, activeName)
+                } else {
+                    stringResource(R.string.settings_active_endpoint_none)
+                },
+                onClick = onManageEndpoints,
             )
         }
     }
@@ -189,6 +207,7 @@ private fun SettingsHeader(
     veilOn: Boolean,
     headerHeight: Dp,
     preset: GlassMaterialPreset,
+    frozen: Boolean,
     modifier: Modifier = Modifier,
 ) {
     ProgressiveVeil(
@@ -199,6 +218,7 @@ private fun SettingsHeader(
         tintAlpha = ProgressiveVeilDefaults.TintAlpha * preset.alphaK,
         veilHeight = headerHeight,
         enabled = veilOn,
+        frozen = frozen,
         modifier = modifier.statusBarsPadding(),
     )
     // W131 P1：标题区实底渐隐 —— 滚动内容在标题下淡出，折叠「设置」不再与残字叠印
@@ -249,11 +269,14 @@ private fun WallpaperFade(
     )
 }
 
-/** 外观分组（W126 批D）：玻璃质感三预设档。独立成函数守 G11（SettingsScreen 主函数曾到 145 行）。 */
+/** 外观分组（W126 批D）：玻璃质感三预设档 + W135 自定义壁纸行。独立成函数守 G11。 */
 @Composable
 private fun AppearanceCard(
     presetIndex: Int,
     onPick: (Int) -> Unit,
+    wallpaperUri: String,
+    onPickWallpaper: ((String) -> Unit)?,
+    onClearWallpaper: (() -> Unit)?,
 ) {
     GlassCard(contentPadding = PaddingValues(14.dp)) {
         Column {
@@ -273,6 +296,14 @@ private fun AppearanceCard(
                 selectedIndex = presetIndex,
                 onSelected = onPick,
             )
+            if (onPickWallpaper != null) {
+                WallpaperRows(
+                    wallpaperUri = wallpaperUri,
+                    onPickWallpaper = onPickWallpaper,
+                    onClearWallpaper = onClearWallpaper ?: {},
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
         }
     }
 }

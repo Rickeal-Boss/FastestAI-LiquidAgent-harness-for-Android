@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.design
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -170,25 +171,69 @@ class DrawerRevealTest {
     // ── W134：可见窗映射 + 几何解 + 收束淡出（两份外审 P1-1 / P3-3 的判据面）────
 
     /**
-     * 可见窗映射：p=0 → q=0；p 到达可见窗（0.55）即 q=1（融合完成）；之后保持 1。
-     * 变异 = 把 DRAWER_REVEAL_CONVERGE_WINDOW_P 改回 1f（退回 W133 全局线性）⇒
-     * 「可见窗终点已融合」类断言必红。
+     * W135 P2-3（外审 P2-C）：可见窗改按「胶囊左缘」推导并随屏宽自适应 —— 独立规格锚
+     * （不复用被测常量）：参考机型 1080px 屏 / 900px 抽屉 / 168px 胶囊 ⇒ (540−84)/900
+     * ≈ 0.5067。旧值 0.55 按屏幕中心推导（p=0.55 时胶囊左缘已被抽屉盖住 39px）。
+     */
+    @Test
+    fun convergeWindowDerivedFromCapsuleLeftEdgeAcrossScreens() {
+        val reference = revealConvergeWindowP(1080f, 900f, 168f)
+        assertEquals(0.5067f, reference, 1e-3f)
+        assertEquals("默认常量必须等于参考机型推导值", reference, DRAWER_REVEAL_CONVERGE_WINDOW_P, 1e-5f)
+        assertTrue("可见窗必须早于旧 0.55（整枚胶囊可见）", reference < 0.55f)
+        // 不同屏宽：窗口随屏宽自适应；各自可见窗终点处胶囊左缘 ≥ 抽屉右缘（整枚可见）。
+        for (screenW in listOf(720f, 1080f, 1440f, 1800f)) {
+            val win = revealConvergeWindowP(screenW, 900f, 168f)
+            assertEquals((screenW - 168f) / 2f / 900f, win, 1e-5f)
+            val capsuleLeftPx = (screenW - 168f) / 2f
+            assertTrue(
+                "屏幕 $screenW：胶囊左缘须 ≥ 抽屉右缘（${capsuleLeftPx} ≥ ${win * 900f}）",
+                capsuleLeftPx >= win * 900f - 0.01f,
+            )
+            // 几何终点：行宽 = 屏宽 − 2×24（顶栏左右 padding），胶囊收窄到 168 且中心对齐。
+            // 仅对顶栏自然标题宽 ≥ 融合宽的屏做几何断言（720px 屏 nav+actions+gap 已占满行宽，
+            // title 自然宽为 0 —— 属另一形态，不在本判据射程内）。
+            val rowW = (screenW - 48f).toInt()
+            val naturalTitleW = rowW - 144 - 480 - 48
+            if (naturalTitleW >= 168) {
+                val g = revealTopBarGeometry(
+                    w = rowW, navW = 144, actW = 480, gap = 24,
+                    hasNav = true, hasActions = true, mergeW = 168,
+                    progress = win, windowP = win,
+                )
+                assertEquals("屏幕 $screenW：可见窗终点标题宽 = 融合宽", 168, g.titleW)
+                assertTrue(
+                    "屏幕 $screenW：胶囊左缘（屏幕坐标）须 ≥ 抽屉右缘",
+                    24f + g.titleX >= win * 900f - 1f,
+                )
+            }
+        }
+        // 退化输入：抽屉宽 ≤ 0 ⇒ 不提前收束（返回 1f）。
+        assertEquals(1f, revealConvergeWindowP(1080f, 0f, 168f), 0f)
+    }
+
+    /**
+     * 可见窗映射：p=0 → q=0；p 到达可见窗（按胶囊左缘推导，≈0.507）即 q=1（融合完成）；
+     * 之后保持 1。显式传 window 参（不复用被测常量作 oracle）。
      */
     @Test
     fun convergeProgressCompressesIntoVisibleWindow() {
-        assertEquals("p=0 must map to q=0", 0f, revealConvergeProgress(0f), 0f)
+        val window = (1080f - 168f) / 2f / 900f
+        assertEquals("p=0 must map to q=0", 0f, revealConvergeProgress(0f, window), 0f)
         assertEquals(
             "p at the visible window must be fully converged",
-            1f, revealConvergeProgress(DRAWER_REVEAL_CONVERGE_WINDOW_P), 1e-5f,
+            1f, revealConvergeProgress(window, window), 1e-5f,
         )
-        assertEquals("beyond the window stays converged", 1f, revealConvergeProgress(1f), 1e-5f)
-        assertEquals("negative clamps to 0", 0f, revealConvergeProgress(-0.2f), 0f)
+        assertEquals("beyond the window stays converged", 1f, revealConvergeProgress(1f, window), 1e-5f)
+        assertEquals("negative clamps to 0", 0f, revealConvergeProgress(-0.2f, window), 0f)
         // 半窗 = 半程（线性压缩）。
-        assertEquals(0.5f, revealConvergeProgress(DRAWER_REVEAL_CONVERGE_WINDOW_P / 2f), 1e-5f)
+        assertEquals(0.5f, revealConvergeProgress(window / 2f, window), 1e-5f)
+        // 参口化：换一个窗口（0.3）同样在窗口处收敛到 1 ⇒ 不是写死常量。
+        assertEquals(1f, revealConvergeProgress(0.3f, 0.3f), 1e-5f)
         var prev = -1f
         var p = 0f
         while (p <= 1f) {
-            val q = revealConvergeProgress(p)
+            val q = revealConvergeProgress(p, window)
             assertTrue("must be monotone at p=$p", q >= prev)
             prev = q
             p += 0.02f
@@ -222,15 +267,16 @@ class DrawerRevealTest {
     /**
      * 几何解在**可见窗终点**完成融合：三段中心全部重合到 w/2、标题宽 = 融合宽。
      * 这是用户字面「完全融合为一个居中小胶囊」的判据面 —— W133 的实现（全局线性）
-     * 在 p=0.55 处三段中心分散 ≈288px，本断言必红。
+     * 在 p≈0.507 处三段中心分散 ≈264px，本断言必红。窗口用独立推导值（不引被测常量）。
      */
     @Test
     fun geometryMergesAtVisibleWindowEnd() {
         val w = 1032
+        val window = (1080f - 168f) / 2f / 900f
         val g = revealTopBarGeometry(
             w = w, navW = 144, actW = 480, gap = 24,
             hasNav = true, hasActions = true, mergeW = 168,
-            progress = DRAWER_REVEAL_CONVERGE_WINDOW_P,
+            progress = window, windowP = window,
         )
         assertEquals("可见窗终点标题宽 = 融合宽", 168, g.titleW)
         val cx = w / 2f
@@ -241,10 +287,10 @@ class DrawerRevealTest {
         var prevNav = Float.NEGATIVE_INFINITY
         var prevTitleW = Int.MAX_VALUE
         var p = 0f
-        while (p <= DRAWER_REVEAL_CONVERGE_WINDOW_P + 1e-4f) {
+        while (p <= window + 1e-4f) {
             val cur = revealTopBarGeometry(
                 w = w, navW = 144, actW = 480, gap = 24,
-                hasNav = true, hasActions = true, mergeW = 168, progress = p,
+                hasNav = true, hasActions = true, mergeW = 168, progress = p, windowP = window,
             )
             assertTrue("navX must be monotone at p=$p", cur.navX >= prevNav)
             assertTrue("titleW must be monotone non-increasing at p=$p", cur.titleW <= prevTitleW)
@@ -252,6 +298,54 @@ class DrawerRevealTest {
             prevTitleW = cur.titleW
             p += 0.02f
         }
+    }
+
+    /** 标题文字可见度（W135）：q=0 全显、可见窗终点全隐、起点后单调下降（行为判据）。 */
+    @Test
+    fun drawerRevealContentAlphaFadesTitleWithinVisibleWindow() {
+        val window = (1080f - 168f) / 2f / 900f
+        assertEquals("p=0 标题全显", 1f, drawerRevealContentAlpha(0f, window), 1e-5f)
+        assertEquals("可见窗终点标题全隐", 0f, drawerRevealContentAlpha(window, window), 1e-5f)
+        val fadeStartP = window * DRAWER_REVEAL_CONVERGE_FADE_START
+        assertEquals("淡出起点前保持全显", 1f, drawerRevealContentAlpha(fadeStartP, window), 1e-4f)
+        var prev = 1.1f
+        var p = 0f
+        while (p <= window + 1e-4f) {
+            val a = drawerRevealContentAlpha(p, window)
+            assertTrue("标题可见度对 p 单调不增（p=$p）", a <= prev + 1e-6f)
+            assertTrue(a in 0f..1f)
+            prev = a
+            p += 0.01f
+        }
+    }
+
+    /**
+     * 接线钉（W135，杀外审变异 m9 / 窗口不传）：标题淡出函数体必须消费纯函数
+     * drawerRevealContentAlpha；汇聚淡出必须把 windowP 传入 revealConvergeProgress；
+     * 宿主窗口从 CompositionLocal 读（不是写死常量）。
+     */
+    @Test
+    fun revealWiringPinsProgressWindowAndContentAlphaHelper() {
+        val revealSrc = listOf(
+            File("src/main/java/com/rickeal/liquidharness/core/design/DrawerReveal.kt"),
+            File("core-design/src/main/java/com/rickeal/liquidharness/core/design/DrawerReveal.kt"),
+        ).firstOrNull { it.isFile }?.readText()
+        assertNotNull("DrawerReveal.kt 源码不可达——本钉子不得静默跳过", revealSrc)
+        val src = revealSrc!!
+        val fadeFn = src.indexOf("fun Modifier.drawerRevealContentFade()")
+        assertTrue("锚点自检：drawerRevealContentFade 必须存在", fadeFn > 0)
+        assertTrue(
+            "标题淡出必须消费 drawerRevealContentAlpha（改成 alpha = 1f ⇒ 本条红）",
+            src.substring(fadeFn).contains("alpha = drawerRevealContentAlpha("),
+        )
+        assertTrue(
+            "汇聚淡出必须把 windowP 传入可见窗映射",
+            src.contains("revealConvergeFadeOut(revealConvergeProgress(raw, windowP))"),
+        )
+        assertTrue(
+            "宿主可见窗必须经 CompositionLocal 下发（而非只读常量）",
+            src.contains("LocalDrawerRevealConvergeWindow.current"),
+        )
     }
 
     /** 收束淡出：起点前恒 0、q=1 恒 1、中间线性单调（nav/actions 融合进胶囊的判据面）。 */

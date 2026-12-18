@@ -64,6 +64,12 @@ import kotlin.math.roundToInt
 /** 抽屉滑出进度下发通道（0..1；null = 宿主不提供 ⇒ [drawerReveal] 原样零成本）。 */
 val LocalDrawerRevealProgress = compositionLocalOf<(() -> Float)?> { null }
 
+/**
+ * 汇聚可见窗下发通道（全局 p 坐标，W135）：抽屉壳按实际屏宽 / 抽屉宽 / 胶囊宽推导后
+ * 下发；未提供时回落参考机型推导值 [DRAWER_REVEAL_CONVERGE_WINDOW_P]。
+ */
+val LocalDrawerRevealConvergeWindow = compositionLocalOf { DRAWER_REVEAL_CONVERGE_WINDOW_P }
+
 // ---- 参数族（真机校准起步值；改值须同步 DrawerRevealTest 断言与探路件记录） ----
 /** 完全消隐时的高斯模糊半径（dp）。 */
 const val DRAWER_REVEAL_MAX_BLUR_DP = 9f
@@ -81,25 +87,43 @@ const val DRAWER_REVEAL_MERGE_WIDTH_DP = 56f
 /**
  * 汇聚**可见窗**（W134 P1-1）：几何汇聚必须在全局 reveal p 到达该值前完成。
  *
- * 推导：抽屉宽 300dp @3x = 900px、屏宽 1080px，抽屉右缘 x = p × 900 ⇒ p≈0.6 时抽屉
- * 盖住屏幕水平中心。W133 的汇聚线性映射到 p=1 才融合，而可见窗只到 p≈0.55 —— 用户
- * 字面「完全融合为一个居中小胶囊」在真机上不可达（两份外审独立复算一致）。取 0.55
- * 留 margin：汇聚在抽屉盖住中心前收束。其他屏宽下窗口略有偏移：更宽的屏会**先**看到
- * 融合再被盖住，更窄的屏最后一段在抽屉后完成 —— 两种情况视觉均连续。
+ * W135 P2-3：改按「胶囊左缘」推导（W134 的 0.55 按屏幕中心推导，p=0.55 时融合胶囊
+ * 左缘已被抽屉盖住 39px）。抽屉右缘 x = p×drawerWidthPx；融合胶囊（宽 mergeW、
+ * 水平居中）左缘 x = (screenWidthPx − mergeW)/2 ⇒ 相遇点 = 左缘 / 抽屉宽。参考机型
+ * 1080px 屏 / 900px 抽屉 / 168px 胶囊 ⇒ ≈0.5067；窄屏窗口更早、宽屏更晚（自适应）。
+ * 宿主经 [LocalDrawerRevealConvergeWindow] 下发实测值；本常量为参考机型推导值 +
+ * 无宿主时的回落默认。
  */
-const val DRAWER_REVEAL_CONVERGE_WINDOW_P = 0.55f
+fun revealConvergeWindowP(
+    screenWidthPx: Float,
+    drawerWidthPx: Float,
+    mergeWidthPx: Float,
+): Float {
+    if (drawerWidthPx <= 0f) return 1f
+    val capsuleLeft = (screenWidthPx - mergeWidthPx) / 2f
+    return (capsuleLeft / drawerWidthPx).coerceIn(0.05f, 1f)
+}
+
+/** 参考机型（1080px 屏 / 900px 抽屉 / 168px 胶囊）可见窗 ≈0.5067（W135：_前值 0.55）。 */
+val DRAWER_REVEAL_CONVERGE_WINDOW_P: Float = revealConvergeWindowP(1080f, 900f, 168f)
 
 /** 汇聚末段淡出的起始进度（q 坐标，W134）：此前不淡出，之后线性淡出到 q=1 全隐。 */
 const val DRAWER_REVEAL_CONVERGE_FADE_START = 0.6f
 
 /**
- * 汇聚**可见窗映射**（W134 P1-1）：把全局 reveal p 压进可见窗 —— q = p / 0.55。
- * q=0 原位、p 达到可见窗即 q=1（融合完成），之后保持 1。抽成纯函数供 JVM 钉
- * （DrawerRevealTest）：变异（窗口改 1f，即退回 W133 的全局线性）⇒「可见窗终点处
- * 已融合」断言必红。
+ * 汇聚**可见窗映射**（W134 P1-1 / W135 P2-3）：把全局 reveal p 压进可见窗 ——
+ * q = p / windowP。q=0 原位、p 达到可见窗即 q=1（融合完成），之后保持 1。
  */
-fun revealConvergeProgress(reveal: Float): Float =
-    (reveal.coerceIn(0f, 1f) / DRAWER_REVEAL_CONVERGE_WINDOW_P).coerceIn(0f, 1f)
+fun revealConvergeProgress(
+    reveal: Float,
+    windowP: Float = DRAWER_REVEAL_CONVERGE_WINDOW_P,
+): Float = (reveal.coerceIn(0f, 1f) / windowP.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
+
+/** 标题文字可见度（W135）：q=0 全显、可见窗终点全隐（1 − 汇聚淡出）。 */
+fun drawerRevealContentAlpha(
+    reveal: Float,
+    windowP: Float = DRAWER_REVEAL_CONVERGE_WINDOW_P,
+): Float = 1f - revealConvergeFadeOut(revealConvergeProgress(reveal, windowP))
 
 /**
  * 汇聚末段淡出（W134）：q ≤ [DRAWER_REVEAL_CONVERGE_FADE_START] 恒 0（不淡出），
@@ -139,8 +163,9 @@ fun revealTopBarGeometry(
     hasActions: Boolean,
     mergeW: Int,
     progress: Float,
+    windowP: Float = DRAWER_REVEAL_CONVERGE_WINDOW_P,
 ): RevealTopBarGeometry {
-    val q = revealConvergeProgress(progress)
+    val q = revealConvergeProgress(progress, windowP)
     val gaps = gap * ((if (hasNav) 1 else 0) + (if (hasActions) 1 else 0))
     val naturalTitleW = (w - navW - actW - gaps).coerceAtLeast(0)
     val titleW = revealConvergeWidth(
@@ -255,6 +280,7 @@ fun Modifier.drawerReveal(
 ): Modifier {
     val provider = LocalDrawerRevealProgress.current
     if (provider == null) return this
+    val windowP = LocalDrawerRevealConvergeWindow.current
     val cache = remember { DrawerRevealBlurCache() }
     return graphicsLayer {
         val raw = provider()
@@ -274,7 +300,7 @@ fun Modifier.drawerReveal(
             renderEffect = cache.effect(style.blurPx, DRAWER_REVEAL_BLUR_STEP_DP.dp.toPx())
         }
         if (convergeFade) {
-            alpha *= 1f - revealConvergeFadeOut(revealConvergeProgress(raw))
+            alpha *= 1f - revealConvergeFadeOut(revealConvergeProgress(raw, windowP))
         }
     }
 }
@@ -288,7 +314,8 @@ fun Modifier.drawerReveal(
 fun Modifier.drawerRevealContentFade(): Modifier {
     val provider = LocalDrawerRevealProgress.current
     if (provider == null) return this
+    val windowP = LocalDrawerRevealConvergeWindow.current
     return graphicsLayer {
-        alpha = 1f - revealConvergeFadeOut(revealConvergeProgress(provider()))
+        alpha = drawerRevealContentAlpha(provider(), windowP)
     }
 }

@@ -117,14 +117,31 @@ class LiquidDrawerShellTest {
         val text = source!!
         assertTrue("起拖判据必须读按下点", text.contains("drawerDragStartsAt(down.position.x, edgeSwipePx, state.isOpen)"))
         assertFalse("旧后-slop start.x 判据不得复活", text.contains("start.x < edgeSwipePx"))
+        // W135（外审 R1 P2-B）：排除区钉到接线形态（改回 fillMaxHeight 必红，不再只查字符串存在）。
+        val normalized = text.replace(Regex("\\s+"), " ")
         assertTrue(
-            "左缘必须向系统申报手势排除（顶部 200dp 矩形；平台每边上限，全高申报会被静默钳掉）",
-            text.contains("systemGestureExclusion()") && text.contains("GESTURE_EXCLUSION_HEIGHT"),
+            "左缘排除区必须显式钉 .height(GESTURE_EXCLUSION_HEIGHT) 接线（200dp 顶部矩形）",
+            normalized.contains(".height(GESTURE_EXCLUSION_HEIGHT) .width(EDGE_SWIPE_WIDTH) .systemGestureExclusion()"),
+        )
+        assertTrue(
+            "排除区高度须 ≤ 平台每边上限 200dp（现值 ${GESTURE_EXCLUSION_HEIGHT.value}dp）",
+            GESTURE_EXCLUSION_HEIGHT.value in 1f..200f,
         )
         assertTrue("手势主体须 awaitFirstDown 拿按下点", text.contains("awaitFirstDown(requireUnconsumed = false)"))
         assertTrue(
             "起拖必须过方向锁（W134 P2-2：斜向滚动让给内容）",
             text.contains("drawerDragDirectionLocked(slopAccum, slopAccumY, touchSlop)"),
+        )
+        // W135（外审 R1 P2-4）：状态栏 scrim 的生产接线钉（删 StatusBarScrimOverlay 调用必红）。
+        assertTrue(
+            "状态栏 scrim 必须由 drawerStatusBarScrimAlpha 驱动且保留 StatusBarScrimOverlay 调用",
+            normalized.contains(
+                "StatusBarScrimOverlay( alpha = drawerStatusBarScrimAlpha(state.blurProgress), statusBarPx = statusBarPx,",
+            ),
+        )
+        assertFalse(
+            "旧线性曲线 0.5×p 不得复活（切浅色图标时仅 0.25 ⇒ 中途 2.86:1）",
+            text.contains("DRAWER_STATUS_BAR_SCRIM_ALPHA * state.blurProgress"),
         )
     }
 
@@ -214,5 +231,38 @@ class LiquidDrawerShellTest {
             "状态栏 scrim 后白图标须 ≥4.5:1（实际 ${contrast(icon, withStatusBarScrim)}）",
             contrast(icon, withStatusBarScrim) >= 4.5f,
         )
+    }
+
+    /**
+     * W135 P2-1（外审三报告共识）：图标在 isOpen（blurProgress 越过 0.5）即切浅色，
+     * 而旧曲线 0.5×p 此刻只到 0.25 ⇒ p=0.63 实测 2.86:1。修复 = scrim 曲线与切换点
+     * 对齐：p∈[0,0.5] 四次方爬到满值、之后保持。判据覆盖中途进度（0.5/0.63/0.7/0.85）
+     * ＋切浅色前的暗图标期；负控 = 旧曲线在 p=0.63 仅 ≈2.86 < 3（证明修复必要）。
+     */
+    @Test
+    fun statusBarScrimMidProgressKeepsWhiteIconContrastAfterIconSwitch() {
+        val wallpaper = Color(247f / 255f, 243f / 255f, 232f / 255f)
+        val icon = Color(244f / 255f, 244f / 255f, 243f / 255f)
+        // 曲线端点：p=0 → 0，p=0.5（图标切换点）→ 满值 0.5，之后保持。
+        assertEquals(0f, drawerStatusBarScrimAlpha(0f), 0f)
+        assertEquals(DRAWER_STATUS_BAR_SCRIM_ALPHA, drawerStatusBarScrimAlpha(0.5f), 1e-5f)
+        assertEquals(DRAWER_STATUS_BAR_SCRIM_ALPHA, drawerStatusBarScrimAlpha(1f), 1e-5f)
+        assertEquals("scrim 爬满点必须与图标切换点对齐", 0.5f, DRAWER_STATUS_BAR_SCRIM_RAMP_END_P, 0f)
+        // 切浅色后（p ≥ 0.5）中途各点白图标对比 ≥4.5:1（旧曲线在 0.63 只有 2.86:1）。
+        for (p in listOf(0.5f, 0.63f, 0.7f, 0.85f, 1f)) {
+            val base = overBlack(overBlack(wallpaper, 0.24f * p), drawerStatusBarScrimAlpha(p))
+            val ratio = contrast(icon, base)
+            assertTrue("p=$p 白图标对比须 ≥4.5:1（实际 $ratio）", ratio >= 4.5f)
+        }
+        // 切浅色前（深色图标期）：scrim 尚未压低背景 —— p ≤ 0.48 暗图标对比仍 ≥4.5:1。
+        for (p in listOf(0f, 0.2f, 0.4f, 0.45f, 0.48f)) {
+            val base = overBlack(overBlack(wallpaper, 0.24f * p), drawerStatusBarScrimAlpha(p))
+            assertTrue("p=$p 深色图标对比须 ≥4.5:1（实际 ${contrast(Color.Black, base)}）", contrast(Color.Black, base) >= 4.5f)
+        }
+        // 负控：旧曲线 0.5×p 在 p=0.63 的判据模型复算 ≈3.01:1（真机 converge_mid2 像素实测
+        // 2.86:1，底色取样微差），仍低于 4.5 阈值 —— 证明修复必要、判据有判别力。
+        val oldBase = overBlack(overBlack(wallpaper, 0.24f * 0.63f), 0.5f * 0.63f)
+        assertEquals("旧曲线负控 ≈3.01:1（模型复算）", 3.01f, contrast(icon, oldBase), 0.06f)
+        assertTrue("旧曲线必低于 4.5 阈值", contrast(icon, oldBase) < 4.5f)
     }
 }

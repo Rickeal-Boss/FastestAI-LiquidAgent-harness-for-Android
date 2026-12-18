@@ -1,8 +1,10 @@
 package com.rickeal.liquidharness.core.design
 
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -140,5 +142,61 @@ class OverlayBlurMathTest {
         // fadeTop ≥ bandBottom（条带比渐隐区还矮的极端配置）：不能除零成 NaN。
         assertEquals(0f, bandFadeAlpha(100f, 304f, 304f), 0f)
         assertEquals(0f, bandFadeAlpha(100f, 320f, 304f), 0f)
+    }
+
+    // ── W135：条带渐隐生产接线 + 色标纯函数（P2-2）────────────────────────────
+
+    @Test
+    fun `条带渐隐色标由纯函数生成且退化安全`() {
+        // 生产常量 TOP_BAR_BAND_FADE_DP（12dp @3x = 36px）与判据同源。
+        assertTrue(TOP_BAR_BAND_FADE_DP > 0f, "渐隐区高度必须为正；改 0 即退回 W133 硬切")
+        val band = 900f
+        val fadeTop = band - TOP_BAR_BAND_FADE_DP * 3f
+        val stops = bandFadeStops(fadeTop, band)
+        assertEquals(3, stops.size)
+        assertEquals(0f, stops[0], 0f)
+        assertEquals(1f, stops[2], 0f)
+        assertEquals(fadeTop / band, stops[1], 1e-4f)
+        // 色阶与 bandFadeAlpha 同源：顶 1、渐隐区顶 1、底缘 0（生产直接消费这三值）。
+        assertEquals(1f, bandFadeAlpha(0f, fadeTop, band), 1e-5f)
+        assertEquals(1f, bandFadeAlpha(fadeTop, fadeTop, band), 1e-5f)
+        assertEquals(0f, bandFadeAlpha(band, fadeTop, band), 1e-5f)
+        // 退化（渐隐区 ≥ 条带 / 条带高 ≤ 0）：三段色标仍非降序、色阶全 0（全让位给缩略图）。
+        for (degenerate in listOf(
+            bandFadeStops(band, band),
+            bandFadeStops(band + 10f, band),
+            bandFadeStops(0f, 0f),
+        )) {
+            assertEquals(3, degenerate.size)
+            assertTrue(degenerate[0] <= degenerate[1] && degenerate[1] <= degenerate[2])
+            assertEquals(0f, degenerate.first(), 0f)
+            assertEquals(1f, degenerate.last(), 0f)
+        }
+        assertEquals(0f, bandFadeAlpha(0f, band, band), 0f)
+    }
+
+    @Test
+    fun `条带渐隐生产实现消费同源纯函数且保留DstIn离屏合成`() {
+        // 源码形态钉（W135 P2-2 / 外审变异 m2·m13）：改渐变末色、退回裸 clipRect 硬切、
+        // 删调用点 —— 任一都必须让本条变红。区间钉在 repaintTopBarBand 函数体内。
+        val source = listOf(
+            File("src/main/java/com/rickeal/liquidharness/core/design/OverlayBackdropBlur.kt"),
+            File("core-design/src/main/java/com/rickeal/liquidharness/core/design/OverlayBackdropBlur.kt"),
+        ).firstOrNull { it.isFile }?.readText()
+        assertNotNull(source, "OverlayBackdropBlur.kt 源码不可达——本钉子不得静默跳过")
+        val fn = source!!.indexOf("private fun ContentDrawScope.repaintTopBarBand(")
+        assertTrue(fn > 0, "锚点自检：repaintTopBarBand 必须存在")
+        val end = source.indexOf("\n}", fn).let { if (it > fn) it else source.length }
+        val region = source.substring(fn, end)
+        assertTrue(region.contains("bandFadeAlpha("), "repaintTopBarBand 必须消费 bandFadeAlpha")
+        assertTrue(region.contains("bandFadeStops("), "repaintTopBarBand 必须消费 bandFadeStops")
+        assertTrue(
+            region.contains("Color.Black.copy(alpha = bandFadeAlpha("),
+            "渐隐色阶必须由 bandFadeAlpha 生成（退回全黑常量 ⇒ 硬切）",
+        )
+        assertTrue(region.contains("saveLayer("), "条带重绘必须走 saveLayer 离屏合成")
+        assertTrue(region.contains("BlendMode.DstIn"), "渐隐必须走 DstIn 遮罩")
+        val call = source.indexOf("repaintTopBarBand(topBarBandPx, fadePx)")
+        assertTrue(call > 0 && call != fn, "drawWithContent 覆盖分支必须调用 repaintTopBarBand(topBarBandPx, fadePx)")
     }
 }
