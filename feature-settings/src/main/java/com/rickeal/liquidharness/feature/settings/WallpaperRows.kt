@@ -43,6 +43,18 @@ internal fun WallpaperRows(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    // W137（三席复审 U4）：持久授权按系统上限累积（API≤29 128 个 / 30+ 512 个），只取不还
+    // 会在耗尽后 take 抛 SecurityException 被 runCatching 吞掉 ⇒ 重启后静默失效且无法自愈。
+    // 换图 / 恢复默认前先释放旧 uri 的持久授权（容忍已失效）。
+    fun releaseOldGrant() {
+        if (wallpaperUri.isBlank()) return
+        runCatching {
+            context.contentResolver.releasePersistableUriPermission(
+                android.net.Uri.parse(wallpaperUri),
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
+    }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         // 持久读权限（重启后仍可读）。ⓒ 如实：个别 provider 不支持持久授权时 runCatching
@@ -51,6 +63,7 @@ internal fun WallpaperRows(
         runCatching {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        releaseOldGrant()
         onPickWallpaper(uri.toString())
     }
     val hasWallpaper = wallpaperUri.isNotBlank()
@@ -71,7 +84,7 @@ internal fun WallpaperRows(
             GlassSettingRow(
                 title = stringResource(R.string.settings_wallpaper_reset),
                 modifier = Modifier.padding(top = 8.dp),
-                onClick = onClearWallpaper,
+                onClick = { releaseOldGrant(); onClearWallpaper() },
             )
         }
     }

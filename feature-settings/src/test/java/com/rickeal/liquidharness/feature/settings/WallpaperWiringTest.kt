@@ -38,15 +38,20 @@ class WallpaperWiringTest {
         assertTrue(source.contains("LocalWallpaperImage provides wallpaper"), "根组合必须 provide LocalWallpaperImage")
         assertTrue(source.contains("WallpaperDecoder.decode("), "壁纸必须经 WallpaperDecoder 降采样解码")
         assertTrue(source.contains("container.settings.wallpaperUri"), "壁纸 uri 单一真值源 = DataStore")
-        // W136 P2-2：解码窗口期必须置位（读取中 / 失败分流的依据）。
+        // W136 P2-2：解码窗口期必须区分「读取中 / 失败」；W137（三席复审 U3/Q2）：
+        // decoding 改组合期派生态 —— 命令式置位在 uri 写盘帧与冷启动首帧各有一帧
+        // 「失败」误报（hasWallpaper=true, decoding=false, applied=false 命中 failed）。
         assertTrue(
-            source.contains("LocalWallpaperDecoding provides wallpaperDecoding"),
+            source.contains("LocalWallpaperDecoding provides decoding"),
             "根组合必须 provide LocalWallpaperDecoding（否则读取中误报失败）",
         )
         assertTrue(
-            source.contains("wallpaperDecoding = wallpaperUri.isNotBlank()") &&
-                source.contains("wallpaperDecoding = false"),
-            "解码窗口前后必须各置一次 decoding 标记",
+            source.contains("val decoding = wallpaperUri.isNotBlank() && decodedUri != wallpaperUri"),
+            "decoding 必须为组合期派生态（decodedUri 落后于 uri 即读取中，无帧隙）",
+        )
+        assertFalse(
+            source.contains("wallpaperDecoding"),
+            "不得回退命令式 wallpaperDecoding 置位（W137 派生形态已消一帧闪现）",
         )
     }
 
@@ -84,6 +89,12 @@ class WallpaperWiringTest {
         assertTrue(
             rows.contains("wallpaperSubtitleRes("),
             "副标题必须走四态纯函数（W136 P2-2：读取中 ≠ 失败）",
+        )
+        // W137（三席复审 U4）：换图 / 恢复默认必须释放旧持久授权（系统 128/512 上限，
+        // 只取不还 → 耗尽后重启静默失效且无法自愈）。
+        assertTrue(
+            rows.contains("releasePersistableUriPermission("),
+            "旧 uri 持久授权必须释放（防授权累积耗尽）",
         )
     }
 

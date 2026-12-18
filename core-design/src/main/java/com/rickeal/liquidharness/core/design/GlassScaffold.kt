@@ -203,7 +203,8 @@ fun GlassScaffold(
  * 画照片本身 + 一层主题感知的**护读 scrim**（W136 P2-1，五份外审共识：照片壁纸可由
  * 用户任选后，「文字可读性交给照片本身」不再成立 —— 极端测试图上空态文字 1.72:1、
  * 卡片文字 3.07~4.11:1）。scrim 取 [wallpaperSolid] 同源色，顶/底重、中间轻：
- * 数值见 [wallpaperScrimAlphas]（WCAG 模型判据见 WallpaperScrimContrastTest）。
+ * 数值见 [wallpaperScrimEdgeAlpha] / [wallpaperScrimCenterAlpha]
+ * （WCAG 模型判据见 WallpaperScrimContrastTest，含纯黑/纯白极端档）。
  * 照片层依旧在 `layerBackdrop` 录制范围内，玻璃节点的模糊/折射照常取到它。
  *
  * drawImage 是 [androidx.compose.ui.graphics.drawscope.DrawScope] 的**成员函数**，
@@ -216,11 +217,20 @@ fun GlassScaffold(
  * [solidColor] 独立成参数（默认按深浅色取米白 / 深底），预览或特殊容器可覆盖。
  */
 
-/** 照片态护读 scrim：顶/底峰值 alpha（深浅色分档，WCAG 模型判据钉值）。 */
-internal fun wallpaperScrimEdgeAlpha(isDark: Boolean): Float = if (isDark) 0.62f else 0.50f
+/**
+ * 照片态护读 scrim：顶/底峰值 alpha（深浅色分档，WCAG 模型判据钉值）。
+ * W137（三席复审 C1）：档位按**纯黑/纯白极端底**复校 —— 浅色 0.52 对纯黑底 ink
+ * 4.66:1（0.50 仅 4.33）；深色 0.62 对纯白底白字 4.89:1。
+ */
+internal fun wallpaperScrimEdgeAlpha(isDark: Boolean): Float = if (isDark) 0.62f else 0.52f
 
-/** 照片态护读 scrim：中间谷值 alpha（保证主文本 ≥4.5:1 的最低档）。 */
-internal fun wallpaperScrimCenterAlpha(isDark: Boolean): Float = if (isDark) 0.55f else 0.36f
+/**
+ * 照片态护读 scrim：中间谷值 alpha（容器路径主文本 ≥4.5:1 的最低档）。
+ * W137：浅色 0.40 对纯黑底**卡片路径**（scrim→tint0.22）4.75:1（0.36 仅 4.34）；
+ * 深色 0.60 对纯白底白字 4.59:1（0.55 仅 3.85）。四色族内余量同步加厚
+ * （浅色最劣蓝条 4.60→5.07）。裸压 scrim 的文本经全量盘点不存在（ⓒ 见判据 KDoc）。
+ */
+internal fun wallpaperScrimCenterAlpha(isDark: Boolean): Float = if (isDark) 0.60f else 0.40f
 
 @Composable
 fun GlassWallpaper(
@@ -234,6 +244,19 @@ fun GlassWallpaper(
     Box(
         modifier = modifier
             .drawWithCache {
+                // W137（三席复审 U1）：scrim Brush 在 cache 阶段构建一次 —— 放在
+                // onDrawBehind 内会每帧分配 ~8-10 个对象（照片态全屏每帧都画，
+                // 60fps 下 ≈500 对象/秒稳态 GC 压力）。isDark/solidColor 是组合期
+                // 捕获值，主题切换 → 重组 → modifier 新实例 → cache 重建，正确性不变。
+                val scrim = if (backgroundImage != null) {
+                    Brush.verticalGradient(
+                        0f to solidColor.copy(alpha = wallpaperScrimEdgeAlpha(isDark)),
+                        0.5f to solidColor.copy(alpha = wallpaperScrimCenterAlpha(isDark)),
+                        1f to solidColor.copy(alpha = wallpaperScrimEdgeAlpha(isDark)),
+                    )
+                } else {
+                    null
+                }
                 onDrawBehind {
                     if (backgroundImage != null) {
                         // 照片层直接铺满画布（dstSize 显式拉伸 —— 不裁剪，与旧行为
@@ -246,13 +269,7 @@ fun GlassWallpaper(
                         )
                         // W136 P2-1 护读 scrim：与照片无关的中性渐变（顶/底重、中间轻），
                         // 单源取 wallpaperSolid —— 深色主题压暗、浅色主题提亮。
-                        drawRect(
-                            Brush.verticalGradient(
-                                0f to solidColor.copy(alpha = wallpaperScrimEdgeAlpha(isDark)),
-                                0.5f to solidColor.copy(alpha = wallpaperScrimCenterAlpha(isDark)),
-                                1f to solidColor.copy(alpha = wallpaperScrimEdgeAlpha(isDark)),
-                            ),
-                        )
+                        drawRect(scrim!!)
                     } else {
                         drawRect(solidColor)
                     }

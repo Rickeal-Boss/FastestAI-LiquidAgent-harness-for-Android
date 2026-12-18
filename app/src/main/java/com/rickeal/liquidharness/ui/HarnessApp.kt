@@ -22,30 +22,31 @@ import com.rickeal.liquidharness.core.design.LocalWallpaperImage
 import com.rickeal.liquidharness.core.design.OverlayBlurState
 import kotlin.math.max
 
-/** 应用导航壳：主题内下发覆盖层模糊登记表（抽屉/对话框共用，draw 期读配色）。W135：
- * DataStore uri → [WallpaperDecoder] 解码 → [LocalWallpaperImage]（空 uri/失败 = null，
- * fail-soft 回落默认）。W136 P2-2：解码窗口期置 [LocalWallpaperDecoding] = true ——
- * 消费方据此区分「读取中 / 失败」，不再把未就绪误报成失败。 */
+/** 应用导航壳：主题内下发覆盖层模糊登记表（抽屉/对话框共用，draw 期读配色）。
+ * 壁纸：DataStore uri → [WallpaperDecoder] 解码 → [LocalWallpaperImage]（空 uri/失败 =
+ * null，fail-soft 回落默认）。W137：「解码中」= 派生态 `decodedUri != wallpaperUri` ——
+ * 命令式置位在 uri 写盘帧与冷启动首帧各有一帧「失败」误报（三席复审 U3/Q2），派生归零。 */
 @Composable
 fun HarnessApp(container: AppContainer) {
     val overlayBlurState = remember { OverlayBlurState() }
     val wallpaperUri by container.settings.wallpaperUri.collectAsStateWithLifecycle("")
     var wallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
-    var wallpaperDecoding by remember { mutableStateOf(false) }
+    var decodedUri by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val density = LocalDensity.current
     val cfg = LocalConfiguration.current
     val maxEdgePx = with(density) { max(cfg.screenWidthDp, cfg.screenHeightDp).dp.toPx() }.toInt()
+    // decoding 在组合期派生（无帧隙）；解码失败也记 decodedUri ⇒ failed 态只报一次。
+    val decoding = wallpaperUri.isNotBlank() && decodedUri != wallpaperUri
     LaunchedEffect(wallpaperUri, maxEdgePx) {
-        wallpaperDecoding = wallpaperUri.isNotBlank()
         wallpaper = if (wallpaperUri.isBlank()) null
         else WallpaperDecoder.decode(context, wallpaperUri, maxEdgePx)?.asImageBitmap()
-        wallpaperDecoding = false
+        decodedUri = wallpaperUri.ifBlank { "" }
     }
     CompositionLocalProvider(
         LocalOverlayBlurState provides overlayBlurState,
         LocalWallpaperImage provides wallpaper,
-        LocalWallpaperDecoding provides wallpaperDecoding,
+        LocalWallpaperDecoding provides decoding,
     ) {
         AppScaffold(container)
     }

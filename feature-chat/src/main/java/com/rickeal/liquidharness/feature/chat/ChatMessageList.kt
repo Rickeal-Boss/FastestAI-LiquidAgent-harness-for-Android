@@ -34,6 +34,8 @@ import com.rickeal.liquidharness.core.design.GlassEmptyStateAction
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.design.WindowHeightClass
+import com.rickeal.liquidharness.core.design.rememberWindowSizeClass
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.chat.ChatBubble
 import com.rickeal.liquidharness.core.chat.ChatUiState
@@ -45,9 +47,8 @@ import com.rickeal.liquidharness.core.chat.ToolTrace
 private const val SCROLL_TO_TAIL_SLACK = 1_000_000
 
 /**
- * 消息列表：空态 → 已定稿气泡 →（流式）工具轨迹 + 在途气泡（[StreamingState] 现场拼出）。
- * 手动压缩区（W6）：[compression] 非空时顶部插入分隔卡、被压缩区段默认收起（纯 UI 状态）。
- * 滚动跟随：仅贴底时跟随（例外：最新一条是自己发的）；贴底判定用 derivedStateOf。
+ * 消息列表：空态 → 已定稿气泡 →（流式）工具轨迹 + 在途气泡。手动压缩区（W6）：
+ * [compression] 非空时顶部插分隔卡、默认收起。滚动跟随：仅贴底时跟随（derivedStateOf 判定）。
  */
 @Composable
 fun ChatMessageList(
@@ -72,8 +73,7 @@ fun ChatMessageList(
             lastVisible == null || lastVisible.index >= info.totalItemsCount - 2
         }
     }
-    // 思考块的展开态是纯 UI 状态（不进 ChatUiState）：它不影响任何业务判定，
-    // 放进状态机只会让归约器多一个与事件无关的字段。
+    // 思考块展开态是纯 UI 状态（不进 ChatUiState）：不影响业务判定，进状态机徒增字段。
     val expandedThinking = remember { mutableStateMapOf<String, Boolean>() }
     // 压缩区默认收起；压缩状态一变（新的压缩 / 撤销）就回到默认态。
     var compressedExpanded by remember(compression) { mutableStateOf(false) }
@@ -107,8 +107,7 @@ fun ChatMessageList(
         }
     }
 
-    // 流式跟随用 scrollToItem（瞬时）而不是动画：flush 是 120ms 一次，
-    // 动画还没跑完下一次就来了，会堆成一串互相取消的滚动动画。
+    // 流式跟随用 scrollToItem（瞬时）：flush 120ms 一次，动画会互相取消堆成一串。
     LaunchedEffect(isStreaming, streamingLength) {
         if (!isStreaming) return@LaunchedEffect
         if (!atBottom) return@LaunchedEffect
@@ -126,12 +125,15 @@ fun ChatMessageList(
     ) {
         if (bubbles.isEmpty() && !isStreaming) {
             item(key = "empty") {
-                // fillParentMaxHeight 只能在 LazyItemScope 里解析 —— 所以在 item 作用域内
-                // 拼好 modifier 再下传，不要搬进 EmptyChat 内部。
+                // fillParentMaxHeight 只能在 LazyItemScope 里解析 —— 在 item 作用域内
+                // 拼好 modifier 再下传。W137（三席复审 U2）：横屏（高 COMPACT，视口
+                // ≈216dp）0.7 档仅 ≈151dp 容不下空态内容 ⇒ 按钮被裁 —— 横屏改满高 1f。
+                val compactHeight = rememberWindowSizeClass().height == WindowHeightClass.COMPACT
                 EmptyChat(
                     hasEndpoint = hasEndpoint,
                     onOpenSettings = onOpenSettings,
-                    modifier = Modifier.fillParentMaxHeight(0.7f),
+                    compactHeight = compactHeight,
+                    modifier = Modifier.fillParentMaxHeight(if (compactHeight) 1f else 0.7f),
                 )
             }
         }
@@ -169,9 +171,8 @@ fun ChatMessageList(
 }
 
 /**
- * 手动压缩分隔卡：`已压缩 N 条` + 展开/收起 + 撤销。
- * 用 `GlassCard(THIN)` 而不是气泡：它不是对话内容，是**元信息**（一段历史被移出了请求体），
- * 视觉上必须更轻，否则用户会以为模型说了这句话。
+ * 手动压缩分隔卡：`已压缩 N 条` + 展开/收起 + 撤销。用 `GlassCard(THIN)` 而非气泡：
+ * 它是**元信息**（一段历史被移出请求体），视觉必须更轻，否则用户以为模型说了这句话。
  */
 @Composable
 private fun CompressedDivider(
@@ -256,13 +257,14 @@ private fun StreamingTurn(streaming: StreamingState, toolTraces: List<ToolTrace>
 }
 
 /**
- * 空态。高度取视口 0.7（竖屏约 470dp 居中舒服；横屏靠 `GlassEmptyState` 自身 padding 收敛，
- * 不做旧仓「按窗口高度分档」的三档特判 —— 那是为悬浮页签挤占视口写的，本仓没有页签）。
+ * 空态。高度取视口 0.7（竖屏约 470dp 居中舒服）；横屏 COMPACT 由调用点改满高
+ * 并把 [GlassEmptyState] 收到 16dp 档（W137，契约兑现：组件 KDoc 声明的横屏档）。
  */
 @Composable
 private fun EmptyChat(
     hasEndpoint: Boolean,
     onOpenSettings: () -> Unit,
+    compactHeight: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -276,6 +278,7 @@ private fun EmptyChat(
             subtitle = stringResource(
                 if (hasEndpoint) R.string.chat_start_body else R.string.chat_empty_body,
             ),
+            verticalPadding = if (compactHeight) 16.dp else 40.dp,
             actions = if (hasEndpoint) {
                 emptyList()
             } else {

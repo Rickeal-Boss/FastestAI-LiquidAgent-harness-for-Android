@@ -79,6 +79,13 @@ data class GlassEmptyStateAction(
     val onClick: () -> Unit,
 )
 
+/** 照片态空态护读带 alpha（浅色）。W137（三席复审 Q1）提为 const：实现与
+ * WallpaperScrimContrastTest 同源消费，堵「判据硬编码同值、实现漂移不红」的缝隙。 */
+internal const val GLASS_EMPTY_STATE_PLATE_ALPHA_LIGHT = 0.78f
+
+/** 照片态空态护读带 alpha（深色）。 */
+internal const val GLASS_EMPTY_STATE_PLATE_ALPHA_DARK = 0.88f
+
 @Composable
 fun GlassEmptyState(
     title: String,
@@ -106,10 +113,10 @@ fun GlassEmptyState(
 ) {
     val colors = LocalGlassColors.current
     // W136 P2-1：照片壁纸下空态文字直接压图（极端测试图 1.72~2.81:1）⇒ 加一条与照片
-    // 无关的实底护读带（wallpaperSolid 单源，深浅色分档：浅 0.78 / 深 0.88 —— 深Theme
-    // 白字在亮色照片区需要更厚的底，WCAG 模型见 WallpaperScrimContrastTest）。
+    // 无关的实底护读带（wallpaperSolid 单源，深浅色分档 —— 深色主题白字在亮色照片区
+    // 需要更厚的底；alpha 常量与 WallpaperScrimContrastTest 同源，WCAG 模型见该判据）。
     val photoWallpaper = LocalWallpaperImage.current != null
-    val plateAlpha = if (colors.isDark) 0.88f else 0.78f
+    val plateAlpha = if (colors.isDark) GLASS_EMPTY_STATE_PLATE_ALPHA_DARK else GLASS_EMPTY_STATE_PLATE_ALPHA_LIGHT
     Column(
         modifier = modifier
             .fillMaxWidth()
