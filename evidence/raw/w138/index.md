@@ -8,14 +8,14 @@
 
 base = 9a33134afc700c1a23181481982d1f87f4067a34
 
-code_tree = pending
+code_tree = f84bdef3a2b2e8fddc920e6906c14b46e42994cb
 
 final_evidence_tree = pending
 
 prev_final_evidence_tree = 9a33134afc700c1a23181481982d1f87f4067a34
 
 - **prev_final_evidence_tree** 说明：`9a33134` = W137 收尾批（W137 波次最后提交 = 本波 BASE，⑯-c 幂等）；W137 绿 Build 代码提交 `792c091`（重跑 attempt 2）五 job 全 success 见 w105 §五。
-- **CI 实况**：本波主批双 run 与收尾批 run 见 w105 §五；spec-w138 资产主批前上传。
+- **CI 实况**：主批 `92889b3` 双 run 红（Build `50448449901`：paper-timeline 纸头缺失 + selftest-paper 抬头 + index-anchors 承接链；Secret `50448449849` success）；修复批1 `8a7d5d1` 双 run 红（Build `50449186525`：paper-binding g6 commit 行提前 + paper-timeline g10/verify；Secret `50449186597` success）；修复批2 `6c9e7ba` 双 run 红（Build `50449496760`：UNREGISTERED_RUN 修复批1 双 run；Secret `50449496821` success）；修复批3 `31b0ca9` 纯 docs（Secret `50449972111` success，Build 按 paths-ignore 跳过）；修复批4 `f84bdef` **双 run 全绿（Build `50450621096` 五 job success = 本波唯一绿 Build 代码提交 / Secret `50450621093` success）**；spec-w138 资产主批前上传 + 收尾批替换（code_tree 回填版）。
 - **承接链**：本波 `prev_final_evidence_tree` = `9a33134`（W137 收尾批，40hex，w105 §五 W137 收尾批行命中）。
 
 ## ② 证据件清单
