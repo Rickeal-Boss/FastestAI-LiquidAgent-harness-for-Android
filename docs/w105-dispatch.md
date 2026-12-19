@@ -248,6 +248,9 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `50420738543` | Secret scan | `5c5ad5ac18f6e30acc8cdc81d7e5f8f701c2a47d` | W137 修复批3 tip（success；`created` 2026-12-19T00:48:11Z，公开 API 实取 completed/success/push） |
 | `50422057200` | Build | `199c87d618fd156950b2c513c6fe02cb73f89ed9` | W137 修复批4 tip（**Build 红如实登记**：修复批3/4 双 run 未登记（UNREGISTERED_RUN）；修复批5 补登） |
 | `50422057355` | Secret scan | `199c87d618fd156950b2c513c6fe02cb73f89ed9` | W137 修复批4 tip（success；`created` 2026-12-19T00:59:32Z，公开 API 实取 completed/success/push） |
+| `50423454891` | Build | `792c0910021153a723ad476aa529deef7d70038c` | W137 修复批5 tip（首跑红：spec-truth asset prev 过期；**重跑（attempt 2）success——五 job 全 success：Unit tests / Lint / Arch guard / Assemble Debug / Secret scan**；本提交 = W137 唯一绿 Build 代码提交，收尾批 code_tree 回填对象） |
+| `50423454933` | Secret scan | `792c0910021153a723ad476aa529deef7d70038c` | W137 修复批5 tip（success；`created` 2026-12-19T01:11:06Z，公开 API 实取 completed/success/push） |
+| `50425393693` | Secret scan | `60be51c` | W137 修复批6 tip（纯 docs 不触发 Build；Secret scan success；`created` 2026-12-19T01:28:06Z，公开 API 实取 completed/success/push） |
 | `50414587156` | Build | `2a4214afa7caed2f8676e19d13d18b79c762dd18` | W137 主批 tip（**Build 红如实登记**：① index-anchors FAULT —— 四机器字段未用行首裸形态（只改了 code_tree）；② paper-timeline FAULT —— g1~g10/verify 纸头 at 写到未来（00:05~01:10Z > 提交上界 23:59Z）；③ Unit tests exit 2 = verify 链 fail-closed 连锁。修复批同波订正后重跑） |
 | `50414587000` | Secret scan | `2a4214afa7caed2f8676e19d13d18b79c762dd18` | W137 主批 tip（**Secret scan 红如实登记**：g5_device_w137.txt 标题含设备序列号（隐私铁律：序列号不入仓，值此处不录）⇒ RED sensitive leak hit；gitleaks 本身 no leaks found。修复批删序列号后重跑） |
 
