@@ -50,4 +50,4 @@
 
 ## 六、CI 实况
 
-主批 **（见交接 §七 / w105 §五）**；spec-w139 资产**主批前**上传；全部 run 如实登记 w105 §五。
+主批 `8129141` 双 run 均 success（Build `50489644014` 五 job 全 success / Secret `50489644008` success；首推即绿 = 唯一绿 Build 代码提交 / code_tree）；spec-w139 资产**主批前**上传（release 489084818 / asset 905969922）；收尾批回填 code_tree + 同波登记主批双 run（w105 §五），全部 run 如实登记；收尾批自身 run 由下一波首笔承接。

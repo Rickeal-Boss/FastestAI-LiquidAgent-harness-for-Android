@@ -8,7 +8,7 @@
 
 base = b8a0d5054894ce3b7dd92bfb85b226f8e4f18f40
 
-code_tree = pending
+code_tree = 8129141c6effb34c52bbc8c303895d7ddf13a059
 
 final_evidence_tree = pending
 
@@ -16,7 +16,7 @@ prev_final_evidence_tree = b8a0d5054894ce3b7dd92bfb85b226f8e4f18f40
 
 - **prev_final_evidence_tree** 说明：`b8a0d50` = W138 最终收尾批（W138 波次最后提交 = 本波 BASE，⑯-c 幂等）；W138 最终收尾批仅 Secret scan run `50479918137`（success；纯 docs 不触发 Build，公开 API 实取），已由本波首笔补登 w105 §五。
 - **修复面**：五份外审报告 P2×4 全修 + P3 择修；10 个 main 文件（+90/−17，净 +73），终态 **47680/49999（余 2319）**；新增 ⓓ×1（照片态卡片路径弱文本，待字面裁决），零销账。
-- **CI 实况**：（主批推送后补记；全部 run 如实登记 w105 §五）。
+- **CI 实况**：主批 `8129141` 双 run 均 success（Build `50489644014` 五 job 全 success——主批即唯一绿 Build 代码提交 = code_tree / Secret `50489644008` success；首推即绿）；spec-w139 资产主批前上传（release 489084818 / asset 905969922，code_tree 主批 sha 版）；收尾批回填 code_tree 并登记主批双 run（w105 §五）；本波收尾批自身 run 由下一波首笔承接。
 - **承接链**：本波 `prev_final_evidence_tree` = `b8a0d50`（W138 最终收尾批，40hex，w105 §五 补登行命中）。
 
 ## ② 证据件清单
