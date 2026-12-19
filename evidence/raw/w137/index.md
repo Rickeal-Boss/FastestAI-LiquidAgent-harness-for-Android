@@ -12,7 +12,7 @@ code_tree = pending
 
 final_evidence_tree = pending
 
-prev_final_evidence_tree = 5c3c857
+prev_final_evidence_tree = 5c3c857919d9944e24bf50e54368983785f5a44b
 
 - **prev_final_evidence_tree** 说明：`5c3c857` = W136 修复批3（五 job 全 success，W136 最终证据树）。
 - **CI 实况**：主批 `2a4214a` 双 run 红（Build `50414587156`：index-anchors 四字段形态 + paper-timeline at 未来；Secret `50414587000`：g5 设备序列号）—— 修复批订正后重跑；W136 修复批3 双 run（`50387470784` / `50387470797`，五 job 全 success）本波首笔补登 w105 §五；spec-w137 资产主批前上传。
