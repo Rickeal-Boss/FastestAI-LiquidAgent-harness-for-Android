@@ -1,7 +1,7 @@
 # g10 — Python 单测（W138；scripts/tests）
 wave = w138
 head = 9a33134afc700c1a23181481982d1f87f4067a34
-at = 2026-12-19T03:48Z
+at = 2026-12-19T04:09Z
 dirty = yes（工作树 = W138 终态未提交改动）
 ---
 wave = w138

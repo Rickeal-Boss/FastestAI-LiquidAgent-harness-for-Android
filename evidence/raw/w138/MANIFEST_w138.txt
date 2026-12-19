@@ -2,13 +2,13 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-013b55ae16569e4c6c8e06d0c9136eb1eaf107bc1a571fa4c04643df0a571bb3  7776  evidence/raw/w138/g10_python_tests_w138.txt
+f4a849f961c939edd15560916220bdd97183dc6fc0602205a4fe2b4a267cc202  7776  evidence/raw/w138/g10_python_tests_w138.txt
 d01657dcc0efd365b5d2a531ec58078156a6d050a2062faff906687e073ffdb1  4981  evidence/raw/w138/g1_archguard_w138.txt
 0c41e4ab52bf31366b0dab70723ffe6965e0734fc362398f89c19bc43125b893  702  evidence/raw/w138/g2_w55_w138.txt
 0644dce0469afe5866af72ecea50ac2d780c39a2dc1f6c8e0adb9b17beb0b423  33715  evidence/raw/w138/g3_fulltest_w138.txt
 2993338f723b9a245d118608a7be0bb57a19c5fb5504842b1f7833c417a8f881  29926  evidence/raw/w138/g4_build_w138.txt
 7b24d3a7726ecb4936cc765445dc4f2a4767f499537277a3a4f74365251cc0da  3618  evidence/raw/w138/g5_device_w138.txt
-683465189a817714cadf2ac5a2305c8e0a3b649f18e8a44a79f3b1b386764539  6089  evidence/raw/w138/g6_selftest_w138.txt
+10360d668ceb9226fa0625961c7ea3bc42c63b6c71d850004d5a683f1b9b7328  6039  evidence/raw/w138/g6_selftest_w138.txt
 f4b971911dccf737085aa5972ab0fd7f1d72e81f170b5459660df5d256f603f1  673  evidence/raw/w138/g7_secretgate_w138.txt
 9a63eaae9ddacedcb4f5c6a85ef5f269432aa916fdd51f253050fb97e1b07860  440  evidence/raw/w138/g9_funcshare_w138.txt
 668707c2f12b48687cb6ed4eb5bf34efbb247423b12d0ac47407dd479376c586  4049  evidence/raw/w138/index.md
