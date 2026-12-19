@@ -1,7 +1,7 @@
 # g3 — fulltest（W137；1328/0/0/0 全绿）
 wave = w137
 head = f4fc54d98b7bddd239dc7cd487d8e3d0a5c14734
-at = 2026-12-19T00:12Z
+at = 2026-12-18T22:50Z
 dirty = yes（独占跑，无并发 gradle）
 ---
 [fulltest] head = f4fc54d98b7bddd239dc7cd487d8e3d0a5c14734  at = 2026-12-18T22:50:30Z

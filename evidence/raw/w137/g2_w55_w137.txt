@@ -1,7 +1,7 @@
 # g2 — w55 探针表单同步（W137；持平确认）
 wave = w137
 head = f4fc54d98b7bddd239dc7cd487d8e3d0a5c14734
-at = 2026-12-19T00:08Z
+at = 2026-12-18T23:08Z
 dirty = yes
 ---
 [w59-sync] PROBE_FORMS 区域提取 25 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160

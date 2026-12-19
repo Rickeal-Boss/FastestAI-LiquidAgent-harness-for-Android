@@ -1,7 +1,7 @@
 # g1 — arch-guard（W137；三席复审修复批）
 wave = w137
 head = f4fc54d98b7bddd239dc7cd487d8e3d0a5c14734
-at = 2026-12-19T00:05Z
+at = 2026-12-18T22:58Z
 dirty = yes（工作树 = W137 终态未提交改动）
 ---
 ================ arch-guard（29 条） ================

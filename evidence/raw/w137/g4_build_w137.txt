@@ -1,7 +1,7 @@
 # g4 — localbuild 构建日志（W137 重录；APK 72145024 B / sha256 1742695c…f9970d2）
 wave = w137
 head = f4fc54d98b7bddd239dc7cd487d8e3d0a5c14734
-at = 2026-12-19T00:25Z
+at = 2026-12-18T23:20Z
 dirty = yes
 note = 重录构建产物 sha256=1742695c…（zip 元数据时间戳差异）；装机校验批为同代码首次构建 23548c50…（g5 逐字节一致）
 ---
