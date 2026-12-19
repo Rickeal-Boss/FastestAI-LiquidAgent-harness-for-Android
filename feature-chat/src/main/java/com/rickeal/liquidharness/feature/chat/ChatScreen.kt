@@ -37,6 +37,7 @@ import com.rickeal.liquidharness.core.design.liquid.backdrops.layerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberLayerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeil
 import com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeilDefaults
+import com.rickeal.liquidharness.core.design.photoGuardChip
 import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.chat.ChatStatus
 import com.rickeal.liquidharness.core.chat.ChatUiState
@@ -168,11 +169,8 @@ fun ChatScreen(
 
 /**
  * 消息列表 + 顶栏下缘的渐进式微模糊遮盖（W125 批2 / ⑨⑪；抽成独立 composable 守 G11 单方法 120 行）。
- *
- * 背景源必须是**消息列表自己**的 `LayerBackdrop`（`LocalBackdrop` 只录壁纸纯色）；遮盖带是 Box 里的
- * **叠加兄弟**（`align(TopCenter)`）不改布局。面积守卫：`layerBackdrop` 无守卫，视口全尺寸（平板
- * ≈410 万 px²）会超 `GlassLayerBudget` ⇒ 「录制层」与「遮盖带」同门，`veilOn` 假时两者都不发射；
- * 尺寸未知时 [veilBudgetAllows] 返回 false ⇒ 宁可不画。
+ * 背景源必须是**消息列表自己**的 `LayerBackdrop`（`LocalBackdrop` 只录壁纸纯色）；遮盖带是 Box 里的**叠加兄弟**（`align(TopCenter)`）不改布局。
+ * 面积守卫：`layerBackdrop` 无守卫，视口全尺寸（平板≈410 万 px²）会超 `GlassLayerBudget` ⇒ 「录制层」与「遮盖带」同门，`veilOn` 假时两者都不发射；尺寸未知时 [veilBudgetAllows] 返回 false ⇒ 宁可不画。
  */
 @Composable
 private fun ChatVeiledMessageList(
@@ -347,23 +345,26 @@ private fun ChatBottomSlot(
     }
 }
 
-/** 输入区上方那一行状态提示：三种状态共用同一渲染槽（叠两行时用户不知该看哪行，槽高也会跳）。 */
+/** 输入区上方那一行状态提示：三种状态共用同一渲染槽（叠两行时用户不知该看哪行，槽高也会跳）；W140 C 局部护读 chip。 */
 @Composable
 private fun StatusLine(status: ChatStatus) {
-    Text(
-        text = when (status) {
-            ChatStatus.RETRYING -> stringResource(R.string.chat_status_retrying)
-            ChatStatus.WAITING_FIRST_BYTE -> waitingStatusText()
-            ChatStatus.CANCELLED_EMPTY -> stringResource(R.string.chat_status_cancelled)
-            ChatStatus.TRUNCATED -> stringResource(R.string.chat_status_truncated)
-        },
-        style = MaterialTheme.typography.labelSmall,
-        color = LocalGlassColors.current.onGlassSubtle,
-        textAlign = TextAlign.End,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(end = 20.dp),
-    )
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Text(
+            text = when (status) {
+                ChatStatus.RETRYING -> stringResource(R.string.chat_status_retrying)
+                ChatStatus.WAITING_FIRST_BYTE -> waitingStatusText()
+                ChatStatus.CANCELLED_EMPTY -> stringResource(R.string.chat_status_cancelled)
+                ChatStatus.TRUNCATED -> stringResource(R.string.chat_status_truncated)
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = LocalGlassColors.current.onGlassSubtle,
+            textAlign = TextAlign.End,
+            modifier = Modifier.photoGuardChip(),
+        )
+    }
 }
 
 /**
@@ -385,10 +386,7 @@ private fun waitingStatusText(): String {
 /** 状态行每秒一跳：更快的跳动只是耗电，更慢会让「卡住」看起来像「没在计时」。 */
 private const val WAITING_TICK_MILLIS = 1_000L
 
-/**
- * 输入区上方的「状态 → 用量 → 上下文表 → 输入栏」四段（抽出来守 G11）。顺序有语义：
- * 状态最上（最需要被看见）、用量次之、上下文表贴着输入栏。
- */
+/** 输入区上方的「状态 → 用量 → 上下文表 → 输入栏」四段（抽出来守 G11）。顺序有语义：状态最上（最需要被看见）、用量次之、上下文表贴着输入栏。 */
 @Composable
 internal fun ChatBottomArea(
     state: ChatUiState,
@@ -408,15 +406,18 @@ internal fun ChatBottomArea(
     }
     val usage = state.usageLabel
     if (!usage.isNullOrBlank()) {
-        Text(
-            text = usage,
-            style = MaterialTheme.typography.labelSmall,
-            color = LocalGlassColors.current.onGlassSubtle,
-            textAlign = TextAlign.End,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 20.dp),
-        )
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Text(
+                text = usage,
+                style = MaterialTheme.typography.labelSmall,
+                color = LocalGlassColors.current.onGlassSubtle,
+                textAlign = TextAlign.End,
+                modifier = Modifier.photoGuardChip(),
+            )
+        }
     }
     ChatContextMeter(
         usedTokens = state.contextTokens,

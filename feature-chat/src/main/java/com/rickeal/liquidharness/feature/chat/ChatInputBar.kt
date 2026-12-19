@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,8 +22,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,9 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -49,20 +52,20 @@ import com.rickeal.liquidharness.core.design.GlassDefaults
 import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.GlassImageThumb
 import com.rickeal.liquidharness.core.design.GlassMaterial
+import com.rickeal.liquidharness.core.design.LandscapeContentMaxWidth
 import com.rickeal.liquidharness.core.design.LiquidGlassSurface
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.design.dockLeadingInset
 import com.rickeal.liquidharness.core.design.liquidGlass
+import com.rickeal.liquidharness.core.design.liquidTriggerFx
+import com.rickeal.liquidharness.core.design.photoGuardChip
+import com.rickeal.liquidharness.core.design.popup.LiquidPopup
 import com.rickeal.liquidharness.core.model.Attachment
 import com.rickeal.liquidharness.core.model.AttachmentKind
 import com.rickeal.liquidharness.core.chat.ChatUiState
 
-/**
- * 底部输入栏：THICK 浮玻璃底栏 + ULTRA_THIN 输入框 + 附件入口 + skill 引用下拉；
- * ④（W127）：左缘随页签坞联动让位（[dockLeadingInset]），Rail / 预览原样全宽。
- * @param canSend 没端点时不可发送（不能只看 `draft.isNotBlank()`）。
- */
+/** 底部输入栏：THICK 浮玻璃底栏 + ULTRA_THIN 输入框 + 附件入口 + skill 引用下拉；④（W127）左缘随页签坞联动让位（[dockLeadingInset]），Rail / 预览原样全宽；@param canSend 没端点时不可发送（不能只看 `draft.isNotBlank()`）。 */
 @Composable
 internal fun ChatInputBar(
     draft: String,
@@ -85,15 +88,14 @@ internal fun ChatInputBar(
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
-    // skill 下拉「已关闭」标志；draft 变化即重置（继续打字重弹、选中回填也走这条）。
+    // skill 下拉「已关闭」标志（draft 变化即重置 ⇒ 继续打字重弹、选中回填也走这条）；Add 按钮弹出菜单（图片 / 文本两项，点外或选中即关）。
     var skillMenuDismissed by remember { mutableStateOf(false) }
     LaunchedEffect(draft) { skillMenuDismissed = false }
-    // Add 按钮的弹出菜单（图片 / 文本文件两项）：点面板外或选中一项即关。
     var attachMenuExpanded by remember { mutableStateOf(false) }
     // 输入框实测高度（px）：面板贴输入框上方；初值 40dp（非 0，防首帧盖住输入框）。
     val inputMinHeightPx = with(LocalDensity.current) { 40.dp.toPx() }.toInt()
     var inputHeightPx by remember { mutableIntStateOf(inputMinHeightPx) }
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = modifier.widthIn(max = LandscapeContentMaxWidth).fillMaxWidth()) {
         if (attachments.isNotEmpty()) {
             AttachmentStrip(
                 attachments = attachments,
@@ -159,7 +161,7 @@ internal fun ChatInputBar(
     }
 }
 
-/** 附件「+」按钮与弹出菜单（图片/文本两项）。独立成函数守 G11；行为与拆出前逐字一致。 */
+/** 附件「+」与玻璃 blob 弹出菜单（图片/文本；W140 D LiquidPopup 向上展开）。独立成函数守 G11。 */
 @Composable
 private fun AttachMenu(
     expanded: Boolean,
@@ -170,39 +172,49 @@ private fun AttachMenu(
     onPickText: (() -> Unit)?,
 ) {
     val colors = LocalGlassColors.current
+    val view = LocalView.current
+    val items = listOfNotNull(
+        onPickImage?.let { R.string.chat_action_attach_image to it },
+        onPickText?.let { R.string.chat_action_attach_text to it },
+    )
+    // 锚点 = 触发钮左上角屏幕坐标（每次布局回调更新：键盘开合 / 输入栏下落时菜单跟随不悬空）。
+    var anchor by remember { mutableStateOf(Offset.Zero) }
     Box {
         GlassIconButton(
             icon = Icons.Filled.Add,
-            contentDescription = stringResource(
-                if (locked) R.string.chat_attach_locked else R.string.chat_action_attach,
-            ),
-            onClick = onExpand,
+            contentDescription = stringResource(if (locked) R.string.chat_attach_locked else R.string.chat_action_attach),
+            onClick = { if (items.isNotEmpty()) onExpand() },
             size = 40.dp,
             iconSize = 20.dp,
             contentColor = if (locked) colors.onGlassSubtle else colors.onGlass,
+            modifier = Modifier
+                .onGloballyPositioned { coords ->
+                    val bounds = coords.boundsInWindow()
+                    val loc = IntArray(2)
+                    view.getLocationOnScreen(loc)
+                    anchor = Offset(loc[0] + bounds.left, loc[1] + bounds.top)
+                }
+                .liquidTriggerFx(active = expanded),
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-            val items = listOfNotNull(
-                onPickImage?.let { R.string.chat_action_attach_image to it },
-                onPickText?.let { R.string.chat_action_attach_text to it },
-            )
-            for ((label, pick) in items) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
-                    onClick = {
-                        onDismiss()
-                        pick()
-                    },
-                )
+        LiquidPopup(
+            visible = expanded && items.isNotEmpty(),
+            anchor = anchor,
+            onDismiss = onDismiss,
+            focusable = true,
+            placeAboveAnchor = true,
+            panelModifier = Modifier.width(240.dp),
+        ) {
+            // 占住面板本体点击：点条目空隙不穿透到收起层（同 ChatTopBar 溢出菜单）。
+            Column(modifier = Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = {})) {
+                for ((label, pick) in items) {
+                    OverflowItem(stringResource(label), onDismiss = onDismiss, action = pick)
+                }
             }
         }
     }
 }
 
-/**
- * skill 引用面板（W125）：非模态玻璃 `Popup`（focusable=false，点外收起、不抢焦点）；
- * 触发 [SkillMention.isTrigger] / query trimStart().drop(1) / take(8) / max 220dp 逐字保留。
- */
+/** skill 引用面板（W125）：非模态玻璃 `Popup`（focusable=false，点外收起、不抢焦点）；[SkillMention.isTrigger] / query trimStart().drop(1) / take(8) / max 220dp 逐字保留。 */
 @Composable
 private fun SkillMentionPanel(
     draft: String, skillNames: List<String>, dismissed: Boolean,
@@ -219,9 +231,7 @@ private fun SkillMentionPanel(
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = false),
     ) {
-        // REGULAR：介于底栏（THICK）与输入框（ULTRA_THIN）之间，面板浮在底栏之上不与底栏
-        // 同档糊成一片；非胶囊 ⇒ capsule = false，圆角取 radiusLg。
-        // W128：宽 264dp（280 时右缘贴屏裁角）+ 实底（退化玻璃 0.22 透字）。
+        // REGULAR：介于底栏（THICK）与输入框（ULTRA_THIN）之间不与底栏糊成一片；非胶囊 ⇒ capsule = false、圆角 radiusLg；W128 宽 264dp（280 时右缘贴屏裁角）+ 实底（退化玻璃 0.22 透字）。
         LiquidGlassSurface(
             modifier = Modifier
                 .padding(bottom = 8.dp)
@@ -276,7 +286,7 @@ private fun AttachmentStrip(
                         text = attachment.name.take(8),
                         style = MaterialTheme.typography.labelSmall,
                         color = LocalGlassColors.current.onGlassSubtle,
-                        modifier = Modifier.align(Alignment.Center),
+                        modifier = Modifier.align(Alignment.Center).photoGuardChip(horizontal = 6.dp),
                     )
                 }
                 if (onRemove != null) {

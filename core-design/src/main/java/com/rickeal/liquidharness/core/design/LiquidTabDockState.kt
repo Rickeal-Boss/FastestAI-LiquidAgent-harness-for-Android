@@ -1,6 +1,8 @@
 package com.rickeal.liquidharness.core.design
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -10,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.popup.LiquidPopupProgress
 import kotlinx.coroutines.Job
@@ -122,13 +125,26 @@ val LocalDockProgress = compositionLocalOf<(() -> Float)?> { null }
 fun dockBottomReservePx(collapsedPx: Float, expandedPx: Float, progress: Float): Int =
     (collapsedPx + (expandedPx - collapsedPx) * progress.coerceIn(0f, 1f)).roundToInt().coerceAtLeast(0)
 
-/** 把 [LocalDockLeadingInset] 施加到本节点（`layout{}` 测量阶段现读闭包，不重组调用方）。 */
+/** W140 B：输入栏左缘让位量（px）—— IME 弹起（键盘盖住坞按钮）时归零，否则原量取整、负值钳 0。 */
+fun dockLeadingOffsetPx(rawInsetPx: Float, imeVisible: Boolean): Int =
+    if (imeVisible) 0 else rawInsetPx.toInt().coerceAtLeast(0)
+
+/**
+ * 把 [LocalDockLeadingInset] 施加到本节点（`layout{}` 测量阶段现读闭包，不重组调用方）。
+ * W140 B：IME 可见（键盘盖住坞按钮）⇒ 左缘让位归零（[dockLeadingOffsetPx]），
+ * 与 `ChatInputSlot` 纵向底垫在 IME 可见时归零对称。
+ */
 @Composable
 fun Modifier.dockLeadingInset(): Modifier {
     val provider = LocalDockLeadingInset.current
     if (provider == null) return this
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    val imeVisible by remember(imeInsets, density) {
+        derivedStateOf { imeInsets.getBottom(density) > 0 }
+    }
     return layout { measurable, constraints ->
-        val insetPx = provider().toInt().coerceAtLeast(0)
+        val insetPx = dockLeadingOffsetPx(provider(), imeVisible)
         val available = (constraints.maxWidth - insetPx).coerceAtLeast(0)
         val placeable = measurable.measure(
             constraints.copy(minWidth = available, maxWidth = available),

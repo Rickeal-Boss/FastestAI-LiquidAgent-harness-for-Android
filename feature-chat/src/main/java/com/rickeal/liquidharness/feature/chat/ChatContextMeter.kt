@@ -1,6 +1,6 @@
 package com.rickeal.liquidharness.feature.chat
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.design.LocalGlassColors
+import com.rickeal.liquidharness.core.design.photoGuardChip
 
 /**
  * 「上下文将满」的提示阈值。
@@ -76,35 +77,39 @@ fun ChatContextMeter(
     if (usedTokens <= 0 || limitTokens <= 0) return
     val colors = LocalGlassColors.current
     val nearFull = nearFullContext(usedTokens, limitTokens)
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 2.dp),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.CenterEnd,
     ) {
-        if (nearFull) {
-            Icon(
-                imageVector = Icons.Filled.Warning,
-                contentDescription = stringResource(R.string.chat_context_near_full),
-                tint = colors.warning,
-                modifier = Modifier
-                    .padding(end = 4.dp)
-                    .size(12.dp),
+        Row(
+            modifier = Modifier.photoGuardChip(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (nearFull) {
+                Icon(
+                    imageVector = Icons.Filled.Warning,
+                    contentDescription = stringResource(R.string.chat_context_near_full),
+                    tint = colors.warning,
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .size(12.dp),
+                )
+            }
+            Text(
+                text = stringResource(
+                    R.string.chat_context_label,
+                    formatTokenCount(usedTokens.toLong()),
+                    formatTokenCount(limitTokens.toLong()),
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (nearFull) colors.warning else colors.onGlassMuted,
+                // 该行可用宽边际不大，limit 上界可达 "131.1K" ⇒ 补截断，避免「切半个字」。
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(
-            text = stringResource(
-                R.string.chat_context_label,
-                formatTokenCount(usedTokens.toLong()),
-                formatTokenCount(limitTokens.toLong()),
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = if (nearFull) colors.warning else colors.onGlassMuted,
-            // 该行可用宽边际不大，limit 上界可达 "131.1K" ⇒ 补截断，避免「切半个字」。
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

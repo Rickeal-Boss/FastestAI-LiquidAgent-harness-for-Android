@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.core.design
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 
 enum class WindowWidthClass { COMPACT, MEDIUM, EXPANDED }
 
@@ -77,6 +78,13 @@ fun WindowSizeClass.tabBarPlacement(): TabBarPlacement = when {
     useTwoPane -> TabBarPlacement.Rail
     else -> TabBarPlacement.Bottom
 }
+
+/**
+ * W140 A：宽屏内容区最大宽 —— 顶部页签条 / 空态卡 / 输入栏统一限宽居中（横屏手机
+ * 764dp 为**主场景**；仓内无两栏，平板 / 展开态同样受本 520dp 上限）。候选档 480/520dp；
+ * 横屏 COMPACT 真机不可达 ⇒ 未真机定档，如实登记。
+ */
+val LandscapeContentMaxWidth = 520.dp
 
 // ⚠️ 两个分档函数此前是 `private`：分档阈值（600/840 / 480/900）是 Material 3 的
 // 窗口尺寸等级断点，写错一档的后果是「平板被判成手机 → 两栏布局永不出现」，

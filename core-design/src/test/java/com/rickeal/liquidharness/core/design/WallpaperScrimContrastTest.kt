@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  *    THIN/TRANSLUCENT 4.66；W138 C1 订正均匀 0.22 模型）；
  *  - 空态护读带（GlassEmptyState 照片态）：muted / subtle 文字 ≥4.5:1（极端档按双层）；
  *  - 设置页 WallpaperFade 照片态 plateau 0.72：标题联合对比 ≥4.5:1（模型 ≈13）；
- *  - 对话底部守底带（ChatInputSlot，W138 C2）：底栏裸压文本 ≥4.5:1（浅 5.91 / 深 4.87）。
+ *  - 对话底栏裸压文本（W140 C 局部护读 chip 取代 W138 C2 全宽守底带）：≥4.5:1（浅 5.91 / 深 4.87）。
  *
  * W137（三席复审 C1）：测试图族扩到纯黑/纯白 —— 原「最劣样本过线即全样本过线」只在
  * W135 四色族（L∈[0.05,0.69]）内单调。复校结论：**深色** center 0.55 对纯白仅 3.85
@@ -31,8 +31,8 @@ import kotlin.test.assertTrue
  *  - 卡片填充改按**真实渐变底**建模（顶 glassTint@base → 底 glassTintElevated@base×0.72），
  *    浅色 center 0.40 → **0.46**（六格最劣 4.66；0.44 仅 4.40 不够）；
  *  - ⓒ 盘点结论修订：W137「裸压 scrim 文本不存在」**不成立** —— 对话底栏槽位的
- *    StatusLine / 用量 / 上下文 meter 即裸压（浅色 subtle 3.13 / 深色 2.47）。W138 已挂
- *    守底带（ChatInputSlot，本判据新增专测）；未来新增裸压文本场景须先过护读评估。
+ *    StatusLine / 用量 / 上下文 meter 即裸压（浅色 subtle 3.13 / 深色 2.47）；W138 曾挂
+ *    全宽守底带，**W140 C 改为局部护读 chip**（photoGuardChip，本判据专测）；未来新增裸压文本场景须先过护读评估。
  *
  * 模型口径与 LiquidDrawerShellTest 同族（sRGB → 相对亮度 → (L1+0.05)/(L2+0.05)）。
  * 测试图为 W135 真机用极端条纹图实测像素（蓝 26,58,148 / 红 170,60,44 / 绿 108,133,73 /
@@ -300,26 +300,54 @@ class WallpaperScrimContrastTest {
     }
 
     /**
-     * W138 C2：对话底部守底带（ChatInputSlot 照片态 wallpaperSolid 背景）——
-     * 底栏槽位 StatusLine / 用量 / 上下文 meter 三处**裸压**文本（无实底容器）的护读判据。
-     * 修复前：浅色 edge+纯黑 subtle 3.13 / 深色 edge+纯白 subtle 2.47（全 <4.5）；
-     * 修复后（guard 0.78/0.88）：浅 5.91 / 深 4.87 ✓。
+     * W140 C（取代 W138 C2 全宽守底带 / W139 P3-3 渐隐）：对话底栏四处裸压文本（StatusLine /
+     * 用量 / 上下文 meter / 附件名）改挂**局部护读 chip**（[photoGuardChip]：wallpaperSolid ×
+     * wallpaperInputGuardAlpha 0.78/0.88，与守底带同源同值）—— 浅 5.91 / 深 4.87 ✓。
+     * 全宽守底带已从 ChatInputSlot 移除（回归 `photoInputGuard` 消费 ⇒ 本条必红）。
      */
     @Test
-    fun chatBottomGuardKeepsBareTextAboveAa() {
+    fun chatBottomChipsKeepBareTextAboveAa() {
         val slot = chatSource("src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputSlot.kt")
-        // W139 P2-2/P3-2：消费点钉（删守底 / `wallpaperInputGuardAlpha(false)` 写死必红）。
         assertTrue(
-            slot.contains("LocalWallpaperImage.current != null") &&
-                slot.contains("wallpaperInputGuardAlpha(glassColors.isDark)") &&
-                slot.contains(".photoInputGuard(guardColor, guardFadePx)"),
-            "对话底栏必须挂照片态守底带并消费 isDark（删守底 / alpha 写死必红）",
+            !slot.contains("photoInputGuard"),
+            "全宽守底带已移除（W140 C：裸压文本改局部 chip）—— 回归必红",
         )
-        // W139 P3-3：守底带顶缘 10dp 渐隐（W138 硬边 Δ46 台阶回归必红）。
+        val fade = designSource("WallpaperFade.kt")
         assertTrue(
-            slot.contains("val guardFadePx = with(density) { 10.dp.toPx() }") &&
-                designSource("WallpaperFade.kt").contains("onDrawBehind { drawRect(brush) }"),
-            "守底带顶缘必须走 photoInputGuard 渐隐（硬边回归必红）",
+            fade.contains("fun Modifier.photoGuardChip(horizontal: Dp = 8.dp, vertical: Dp = 2.dp)") &&
+                fade.contains("if (LocalWallpaperImage.current == null) return this\n    val colors = LocalGlassColors.current") &&
+                fade.contains("colors.wallpaperSolid.copy(alpha = wallpaperInputGuardAlpha(colors.isDark))") &&
+                fade.contains("RoundedCornerShape(GlassDefaults.Tokens.radiusXs)") &&
+                fade.contains(").padding(horizontal = horizontal, vertical = vertical)"),
+            "photoGuardChip 必须：非照片态原样返回 + wallpaperSolid×wallpaperInputGuardAlpha + radiusXs 圆角 + 内边距收进修饰符",
+        )
+        // P2-1：全宽守底带函数已删（W140 C 后生产零调用）；P3-6：非照片态零内边距（early-return 先于 .padding）。
+        assertTrue(
+            !fade.contains("fun Modifier.photoInputGuard("),
+            "死代码 photoInputGuard 已删（W140 C 移除守底带后零消费）—— 回归必红",
+        )
+        val chipStart = fade.indexOf("fun Modifier.photoGuardChip(")
+        val chipEarlyReturn = fade.indexOf("if (LocalWallpaperImage.current == null) return this", chipStart)
+        val chipPadding = fade.indexOf(").padding(horizontal = horizontal, vertical = vertical)", chipStart)
+        assertTrue(
+            chipStart > 0 && chipEarlyReturn > chipStart && chipPadding > chipEarlyReturn,
+            "非照片态必须零绘制零内边距（early-return 先于 .padding）—— 默认壁纸态布局逐字节不变",
+        )
+        val screen = chatSource("src/main/java/com/rickeal/liquidharness/feature/chat/ChatScreen.kt")
+        assertTrue(
+            Regex("""photoGuardChip\(\)""").findAll(screen).count() >= 2,
+            "ChatScreen 的 StatusLine 与用量两处裸压文本都必须挂 photoGuardChip（删任一 ⇒ 必红）",
+        )
+        assertTrue(
+            Regex("""photoGuardChip\(\)""")
+                .findAll(chatSource("src/main/java/com/rickeal/liquidharness/feature/chat/ChatContextMeter.kt"))
+                .count() >= 1,
+            "ChatContextMeter 必须挂 photoGuardChip",
+        )
+        assertTrue(
+            chatSource("src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar.kt")
+                .contains("photoGuardChip(horizontal = 6.dp)"),
+            "ChatInputBar 的附件名裸压文本必须挂 photoGuardChip(horizontal = 6.dp)",
         )
         val subtleLight = 0xB3 / 255f
         val mutedLight = 0xCC / 255f
@@ -332,11 +360,11 @@ class WallpaperScrimContrastTest {
         )
         assertTrue(
             contrast(textEff(ink, subtleLight, bgL), bgL) >= 4.5f,
-            "浅色守底 subtle 须 ≥4.5:1（实际 ${contrast(textEff(ink, subtleLight, bgL), bgL)}）",
+            "浅色 chip subtle 须 ≥4.5:1（实际 ${contrast(textEff(ink, subtleLight, bgL), bgL)}）",
         )
         assertTrue(
             contrast(textEff(ink, mutedLight, bgL), bgL) >= 4.5f,
-            "浅色守底 muted 须 ≥4.5:1（实际 ${contrast(textEff(ink, mutedLight, bgL), bgL)}）",
+            "浅色 chip muted 须 ≥4.5:1（实际 ${contrast(textEff(ink, mutedLight, bgL), bgL)}）",
         )
         val bgD = blend(
             blend(pureWhite, darkSolid, wallpaperScrimEdgeAlpha(isDark = true)),
@@ -345,17 +373,17 @@ class WallpaperScrimContrastTest {
         )
         assertTrue(
             contrast(textEff(white, subtleDark, bgD), bgD) >= 4.5f,
-            "深色守底 subtle 须 ≥4.5:1（实际 ${contrast(textEff(white, subtleDark, bgD), bgD)}）",
+            "深色 chip subtle 须 ≥4.5:1（实际 ${contrast(textEff(white, subtleDark, bgD), bgD)}）",
         )
         assertTrue(
             contrast(textEff(white, mutedDark, bgD), bgD) >= 4.5f,
-            "深色守底 muted 须 ≥4.5:1（实际 ${contrast(textEff(white, mutedDark, bgD), bgD)}）",
+            "深色 chip muted 须 ≥4.5:1（实际 ${contrast(textEff(white, mutedDark, bgD), bgD)}）",
         )
-        // 负控：删守底后浅色 subtle 3.13 < 4.5 —— 判据非恒真。
+        // 负控：删 chip 后浅色 subtle 3.13 < 4.5 —— 判据非恒真。
         val bgNoGuard = blend(pureBlack, cream, wallpaperScrimEdgeAlpha(isDark = false))
         assertTrue(
             contrast(textEff(ink, subtleLight, bgNoGuard), bgNoGuard) < 4.5f,
-            "无守底浅色 subtle 须 <4.5:1（实际 ${contrast(textEff(ink, subtleLight, bgNoGuard), bgNoGuard)}）",
+            "无 chip 浅色 subtle 须 <4.5:1（实际 ${contrast(textEff(ink, subtleLight, bgNoGuard), bgNoGuard)}）",
         )
     }
 

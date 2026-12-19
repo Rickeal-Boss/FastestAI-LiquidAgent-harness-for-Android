@@ -36,12 +36,7 @@ import com.rickeal.liquidharness.core.design.liquidGlass
 import com.rickeal.liquidharness.core.design.liquidTriggerFx
 import com.rickeal.liquidharness.core.design.popup.LiquidPopup
 
-/**
- * 对话页顶栏：标题 + 端点副标题，右侧「轮次指示器 → 溢出菜单 → 沙箱 → 新对话」。
- * W129：标题 Liquid 胶囊即端点切换入口（原输入栏下角徽标已移除）。
- * 按钮拆开 v2（用户裁决）：图标按钮各自独立圆玻璃、与标题条留 8dp；回调 null = 不渲染该入口。
- * @param compressEnabled 在途 run 置 false（压缩会改写本次 run 已发出的历史副本）。
- */
+/** 对话页顶栏：标题 + 端点副标题，右侧「轮次指示器 → 溢出菜单 → 沙箱 → 新对话」；W129 标题 Liquid 胶囊即端点切换入口（原输入栏下角徽标已移除）；按钮拆开 v2（用户裁决）：图标按钮各自独立圆玻璃、与标题条留 8dp，回调 null = 不渲染该入口；@param compressEnabled 在途 run 置 false（压缩会改写本次 run 已发出的历史副本）。 */
 @Composable
 internal fun ChatTopBar(
     title: String,
@@ -70,8 +65,7 @@ internal fun ChatTopBar(
         modifier = modifier.statusBarsPadding(),
         onTitleClick = onOpenEndpointPicker,
         titleClickLabel = stringResource(R.string.chat_endpoint_picker),
-        // 抽屉入口放在标题左侧：这是旧仓的位置，也是用户唯一能「看见」的入口
-        // （只剩边缘滑手势 = 功能被藏起来）。
+        // 抽屉入口放在标题左侧：旧仓的位置，也是用户唯一能「看见」的入口（只剩边缘滑手势 = 功能被藏起来）。
         navigationIcon = onOpenDrawer?.let { open ->
             {
                 GlassIconButton(
@@ -151,8 +145,7 @@ private fun ChatOverflowMenu(
                     view.getLocationOnScreen(loc)
                     anchor = Offset(loc[0] + bounds.right, loc[1] + bounds.bottom)
                 }
-                // W134/C1：开合弹窗时触发钮「渐变+位移+放大」反馈；graphicsLayer 不改
-                // 布局边界 ⇒ 上方锚点实测不受形变影响。
+                // W134/C1：开合弹窗时触发钮「渐变+位移+放大」反馈；graphicsLayer 不改布局边界 ⇒ 上方锚点实测不受形变影响。
                 .liquidTriggerFx(active = expanded),
         )
         LiquidPopup(
@@ -175,9 +168,9 @@ private fun ChatOverflowMenu(
     }
 }
 
-/** 溢出菜单项：禁用态 onGlass ×0.38 不可点（流式中「压缩上下文」）；先收菜单再回调。 */
+/** 溢出菜单项（同包附件菜单复用，W140 D）：禁用态 onGlass ×0.38 不可点（流式中「压缩上下文」）；先收菜单再回调。 */
 @Composable
-private fun OverflowItem(
+internal fun OverflowItem(
     label: String,
     enabled: Boolean = true,
     onDismiss: () -> Unit,

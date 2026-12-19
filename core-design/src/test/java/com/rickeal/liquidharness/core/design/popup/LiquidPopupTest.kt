@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.core.design.popup
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.IntOffset
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -199,5 +200,46 @@ class LiquidPopupTest {
         )
         assertEquals(48 - (1080 - 720), offset.x)
         assertEquals(299, offset.y)
+    }
+
+    // ── W140 D：附件菜单「向上展开」放置（BottomStart 基准）──────────────────
+
+    @Test
+    fun placementOffsetBottomStartAlignsLeftEdgeAboveAnchor() {
+        // 左下锚点向上展开：x = anchorX（≥ margin 不夹）；y = anchorY − gap − panelHeight。
+        val offset = LiquidPopupProgress.placementOffsetBottomStart(
+            anchorX = 60f,
+            anchorY = 2200f,
+            rootWidthPx = 1080,
+            panelWidthPx = 720,
+            panelHeightPx = 300,
+            gapPx = 18f,
+            marginPx = 48f,
+        )
+        assertEquals(IntOffset(x = 60, y = 1882), offset)
+    }
+
+    @Test
+    fun placementOffsetBottomStartClampsIntoMargins() {
+        // 右缘越界：anchorX=1050 ⇒ x 夹到 1080 − 720 − 48 = 312；y 恒 = anchorY − gap − panelHeight。
+        val right = LiquidPopupProgress.placementOffsetBottomStart(
+            anchorX = 1050f, anchorY = 200f, rootWidthPx = 1080,
+            panelWidthPx = 720, panelHeightPx = 100, gapPx = 10f, marginPx = 48f,
+        )
+        assertEquals(312, right.x)
+        assertEquals(90, right.y)
+        // 左缘越界：anchorX=10 ⇒ x 夹到 margin = 48。
+        val left = LiquidPopupProgress.placementOffsetBottomStart(
+            anchorX = 10f, anchorY = 200f, rootWidthPx = 1080,
+            panelWidthPx = 720, panelHeightPx = 100, gapPx = 10f, marginPx = 48f,
+        )
+        assertEquals(48, left.x)
+        // 退化（面板比可用宽还宽 ⇒ min > max）：x 保持 anchorX，不抛不夹。
+        val degenerate = LiquidPopupProgress.placementOffsetBottomStart(
+            anchorX = 60f, anchorY = 200f, rootWidthPx = 600,
+            panelWidthPx = 720, panelHeightPx = 100, gapPx = 10f, marginPx = 48f,
+        )
+        assertEquals(60, degenerate.x)
+        assertEquals(90, degenerate.y)
     }
 }

@@ -151,21 +151,37 @@ class WallpaperWiringTest {
         )
     }
 
-    /** W138（三席复审 C2）+ W139（P2-2 消费点钉 / P3-2 isDark 实参 / P3-3 顶缘渐隐）：
-     * 对话底栏守底带 —— StatusLine / 用量 / 上下文 meter 裸压文本的护读接线。 */
+    /** W140 C（取代 W138 C2 / W139 P3-3 的全宽守底带）：对话底栏四处裸压文本改挂局部护读 chip
+     * （photoGuardChip，wallpaperSolid × wallpaperInputGuardAlpha）—— 全宽守底带与旧照片接线已从
+     * ChatInputSlot 移除。 */
     @Test
-    fun chatInputSlotWiresPhotoGuardBand() {
+    fun chatBottomBareTextChipsWired() {
         val slot = chatSource("ChatInputSlot.kt")
         assertTrue(
-            slot.contains("LocalWallpaperImage.current != null") &&
-                slot.contains("wallpaperInputGuardAlpha(glassColors.isDark)") &&
-                slot.contains(".photoInputGuard(guardColor, guardFadePx)"),
-            "对话底栏照片态必须挂 wallpaperSolid 守底带并消费 isDark（删守底 / alpha 写死 false 必红）",
+            !slot.contains("photoInputGuard") &&
+                !slot.contains("photoGuardChip") &&
+                !slot.contains("LocalWallpaperImage"),
+            "ChatInputSlot 的全宽守底带与旧照片接线必须已移除（W140 C：裸压文本改局部 chip）",
+        )
+        val fade = designSource("WallpaperFade.kt")
+        assertTrue(
+            fade.contains("fun Modifier.photoGuardChip(horizontal: Dp = 8.dp, vertical: Dp = 2.dp)") &&
+                fade.contains("wallpaperInputGuardAlpha(colors.isDark)") &&
+                !fade.contains("fun Modifier.photoInputGuard("),
+            "WallpaperFade 必须提供 photoGuardChip 并消费 isDark（alpha 写死 / 死代码回归必红）",
+        )
+        val screen = chatSource("ChatScreen.kt")
+        assertTrue(
+            Regex("""photoGuardChip\(\)""").findAll(screen).count() >= 2,
+            "ChatScreen 的 StatusLine / 用量两处裸压文本必须挂 photoGuardChip（删任一必红）",
         )
         assertTrue(
-            slot.contains("val guardFadePx = with(density) { 10.dp.toPx() }") &&
-                designSource("WallpaperFade.kt").contains("onDrawBehind { drawRect(brush) }"),
-            "守底带顶缘必须走 10dp 线性渐隐（W139 P3-3：硬边回归必红）",
+            Regex("""photoGuardChip\(\)""").findAll(chatSource("ChatContextMeter.kt")).count() >= 1,
+            "ChatContextMeter 必须挂 photoGuardChip",
+        )
+        assertTrue(
+            chatSource("ChatInputBar.kt").contains("photoGuardChip(horizontal = 6.dp)"),
+            "ChatInputBar 的附件名裸压文本必须挂 photoGuardChip(horizontal = 6.dp)",
         )
     }
 

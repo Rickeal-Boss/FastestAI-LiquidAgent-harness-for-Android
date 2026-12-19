@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -32,6 +33,7 @@ import com.rickeal.liquidharness.core.design.GlassCard
 import com.rickeal.liquidharness.core.design.GlassEmptyState
 import com.rickeal.liquidharness.core.design.GlassEmptyStateAction
 import com.rickeal.liquidharness.core.design.GlassMaterial
+import com.rickeal.liquidharness.core.design.LandscapeContentMaxWidth
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.design.WindowHeightClass
@@ -80,8 +82,7 @@ fun ChatMessageList(
     val cutIndex = remember(bubbles, compression) {
         compression?.let { c -> bubbles.indexOfFirst { it.id == c.droppedFromId } } ?: -1
     }
-    // W10/S3：收起视图 = 头锚 + 压缩区之后的气泡（压缩区段隐藏），头锚保序 ⇒ 前缀缓存命中。
-    // 🔸 R2 待办：分隔卡在列表顶部、与压缩边界错位；改位会把本函数推过 G11（120 行）⇒ 触顶先下沉、UX 顺延。
+    // W10/S3：收起视图 = 头锚 + 压缩区之后的气泡（压缩区段隐藏），头锚保序 ⇒ 前缀缓存命中。🔸 R2 待办：分隔卡在列表顶部、与压缩边界错位；改位会把本函数推过 G11（120 行）⇒ 触顶先下沉、UX 顺延。
     val droppedRange = remember(bubbles, compression) {
         compression?.let { c ->
             val from = bubbles.indexOfFirst { it.id == c.droppedFromId }
@@ -259,6 +260,7 @@ private fun EmptyChat(
 ) {
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         GlassEmptyState(
+            modifier = Modifier.widthIn(max = LandscapeContentMaxWidth),
             title = stringResource(
                 if (hasEndpoint) R.string.chat_start_title else R.string.chat_empty_title,
             ),

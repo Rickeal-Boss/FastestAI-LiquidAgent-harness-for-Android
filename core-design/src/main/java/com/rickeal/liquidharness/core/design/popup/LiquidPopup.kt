@@ -103,6 +103,26 @@ object LiquidPopupProgress {
         return IntOffset(x = x.roundToInt(), y = (anchorY + gapPx).roundToInt())
     }
 
+    /**
+     * W140 D：左下锚点的「向上展开」放置（附件菜单）—— 左缘对齐 anchor.x、底边 = anchor.y − gap
+     * （面板整体落在锚点上方，底边贴 anchor 上留 gap）；x 夹在 [margin, rootWidth − panelWidth − margin]。
+     * 与 [placementOffsetTopEnd]（TopEnd 向下展开，不需要面板高）对称；本模式必须给 panelHeightPx。
+     */
+    fun placementOffsetBottomStart(
+        anchorX: Float,
+        anchorY: Float,
+        rootWidthPx: Int,
+        panelWidthPx: Int,
+        panelHeightPx: Int,
+        gapPx: Float,
+        marginPx: Float,
+    ): IntOffset {
+        val minOffset = marginPx
+        val maxOffset = rootWidthPx - panelWidthPx - marginPx
+        val x = if (minOffset <= maxOffset) anchorX.coerceIn(minOffset, maxOffset) else anchorX
+        return IntOffset(x = x.roundToInt(), y = (anchorY - gapPx - panelHeightPx).roundToInt())
+    }
+
     /** 入场位移量（dp）：面板自触发钮方向「落下」，与 scale 同源弹簧、收回反向（W134/C2）。 */
     const val ENTRY_DRIFT_DP: Float = 8f
 
@@ -146,6 +166,7 @@ object LiquidPopupProgress {
  * @param anchor 触发点在窗口坐标系的 px 位置。
  * @param focusable 是否抢占焦点（溢出菜单传 true，非模态面板默认 false）。
  * @param placeAtAnchor 右缘对齐 anchor.x、顶边 = anchor.y + anchorGap。
+ * @param placeAboveAnchor 左缘对齐 anchor.x、底边 = anchor.y − anchorGap（向上展开；附件菜单）。
  * @param anchorGap 面板顶边与锚点的间距（默认 6dp）。
  */
 @Composable
@@ -159,6 +180,7 @@ fun LiquidPopup(
     panelModifier: Modifier = Modifier,
     focusable: Boolean = false,
     placeAtAnchor: Boolean = false,
+    placeAboveAnchor: Boolean = false,
     anchorGap: Dp = 6.dp,
     content: @Composable () -> Unit,
 ) {
@@ -225,6 +247,7 @@ fun LiquidPopup(
             popupOffset = popupOffset,
             panelModifier = panelModifier,
             placeAtAnchor = placeAtAnchor,
+            placeAboveAnchor = placeAboveAnchor,
             anchorGap = anchorGap,
             scaleYAnim = scaleYAnim,
             scaleXAnim = scaleXAnim,
@@ -243,6 +266,7 @@ private fun LiquidPopupContent(
     popupOffset: IntOffset,
     panelModifier: Modifier,
     placeAtAnchor: Boolean,
+    placeAboveAnchor: Boolean,
     anchorGap: Dp,
     scaleYAnim: Animatable<Float, AnimationVector1D>,
     scaleXAnim: Animatable<Float, AnimationVector1D>,
@@ -259,21 +283,24 @@ private fun LiquidPopupContent(
         // 面板左上角的窗口坐标与尺寸（用于把 anchor 换算成面板内的 TransformOrigin）。
         var panelOrigin by remember { mutableStateOf(Offset.Zero) }
         var panelSize by remember { mutableStateOf(Offset.Zero) }
-        // placeAtAnchor：面板右缘对齐 anchor.x、顶边 = anchor.y + gap（TopEnd 基准），x 屏内 clamp。
-        // 首帧未实测时回退 popupOffset —— 此时 scale 在 SCALE_FLOOR、面板 alpha 为 0，一帧跳变不可见。
-        val resolvedOffset: IntOffset = if (placeAtAnchor && rootSize != IntSize.Zero && panelSize.x > 0f) {
-            LiquidPopupProgress.placementOffsetTopEnd(
-                anchorX = anchor.x - rootOrigin.x,
-                anchorY = anchor.y - rootOrigin.y,
-                rootWidthPx = rootSize.width,
-                panelWidthPx = panelSize.x.roundToInt(),
-                gapPx = with(LocalDensity.current) { anchorGap.toPx() },
-                marginPx = with(LocalDensity.current) { LiquidPopupProgress.SCREEN_MARGIN.toPx() },
-            )
-        } else {
-            popupOffset
+        // 锚点相对定位（placeAtAnchor 右下 / placeAboveAnchor 向上 W140 D）；首帧未实测时回退 popupOffset
+        // —— 此时 scale 在 SCALE_FLOOR、面板 alpha 为 0，一帧跳变不可见。
+        val resolvedOffset: IntOffset = resolveAnchoredOffset(
+            anchor = anchor,
+            rootOrigin = rootOrigin,
+            rootSize = rootSize,
+            panelSize = panelSize,
+            placeAtAnchor = placeAtAnchor,
+            placeAboveAnchor = placeAboveAnchor,
+            anchorGapPx = with(LocalDensity.current) { anchorGap.toPx() },
+            marginPx = with(LocalDensity.current) { LiquidPopupProgress.SCREEN_MARGIN.toPx() },
+            fallback = popupOffset,
+        )
+        val resolvedAlignment = when {
+            placeAtAnchor -> Alignment.TopEnd
+            placeAboveAnchor -> Alignment.TopStart
+            else -> alignment
         }
-        val resolvedAlignment = if (placeAtAnchor) Alignment.TopEnd else alignment
         // 全屏透明层：点面板外 = 收起（占住点击，防止穿透到底下内容）。
         // W134/B1：不再压暗底层 —— scrim 已删（层级感由面板实底 + 自带阴影承担）。
         Box(
@@ -338,4 +365,42 @@ private fun LiquidPopupContent(
             }
         }
     }
+}
+
+/**
+ * W140 D：锚点相对定位偏移（外提守 G11）—— [placeAtAnchor] 右对齐向下展开
+ * （[LiquidPopupProgress.placementOffsetTopEnd]）；[placeAboveAnchor] 左对齐向上展开
+ * （[LiquidPopupProgress.placementOffsetBottomStart]）；其余 / 首帧未实测（size 为 0）回退 [fallback]。
+ */
+private fun resolveAnchoredOffset(
+    anchor: Offset,
+    rootOrigin: Offset,
+    rootSize: IntSize,
+    panelSize: Offset,
+    placeAtAnchor: Boolean,
+    placeAboveAnchor: Boolean,
+    anchorGapPx: Float,
+    marginPx: Float,
+    fallback: IntOffset,
+): IntOffset = when {
+    placeAtAnchor && rootSize != IntSize.Zero && panelSize.x > 0f ->
+        LiquidPopupProgress.placementOffsetTopEnd(
+            anchorX = anchor.x - rootOrigin.x,
+            anchorY = anchor.y - rootOrigin.y,
+            rootWidthPx = rootSize.width,
+            panelWidthPx = panelSize.x.roundToInt(),
+            gapPx = anchorGapPx,
+            marginPx = marginPx,
+        )
+    placeAboveAnchor && rootSize != IntSize.Zero && panelSize.y > 0f ->
+        LiquidPopupProgress.placementOffsetBottomStart(
+            anchorX = anchor.x - rootOrigin.x,
+            anchorY = anchor.y - rootOrigin.y,
+            rootWidthPx = rootSize.width,
+            panelWidthPx = panelSize.x.roundToInt(),
+            panelHeightPx = panelSize.y.roundToInt(),
+            gapPx = anchorGapPx,
+            marginPx = marginPx,
+        )
+    else -> fallback
 }

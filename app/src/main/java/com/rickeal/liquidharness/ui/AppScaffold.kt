@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +32,7 @@ import com.rickeal.liquidharness.R
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.design.GlassWallpaper
+import com.rickeal.liquidharness.core.design.LandscapeContentMaxWidth
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalDockLeadingInset
 import com.rickeal.liquidharness.core.design.LocalDockProgress
@@ -102,8 +104,7 @@ internal fun AppScaffold(container: AppContainer) {
         enabled = overlayBlurEnabled,
     )
 
-    // 页签玻璃的动态背景源：NavHost 整体录进 LayerBackdrop，页签玻璃采样它（滚动内容
-    // 从玻璃底下穿过时磨砂/折射实时跟随）；总闸关或竖栏形态不录。
+    // 页签玻璃动态背景源：NavHost 录进 LayerBackdrop（滚动内容从玻璃底下穿过时磨砂/折射实时跟随）；总闸关或竖栏不录。
     val recordContent = glassCfg.enableBackdropBlur && tabPlacement != TabBarPlacement.Rail
     val contentBackdrop = rememberLayerBackdrop()
     val navBarBackdrop = if (recordContent) contentBackdrop else LocalBackdrop.current
@@ -166,10 +167,9 @@ internal fun AppScaffold(container: AppContainer) {
             twoStageBack(navController, activity)
         },
     )
-    // ④：坞在任意非收起态时，返回键先收坞（覆盖层语义）再轮到两段式返回。
-    // 注册在 DrawerBackHandler 之后（LIFO 后注册先派发）；active 是组合期读，但走
-    // derivedStateOf（见 LiquidTabDockState 类 KDoc D1）⇒ 动画窗口内恒为 true、
-    // 仅首末两拍失效，不逐帧重组外壳（与抽屉锚点逐帧失效的情形不同）。
+    // ④：坞在任意非收起态时，返回键先收坞（覆盖层语义）再轮到两段式返回。注册在 DrawerBackHandler
+    // 之后（LIFO 后注册先派发）；active 是组合期读但走 derivedStateOf（见 LiquidTabDockState 类
+    // KDoc D1）⇒ 动画窗口内恒 true、仅首末两拍失效，不逐帧重组外壳（与抽屉锚点逐帧失效不同）。
     BackHandler(enabled = dockState.active) {
         dockTarget = false
     }
@@ -277,10 +277,10 @@ private fun ShellContent(
                             tabs = tabs,
                             selectedIndex = selectedIndex,
                             onSelect = onSelectTab,
-                            // 横屏：状态栏仍在屏幕上沿，必须 statusBarsPadding，
-                            // 否则条会被时钟 / 信号图标压住。
+                            // 横屏：状态栏仍在屏幕上沿，必须 statusBarsPadding，否则条会被时钟 / 信号图标压住；W140 A 限宽居中。
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
+                                .widthIn(max = LandscapeContentMaxWidth)
                                 .fillMaxWidth()
                                 .statusBarsPadding(),
                             verticalPadding = 4.dp,
