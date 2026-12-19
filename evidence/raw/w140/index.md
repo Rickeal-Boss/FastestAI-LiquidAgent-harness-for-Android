@@ -8,7 +8,7 @@
 
 base = c87dba912954f8578b7f4a880b89b21d41817d49
 
-code_tree = pending
+code_tree = 32cef96795204c15cc244768f45f68706549a81c
 
 final_evidence_tree = pending
 
@@ -16,7 +16,7 @@ prev_final_evidence_tree = c87dba912954f8578b7f4a880b89b21d41817d49
 
 - **prev_final_evidence_tree** 说明：`c87dba9` = W139 收尾批（W139 波次最后提交 = 本波 BASE，⑯-c 幂等）；W139 收尾批双 run `50490090177`（Build，五 job 全 success）/`50490090127`（Secret scan，success，公开 API 实取，`created` 2026-12-19T12:57:01Z），已由本波主批首笔补登 w105 §五。
 - **修复面**：分支探路报告四项 UI 优化（B / A / D / C）落地；11 个 main 文件（+262/−175），终态 **47767/49999（余 2232）**；新增 @Test 9（1334→1343），改名 2；新增 ⓓ×2（多行输入上限 / 宽屏 520dp 档位真机未定档），零销账。
-- **CI 实况**：主批提交后实取回填（收尾批补全）；spec-w140 资产主批前上传。
+- **CI 实况**：主批 `32cef96` 双 run 实取（公开 API，`created` 2026-12-19T16:07:31Z）：Build `50508987267` 五 job 全 success（Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan）= 唯一绿 Build 代码提交（code_tree）；Secret `50508987227` failure 如实登记（台账符号指路自检 RED：W140 段旧测试名反引号，修复批1 去引号后绿）。修复批1 `6d9a742`（docs-only 不触发 Build）Secret `50509202060` success（`created` 2026-12-19T16:09:39Z）。spec-w140 资产主批前上传（release 489231531 / asset 906661803，主批 sha 版）。收尾批自身 run 由下一波首笔按契约㉒ 补登记。
 - **承接链**：本波 `prev_final_evidence_tree` = `c87dba9`（W139 收尾批，40hex，w105 §五 补登行命中）。
 
 ## ② 证据件清单

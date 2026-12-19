@@ -1,10 +1,10 @@
 # verify — verify-manifests（W140 终态；manifests=83 rows=1139 rc=0）
 wave = w140
 head = c87dba912954f8578b7f4a880b89b21d41817d49
-at = 2026-12-19T16:05Z
-dirty = yes（工作树 = W140 主批未提交改动）
+at = 2026-12-19T16:12Z
+dirty = yes（工作树 = W140 收尾批未提交改动）
 ---
-verify-manifests: head = c87dba912954f8578b7f4a880b89b21d41817d49  ts = 2026-12-19T16:05:03Z
+verify-manifests: head = 6d9a742cdd34fc7aed3969b2f5d09ce1d943ba32  ts = 2026-12-19T16:12:15Z
   evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
   evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK

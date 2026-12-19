@@ -276,6 +276,9 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `50489644008` | Secret scan | `8129141c6effb34c52bbc8c303895d7ddf13a059` | W139 主批 tip（success；`created` 2026-12-19T12:52:06Z，公开 API 实取 completed/success/push） |
 | `50414587156` | Build | `2a4214afa7caed2f8676e19d13d18b79c762dd18` | W137 主批 tip（**Build 红如实登记**：① index-anchors FAULT —— 四机器字段未用行首裸形态（只改了 code_tree）；② paper-timeline FAULT —— g1~g10/verify 纸头 at 写到未来（00:05~01:10Z > 提交上界 23:59Z）；③ Unit tests exit 2 = verify 链 fail-closed 连锁。修复批同波订正后重跑） |
 | `50414587000` | Secret scan | `2a4214afa7caed2f8676e19d13d18b79c762dd18` | W137 主批 tip（**Secret scan 红如实登记**：g5_device_w137.txt 标题含设备序列号（隐私铁律：序列号不入仓，值此处不录）⇒ RED sensitive leak hit；gitleaks 本身 no leaks found。修复批删序列号后重跑） |
+| `50508987267` | Build | `32cef96795204c15cc244768f45f68706549a81c` | W140 主批 tip（五 job 全 success——Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan；`created` 2026-12-19T16:07:31Z，公开 API 实取 completed/success/push；主批含 evidence/raw/w140 ⇒ 双行；本提交 = W140 唯一绿 Build 代码提交 = code_tree 回填对象） |
+| `50508987227` | Secret scan | `32cef96795204c15cc244768f45f68706549a81c` | W140 主批 tip（**failure 如实登记**：台账符号指路自检 RED——W140 段旧测试名反引号不在 *.kt；修复批1 去引号后绿；红 run 不销不掩；`created` 2026-12-19T16:07:31Z，公开 API 实取） |
+| `50509202060` | Secret scan | `6d9a742cdd34fc7aed3969b2f5d09ce1d943ba32` | W140 修复批1 tip（docs-only 不触发 Build；Secret scan success；`created` 2026-12-19T16:09:39Z，公开 API 实取 completed/success/push） |
 | `50490090177` | Build | `c87dba912954f8578b7f4a880b89b21d41817d49` | W139 收尾批 tip（五 job 全 success——Unit tests / Lint baseline / Arch guard (29 guards + mutation selftest) / Assemble Debug / Secret scan；收尾批含 evidence 改动 ⇒ 双行；`created` 2026-12-19T12:57:01Z，公开 API 实取 completed/success/push） |
 | `50490090127` | Secret scan | `c87dba912954f8578b7f4a880b89b21d41817d49` | W139 收尾批 tip（success；`created` 2026-12-19T12:57:01Z，公开 API 实取 completed/success/push） |
 
@@ -286,6 +289,8 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 【W139 收尾批回填】W139 主批 `8129141` 双 run `50489644014`（Build，五 job 全 success）/ `50489644008`（Secret scan，success）由本波收尾批同波补入本表（公开 API 实取 completed/success/push@`8129141c`，`created` 2026-12-19T12:52:06Z；主批含 evidence/raw/w139 ⇒ 双行；首推即绿，本提交 = 唯一绿 Build 代码提交 = code_tree 回填对象）。本波收尾批自身 tip run 由下一波首笔按契约㉒ 补登记。
 
 【W140 首笔补登】W139 收尾批 **真 tip** `c87dba9` 双 run `50490090177`（Build，五 job 全 success）/`50490090127`（Secret scan，success）由 W140 首笔补入本表（公开 API 实取 completed/success/push@`c87dba912`，`created` 2026-12-19T12:57:01Z）；索引见 `evidence/raw/w140/index.md` §①。本波（W140）自身 tip run 由下一波首笔按契约㉒ 补登记。
+
+【W140 同波补录】W140 主批 `32cef96` 双 run `50508987267`（Build，五 job 全 success）/`50508987227`（Secret scan，**failure 如实登记**——w46-ledger-symbol-check 旧测试名反引号 RED）与修复批1 `6d9a742`（docs-only）Secret run `50509202060`（success）由本波收尾批同波补入本表（公开 API 实取 completed/push@`32cef967` / `6d9a742c`，`created` 2026-12-19T16:07:31Z / 16:09:39Z）。本波收尾批自身 tip run 由下一波首笔按契约㉒ 补登记。
 
 ## 六、边界与守恒
 

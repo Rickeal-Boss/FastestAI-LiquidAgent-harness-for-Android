@@ -40,4 +40,6 @@
 
 ## 六、推送 / CI
 
-待主批推送实取（收尾批回填双 run 编号与 spec 资产）。
+- 主批 `32cef96` 双 run 实取（`created` 2026-12-19T16:07:31Z）：Build `50508987267` 五 job 全 success（= 唯一绿 Build 代码提交 = code_tree）；Secret `50508987227` **failure 如实登记**（w46-ledger-symbol-check：旧测试名反引号 RED）。
+- 修复批1 `6d9a742`（docs-only 不触发 Build）Secret `50509202060` success（`created` 2026-12-19T16:09:39Z）。
+- spec-w140 主批推送前上传：release 489231531 / asset 906661803（code_tree 主批 sha 版）。收尾批回填 code_tree + g6 `commit =` 行并同波登记三 run（w105 §五）；收尾批自身 run 由下一波首笔承接。
