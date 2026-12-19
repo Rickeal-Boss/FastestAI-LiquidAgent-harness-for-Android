@@ -111,7 +111,7 @@
     {
      "file": "docs/analysis/w138-acceptance.md",
      "pattern": "scanned=(2411)",
-     "expect_hits": 1
+     "expect_hits": 2
     },
     {
      "file": "docs/handoff-20261219-wave138.md",

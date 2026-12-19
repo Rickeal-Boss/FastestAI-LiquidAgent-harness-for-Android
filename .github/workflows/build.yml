@@ -378,7 +378,7 @@ env:
   #  （每条 check 的源 pattern + 每个 target 的 file / pattern / expect_hits，
   #  去空白规范化后排序拼接取 sha256，算法见 number-reconcile.py _spec_fingerprint
   #  docstring）。换靶 / 增删 target / 收窄 pattern / 改命中数声明 ⇒ 指纹变 ⇒ rc=2。
-  RECONCILE_SPEC_SHA: '6e79803a26024ddcc0f398ca52ee903528a0b33abe7fe27e75fcba9d61c483ce'
+  RECONCILE_SPEC_SHA: '94171dbac67c0e2d5f7a5ef23fac8777fbd25fea2abb74d5be737f8fa23ff8c5'
 jobs:
   # ===========================================================================
   # Job 1：出 debug 包
