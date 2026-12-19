@@ -2,14 +2,14 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-868cb271fe5c8229e17f759481b5fc470c178340cb8b50117d994110ce6089e7  7440  evidence/raw/w138/g10_python_tests_w138.txt
-5c68469c0acb4980e0afe95976cc52ad605953c4e445a2ff1dc70c7b14ff89ff  4641  evidence/raw/w138/g1_archguard_w138.txt
-edc7a1f08626e2ba10c6d295ddda3c9fe6d3b2393e8f76597e77951c5db54d29  359  evidence/raw/w138/g2_w55_w138.txt
-ec72e2cc67b40029cfb37be2cd823b342ca8bc4c3f72865abb3e3e6873b79540  33298  evidence/raw/w138/g3_fulltest_w138.txt
+013b55ae16569e4c6c8e06d0c9136eb1eaf107bc1a571fa4c04643df0a571bb3  7776  evidence/raw/w138/g10_python_tests_w138.txt
+d01657dcc0efd365b5d2a531ec58078156a6d050a2062faff906687e073ffdb1  4981  evidence/raw/w138/g1_archguard_w138.txt
+0c41e4ab52bf31366b0dab70723ffe6965e0734fc362398f89c19bc43125b893  702  evidence/raw/w138/g2_w55_w138.txt
+0644dce0469afe5866af72ecea50ac2d780c39a2dc1f6c8e0adb9b17beb0b423  33715  evidence/raw/w138/g3_fulltest_w138.txt
 2993338f723b9a245d118608a7be0bb57a19c5fb5504842b1f7833c417a8f881  29926  evidence/raw/w138/g4_build_w138.txt
-79a77b2f9bb65471235569b67a9d0857bf9d44a30ef809e37ba7b8410541e7e2  3270  evidence/raw/w138/g5_device_w138.txt
-c0942b3d58d2e84a9b3fb2ec86c175b178d274996a67ebfe7d2ac3e0b1b65fb5  5585  evidence/raw/w138/g6_selftest_w138.txt
-26b5753005eb5a73651636ed6c0cc89805042fdbc027c34535d90b1be42aaf65  334  evidence/raw/w138/g7_secretgate_w138.txt
+7b24d3a7726ecb4936cc765445dc4f2a4767f499537277a3a4f74365251cc0da  3618  evidence/raw/w138/g5_device_w138.txt
+683465189a817714cadf2ac5a2305c8e0a3b649f18e8a44a79f3b1b386764539  6089  evidence/raw/w138/g6_selftest_w138.txt
+f4b971911dccf737085aa5972ab0fd7f1d72e81f170b5459660df5d256f603f1  673  evidence/raw/w138/g7_secretgate_w138.txt
 9a63eaae9ddacedcb4f5c6a85ef5f269432aa916fdd51f253050fb97e1b07860  440  evidence/raw/w138/g9_funcshare_w138.txt
 668707c2f12b48687cb6ed4eb5bf34efbb247423b12d0ac47407dd479376c586  4049  evidence/raw/w138/index.md
 116ef1480798a09ed2247d15f0f4a0ed07516ead28437b8edef79e2f2ecbf34c  5846  evidence/raw/w138/numbers.json

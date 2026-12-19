@@ -1,3 +1,14 @@
+# g10 — Python 单测（W138；scripts/tests）
+wave = w138
+head = 9a33134afc700c1a23181481982d1f87f4067a34
+at = 2026-12-19T03:48Z
+dirty = yes（工作树 = W138 终态未提交改动）
+---
+wave = w138
+head = 9a33134afc700c1a23181481982d1f87f4067a34
+at = 2026-12-19T03:48Z
+dirty = yes（工作树 = W138 终态未提交改动）
+---
 ....................................................................................warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
 warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
 <workspace>\harness-v2\scripts\tests\test_register_late_anchor.py:118: ResourceWarning: unclosed file <_io.BufferedReader name='<temp>\\rla-src-w89-qw8jk9g8\\evidence\\raw\\w99\\a.txt'>

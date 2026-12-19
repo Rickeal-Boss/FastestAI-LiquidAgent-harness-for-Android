@@ -1,3 +1,14 @@
+# g3 — fulltest（W138；1330/0/0/0 全绿，独占重跑）
+wave = w138
+head = 9a33134afc700c1a23181481982d1f87f4067a34
+at = 2026-12-19T04:17Z
+dirty = yes（工作树 = W138 终态未提交改动）（独占跑，无并发 gradle）
+---
+wave = w138
+head = 9a33134afc700c1a23181481982d1f87f4067a34
+at = 2026-12-19T04:17Z
+dirty = yes（工作树 = W138 终态未提交改动）（独占跑，无并发 gradle）
+---
 [fulltest] head = 9a33134afc700c1a23181481982d1f87f4067a34  at = 2026-12-19T03:54:30Z
 [fulltest] launcher=./gradlew  task=test  （固定带 --continue，禁用 fail-fast 残缺口径）
 [fulltest] 期望模块数（settings include 条目）= 22
