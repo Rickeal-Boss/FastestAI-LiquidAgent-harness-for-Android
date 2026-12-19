@@ -57,13 +57,17 @@ internal fun WallpaperRows(
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
+        // W138（三席复审 U1/P2-1）：release 必须在 take **之前** —— ① 已耗尽设备先腾名额
+        // 再取（否则 take 抛 SecurityException 被吞、release 后置无法自愈）；② 重选同一张
+        // 图（SAF 返回同一 uri）时 take→release 净效果会把刚取的授权释放掉，重启后解码
+        // 失败。release 容忍已失效（runCatching）。
+        releaseOldGrant()
         // 持久读权限（重启后仍可读）。ⓒ 如实：个别 provider 不支持持久授权时 runCatching
         // 降级为当次可读 —— 重启后解码会失败（副标题如实显示失败态，可「恢复默认」退出），
         // 不静默伪装成功。
         runCatching {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        releaseOldGrant()
         onPickWallpaper(uri.toString())
     }
     val hasWallpaper = wallpaperUri.isNotBlank()

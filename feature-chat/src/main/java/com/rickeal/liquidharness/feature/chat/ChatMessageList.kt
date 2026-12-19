@@ -47,8 +47,8 @@ import com.rickeal.liquidharness.core.chat.ToolTrace
 private const val SCROLL_TO_TAIL_SLACK = 1_000_000
 
 /**
- * 消息列表：空态 → 已定稿气泡 →（流式）工具轨迹 + 在途气泡。手动压缩区（W6）：
- * [compression] 非空时顶部插分隔卡、默认收起。滚动跟随：仅贴底时跟随（derivedStateOf 判定）。
+ * 消息列表：空态 → 已定稿气泡 →（流式）工具轨迹 + 在途气泡；手动压缩区（W6）顶部插分隔卡、默认收起。
+ * 滚动跟随：仅贴底时跟随（derivedStateOf 判定）。
  */
 @Composable
 fun ChatMessageList(
@@ -81,9 +81,7 @@ fun ChatMessageList(
         compression?.let { c -> bubbles.indexOfFirst { it.id == c.droppedFromId } } ?: -1
     }
     // W10/S3：收起视图 = 头锚 + 压缩区之后的气泡（压缩区段隐藏），头锚保序 ⇒ 前缀缓存命中。
-    // 🔸 待办（R2，UX 顺延）：分隔卡现仍在列表顶部；压缩形态为「头锚 + 压缩区 + 尾部」后，
-    // 卡的视觉位置与压缩区边界错位。改到「头锚之后」会把 ChatMessageList 方法推过 G11
-    // 上限 120（需拆子组件再下沉），本波按「触顶先下沉、UX 顺延」纪律记为下一车待办。
+    // 🔸 R2 待办：分隔卡在列表顶部、与压缩边界错位；改位会把本函数推过 G11（120 行）⇒ 触顶先下沉、UX 顺延。
     val droppedRange = remember(bubbles, compression) {
         compression?.let { c ->
             val from = bubbles.indexOfFirst { it.id == c.droppedFromId }
@@ -125,9 +123,7 @@ fun ChatMessageList(
     ) {
         if (bubbles.isEmpty() && !isStreaming) {
             item(key = "empty") {
-                // fillParentMaxHeight 只能在 LazyItemScope 里解析 —— 在 item 作用域内
-                // 拼好 modifier 再下传。W137（三席复审 U2）：横屏（高 COMPACT，视口
-                // ≈216dp）0.7 档仅 ≈151dp 容不下空态内容 ⇒ 按钮被裁 —— 横屏改满高 1f。
+                // fillParentMaxHeight 只能在 LazyItemScope 解析 —— item 作用域拼好再下传；W137 U2：横屏（视口 ≈216dp）0.7 档仅 ≈151dp 容不下空态 ⇒ 按钮被裁，改满高 1f。
                 val compactHeight = rememberWindowSizeClass().height == WindowHeightClass.COMPACT
                 EmptyChat(
                     hasEndpoint = hasEndpoint,
@@ -170,10 +166,7 @@ fun ChatMessageList(
     }
 }
 
-/**
- * 手动压缩分隔卡：`已压缩 N 条` + 展开/收起 + 撤销。用 `GlassCard(THIN)` 而非气泡：
- * 它是**元信息**（一段历史被移出请求体），视觉必须更轻，否则用户以为模型说了这句话。
- */
+/** 手动压缩分隔卡：已压缩 N 条 + 展开/收起 + 撤销。GlassCard(THIN) 而非气泡 —— 它是元信息（一段历史移出请求体），视觉必须更轻，否则用户以为模型说了这句话。 */
 @Composable
 private fun CompressedDivider(
     count: Int,
@@ -256,10 +249,7 @@ private fun StreamingTurn(streaming: StreamingState, toolTraces: List<ToolTrace>
     }
 }
 
-/**
- * 空态。高度取视口 0.7（竖屏约 470dp 居中舒服）；横屏 COMPACT 由调用点改满高
- * 并把 [GlassEmptyState] 收到 16dp 档（W137，契约兑现：组件 KDoc 声明的横屏档）。
- */
+/** 空态：竖屏视口高 0.7 居中；横屏 COMPACT 满高 + 16dp 档（W137，契约兑现：组件 KDoc 声明的横屏档）。 */
 @Composable
 private fun EmptyChat(
     hasEndpoint: Boolean,
@@ -267,10 +257,7 @@ private fun EmptyChat(
     compactHeight: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center,
-    ) {
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         GlassEmptyState(
             title = stringResource(
                 if (hasEndpoint) R.string.chat_start_title else R.string.chat_empty_title,
@@ -279,16 +266,12 @@ private fun EmptyChat(
                 if (hasEndpoint) R.string.chat_start_body else R.string.chat_empty_body,
             ),
             verticalPadding = if (compactHeight) 16.dp else 40.dp,
-            actions = if (hasEndpoint) {
-                emptyList()
-            } else {
-                listOf(
-                    GlassEmptyStateAction(
-                        label = stringResource(R.string.chat_empty_action),
-                        onClick = onOpenSettings,
-                    ),
-                )
-            },
+            actions = if (hasEndpoint) emptyList() else listOf(
+                GlassEmptyStateAction(
+                    label = stringResource(R.string.chat_empty_action),
+                    onClick = onOpenSettings,
+                ),
+            ),
         )
     }
 }

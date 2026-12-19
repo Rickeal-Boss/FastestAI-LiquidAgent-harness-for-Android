@@ -98,7 +98,7 @@ fun GlassEmptyState(
      *
      * **建议 ≤2 个**：按钮按 `weight(1f)` 等分整行宽度，每枚的文字区随数量变窄，
      * 3 个以上会因 [GlassButton] 的单行约束而触发末尾省略号
-     * （当前唯一传 actions 的调用点固定 2 个）。
+     * （现役传 actions 的调用点 2 个：对话空态 / 沙箱错误横幅；随调用方增减，勿当不变量）。
      */
     actions: List<GlassEmptyStateAction> = emptyList(),
     action: (@Composable () -> Unit)? = null,

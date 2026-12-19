@@ -69,13 +69,22 @@ class WallpaperWiringTest {
         val screen = settingsSource("src/main/java/com/rickeal/liquidharness/feature/settings/SettingsScreen.kt")
         assertTrue(screen.contains("WallpaperRows("), "外观组必须挂 WallpaperRows 入口")
         // W136 P2-1：照片态不再整体跳过（跳过 = W131 P1/P2 回归）⇒ 钉 plateau 常量 + 无早退。
+        // W138：WallpaperFade 上收 core-design 公开单源（对话守底带同族），钉随实现走。
+        val fade = readSource(
+            "../core-design/src/main/java/com/rickeal/liquidharness/core/design/WallpaperFade.kt",
+            "core-design/src/main/java/com/rickeal/liquidharness/core/design/WallpaperFade.kt",
+        )
         assertFalse(
-            screen.contains("if (LocalWallpaperImage.current != null) return"),
+            fade.contains("if (LocalWallpaperImage.current != null) return"),
             "WallpaperFade 不得恢复照片态整体跳过（防叠印/防压字回归）",
         )
         assertTrue(
-            screen.contains("WALLPAPER_FADE_PHOTO_ALPHA"),
+            fade.contains("const val WALLPAPER_FADE_PHOTO_ALPHA = 0.72f") && fade.contains("WALLPAPER_FADE_PHOTO_ALPHA"),
             "照片态渐隐必须走半透明 plateau（实底带压照片的代价由透明度换掉）",
+        )
+        assertTrue(
+            screen.contains("WallpaperFade(") && fade.contains("fun WallpaperFade("),
+            "设置页必须挂 WallpaperFade（顶部标题区 + 底部坞带）",
         )
         val route = settingsSource("src/main/java/com/rickeal/liquidharness/feature/settings/SettingsRoute.kt")
         assertTrue(
@@ -95,6 +104,27 @@ class WallpaperWiringTest {
         assertTrue(
             rows.contains("releasePersistableUriPermission("),
             "旧 uri 持久授权必须释放（防授权累积耗尽）",
+        )
+        // W138（三席复审 U1/P2-1）：release 必须在 take **之前** —— 后置会在重选同一张图
+        // 时把刚取的授权净释放掉，且已耗尽设备无法自愈。
+        assertTrue(
+            rows.indexOf("releaseOldGrant()") < rows.indexOf("takePersistableUriPermission("),
+            "releaseOldGrant 必须先于 takePersistableUriPermission（顺序颠倒 = 重选同图丢授权）",
+        )
+    }
+
+    /** W138（三席复审 C2）：对话底栏守底带 —— StatusLine / 用量 / 上下文 meter 裸压文本的护读接线。 */
+    @Test
+    fun chatInputSlotWiresPhotoGuardBand() {
+        val slot = readSource(
+            "../feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputSlot.kt",
+            "feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputSlot.kt",
+        )
+        assertTrue(
+            slot.contains("LocalWallpaperImage.current != null") &&
+                slot.contains("wallpaperInputGuardAlpha(") &&
+                slot.contains(".background(guardColor)"),
+            "对话底栏照片态必须挂 wallpaperSolid 守底带（裸压文本 <4.5:1，删守底必红）",
         )
     }
 

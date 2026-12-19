@@ -219,18 +219,24 @@ fun GlassScaffold(
 
 /**
  * 照片态护读 scrim：顶/底峰值 alpha（深浅色分档，WCAG 模型判据钉值）。
- * W137（三席复审 C1）：档位按**纯黑/纯白极端底**复校 —— 浅色 0.52 对纯黑底 ink
- * 4.66:1（0.50 仅 4.33）；深色 0.62 对纯白底白字 4.89:1。
+ * W137（三席复审 C1）：档位按**纯黑/纯白极端底**复校。W138（三席复审 P3-6）：
+ * W137 记「浅色 4.66」系 cream 误取 (247,243,232) —— wallpaperSolid 实值
+ * 0xFFF6F1E4=(246,241,228)，订正后浅色 0.52 对纯黑底 ink **4.57:1**（0.50 仅 4.27）；
+ * 深色 0.62 对纯白底白字 **4.90:1**。
  */
 internal fun wallpaperScrimEdgeAlpha(isDark: Boolean): Float = if (isDark) 0.62f else 0.52f
 
 /**
  * 照片态护读 scrim：中间谷值 alpha（容器路径主文本 ≥4.5:1 的最低档）。
- * W137：浅色 0.40 对纯黑底**卡片路径**（scrim→tint0.22）4.75:1（0.36 仅 4.34）；
- * 深色 0.60 对纯白底白字 4.59:1（0.55 仅 3.85）。四色族内余量同步加厚
- * （浅色最劣蓝条 4.60→5.07）。裸压 scrim 的文本经全量盘点不存在（ⓒ 见判据 KDoc）。
+ * W138（三席复审 C1）：W137 把卡片填充当均匀 tint@0.22 建模，真实填充是**纵向渐变**
+ * （顶 glassTint@base → 底 glassTintElevated@base×0.72，LiquidGlassModifier 玻璃底色分支）
+ * —— 底部填充最薄，浅色+纯黑底按渐变底复算 0.40 仅 4.22、TRANSLUCENT 档 3.94，
+ * **双双破 4.5** ⇒ 浅色提到 **0.46**：材质{REGULAR 0.22 / THIN 0.21}×预设{0.8/1.0/1.25}
+ * 六格卡底最劣（THIN/TRANSLUCENT）**4.66** ✓。裸压 scrim 的文本 0.46 仅 3.72，但经
+ * 全量盘点**不存在**（对话底栏由 W138 守底带覆盖，见 ChatInputSlot；ⓒ 见判据 KDoc）。
+ * 深色 0.60 对纯白底白字 4.57（0.55 仅 3.85），深色卡底六格 ≥5.23 ✓。
  */
-internal fun wallpaperScrimCenterAlpha(isDark: Boolean): Float = if (isDark) 0.60f else 0.40f
+internal fun wallpaperScrimCenterAlpha(isDark: Boolean): Float = if (isDark) 0.60f else 0.46f
 
 @Composable
 fun GlassWallpaper(
@@ -257,6 +263,9 @@ fun GlassWallpaper(
                 } else {
                     null
                 }
+                // W138（三席复审 U5）：dstSize 一并提进 cache 阶段 —— 放 onDrawBehind 内
+                // 每帧分配 IntSize（照片态全屏 60fps 稳态 GC 压力，与 scrim Brush 同理）。
+                val dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt())
                 onDrawBehind {
                     if (backgroundImage != null) {
                         // 照片层直接铺满画布（dstSize 显式拉伸 —— 不裁剪，与旧行为
@@ -264,12 +273,13 @@ fun GlassWallpaper(
                         drawImage(
                             image = backgroundImage,
                             dstOffset = IntOffset.Zero,
-                            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                            dstSize = dstSize,
                             filterQuality = FilterQuality.Medium,
                         )
                         // W136 P2-1 护读 scrim：与照片无关的中性渐变（顶/底重、中间轻），
                         // 单源取 wallpaperSolid —— 深色主题压暗、浅色主题提亮。
-                        drawRect(scrim!!)
+                        // W138（三席复审 P3-3/U6）：构建条件与判空同源，去掉 `!!`。
+                        scrim?.let(::drawRect)
                     } else {
                         drawRect(solidColor)
                     }

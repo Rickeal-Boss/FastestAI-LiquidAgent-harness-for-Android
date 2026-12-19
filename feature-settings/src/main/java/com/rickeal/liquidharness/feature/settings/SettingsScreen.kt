@@ -1,13 +1,11 @@
 package com.rickeal.liquidharness.feature.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -41,7 +38,7 @@ import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
-import com.rickeal.liquidharness.core.design.LocalWallpaperImage
+import com.rickeal.liquidharness.core.design.WallpaperFade
 import com.rickeal.liquidharness.core.design.liquid.Backdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.layerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberLayerBackdrop
@@ -236,45 +233,6 @@ private fun SettingsHeader(
         titleAlignment = Alignment.CenterHorizontally,
         titleGlass = false,
         collapseProgress = collapse,
-    )
-}
-
-/**
- * W131 P1/P2：壁纸同色渐隐层。顶部 = 折叠标题区实底（滚动内容在标题下淡出，不再叠字）；
- * 底部 = 坞带实底（滚动正文进坞带前淡出，56dp 悬浮钮不再压字）。纯装饰不拦手势
- * （无 pointerInput，触摸穿透）。颜色取 [com.rickeal.liquidharness.core.design.GlassColorScheme.wallpaperSolid]
- * 与 GlassWallpaper 单源，渐隐带与壁纸无缝。
- *
- * W136 P2-1（五份外审共识 P2）：照片壁纸不再整体跳过 —— 跳过使 W131 P1/P2 的
- * 防叠印 / 防压字在新场景回归（真机帧实证：标题区残字、齿轮压「自动压缩上下文」）。
- * 照片态改用半透明 plateau（[WALLPAPER_FADE_PHOTO_ALPHA]）发射同一渐隐：
- * 实底带压照片的观感代价由透明度换掉，护读能力保留（标题联合对比 ≥13:1）。
- */
-
-/** 照片态渐隐 plateau alpha（默认壁纸态恒 1.0 实底无缝；判据钉值见 WallpaperWiringTest）。 */
-internal const val WALLPAPER_FADE_PHOTO_ALPHA = 0.72f
-
-@Composable
-private fun WallpaperFade(
-    edge: VeilEdge,
-    height: Dp,
-    fadeTail: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val photo = LocalWallpaperImage.current != null
-    val base = LocalGlassColors.current.wallpaperSolid
-    val color = if (photo) base.copy(alpha = WALLPAPER_FADE_PHOTO_ALPHA) else base
-    val plateau = if (edge == VeilEdge.Top) height - fadeTail else fadeTail
-    val stops = if (edge == VeilEdge.Top) {
-        arrayOf(0f to color, (plateau / height) to color, 1f to color.copy(alpha = 0f))
-    } else {
-        arrayOf(0f to color.copy(alpha = 0f), (plateau / height) to color, 1f to color)
-    }
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(height)
-            .background(Brush.verticalGradient(*stops)),
     )
 }
 
