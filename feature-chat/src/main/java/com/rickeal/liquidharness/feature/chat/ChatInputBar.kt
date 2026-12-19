@@ -120,9 +120,9 @@ internal fun ChatInputBar(
                     .liquidGlass(
                         material = GlassMaterial.ULTRA_THIN,
                         cornerRadius = tokens.radiusMd,
-                        // 输入框聚焦后逐帧重绘，色散（7 次采样）在这里最贵 —— 显式关掉，
-                        // 不依赖默认值（默认值将来翻回去时这里不会跟着打开）。
+                        // 色散显式关（7 次采样逐帧重绘最贵）；W139 P2-1：照片态占位弱文本护读实底。
                         dispersion = false,
+                        photoGuard = true,
                     )
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 contentAlignment = Alignment.CenterStart,

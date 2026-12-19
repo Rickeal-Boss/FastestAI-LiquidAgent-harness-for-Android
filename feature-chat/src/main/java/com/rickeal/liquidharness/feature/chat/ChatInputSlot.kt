@@ -1,6 +1,5 @@
 package com.rickeal.liquidharness.feature.chat
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +22,7 @@ import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalWallpaperImage
 import com.rickeal.liquidharness.core.design.TabDockButtonBottomMargin
 import com.rickeal.liquidharness.core.design.dockBottomReservePx
+import com.rickeal.liquidharness.core.design.photoInputGuard
 import com.rickeal.liquidharness.core.design.wallpaperInputGuardAlpha
 
 /**
@@ -74,14 +74,17 @@ internal fun ChatInputSlot(
     // W138（三席复审 C2）：照片态守底带 —— StatusLine / 用量 / 上下文 meter 三处文本
     // 无实底容器（裸压 scrim：浅色 edge+纯黑 subtle 3.13 / 深色 subtle 2.47，全 <4.5）；
     // 挂 wallpaperSolid 守底后 ≥4.5（浅 5.91 / 深 4.87）。默认壁纸态 alpha=0 不挂。
+    // W139 P3-3：守底带改 photoInputGuard —— 顶缘 10dp 线性渐隐（W138 硬边 Δ46 台阶），
+    // 带内 alpha 仍为 wallpaperInputGuardAlpha（判据按带内实色区建模）。
     val glassColors = LocalGlassColors.current
     val guardColor = glassColors.wallpaperSolid.copy(
         alpha = if (LocalWallpaperImage.current != null) wallpaperInputGuardAlpha(glassColors.isDark) else 0f,
     )
+    val guardFadePx = with(density) { 10.dp.toPx() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(guardColor)
+            .photoInputGuard(guardColor, guardFadePx)
             .then(bottomInset)
             .navigationBarsPadding()
             .imePadding(),

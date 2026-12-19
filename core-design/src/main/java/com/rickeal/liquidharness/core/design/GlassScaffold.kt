@@ -232,9 +232,10 @@ internal fun wallpaperScrimEdgeAlpha(isDark: Boolean): Float = if (isDark) 0.62f
  * （顶 glassTint@base → 底 glassTintElevated@base×0.72，LiquidGlassModifier 玻璃底色分支）
  * —— 底部填充最薄，浅色+纯黑底按渐变底复算 0.40 仅 4.22、TRANSLUCENT 档 3.94，
  * **双双破 4.5** ⇒ 浅色提到 **0.46**：材质{REGULAR 0.22 / THIN 0.21}×预设{0.8/1.0/1.25}
- * 六格卡底最劣（THIN/TRANSLUCENT）**4.66** ✓。裸压 scrim 的文本 0.46 仅 3.72，但经
- * 全量盘点**不存在**（对话底栏由 W138 守底带覆盖，见 ChatInputSlot；ⓒ 见判据 KDoc）。
- * 深色 0.60 对纯白底白字 4.57（0.55 仅 3.85），深色卡底六格 ≥5.23 ✓。
+ * 六格卡底最劣（THIN/TRANSLUCENT）**4.66** ✓。裸压 scrim 的文本仅对话底栏一处（W138
+ * 由守底带覆盖，见 ChatInputSlot）；卡片路径的弱 alpha 文本（onGlassMuted / onGlassSubtle）
+ * 不在本层护读矩阵内（W139 ⓓ，呈字面裁决）。深色 0.60 对纯白底白字 4.57（0.55 仅 3.85），
+ * 深色卡底六格 ≥5.23 ✓。
  */
 internal fun wallpaperScrimCenterAlpha(isDark: Boolean): Float = if (isDark) 0.60f else 0.46f
 

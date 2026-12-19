@@ -78,6 +78,8 @@ fun GlassTextField(
             dispersion = false,
             // 绘制期取值（不是组合期的 Float）：聚焦动画每帧只失效绘制。
             pressProgress = { focusProgress.value },
+            // W139 P2-1：照片态弱文本（占位 onGlassSubtle）护读实底。
+            photoGuard = true,
         ),
     ) {
         Row(

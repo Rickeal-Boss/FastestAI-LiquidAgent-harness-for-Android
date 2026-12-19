@@ -84,6 +84,8 @@ fun GlassTopBar(
             dispersion = false,
             pressProgress = { interactiveHighlight.pressProgress },
             layerBlock = pressLayerBlock(interactiveHighlight = interactiveHighlight, maxScale = 4.dp),
+            // W139 P2-1：照片态副标题（onGlassSubtle）护读实底。
+            photoGuard = true,
         ).then(titleClick).then(interactiveHighlight.gestureModifier)
     } else {
         titleClick

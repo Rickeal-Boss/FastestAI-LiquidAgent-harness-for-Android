@@ -77,6 +77,8 @@ fun GlassChip(
                 refractionAmount = 24.dp,
                 dispersion = false,
                 pressProgress = { interactiveHighlight.pressProgress },
+                // W139 P2-1：未选（ULTRA_THIN）照片态弱文本 onGlassMuted 护读实底。
+                photoGuard = !selected,
                 layerBlock = if (onClick != null) {
                     pressLayerBlock(interactiveHighlight = interactiveHighlight, maxScale = 4.dp)
                 } else {

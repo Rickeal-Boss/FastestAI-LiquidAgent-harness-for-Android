@@ -32,6 +32,18 @@ class WallpaperWiringTest {
     private fun settingsSource(relative: String): String =
         readSource(relative, "feature-settings/$relative")
 
+    private fun designSource(relative: String): String =
+        readSource(
+            "../core-design/src/main/java/com/rickeal/liquidharness/core/design/$relative",
+            "core-design/src/main/java/com/rickeal/liquidharness/core/design/$relative",
+        )
+
+    private fun chatSource(relative: String): String =
+        readSource(
+            "../feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/$relative",
+            "feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/$relative",
+        )
+
     @Test
     fun harnessAppProvidesDecodedWallpaperImage() {
         val source = appSource("src/main/java/com/rickeal/liquidharness/ui/HarnessApp.kt")
@@ -48,6 +60,12 @@ class WallpaperWiringTest {
         assertTrue(
             source.contains("val decoding = wallpaperUri.isNotBlank() && decodedUri != wallpaperUri"),
             "decoding 必须为组合期派生态（decodedUri 落后于 uri 即读取中，无帧隙）",
+        )
+        // W139 P2-2：消费点钉 —— 删 `decodedUri = …` 写回会令 decoding 恒 true（副标题永停读取中），
+        // W138 的声明级钉对此全绿 ⇒ 必须钉实际赋值。
+        assertTrue(
+            source.contains("decodedUri = wallpaperUri.ifBlank { \"\" }"),
+            "解码窗口关闭必须写回 decodedUri（删该赋值 = decoding 恒 true，必红）",
         )
         assertFalse(
             source.contains("wallpaperDecoding"),
@@ -70,10 +88,7 @@ class WallpaperWiringTest {
         assertTrue(screen.contains("WallpaperRows("), "外观组必须挂 WallpaperRows 入口")
         // W136 P2-1：照片态不再整体跳过（跳过 = W131 P1/P2 回归）⇒ 钉 plateau 常量 + 无早退。
         // W138：WallpaperFade 上收 core-design 公开单源（对话守底带同族），钉随实现走。
-        val fade = readSource(
-            "../core-design/src/main/java/com/rickeal/liquidharness/core/design/WallpaperFade.kt",
-            "core-design/src/main/java/com/rickeal/liquidharness/core/design/WallpaperFade.kt",
-        )
+        val fade = designSource("WallpaperFade.kt")
         assertFalse(
             fade.contains("if (LocalWallpaperImage.current != null) return"),
             "WallpaperFade 不得恢复照片态整体跳过（防叠印/防压字回归）",
@@ -81,6 +96,12 @@ class WallpaperWiringTest {
         assertTrue(
             fade.contains("const val WALLPAPER_FADE_PHOTO_ALPHA = 0.72f") && fade.contains("WALLPAPER_FADE_PHOTO_ALPHA"),
             "照片态渐隐必须走半透明 plateau（实底带压照片的代价由透明度换掉）",
+        )
+        // W139 P2-2：消费点钉 —— W138 的「声明级」钉在 `val color = base`（照片分支失效）下仍绿。
+        assertTrue(
+            fade.contains("val photo = LocalWallpaperImage.current != null") &&
+                fade.contains("val color = if (photo) base.copy(alpha = WALLPAPER_FADE_PHOTO_ALPHA) else base"),
+            "WallpaperFade 照片态分支必须真的消费 photo 与 plateau（照片分支改回 else base 必红）",
         )
         assertTrue(
             screen.contains("WallpaperFade(") && fade.contains("fun WallpaperFade("),
@@ -99,32 +120,95 @@ class WallpaperWiringTest {
             rows.contains("wallpaperSubtitleRes("),
             "副标题必须走四态纯函数（W136 P2-2：读取中 ≠ 失败）",
         )
+        // W139 P2-2：消费点钉 —— `decoding = false`（解码窗口重新误报失败）曾对 W138 声明级钉全绿。
+        assertTrue(
+            rows.contains("decoding = LocalWallpaperDecoding.current"),
+            "副标题必须消费 LocalWallpaperDecoding（decoding 写死 false 必红）",
+        )
         // W137（三席复审 U4）：换图 / 恢复默认必须释放旧持久授权（系统 128/512 上限，
         // 只取不还 → 耗尽后重启静默失效且无法自愈）。
         assertTrue(
             rows.contains("releasePersistableUriPermission("),
             "旧 uri 持久授权必须释放（防授权累积耗尽）",
         )
-        // W138（三席复审 U1/P2-1）：release 必须在 take **之前** —— 后置会在重选同一张图
-        // 时把刚取的授权净释放掉，且已耗尽设备无法自愈。
+        // W138（三席复审 U1/P2-1）+ W139 P2-2：release 必须在 take **之前**，且钉成
+        // 「调用计数 + 区间形态」—— W138 的裸 `indexOf("releaseOldGrant()")` 被函数定义自身的
+        // 同名字串满足：两处调用一起删掉、只留死函数定义时不等式仍为 true（全绿）。
+        val defCount = Regex("""fun releaseOldGrant\(\)""").findAll(rows).count()
+        val callCount = Regex("""releaseOldGrant\(\)""").findAll(rows).count() - defCount
+        assertEquals(1, defCount, "releaseOldGrant 定义必须恰 1 处")
+        assertEquals(2, callCount, "releaseOldGrant 调用必须恰 2 处（选图回调 + 恢复默认行）—— 删任一调用必红")
+        val launcherStart = rows.indexOf("rememberLauncherForActivityResult(")
+        val takeIdx = rows.indexOf("takePersistableUriPermission(")
+        assertTrue(launcherStart in 0 until takeIdx, "锚点自检：launcher 必须在 takePersistableUriPermission 之前")
         assertTrue(
-            rows.indexOf("releaseOldGrant()") < rows.indexOf("takePersistableUriPermission("),
-            "releaseOldGrant 必须先于 takePersistableUriPermission（顺序颠倒 = 重选同图丢授权）",
+            rows.substring(launcherStart, takeIdx).contains("releaseOldGrant()"),
+            "launcher 内 releaseOldGrant() 必须先于 takePersistableUriPermission（区间钉：顺序颠倒必红）",
+        )
+        assertTrue(
+            rows.contains("onClick = { releaseOldGrant(); onClearWallpaper() }"),
+            "恢复默认行必须调用 releaseOldGrant()（残留旧授权 = 128 上限累积）",
         )
     }
 
-    /** W138（三席复审 C2）：对话底栏守底带 —— StatusLine / 用量 / 上下文 meter 裸压文本的护读接线。 */
+    /** W138（三席复审 C2）+ W139（P2-2 消费点钉 / P3-2 isDark 实参 / P3-3 顶缘渐隐）：
+     * 对话底栏守底带 —— StatusLine / 用量 / 上下文 meter 裸压文本的护读接线。 */
     @Test
     fun chatInputSlotWiresPhotoGuardBand() {
-        val slot = readSource(
-            "../feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputSlot.kt",
-            "feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputSlot.kt",
-        )
+        val slot = chatSource("ChatInputSlot.kt")
         assertTrue(
             slot.contains("LocalWallpaperImage.current != null") &&
-                slot.contains("wallpaperInputGuardAlpha(") &&
-                slot.contains(".background(guardColor)"),
-            "对话底栏照片态必须挂 wallpaperSolid 守底带（裸压文本 <4.5:1，删守底必红）",
+                slot.contains("wallpaperInputGuardAlpha(glassColors.isDark)") &&
+                slot.contains(".photoInputGuard(guardColor, guardFadePx)"),
+            "对话底栏照片态必须挂 wallpaperSolid 守底带并消费 isDark（删守底 / alpha 写死 false 必红）",
+        )
+        assertTrue(
+            slot.contains("val guardFadePx = with(density) { 10.dp.toPx() }") &&
+                designSource("WallpaperFade.kt").contains("onDrawBehind { drawRect(brush) }"),
+            "守底带顶缘必须走 10dp 线性渐隐（W139 P3-3：硬边回归必红）",
+        )
+    }
+
+    /** W139 P2-2（P3-1 报告）：横屏 COMPACT 档 —— `if (compactHeight) 1f else 0.7f` 写成 0.7f 曾全绿。 */
+    @Test
+    fun chatMessageListCompactHeightBranchPinnedInSource() {
+        val list = chatSource("ChatMessageList.kt")
+        assertTrue(
+            list.contains("val compactHeight = rememberWindowSizeClass().height == WindowHeightClass.COMPACT") &&
+                list.contains("if (compactHeight) 1f else 0.7f") &&
+                list.contains("verticalPadding = if (compactHeight) 16.dp else 40.dp"),
+            "横屏 COMPACT 空态满高 1f + 16dp 内边距必须被消费（改回 0.7f / 40dp 必红）",
+        )
+    }
+
+    /** W139 P2-1：照片态 ULTRA_THIN 弱文本面必须传 `photoGuard = true`（删任一处实底 = 该面
+     * 弱文本回到 2.44~3.32:1）。六个消费面逐一钉死。 */
+    @Test
+    fun ultraThinWeakTextSurfacesUsePhotoGuard() {
+        val checks = listOf(
+            "GlassChip.kt" to designSource("GlassChip.kt"),
+            "GlassTextField.kt" to designSource("GlassTextField.kt"),
+            "GlassTopBar.kt" to designSource("GlassTopBar.kt"),
+            "GlassSurface.kt" to designSource("GlassSurface.kt"),
+            "ChatInputBar.kt" to chatSource("ChatInputBar.kt"),
+            "AppNavigationBars.kt" to readSource(
+                "../core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/AppNavigationBars.kt",
+                "core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/AppNavigationBars.kt",
+            ),
+        )
+        for ((name, src) in checks) {
+            assertTrue(
+                src.contains("photoGuard = true") || src.contains("photoGuard = !selected"),
+                "$name 的 ULTRA_THIN 弱文本面必须传 photoGuard（删实底必红）",
+            )
+        }
+        assertTrue(
+            designSource("GlassSurface.kt").contains("photoGuard = photoGuard"),
+            "LiquidGlassSurface 必须把 photoGuard 透传给 liquidGlass（漏透传 = 附件条实底失效）",
+        )
+        assertTrue(
+            designSource("LiquidGlassModifier.kt").contains("drawRoundRect(color = photoGuardColor, cornerRadius = corner)"),
+            "liquidGlass 必须真的绘制照片态护读实底（删 drawRoundRect 必红）",
         )
     }
 

@@ -37,6 +37,16 @@ import kotlin.test.assertTrue
  * 模型口径与 LiquidDrawerShellTest 同族（sRGB → 相对亮度 → (L1+0.05)/(L2+0.05)）。
  * 测试图为 W135 真机用极端条纹图实测像素（蓝 26,58,148 / 红 170,60,44 / 绿 108,133,73 /
  * 黄 249,214,70）+ 纯黑/纯白两端。
+ *
+ * W139（W136–W138 外审修复波）三处：
+ *  - P2-1：照片态 ULTRA_THIN（0.09）玻璃上的弱文本（onGlassSubtle / onGlassMuted）在极端
+ *    照片 + 通透档下仅 2.44~3.32（真机输入占位 3.35/2.56）⇒ `liquidGlass(photoGuard=true)`
+ *    照片态护读实底（wallpaperSolid × wallpaperInputGuardAlpha 0.78/0.88）：最劣
+ *    浅 subtle 5.83 / 深 subtle 4.85 ✓（photoGuardPlateKeepsUltraThinWeakTextAboveAa）；
+ *  - P2-1 后半：卡片路径弱文本（muted 3.49~3.68 / subtle 2.56~3.16）**仍 <4.5**，
+ *    三条候选杠杆均涉全局配色/观感 ⇒ 登记 ⓓ 待用户字面裁决，模型值由判据钉住
+ *    （cardWeakTextOnPhotoGlassRemainsBelowAaPendingRuling）；
+ *  - P2-2：接线钉改**消费点钉**（删 drawRect / isDark 写死 / 删守底 / 改墙纸判定 必红）。
  */
 class WallpaperScrimContrastTest {
 
@@ -67,6 +77,38 @@ class WallpaperScrimContrastTest {
         blend(bg, fg, alpha)
 
     private fun rgb(r: Int, g: Int, b: Int) = Triple(r.toFloat(), g.toFloat(), b.toFloat())
+
+    /**
+     * W139 P2-1 模型：ULTRA_THIN（0.09）玻璃 + 极端条纹/纯黑白 + 三预设档 × 上下填充 ×
+     * 可选照片态护读实底（[plateAlpha] = 0 即无实底）。返回最劣对比度。
+     */
+    private fun ultraThinWorst(
+        stripes: List<Triple<Float, Float, Float>>,
+        solid: Triple<Float, Float, Float>,
+        scrim: Float,
+        glassTop: Triple<Float, Float, Float>,
+        glassBottom: Triple<Float, Float, Float>,
+        fg: Triple<Float, Float, Float>,
+        textAlpha: Float,
+        plateAlpha: Float,
+    ): Float {
+        var worst = Float.MAX_VALUE
+        for (stripe in stripes) {
+            val under = blend(stripe, solid, scrim)
+            for (k in listOf(0.8f, 1f, 1.25f)) {
+                val base = 0.09f * k
+                for (glass in listOf(
+                    blend(under, glassTop, base),
+                    blend(under, glassBottom, base * 0.72f),
+                )) {
+                    val bg = if (plateAlpha > 0f) blend(glass, solid, plateAlpha) else glass
+                    val c = contrast(textEff(fg, textAlpha, bg), bg)
+                    if (c < worst) worst = c
+                }
+            }
+        }
+        return worst
+    }
 
     private fun readSource(vararg candidates: String): String {
         val source = candidates.map { File(it) }.firstOrNull { it.isFile }?.readText()
@@ -266,9 +308,18 @@ class WallpaperScrimContrastTest {
     @Test
     fun chatBottomGuardKeepsBareTextAboveAa() {
         val slot = chatSource("src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputSlot.kt")
+        // W139 P2-2/P3-2：消费点钉（删守底 / `wallpaperInputGuardAlpha(false)` 写死必红）。
         assertTrue(
-            slot.contains("wallpaperInputGuardAlpha(") && slot.contains(".background(guardColor)"),
-            "对话底栏必须挂照片态守底带（删守底 = 裸压文本破 4.5 必红）",
+            slot.contains("LocalWallpaperImage.current != null") &&
+                slot.contains("wallpaperInputGuardAlpha(glassColors.isDark)") &&
+                slot.contains(".photoInputGuard(guardColor, guardFadePx)"),
+            "对话底栏必须挂照片态守底带并消费 isDark（删守底 / alpha 写死必红）",
+        )
+        // W139 P3-3：守底带顶缘 10dp 渐隐（W138 硬边 Δ46 台阶回归必红）。
+        assertTrue(
+            slot.contains("val guardFadePx = with(density) { 10.dp.toPx() }") &&
+                designSource("WallpaperFade.kt").contains("onDrawBehind { drawRect(brush) }"),
+            "守底带顶缘必须走 photoInputGuard 渐隐（硬边回归必红）",
         )
         val subtleLight = 0xB3 / 255f
         val mutedLight = 0xCC / 255f
@@ -308,20 +359,23 @@ class WallpaperScrimContrastTest {
         )
     }
 
-    /** 源码形态钉：GlassWallpaper 照片分支必须画 scrim；GlassEmptyState 必须挂护读带；
-     * 玻璃底色必须保持纵向渐变（C1 判据模型的形状依赖）；文字 alpha 与 GlassColorScheme
-     * 现值耦合（W137 C4：scheme 漂移必红）。 */
+    /** 源码形态钉（W139 P2-2 起 = **消费点钉**）：GlassWallpaper 照片分支必须真的消费主题
+     * isDark、构建 scrim 并绘制；玻璃底色必须保持纵向渐变（C1 判据模型的形状依赖）；文字 alpha
+     * 与 GlassColorScheme 现值耦合（W137 C4：scheme 漂移必红）；照片态护读实底必须实际绘制。 */
     @Test
     fun scrimWiringIsPinnedInSource() {
         val scaffold = designSource("GlassScaffold.kt")
         assertTrue(
-            scaffold.contains("wallpaperScrimEdgeAlpha(isDark)") &&
-                scaffold.contains("wallpaperScrimCenterAlpha(isDark)"),
-            "GlassWallpaper 照片分支必须消费主题感知 scrim alpha（删 scrim 必红）",
+            scaffold.contains("val isDark = LocalGlassColors.current.isDark") &&
+                scaffold.contains("val scrim = if (backgroundImage != null)") &&
+                scaffold.contains("scrim?.let(::drawRect)"),
+            "GlassWallpaper 必须消费主题 isDark + 构建 + 实际绘制 scrim（删 drawRect / isDark 写死 false 必红）",
         )
         assertTrue(
-            scaffold.contains("Brush.verticalGradient"),
-            "scrim 必须是垂直渐变（顶/底重、中间轻）",
+            scaffold.contains("Brush.verticalGradient") &&
+                scaffold.contains("wallpaperScrimEdgeAlpha(isDark)") &&
+                scaffold.contains("wallpaperScrimCenterAlpha(isDark)"),
+            "scrim 必须是主题感知垂直渐变（顶/底重、中间轻，alpha 由 isDark 分档）",
         )
         val modifierSource = designSource("LiquidGlassModifier.kt")
         assertTrue(
@@ -329,6 +383,16 @@ class WallpaperScrimContrastTest {
                 modifierSource.contains("glassTintElevated.copy(alpha = (baseAlpha * 0.72f)"),
             "玻璃底色必须保持纵向渐变（顶 glassTint@base → 底 glassTintElevated@base×0.72）" +
                 "—— 卡片判据按此形状建模，改填充形状必须同笔改 cardTextStaysAboveAaAfterGlassFill",
+        )
+        // W139 P2-1：照片态护读实底 —— 判定（photoGuard && 照片态）/ 绘制期读 State（防
+        // DrawBackdropElement.equals 跳过 update 停在首帧 null）/ 实际绘制 三重钉。
+        assertTrue(
+            modifierSource.contains("val photoGuardState = photoGuardColorState(photoGuard, colors)") &&
+                modifierSource.contains("private fun photoGuardColorState(enabled: Boolean, colors: GlassColorScheme) = rememberUpdatedState(") &&
+                modifierSource.contains("if (enabled && LocalWallpaperImage.current != null)") &&
+                modifierSource.contains("photoGuardColor = photoGuardState.value") &&
+                modifierSource.contains("drawRoundRect(color = photoGuardColor, cornerRadius = corner)"),
+            "照片态 ULTRA_THIN 护读实底必须实际绘制（删状态读取 / drawRoundRect 必红）",
         )
         val indicators = designSource("GlassIndicators.kt")
         assertTrue(
@@ -349,5 +413,132 @@ class WallpaperScrimContrastTest {
                 scheme.contains("onGlassSubtle = Color(0x80F4F5FA)"),
             "onGlass 文字 alpha 与本判据模型耦合，scheme 漂移必须同笔改（W137 C4）",
         )
+    }
+
+    /**
+     * W139 P2-1：照片态 ULTRA_THIN（0.09）玻璃上的弱文本护读实底（`liquidGlass(photoGuard=true)`）。
+     * 修复前（无实底，模型）：浅色纯黑 center subtle 2.89 / muted 3.32、深色纯白 center
+     * subtle 2.44 / muted 3.28，全 <4.5（真机输入占位 3.35/2.56、W138 外审 P2-1）。
+     * 修复后（wallpaperSolid × wallpaperInputGuardAlpha 叠在玻璃之上、内容之下）：
+     * ULTRA_THIN 0.09 × 预设{0.8/1.0/1.25} × 上下填充 × 极端条纹/纯黑白最劣
+     * 浅 subtle 5.83 / muted 7.91、深 subtle 4.85 / muted 8.24 ✓。
+     */
+    @Test
+    fun photoGuardPlateKeepsUltraThinWeakTextAboveAa() {
+        assertEquals(0.78f, WALLPAPER_INPUT_GUARD_ALPHA_LIGHT, 0f)
+        assertEquals(0.88f, WALLPAPER_INPUT_GUARD_ALPHA_DARK, 0f)
+        assertEquals(0.78f, wallpaperInputGuardAlpha(isDark = false), 0f)
+        assertEquals(0.88f, wallpaperInputGuardAlpha(isDark = true), 0f)
+        assertEquals(
+            0.78f,
+            GLASS_EMPTY_STATE_PLATE_ALPHA_LIGHT,
+            0f,
+            "W139 解耦：守底带常量与空态护读带各自建模（值可同、断言必须分别钉）",
+        )
+        assertEquals(0.88f, GLASS_EMPTY_STATE_PLATE_ALPHA_DARK, 0f)
+        val lightStripes = listOf(blue, red, green, pureBlack)
+        val darkStripes = listOf(yellow, green, cyan, pureWhite)
+        val lightSubtle = ultraThinWorst(
+            lightStripes, cream, wallpaperScrimCenterAlpha(false),
+            glassTintLight, glassTintElevatedLight, ink, 0.70f, WALLPAPER_INPUT_GUARD_ALPHA_LIGHT,
+        )
+        val lightMuted = ultraThinWorst(
+            lightStripes, cream, wallpaperScrimCenterAlpha(false),
+            glassTintLight, glassTintElevatedLight, ink, 0.80f, WALLPAPER_INPUT_GUARD_ALPHA_LIGHT,
+        )
+        val darkSubtle = ultraThinWorst(
+            darkStripes, darkSolid, wallpaperScrimCenterAlpha(true),
+            glassTintDark, glassTintElevatedDark, white, 0.50f, WALLPAPER_INPUT_GUARD_ALPHA_DARK,
+        )
+        val darkMuted = ultraThinWorst(
+            darkStripes, darkSolid, wallpaperScrimCenterAlpha(true),
+            glassTintDark, glassTintElevatedDark, white, 0.70f, WALLPAPER_INPUT_GUARD_ALPHA_DARK,
+        )
+        assertTrue(lightSubtle >= 4.5f, "浅色 ULTRA_THIN 实底 subtle 须 ≥4.5:1（实际 $lightSubtle）")
+        assertTrue(lightMuted >= 4.5f, "浅色 ULTRA_THIN 实底 muted 须 ≥4.5:1（实际 $lightMuted）")
+        assertTrue(darkSubtle >= 4.5f, "深色 ULTRA_THIN 实底 subtle 须 ≥4.5:1（实际 $darkSubtle）")
+        assertTrue(darkMuted >= 4.5f, "深色 ULTRA_THIN 实底 muted 须 ≥4.5:1（实际 $darkMuted）")
+        // 负控①：无实底时浅/深 subtle 仅 2.89 / 2.44 <4.5 —— 判据非恒真、实底必要。
+        val noPlateLight = ultraThinWorst(
+            lightStripes, cream, wallpaperScrimCenterAlpha(false),
+            glassTintLight, glassTintElevatedLight, ink, 0.70f, 0f,
+        )
+        val noPlateDark = ultraThinWorst(
+            darkStripes, darkSolid, wallpaperScrimCenterAlpha(true),
+            glassTintDark, glassTintElevatedDark, white, 0.50f, 0f,
+        )
+        assertTrue(noPlateLight < 4.5f, "无实底浅色 ULTRA_THIN subtle 须 <4.5:1（实际 $noPlateLight）—— 负控失效")
+        assertTrue(noPlateDark < 4.5f, "无实底深色 ULTRA_THIN subtle 须 <4.5:1（实际 $noPlateDark）—— 负控失效")
+        // 负控②：实底 alpha 降到 0.70（深色最劣）即破线 4.41 —— 钉住「深 0.88 不是随手填」。
+        val thinPlate = ultraThinWorst(
+            darkStripes, darkSolid, wallpaperScrimCenterAlpha(true),
+            glassTintDark, glassTintElevatedDark, white, 0.50f, 0.70f,
+        )
+        assertTrue(thinPlate < 4.5f, "深色实底 0.70 须 <4.5:1（实际 $thinPlate）—— 0.88 的余量必须真实存在")
+        assertEquals(5.83f, lightSubtle, 0.02f, "浅色实底最劣值漂移须同笔订正 KDoc")
+        assertEquals(4.85f, darkSubtle, 0.02f, "深色实底最劣值漂移须同笔订正 KDoc")
+    }
+
+    /**
+     * W139 P2-1 后半（报告 P2-1/P2-V1）：**卡片路径弱文本照片态仍 <4.5 —— 登记 ⓓ 待字面裁决**，
+     * 本判据把模型值钉死（防悄悄漂移成假绿；若日后采纳任一杠杆使 muted/subtle ≥4.5，
+     * 本测试转红 ⇒ 同笔改断言方向并销账）。
+     * 真实渐变底全矩阵（THIN 0.21 × 预设 0.8/1.0/1.25 × 极端条纹/纯黑纯白 × 上下填充）：
+     * 浅 muted 3.68 / subtle 3.16、深 muted 3.49 / subtle 2.56。
+     * 三条杠杆都超出现行已批准档位（不代裁 ⓓ）：
+     *  ① scrim center 0.46→≥0.67（浅）/ 0.60→≥0.89（深）—— 照片被洗白/压黑；
+     *  ② 卡底渐变填充 0.21→≥0.69 —— 卡片近实心；
+     *  ③ 弱文本照片态不降 alpha（≥0.97 浅 / ≥0.89 深）—— 层级消失。
+     */
+    @Test
+    fun cardWeakTextOnPhotoGlassRemainsBelowAaPendingRuling() {
+        fun cardWorst(
+            stripes: List<Triple<Float, Float, Float>>,
+            solid: Triple<Float, Float, Float>,
+            scrim: Float,
+            glassTop: Triple<Float, Float, Float>,
+            glassElevated: Triple<Float, Float, Float>,
+            fg: Triple<Float, Float, Float>,
+            textAlpha: Float,
+        ): Float {
+            var worst = Float.MAX_VALUE
+            for (stripe in stripes) {
+                val bg1 = blend(stripe, solid, scrim)
+                for (k in listOf(0.8f, 1f, 1.25f)) {
+                    val top = blend(bg1, glassTop, 0.21f * k)
+                    val bottom = blend(bg1, glassElevated, 0.21f * k * 0.72f)
+                    for (bg in listOf(top, bottom)) {
+                        val c = contrast(textEff(fg, textAlpha, bg), bg)
+                        if (c < worst) worst = c
+                    }
+                }
+            }
+            return worst
+        }
+        val lightMuted = cardWorst(
+            listOf(blue, red, green, pureBlack), cream, wallpaperScrimCenterAlpha(false),
+            glassTintLight, glassTintElevatedLight, ink, 0.80f,
+        )
+        val lightSubtle = cardWorst(
+            listOf(blue, red, green, pureBlack), cream, wallpaperScrimCenterAlpha(false),
+            glassTintLight, glassTintElevatedLight, ink, 0.70f,
+        )
+        val darkMuted = cardWorst(
+            listOf(yellow, green, cyan, pureWhite), darkSolid, wallpaperScrimCenterAlpha(true),
+            glassTintDark, glassTintElevatedDark, white, 0.70f,
+        )
+        val darkSubtle = cardWorst(
+            listOf(yellow, green, cyan, pureWhite), darkSolid, wallpaperScrimCenterAlpha(true),
+            glassTintDark, glassTintElevatedDark, white, 0.50f,
+        )
+        assertTrue(
+            lightMuted < 4.5f && lightSubtle < 4.5f && darkMuted < 4.5f && darkSubtle < 4.5f,
+            "卡片弱文本当前应仍 <4.5（若已 ≥4.5 ⇒ 杠杆已落地，同笔改断言并销 ⓓ）：" +
+                "lightMuted=$lightMuted lightSubtle=$lightSubtle darkMuted=$darkMuted darkSubtle=$darkSubtle",
+        )
+        assertEquals(3.68f, lightMuted, 0.02f, "浅 muted 模型值漂移（KDoc/ⓓ 登记同笔订正）")
+        assertEquals(3.16f, lightSubtle, 0.02f, "浅 subtle 模型值漂移")
+        assertEquals(3.49f, darkMuted, 0.02f, "深 muted 模型值漂移")
+        assertEquals(2.56f, darkSubtle, 0.02f, "深 subtle 模型值漂移")
     }
 }

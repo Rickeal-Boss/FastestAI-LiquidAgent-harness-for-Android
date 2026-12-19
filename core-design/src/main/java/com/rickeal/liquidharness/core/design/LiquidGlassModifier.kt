@@ -135,6 +135,13 @@ internal const val GLASS_TINT_DISABLED_INTENSITY = 0.6f
  *   抽屉全自动继承双层光）；false = 回落单层 `spec.shadowElevation` 旧影
  *   （排除项：设置行 / 附件条等，见探路件 §3.2 范围表）。
  * @param glowTier 显式柔光档位覆盖（CARD/BUBBLE）；null = 按材质 shadowElevation 映射。
+ * @param photoGuard 照片态护读实底（W139 P2-1，默认 **false**）。true = 仅当
+ *   [LocalWallpaperImage] 非空（照片壁纸态）时，在玻璃底色之上、内容之下叠一层
+ *   [GlassColorScheme.wallpaperSolid] × [wallpaperInputGuardAlpha] 实底（与对话守底带同源）：
+ *   ULTRA_THIN（0.09）玻璃上的 onGlassSubtle / onGlassMuted 文本在极端照片 + 通透档下
+ *   仅 2.44~3.32:1（真机 2.56~3.35）⇒ 实底后模型最劣 4.85（深）/ 5.83（浅）✓。
+ *   只给含弱文本的 ULTRA_THIN 面传 true（输入/顶栏胶囊、未选 chip、输入框、附件条、
+ *   导航项）；默认壁纸态零绘制（alpha=0）。
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -156,6 +163,7 @@ fun Modifier.liquidGlass(
     tint: Color? = null,
     glow: Boolean = true,
     glowTier: GlassGlowTier? = null,
+    photoGuard: Boolean = false,
 ): Modifier {
     val tokens = LocalGlassTokens.current
     val colors = LocalGlassColors.current
@@ -190,6 +198,8 @@ fun Modifier.liquidGlass(
     val effectiveBackdrop = if (enableBackdrop) backdrop else EmptyBackdrop
 
     val noisePoints = rememberNoisePoints()
+    // W139 P2-1：照片态护读实底 State（绘制期读，见 photoGuardColorState KDoc）。
+    val photoGuardState = photoGuardColorState(photoGuard, colors)
 
     // 柔光双层影（W132）：组合期值包 State，绘制期 lambda 里读 .value ——
     // ShadowElement.equals 恒等（Compose 1.10.3 复用不调 update）会让直接捕获的
@@ -236,6 +246,7 @@ fun Modifier.liquidGlass(
                 cornerRadius = cornerRadius,
                 capsule = capsule,
                 tint = tint,
+                photoGuardColor = photoGuardState.value,
             )
         },
         onDrawFront = {
@@ -252,6 +263,18 @@ fun Modifier.liquidGlass(
         layerBlock = layerBlock
     )
 }
+
+/**
+ * W139 P2-1：照片态护读实底色 State（ULTRA_THIN 弱文本面）——
+ * 仅 `photoGuard=true && LocalWallpaperImage 非空` 时给出 `wallpaperSolid × wallpaperInputGuardAlpha`。
+ * 必须经 [rememberUpdatedState] 在**绘制期**读 `.value`：DrawBackdropElement.equals 只比
+ * backdrop/exportedBackdrop ⇒ 重组不一定触发 update，直接捕获会停在首帧的 null（真机实测
+ * 照片态实底不出现）；state 读在 draw 期登记 ⇒ 值变即失效重绘（与 pressProgress 同款）。
+ */
+@Composable
+private fun photoGuardColorState(enabled: Boolean, colors: GlassColorScheme) = rememberUpdatedState(
+    if (enabled && LocalWallpaperImage.current != null) colors.wallpaperSolid.copy(alpha = wallpaperInputGuardAlpha(colors.isDark)) else null,
+)
 
 /**
  * 玻璃本体（底色 / 描边）绘制用的圆角半径（px）。
@@ -358,6 +381,7 @@ private fun DrawScope.drawGlassSurface(
     cornerRadius: Dp,
     capsule: Boolean,
     tint: Color?,
+    photoGuardColor: Color? = null,
 ) {
     val radiusPx = glassCornerRadiusPx(size, cornerRadius.toPx(), capsule)
     val corner = CornerRadius(radiusPx, radiusPx)
@@ -396,6 +420,12 @@ private fun DrawScope.drawGlassSurface(
             endY = size.height,
         )
         drawRoundRect(brush = fillBrush, cornerRadius = corner)
+    }
+
+    // W139 P2-1：照片态 ULTRA_THIN 护读实底（叠在玻璃底色之上、内容/描边之下）——
+    // 删本块 ⇒ 弱文本回到 2.44~3.32:1（判据负控 + 矩阵必红）。
+    if (photoGuardColor != null) {
+        drawRoundRect(color = photoGuardColor, cornerRadius = corner)
     }
 
     // 噪点微纹理：消除大面积纯色的"塑料感"（坐标为缓存好的归一化值，乘以实际 size）

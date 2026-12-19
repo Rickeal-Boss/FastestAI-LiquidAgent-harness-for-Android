@@ -210,6 +210,8 @@ private fun NavDestinationItem(
                 dispersion = false,
                 pressProgress = { interactiveHighlight.pressProgress },
                 layerBlock = pressLayerBlock(interactiveHighlight, maxScale = 16.dp),
+                // W139 P2-1：未选（ULTRA_THIN）页签弱标签 onGlassSubtle 照片态护读实底。
+                photoGuard = !selected,
             )
             .then(
                 // 顺序不能交换：clickable 在前、手势在后（Kyant0 原序）。
