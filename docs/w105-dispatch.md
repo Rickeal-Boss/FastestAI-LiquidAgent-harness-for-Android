@@ -237,6 +237,7 @@ W105 把用户三方向落成可执行裁决：ⓓ 状态词翻案（三主处 +
 | `50385800509` | Secret scan | `a696fa1` | W136 收尾批 tip（同上；success；`created` 2026-12-18T20:51:04Z，公开 API 实取 completed/success/push） |
 | `50387470784` | Build | `5c3c857919d9944e24bf50e54368983785f5a44b` | W136 修复批3 tip（**success**——五 job 全 success：Unit tests / Lint / Arch guard / Assemble Debug / Secret scan；本提交 = W136 唯一绿 Build 代码提交即最终证据树，由 W137 index `prev_final_evidence_tree` 承接；W137 主批首笔补登） |
 | `50387470797` | Secret scan | `5c3c857919d9944e24bf50e54368983785f5a44b` | W136 修复批3 tip（同上；success；`created` 2026-12-18T21:20Z，公开 API 实取 completed/success/push） |
+| `50389275983` | Secret scan | `f4fc54d98b7bddd239dc7cd487d8e3d0a5c14734` | W136 文档收尾批 tip（纯 docs 不触发 Build；Secret scan success；`created` 2026-12-18T21:11:31Z，公开 API 实取 completed/success/push。本行 commit = W136 波次最后提交 = W137 BASE，⑯-c 幂等承接） |
 | `50414587156` | Build | `2a4214afa7caed2f8676e19d13d18b79c762dd18` | W137 主批 tip（**Build 红如实登记**：① index-anchors FAULT —— 四机器字段未用行首裸形态（只改了 code_tree）；② paper-timeline FAULT —— g1~g10/verify 纸头 at 写到未来（00:05~01:10Z > 提交上界 23:59Z）；③ Unit tests exit 2 = verify 链 fail-closed 连锁。修复批同波订正后重跑） |
 | `50414587000` | Secret scan | `2a4214afa7caed2f8676e19d13d18b79c762dd18` | W137 主批 tip（**Secret scan 红如实登记**：g5_device_w137.txt 标题含设备序列号（隐私铁律：序列号不入仓，值此处不录）⇒ RED sensitive leak hit；gitleaks 本身 no leaks found。修复批删序列号后重跑） |
 
